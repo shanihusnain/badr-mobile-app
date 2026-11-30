@@ -99,7 +99,7 @@ export function KaffarahWeeklyProgressDashboard({
   streakDays = 1,
   vsLastWeek = null,
   vsLastWeekDisplay = null,
-  motivationalQuote = "Kaffarah is a reminder of Allah's mercy—keep it up and stay inspired!",
+  motivationalQuote = "",
   selectedDayIndex = 6,
   onDayPress,
   onPrevWeek,

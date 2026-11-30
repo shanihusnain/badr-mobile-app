@@ -2473,6 +2473,7 @@ export function WeeklyProgressSection({
             vsLastWeekDisplay={zakatWeekFromFrame.vsLastWeekDisplay}
             remainingAmount={zakatWeekFromFrame.remainingAmount}
             selectedDayIndex={zakatWeekFromFrame.selectedDayIndex}
+            motivationalQuote={zakatWeekFromFrame.motivationalQuote}
             loading={frameLoading}
             onDeleted={onDeleted}
             allowLogDeletion
@@ -2640,10 +2641,7 @@ export function WeeklyProgressSection({
             onDeleted={onDeleted}
             allowLogDeletion
             sadaqahType="KAFFARAH"
-            motivationalQuote={
-              kaffarahWeekFromFrame.motivationalQuote ||
-              "Kaffarah is a reminder of Allah's mercy—keep it up and stay inspired!"
-            }
+            motivationalQuote={kaffarahWeekFromFrame.motivationalQuote}
             onPrevWeek={
               canPrev && !frameLoading
                 ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)
@@ -2717,10 +2715,7 @@ export function WeeklyProgressSection({
             onDeleted={onDeleted}
             allowLogDeletion
             sadaqahType="FIDYA"
-            motivationalQuote={
-              fidyaWeekFromFrame.motivationalQuote ||
-              "Remember, Fidya is a chance to give back and invite barakah into your life."
-            }
+            motivationalQuote={fidyaWeekFromFrame.motivationalQuote}
             onPrevWeek={
               canPrev && !frameLoading
                 ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)
@@ -2794,10 +2789,7 @@ export function WeeklyProgressSection({
             allowLogDeletion
             sadaqahType="LILLAH"
             currencyCode={frame.goal?.currencyCode ?? "USD"}
-            motivationalQuote={
-              lillahWeekFromFrame.motivationalQuote ||
-              "Lillah is a chance to give freely for Allah's sake—keep going and invite barakah into your life."
-            }
+            motivationalQuote={lillahWeekFromFrame.motivationalQuote}
             onPrevWeek={
               canPrev && !frameLoading
                 ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)
@@ -2871,10 +2863,7 @@ export function WeeklyProgressSection({
             allowLogDeletion
             sadaqahType="SADAQAH_JARIYAH"
             currencyCode={frame.goal?.currencyCode ?? "USD"}
-            motivationalQuote={
-              jariyahWeekFromFrame.motivationalQuote ||
-              "Sadaqah Jariyah keeps giving long after today—stay consistent and earn continuous reward."
-            }
+            motivationalQuote={jariyahWeekFromFrame.motivationalQuote}
             onPrevWeek={
               canPrev && !frameLoading
                 ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)
@@ -2950,10 +2939,7 @@ export function WeeklyProgressSection({
             onDeleted={onDeleted}
             allowLogDeletion
             sadaqahType="VOLUNTEERING"
-            motivationalQuote={
-              volunteeringWeekFromFrame.motivationalQuote ||
-              "Every hour you give in service is worship—keep showing up for others."
-            }
+            motivationalQuote={volunteeringWeekFromFrame.motivationalQuote}
             onPrevWeek={
               canPrev && !frameLoading
                 ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)

@@ -87,38 +87,9 @@ export function MondayThursdayFastsWeeklyProgressDashboard({
 
   const motivationalQuote = useMemo(() => {
     if (loading) return "---";
-
-    if (weekSummary.motivationalQuote?.trim()) {
-      return weekSummary.motivationalQuote.trim();
-    }
-
-    switch (weekSummary.motivationalQuoteKey) {
-      case "weekOneProgress":
-        return t("progressLogging.mondayThursdayWeekOneMotivation", {
-          week: weekSummary.motivationalQuoteParams?.week ?? 1,
-          percent: weekSummary.motivationalQuoteParams?.percent ?? 0,
-        });
-      case "buildingMomentum":
-        return t("progressLogging.mondayThursdayBuildingMomentum", {
-          count: weekSummary.motivationalQuoteParams?.count ?? 0,
-        });
-      case "tabarakAllah":
-        return t("progressLogging.mondayThursdayTabarakAllahMotivation");
-      case "stayConsistent":
-        return t("progressLogging.mondayThursdayStayConsistentMotivation", {
-          percent: weekSummary.motivationalQuoteParams?.percent ?? 0,
-        });
-      case "planNext":
-      default:
-        return t("progressLogging.mondayThursdayPlanNextMotivation");
-    }
-  }, [
-    loading,
-    t,
-    weekSummary.motivationalQuote,
-    weekSummary.motivationalQuoteKey,
-    weekSummary.motivationalQuoteParams,
-  ]);
+    // API week.motivation.message only — no client-side copy.
+    return weekSummary.motivationalQuote?.trim() ?? "";
+  }, [loading, weekSummary.motivationalQuote]);
 
   const streakLabelText = useMemo(
     () =>

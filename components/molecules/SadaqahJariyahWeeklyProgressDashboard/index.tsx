@@ -123,7 +123,7 @@ export function SadaqahJariyahWeeklyProgressDashboard({
   streakDays = 7,
   vsLastWeek = null,
   vsLastWeekDisplay = null,
-  motivationalQuote = "Masha'Allah, supporting Quran learning illuminates hearts—keep it up!",
+  motivationalQuote = "",
   selectedDayIndex = 6,
   onDayPress,
   onPrevWeek,

@@ -121,7 +121,7 @@ export function LillahWeeklyProgressDashboard({
   streakDays = 1,
   vsLastWeek = null,
   vsLastWeekDisplay = null,
-  motivationalQuote = "Share your blessings with the needy today, seeking only Allah's pleasure.",
+  motivationalQuote = "",
   selectedDayIndex = 6,
   onDayPress,
   onPrevWeek,
@@ -212,7 +212,10 @@ export function LillahWeeklyProgressDashboard({
       greenActivityCaptions
       statsRow={
         <View style={styles.statsRow}>
-          <DashBoardHandHeartIcon size={ms(24)} color={Colors.light.lightblue} />
+          <DashBoardHandHeartIcon
+            size={ms(24)}
+            color={Colors.light.lightblue}
+          />
           <Text style={styles.statsText} numberOfLines={1}>
             {loading ? (
               "---"

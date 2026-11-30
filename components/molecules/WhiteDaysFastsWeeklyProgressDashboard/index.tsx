@@ -87,46 +87,12 @@ export function WhiteDaysFastsWeeklyProgressDashboard({
   const motivationalQuote = useMemo(() => {
     if (loading) return "---";
 
-    // 3-line breaks are week-1 only. Later weeks keep the raw quote (footer
-    // uses the vs-last-week layout + 2-line quote).
+    // API week.motivation.message only — week-1 gets display line breaks.
+    const fromApi = weekSummary.motivationalQuote?.trim() ?? "";
+    if (!fromApi) return "";
     const isWeekOne = weekSummary.vsLastWeek == null;
-    const forDisplay = (quote: string) =>
-      isWeekOne ? formatMotivationalQuoteForThreeLines(quote) : quote;
-
-    // Keep API week.motivation.message as-is; only insert display line breaks on week 1.
-    const fromApi = weekSummary.motivationalQuote?.trim();
-    if (fromApi) return forDisplay(fromApi);
-
-    switch (weekSummary.motivationalQuoteKey) {
-      case "allCompleted":
-        return forDisplay(t("progressLogging.whiteDaysMotivationAllCompleted"));
-      case "missed":
-        return forDisplay(t("progressLogging.whiteDaysMotivationMissed"));
-      case "completed":
-        return forDisplay(t("progressLogging.whiteDaysMotivationCompleted"));
-      case "approaching":
-        return forDisplay(
-          t("progressLogging.whiteDaysMotivationApproaching", {
-            count: weekSummary.motivationalQuoteParams?.count ?? 1,
-          }),
-        );
-      case "upcoming":
-      default:
-        return forDisplay(
-          t("progressLogging.whiteDaysMotivationUpcoming", {
-            day: weekSummary.motivationalQuoteParams?.day ?? 1,
-          }),
-        );
-    }
-  }, [
-    loading,
-    t,
-    weekSummary.motivationalQuote,
-    weekSummary.motivationalQuoteKey,
-    weekSummary.motivationalQuoteParams?.count,
-    weekSummary.motivationalQuoteParams?.day,
-    weekSummary.vsLastWeek,
-  ]);
+    return isWeekOne ? formatMotivationalQuoteForThreeLines(fromApi) : fromApi;
+  }, [loading, weekSummary.motivationalQuote, weekSummary.vsLastWeek]);
 
   const totalFastsSuffix =
     weekSummary.completedFastsThisWeek === 1

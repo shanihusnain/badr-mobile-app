@@ -614,6 +614,7 @@ export type MissedZakatFrameWeekSummary = {
   streakDays: number;
   remainingAmount: number;
   selectedDayIndex: number;
+  motivationalQuote?: string;
   vsLastWeek: number | null;
   vsLastWeekDisplay: string | null;
 };
@@ -629,6 +630,7 @@ export function mapMissedZakatFrameWeekSummary(
     streakDays: getSadaqahFrameWeekStreakDays(frame),
     remainingAmount: getSadaqahFrameRemainingAmount(frame),
     selectedDayIndex: getSadaqahFrameTodayIndex(frame),
+    motivationalQuote: frame.week?.motivation?.message?.trim() || undefined,
     vsLastWeek: getSadaqahFrameVsLastWeekDelta(frame),
     vsLastWeekDisplay: getSadaqahFrameVsLastWeekDisplay(frame),
   };

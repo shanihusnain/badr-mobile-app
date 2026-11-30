@@ -130,7 +130,7 @@ export function VolunteeringWeeklyProgressDashboard({
   streakDays = 0,
   vsLastWeek = null,
   vsLastWeekDisplay = null,
-  motivationalQuote = "When you help others, you help yourself grow spiritually—stay inspired!",
+  motivationalQuote = "",
   selectedDayIndex = 6,
   onDayPress,
   onPrevWeek,

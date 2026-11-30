@@ -78,27 +78,9 @@ export function ProphetDawoodFastsWeeklyProgressDashboard({
 
   const motivationalQuote = useMemo(() => {
     if (loading) return "---";
-    if (weekSummary.motivationalQuote?.trim()) {
-      return weekSummary.motivationalQuote.trim();
-    }
-
-    switch (weekSummary.motivationalQuoteKey) {
-      case "completedToday":
-        return t("progressLogging.dawoodMotivationCompletedToday");
-      case "missed":
-        return t("progressLogging.dawoodMotivationMissed");
-      case "streakGrowing":
-        return t("progressLogging.dawoodMotivationStreakGrowing");
-      case "inProgress":
-      default:
-        return t("progressLogging.dawoodMotivationInProgress");
-    }
-  }, [
-    loading,
-    t,
-    weekSummary.motivationalQuote,
-    weekSummary.motivationalQuoteKey,
-  ]);
+    // API week.motivation.message only — no client-side copy.
+    return weekSummary.motivationalQuote?.trim() ?? "";
+  }, [loading, weekSummary.motivationalQuote]);
 
   const totalFastsSuffix =
     weekSummary.completedFastsThisWeek === 1

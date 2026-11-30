@@ -43,6 +43,8 @@ export type MissedZakatWeeklyProgressDashboardProps = {
   sadaqahType?: string;
   /** ISO currency code from the goal frame (`USD`, `SAR`, …). */
   currencyCode?: string;
+  /** From API `week.motivation.message` — never invent client-side copy. */
+  motivationalQuote?: string;
 };
 
 function getLocalTodayString(): string {
@@ -62,9 +64,7 @@ function mapMissedZakatDayToSinglePrayerDay(
 ): SinglePrayerDayProgress {
   const hasLog = day.amountLogged > 0 || !!day.isLogged;
   const dateKey = normalizeDayDate(day.date);
-  const isToday = dateKey
-    ? dateKey === getLocalTodayString()
-    : !!day.isToday;
+  const isToday = dateKey ? dateKey === getLocalTodayString() : !!day.isToday;
 
   return {
     day: day.day,
@@ -97,6 +97,7 @@ export function MissedZakatWeeklyProgressDashboard({
   allowLogDeletion = true,
   sadaqahType = "MISSED_ZAKAT",
   currencyCode = "USD",
+  motivationalQuote = "",
 }: MissedZakatWeeklyProgressDashboardProps) {
   const { mutateAsync: deleteSadaqahLog, isPending: isDeletingLog } =
     useDeleteSadaqahLog();
@@ -124,10 +125,6 @@ export function MissedZakatWeeklyProgressDashboard({
     [deleteSadaqahLog, onDeleted, sadaqahType],
   );
 
-  const motivationalQuote = loading
-    ? "---"
-    : `Zakat is the right of the poor and the command of Allah—${formatAmount(remainingAmount)} remaining!`;
-
   return (
     <SinglePrayerWeeklyProgressDashboard
       weekDays={mappedWeekDays}
@@ -137,7 +134,7 @@ export function MissedZakatWeeklyProgressDashboard({
       vsLastWeek={vsLastWeek}
       vsLastWeekDisplay={vsLastWeekDisplay}
       comparisonVariant="hours"
-      motivationalQuote={motivationalQuote}
+      motivationalQuote={loading ? "---" : motivationalQuote}
       selectedDayIndex={selectedDayIndex}
       onDayPress={onDayPress}
       onPrevWeek={onPrevWeek}
@@ -149,7 +146,10 @@ export function MissedZakatWeeklyProgressDashboard({
       isDeletingLog={isDeletingLog}
       statsRow={
         <View style={styles.statsRow}>
-          <DashBoardHandHeartIcon size={ms(24)} color={Colors.light.lightblue} />
+          <DashBoardHandHeartIcon
+            size={ms(24)}
+            color={Colors.light.lightblue}
+          />
           <Text style={styles.statsText} numberOfLines={1}>
             <Text style={styles.statsCount}>
               {loading ? "---" : formatAmount(totalSpentThisWeek)}

@@ -16,6 +16,8 @@ type SinglePrayerDayRingProps = {
 
 /** Best day is a little larger than a normal day circle. */
 const BEST_DAY_SIZE_BOOST = ms(6);
+/** Selected logged-today stroke — applied outside the solid fill. */
+const LOGGED_TODAY_BORDER = 1.5;
 
 export function SinglePrayerDayRing({
   size,
@@ -27,13 +29,13 @@ export function SinglePrayerDayRing({
   showEmptyOutline,
 }: SinglePrayerDayRingProps) {
   const showBestDayStar =
-    isBestDay &&
-    hasLog &&
-    !isFuture &&
-    !showEmptyOutline &&
-    !isMenstruation;
+    isBestDay && hasLog && !isFuture && !showEmptyOutline && !isMenstruation;
   const circleSize = showBestDayStar ? size + BEST_DAY_SIZE_BOOST : size;
   const starSize = Math.max(10, Math.round(circleSize * 0.62));
+  // Keep the solid disc at `circleSize` (same as empty). Draw the selected
+  // stroke as an outer ring so RN border-box does not shrink or shift the fill.
+  const isLoggedToday =
+    hasLog && isSelected && !isFuture && !showEmptyOutline && !isMenstruation;
 
   return (
     <View
@@ -63,15 +65,28 @@ export function SinglePrayerDayRing({
               : isFuture
                 ? styles.ringInnerFuture
                 : hasLog
-                  ? [
-                      styles.ringInnerLogged,
-                      isSelected && styles.ringInnerLoggedToday,
-                    ]
+                  ? styles.ringInnerLogged
                   : isSelected
                     ? styles.ringInnerSelectedEmpty
                     : styles.ringInnerEmpty,
         ]}
       >
+        {isLoggedToday ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.loggedTodayStroke,
+              {
+                top: -LOGGED_TODAY_BORDER,
+                left: -LOGGED_TODAY_BORDER,
+                right: -LOGGED_TODAY_BORDER,
+                bottom: -LOGGED_TODAY_BORDER,
+                borderRadius: circleSize / 2 + LOGGED_TODAY_BORDER,
+                borderWidth: LOGGED_TODAY_BORDER,
+              },
+            ]}
+          />
+        ) : null}
         {showBestDayStar ? (
           <View
             pointerEvents="none"
@@ -105,9 +120,11 @@ const styles = StyleSheet.create({
   ringInnerLogged: {
     backgroundColor: Colors.light.green,
   },
-  ringInnerLoggedToday: {
-    borderWidth: 1.5,
+  /** Drawn outside the solid disc so fill size/center match an empty day. */
+  loggedTodayStroke: {
+    position: "absolute",
     borderColor: Colors.light.bordercolortodayselectedring,
+    backgroundColor: "transparent",
   },
   ringInnerMenstruation: {
     backgroundColor: Colors.light.red,
@@ -119,7 +136,7 @@ const styles = StyleSheet.create({
   ringInnerSelectedEmpty: {
     // Same stroke as upcoming days so today doesn't look larger.
     backgroundColor: Colors.light.greybuttonBackground,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: "rgba(255, 255, 255, 0.32)",
   },
   ringInnerFuture: {

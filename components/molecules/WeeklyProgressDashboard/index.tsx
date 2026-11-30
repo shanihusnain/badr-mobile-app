@@ -406,8 +406,8 @@ const styles = StyleSheet.create({
   },
   statsCount: {
     color: Colors.light.white,
-    fontWeight: "700",
+    fontWeight: "600",
     fontSize: ms(20),
-    fontFamily: fonts.primary.bold,
+    fontFamily: fonts.primary.semiBold,
   },
 });

@@ -87,7 +87,7 @@ export function FidyaWeeklyProgressDashboard({
   streakDays = 1,
   vsLastWeek = null,
   vsLastWeekDisplay = null,
-  motivationalQuote = "Remember, Fidya is a chance to give back and invite barakah into your life.",
+  motivationalQuote = "",
   selectedDayIndex = 6,
   onDayPress,
   onPrevWeek,

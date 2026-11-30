@@ -692,9 +692,7 @@ export function mapMissedRamadanFrameWeekSummary(
     streakDays: getFastingFrameWeekStreakDays(frame),
     previousWeekCompletedCount,
     upcomingPlannedThisWeek,
-    motivationalQuote:
-      motivationalQuote ||
-      "Make up what you owe with sincerity — every fast counts.",
+    motivationalQuote: motivationalQuote || undefined,
     showPreviousWeekStat: vsLastWeek != null,
     vsLastWeek,
     vsLastWeekDisplay,
