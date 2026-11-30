@@ -190,10 +190,10 @@ export function ObligatoryPrayersHomeSection({ obligatoryPrayers }: Props) {
           style={styles.obligatoryPrayersAddBtn}
           onPress={handleAddPrayer}
         >
+          <Text style={styles.obligatoryPrayersAddText}>{addLabel}</Text>
           <View style={styles.obligatoryPrayersAddIcon}>
             <Ionicons name="add" size={14} color="white" />
           </View>
-          <Text style={styles.obligatoryPrayersAddText}>{addLabel}</Text>
         </TouchableOpacity>
       </View>
 

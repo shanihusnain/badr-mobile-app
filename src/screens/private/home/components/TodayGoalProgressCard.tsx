@@ -54,8 +54,8 @@ export function TodayGoalProgressCard({ entry }: Props) {
 
   const translatedTitle = getTodayGoalTitle(entry.id, entry.goalTitle);
   const translatedDesc = getTodayGoalDesc(entry.id, entry.description);
-  // Larger circle + ~72% glyph fill to match Figma weight (still clipped safely).
-  const iconCircleSize = s(40);
+  // Shared circle before each description (Fajr, Duha, Sunnah, etc.).
+  const iconCircleSize = s(28);
   const iconSize = iconCircleSize * 0.7;
   const entryIcon = resolveMyDayEntryIcon(entry, Colors.light.white, iconSize);
 
