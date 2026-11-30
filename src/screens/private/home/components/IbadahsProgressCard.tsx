@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     borderRadius: ms(12),
     borderWidth: 1,
     paddingHorizontal: ms(16),
-    paddingVertical: ms(16),
+    paddingVertical: ms(14),
     marginBottom: ms(18),
   },
   leftSection: {

@@ -89,7 +89,10 @@ export function getDetailedIbadahIcon(
       return <IstikharaPrayerDetailedIcon color={color} size={size + 2} />;
     case "prayer-shukr":
       return (
-        <ShukrPrayerDetailedIbadhasIcon color={color} size={Math.round(size * 1.25)} />
+        <ShukrPrayerDetailedIbadhasIcon
+          color={color}
+          size={Math.round(size * 1.25)}
+        />
       );
     case "prayer-qiyam":
       return <QiyamAlLaylDetailedIbadhasIcon color={color} size={size} />;
@@ -275,8 +278,8 @@ const styles = StyleSheet.create({
     borderRadius: ms(12),
     borderWidth: 1,
     paddingHorizontal: ms(16),
-    paddingVertical: ms(16),
-    marginBottom: ms(16),
+    paddingVertical: ms(14),
+    marginBottom: ms(14),
     overflow: "hidden",
   },
   leftSection: {

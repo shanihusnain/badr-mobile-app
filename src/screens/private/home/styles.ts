@@ -1142,8 +1142,8 @@ export const styles = StyleSheet.create({
     gap: ms(6),
     backgroundColor: Colors.light.green,
     borderRadius: ms(6),
-    paddingVertical: ms(5),
-    paddingHorizontal: ms(8),
+    paddingVertical: ms(3),
+    paddingHorizontal: ms(6),
   },
   dayProgressTimeBadgeText: {
     fontFamily: fonts.primary.semiBold,
@@ -1185,10 +1185,10 @@ export const styles = StyleSheet.create({
     alignItems: "center",
   },
   dayProgressTimesColumn: {
-    gap: ms(12),
+    gap: ms(10),
   },
   dayProgressTimePlaceholder: {
-    height: ms(13),
+    height: ms(12),
   },
   dayProgressMutedTime: {
     color: Colors.light.grey,
@@ -1547,7 +1547,7 @@ export const styles = StyleSheet.create({
     textAlign: "center",
   },
   timeSpentXAxisDateLabelWeek: {
-     color: Colors.light.grey,
+    color: Colors.light.grey,
     fontFamily: fonts.primary.medium,
     fontSize: ms(10),
     lineHeight: ms(10),
@@ -1565,7 +1565,6 @@ export const styles = StyleSheet.create({
   timeSpentXAxisDayLabelSelected: {
     color: Colors.light.white,
     fontWeight: "600",
-    
   },
   timeSpentXAxisDateLabelWeekSelected: {
     color: Colors.light.green,
