@@ -13,6 +13,7 @@ import { FilledChevronIconForQuranGoal } from "@/assets/icons/FilledChevronIconF
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { useTranslation } from "react-i18next";
 import { formatJuzVerseLabel } from "../quranJuzVerseMap";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   juz: number;
@@ -43,19 +44,19 @@ type Props = {
 
 type ActiveHandle = "start" | "end" | null;
 
-const THUMB_SIZE = 22;
-const THUMB_HIT_SIZE = 44;
+const THUMB_SIZE = ms(22);
+const THUMB_HIT_SIZE = ms(44);
 const THUMB_RADIUS = THUMB_SIZE / 2;
 const THUMB_HIT_RADIUS = THUMB_HIT_SIZE / 2;
 /** Keep thumb circles from stacking when ayah values map close together. */
-const MIN_THUMB_CENTER_GAP = THUMB_SIZE + 4;
+const MIN_THUMB_CENTER_GAP = THUMB_SIZE + ms(4);
 /**
  * Inset the track from the card edges so the slider line is shorter than
  * the chip row. Chips keep their own edge inset so they never kiss the border.
  */
-const TRACK_HORIZONTAL_INSET = 20;
+const TRACK_HORIZONTAL_INSET = ms(20);
 /** Keep ayah chips off the green card edges. */
-const CHIP_EDGE_INSET = 8;
+const CHIP_EDGE_INSET = ms(8);
 
 /**
  * First log (start at ayah 1): default end to 2.
@@ -69,29 +70,29 @@ export function getDefaultEndAyat(startAyat: number, maxAyat: number): number {
   }
   return max;
 }
-const TRACK_HEIGHT = 6;
+const TRACK_HEIGHT = ms(6);
 /** Figma: white vertical tick at ayah 1 / track start. */
-const START_BAR_WIDTH = 2;
-const START_BAR_HEIGHT = 16;
-const LABEL_LINE_HEIGHT = 11;
-const CARET_HALF = 4;
-const THUMB_CHEVRON_SIZE = 10;
+const START_BAR_WIDTH = ms(2);
+const START_BAR_HEIGHT = ms(16);
+const LABEL_LINE_HEIGHT = ms(11);
+const CARET_HALF = ms(4);
+const THUMB_CHEVRON_SIZE = ms(10);
 
 /** Completion / Juz / Hizb — Figma-matched chip padding above thumbs. */
 const DEFAULT_CHIP = {
-  paddingH: 8,
-  paddingV: 3,
+  paddingH: ms(8),
+  paddingV: ms(3),
   /** Space from pill bottom → thumb top (caret sits in this gap). */
-  toTrackGap: 4,
-  labelGap: 6,
+  toTrackGap: ms(4),
+  labelGap: ms(6),
 } as const;
 
 /** Memorisation by Surah — roomier chip width / gap above thumbs. */
 const SURAH_CHIP = {
-  paddingH: 12,
-  paddingV: 4,
-  toTrackGap: 4,
-  labelGap: 8,
+  paddingH: ms(12),
+  paddingV: ms(4),
+  toTrackGap: ms(4),
+  labelGap: ms(8),
 } as const;
 
 function getChipMetrics(variant: "surah" | "default") {
@@ -113,7 +114,7 @@ function getChipMetrics(variant: "surah" | "default") {
 
 /** Fallback estimate until onLayout measures the real chip width. */
 function estimateLabelWidth(text: string, paddingH: number): number {
-  return Math.max(Math.ceil(text.length * 5.4) + paddingH * 2, 28);
+  return Math.max(Math.ceil(text.length * 5.4) + paddingH * 2, ms(28));
 }
 
 function getLabelLeft(
@@ -748,7 +749,7 @@ const localStyles = StyleSheet.create({
     width: "100%",
     overflow: "visible",
     // Figma: sit below the header with a small breathing gap (not pulled up).
-    marginTop: -1,
+    marginTop: ms(-1),
   },
   sliderArea: {
     position: "relative",
@@ -759,7 +760,7 @@ const localStyles = StyleSheet.create({
   labelPill: {
     position: "absolute",
     backgroundColor: Colors.light.darkgrey,
-    borderRadius: 4,
+    borderRadius: ms(4),
     alignItems: "center",
     justifyContent: "center",
     // Width comes from content — do not stretch the grey chip.
@@ -767,7 +768,7 @@ const localStyles = StyleSheet.create({
   },
   labelCaret: {
     position: "absolute",
-    bottom: -4,
+    bottom: ms(-4),
     width: 0,
     height: 0,
     borderLeftWidth: CARET_HALF,
@@ -781,7 +782,7 @@ const localStyles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    fontSize: 9,
+    fontSize: ms(9),
     lineHeight: LABEL_LINE_HEIGHT,
     textAlign: "center",
     includeFontPadding: false,
@@ -814,7 +815,7 @@ const localStyles = StyleSheet.create({
     position: "absolute",
     width: START_BAR_WIDTH,
     height: START_BAR_HEIGHT,
-    borderRadius: 1,
+    borderRadius: ms(1),
     backgroundColor: Colors.light.white,
   },
   /**
@@ -853,12 +854,12 @@ const localStyles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    fontSize: 9.5,
-    lineHeight: 9.5,
+    fontSize: ms(9.5),
+    lineHeight: ms(9.5),
     textAlign: "left",
     opacity: 0.8,
     // Gap below the visible thumb — pull summary slightly closer to the track.
-    marginTop: 6,
+    marginTop: ms(6),
     // Align with the track start (TRACK_HORIZONTAL_INSET).
     paddingHorizontal: TRACK_HORIZONTAL_INSET,
     zIndex: 0,

@@ -22,6 +22,7 @@ import {
   LighteningIcon,
   WeighBalanceIcon,
 } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   fastingType: string;
@@ -55,7 +56,7 @@ function getStatIcon(icon: string | null | undefined, key: string) {
     normalizedIcon === "CLOCK" ||
     normalizedIcon === "TIME"
   ) {
-    return <InsightGreenClockIcon size={17} />;
+    return <InsightGreenClockIcon size={ms(17)} />;
   }
   if (
     normalizedKey.includes("STREAK") ||
@@ -67,7 +68,7 @@ function getStatIcon(icon: string | null | undefined, key: string) {
 
   switch (normalizedIcon) {
     case "CHECK":
-      return <GoldenTickIcon size={22} />;
+      return <GoldenTickIcon size={ms(22)} />;
     case "STAR":
       return <BestdayStarIcon />;
     default:
@@ -146,7 +147,7 @@ export const FastingGoalInformationSheet = forwardRef<BottomSheet, Props>(
                 <TaperedCircleBorder
                   percentage={`${achievementPct}%`}
                   borderColor={Colors.light.dullWhiteOpacity}
-                  size={102}
+                  size={ms(102)}
                   variant="illuminated"
                 >
                   <View style={styles.ringInner}>
@@ -160,7 +161,7 @@ export const FastingGoalInformationSheet = forwardRef<BottomSheet, Props>(
                   </View>
                 </TaperedCircleBorder>
               </View>
-              <TopSpace top={32} />
+              <TopSpace top={ms(32)} />
               {data.greeting ? (
                 <Text style={styles.headline}>
                   {renderWithNumberStyle(data.greeting, styles.boldNumber)}
@@ -213,14 +214,14 @@ export const FastingGoalInformationSheet = forwardRef<BottomSheet, Props>(
 
 const styles = StyleSheet.create({
   centered: {
-    paddingVertical: 48,
+    paddingVertical: ms(48),
     alignItems: "center",
     justifyContent: "center",
   },
   errorText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     textAlign: "center",
     opacity: 0.85,
   },
@@ -228,39 +229,39 @@ const styles = StyleSheet.create({
     width: "100%",
     // BottomSheetWrapper already pads horizontally — keep card nearly full-width.
     paddingHorizontal: 0,
-    paddingBottom: 24,
-    marginTop: 56,
+    paddingBottom: ms(24),
+    marginTop: ms(56),
   },
   card: {
     backgroundColor: Colors.light.darkgrey,
     alignSelf: "center",
     width: "100%",
-    borderRadius: 16,
-    paddingTop: 20,
-    paddingHorizontal: 18,
+    borderRadius: ms(16),
+    paddingTop: ms(20),
+    paddingHorizontal: ms(18),
     // Extra bottom padding lengthens the grey card without shifting content.
-    paddingBottom: 72,
-    minHeight: 520,
+    paddingBottom: ms(72),
+    minHeight: ms(520),
     justifyContent: "flex-start",
   },
   ringWrap: {
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: 20,
-    paddingBottom: 26,
+    paddingTop: ms(20),
+    paddingBottom: ms(26),
     position: "relative",
   },
   ringInner: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: ms(4),
     width: "100%",
     height: "100%",
   },
   ringGoalText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
     textAlign: "center",
   },
@@ -272,23 +273,23 @@ const styles = StyleSheet.create({
   percentNumber: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 28,
+    fontSize: ms(28),
     fontWeight: "400",
   },
   percentSymbol: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 11,
-    marginLeft: 2,
+    fontSize: ms(11),
+    marginLeft: ms(2),
   },
   headline: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "700",
     textAlign: "left",
-    lineHeight: 24,
-    marginBottom: 2,
+    lineHeight: ms(24),
+    marginBottom: ms(2),
   },
   boldNumber: {
     fontFamily: fonts.primary.bold,
@@ -297,41 +298,41 @@ const styles = StyleSheet.create({
   body: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "400",
     textAlign: "left",
-    lineHeight: 22,
-    marginBottom: 12,
+    lineHeight: ms(22),
+    marginBottom: ms(12),
   },
   closing: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "400",
     textAlign: "left",
-    lineHeight: 22,
-    marginBottom: 20,
+    lineHeight: ms(22),
+    marginBottom: ms(20),
   },
   statsList: {
-    marginTop: 4,
-    gap: 14,
+    marginTop: ms(4),
+    gap: ms(14),
     width: "100%",
-    paddingLeft: 18,
+    paddingLeft: ms(18),
   },
   statRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: ms(10),
   },
   statIcon: {
-    width: 24,
+    width: ms(24),
     alignItems: "center",
   },
   statText: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
   },
   statValue: {
     fontFamily: fonts.primary.semiBold,

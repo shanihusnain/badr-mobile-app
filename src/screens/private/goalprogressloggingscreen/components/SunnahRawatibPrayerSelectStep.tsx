@@ -8,6 +8,7 @@ import {
   SUNNAH_ICON_COMPONENTS,
   type SunnahPrayerId,
 } from "@/src/utils/prayerSlotIcons";
+import { ms } from "@/src/utils/responsive";
 
 export type { SunnahPrayerId };
 
@@ -116,19 +117,19 @@ const SunnahPrayerItem = React.memo(
             },
           ]}
         >
-          <Icon color={iconColor} size={14} />
+          <Icon color={iconColor} size={ms(14)} />
         </View>
         {isFullyLogged && (
           <View style={styles.prayerCheckBadge}>
-            <GreenTickIcon color={Colors.light.green} size={8} />
+            <GreenTickIcon color={Colors.light.green} size={ms(8)} />
           </View>
         )}
         {isNotCounted ? (
           <Text
             style={{
               color: Colors.light.subtext,
-              fontSize: 8,
-              marginTop: 2,
+              fontSize: ms(8),
+              marginTop: ms(2),
               textAlign: "center",
             }}
             numberOfLines={1}
@@ -144,9 +145,9 @@ const SunnahPrayerItem = React.memo(
 /** When all 6 Sunnah slots are in the goal, show 3 per page with side arrows. */
 const PRAYER_PAGE_SIZE = 3;
 const PAGINATE_MIN_OPTIONS = 6;
-const PAGE_CHEVRON_SIZE = 14;
-const PAGE_CHEVRON_ICON_ROW_TOP = 23;
-const PAGE_CHEVRON_ICON_ROW_HEIGHT = 18;
+const PAGE_CHEVRON_SIZE = ms(14);
+const PAGE_CHEVRON_ICON_ROW_TOP = ms(23);
+const PAGE_CHEVRON_ICON_ROW_HEIGHT = ms(18);
 
 const pageChevronColor = (enabled: boolean) =>
   enabled ? Colors.light.white : Colors.light.graylightshade;
@@ -299,32 +300,32 @@ const localStyles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     justifyContent: "flex-end",
-    marginBottom: 6,
+    marginBottom: ms(6),
   },
   labelLine: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
-    fontSize: 8,
-    lineHeight: 9,
+    fontSize: ms(8),
+    lineHeight: ms(9),
     textAlign: "center",
     width: "100%",
     letterSpacing: -0.6,
   },
   labelLineSecond: {
-    marginTop: -1,
+    marginTop: ms(-1),
   },
   prayerSelectRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     alignSelf: "stretch",
     width: "95%",
-    marginLeft: 4,
-    marginRight: -10,
+    marginLeft: ms(4),
+    marginRight: ms(-10),
     justifyContent: "space-between",
   },
   prayerPageArrow: {
-    width: 16,
+    width: ms(16),
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
@@ -334,6 +335,6 @@ const localStyles = StyleSheet.create({
   prayerPageGrid: {
     flex: 1,
     width: undefined,
-    paddingHorizontal: 18,
+    paddingHorizontal: ms(18),
   },
 });

@@ -4,6 +4,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Colors } from "@/constants/theme";
 import { KaffarahMealIcon } from "@/assets/icons/KaffarahMealIcon";
 import type { VolunteeringCategoryId } from "@/src/screens/private/goalprogressloggingscreen/volunteeringCategories";
+import { ms } from "@/src/utils/responsive";
 
 export type VolunteeringRingCategory = VolunteeringCategoryId | null;
 
@@ -19,7 +20,7 @@ type Props = {
 };
 
 /** Best-day ring is slightly larger (same boost as SinglePrayerDayRing). */
-const BEST_DAY_SIZE_BOOST = 6;
+const BEST_DAY_SIZE_BOOST = ms(6);
 
 function CategoryIcon({
   category,
@@ -150,9 +151,9 @@ export function VolunteeringDayRing({
       style={[
         styles.ringOuter,
         {
-          width: size + BEST_DAY_SIZE_BOOST + 5,
-          height: size + BEST_DAY_SIZE_BOOST + 5,
-          borderRadius: 8,
+          width: size + BEST_DAY_SIZE_BOOST + ms(5),
+          height: size + BEST_DAY_SIZE_BOOST + ms(5),
+          borderRadius: ms(8),
         },
         isBlurDay && styles.ringOuterBlur,
       ]}

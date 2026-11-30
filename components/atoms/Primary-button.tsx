@@ -50,10 +50,7 @@ export default function PrimaryButton({
       {...props}
     >
       {showLoading ? (
-        <ActivityIndicator
-          size="small"
-          color={Colors.light.blackBackground}
-        />
+        <ActivityIndicator size="small" color={Colors.light.blackBackground} />
       ) : (
         <Text
           style={[
@@ -72,17 +69,17 @@ const styles = StyleSheet.create({
   button: {
     width: "100%",
     borderRadius: ms(4),
-    paddingVertical: ms(8),
+    paddingVertical: ms(7),
     paddingHorizontal: ms(8),
     // padding + label lineHeight — keeps loading/disabled the same height as enabled
-    minHeight: ms(41),
+    minHeight: ms(40),
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: Colors.light.green,
   },
   buttonCompact: {
     paddingVertical: ms(2),
-    minHeight: ms(32),
+    minHeight: ms(30),
   },
   buttonLoading: {
     backgroundColor: Colors.light.green,

@@ -1,123 +1,106 @@
 /**
- * Week-1 footer always targets 3 display lines. Break at clause punctuation
- * first, then at natural joins (to / and / with / ,) — not raw midpoints.
- * e.g. "...3 days;" / "prepare your heart" / "to fast."
+ * Week-1 footer always targets 3 display lines. Breaks are chosen so the
+ * longest line is as short as possible (each line must fit the narrow quote
+ * column without wrapping, or the fixed 3-line box clips the end), preferring
+ * clause punctuation and natural joins over raw word counts.
+ * e.g. "No progress in Week 1." / "Istikhara is for all" / "decisions, big or small."
  */
-function findNaturalSplit(text: string): [string, string] {
-  const mid = Math.ceil(text.length / 2);
-  const windowStart = Math.max(0, Math.floor(text.length * 0.2));
-  const windowEnd = Math.min(text.length - 1, Math.ceil(text.length * 0.9));
 
-  // Prefer conjunction / preposition starts — keeps lists like
-  // "filled with light, mercy," + "and reward." (not cutting before mercy).
-  const preferredBefore: Array<{ token: string; bias: number }> = [
-    { token: " and ", bias: -8 },
-    { token: " to ", bias: -4 },
-    { token: " with ", bias: -2 },
-    { token: " for ", bias: -2 },
-    { token: " that ", bias: -2 },
-  ];
+const BREAK_AFTER_STRONG = /[.;:!?—–]$/;
+const BREAK_AFTER_COMMA = /,$/;
+const BREAK_BEFORE = new Set(["and", "to", "with", "for", "that", "but", "so"]);
+// Never leave these dangling at the end of a line.
+const WEAK_LINE_END = new Set([
+  "a",
+  "an",
+  "the",
+  "of",
+  "in",
+  "is",
+  "to",
+  "and",
+  "your",
+  "my",
+  "you",
+  "by",
+  "at",
+  "on",
+  "for",
+  "with",
+  "be",
+]);
 
-  let best = -1;
-  let bestScore = Number.POSITIVE_INFINITY;
-  for (const { token, bias } of preferredBefore) {
-    let from = 0;
-    while (from < text.length) {
-      const idx = text.indexOf(token, from);
-      if (idx < 0) break;
-      if (idx >= windowStart && idx <= windowEnd) {
-        const score = Math.abs(idx - mid) + bias;
-        if (score < bestScore) {
-          bestScore = score;
-          best = idx;
-        }
-      }
-      from = idx + token.length;
-    }
-  }
-
-  if (best > 0) {
-    return [text.slice(0, best).trim(), text.slice(best).trim()];
-  }
-
-  // Fallback: comma (keep comma on previous line).
-  let from = 0;
-  while (from < text.length) {
-    const idx = text.indexOf(", ", from);
-    if (idx < 0) break;
-    if (idx >= windowStart && idx <= windowEnd) {
-      const score = Math.abs(idx - mid);
-      if (score < bestScore) {
-        bestScore = score;
-        best = idx + 1;
-      }
-    }
-    from = idx + 2;
-  }
-
-  if (best > 0) {
-    return [text.slice(0, best).trim(), text.slice(best).trim()];
-  }
-
-  let splitAt = text.lastIndexOf(" ", mid);
-  if (splitAt <= 0) splitAt = text.indexOf(" ", mid);
-  if (splitAt > 0) {
-    return [text.slice(0, splitAt).trim(), text.slice(splitAt).trim()];
-  }
-  return [text, ""];
+/** Split on spaces, plus after em/en dashes that are glued to the next word. */
+function tokenize(text: string): string[] {
+  return text
+    .split(/\s+/)
+    .filter(Boolean)
+    .flatMap((word) => word.split(/(?<=[—–])(?=\S)/));
 }
 
-function splitIntoThreeLines(line1: string, rest: string): string {
-  const words = rest.split(/\s+/).filter(Boolean);
-  // Short remainder → split the first clause so "mercy" stays with "light,"
-  // e.g. "Your fasts are filled" / "with light, mercy," / "and reward."
-  if (words.length <= 2) {
-    const [a, b] = findNaturalSplit(line1);
-    if (b) return `${a}\n${b}\n${rest}`;
-    if (words.length >= 2) {
-      return `${line1}\n${words.slice(0, -1).join(" ")}\n${words[words.length - 1]}`;
-    }
-    return `${line1}\n${rest}`;
+function joinTokens(tokens: string[]): string {
+  return tokens.reduce(
+    (acc, token, i) =>
+      i === 0 ? token : /[—–]$/.test(tokens[i - 1]) ? acc + token : `${acc} ${token}`,
+    "",
+  );
+}
+
+function breakCost(tokens: string[], breakAt: number): number {
+  const prev = tokens[breakAt - 1];
+  const next = tokens[breakAt];
+  let cost = 0;
+  if (BREAK_AFTER_STRONG.test(prev)) cost -= 5;
+  else if (BREAK_AFTER_COMMA.test(prev)) cost -= 4;
+  else if (BREAK_BEFORE.has(next.toLowerCase())) cost -= 2;
+  if (WEAK_LINE_END.has(prev.toLowerCase().replace(/[^\p{L}]/gu, ""))) {
+    cost += 6;
   }
-  const [line2, line3] = findNaturalSplit(rest);
-  if (line3) return `${line1}\n${line2}\n${line3}`;
-  return `${line1}\n${words.slice(0, -1).join(" ")}\n${words[words.length - 1]}`;
+  return cost;
+}
+
+function splitIntoThreeLines(tokens: string[]): string[] {
+  const n = tokens.length;
+  let best: [number, number] = [1, 2];
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (let i = 1; i < n - 1; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const lines = [
+        joinTokens(tokens.slice(0, i)),
+        joinTokens(tokens.slice(i, j)),
+        joinTokens(tokens.slice(j)),
+      ];
+      const lengths = lines.map((l) => l.length);
+      const longest = Math.max(...lengths);
+      const shortest = Math.min(...lengths);
+      const score =
+        longest * 3 +
+        (longest - shortest) * 0.25 +
+        breakCost(tokens, i) +
+        breakCost(tokens, j);
+      if (score < bestScore) {
+        bestScore = score;
+        best = [i, j];
+      }
+    }
+  }
+
+  const [i, j] = best;
+  return [
+    joinTokens(tokens.slice(0, i)),
+    joinTokens(tokens.slice(i, j)),
+    joinTokens(tokens.slice(j)),
+  ];
 }
 
 /** Display-only: always 3 lines for week-1 footer, with natural join points. */
 export function formatMotivationalQuoteForThreeLines(quote: string): string {
   const trimmed = quote.trim();
   if (!trimmed) return trimmed;
-  if (trimmed.includes("\n")) {
-    const existing = trimmed
-      .split(/\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (existing.length >= 3) return existing.slice(0, 3).join("\n");
-    if (existing.length === 2) {
-      return splitIntoThreeLines(existing[0], existing[1]);
-    }
-  }
 
-  const clauseMatch = trimmed.match(/^(.+?[;:])\s*(.+)$/);
-  if (clauseMatch) {
-    return splitIntoThreeLines(clauseMatch[1].trim(), clauseMatch[2].trim());
-  }
+  const tokens = tokenize(trimmed);
+  if (tokens.length < 3) return joinTokens(tokens);
 
-  const words = trimmed.split(/\s+/).filter(Boolean);
-  if (words.length < 3) return trimmed;
-
-  // Prefer natural joins (and / with / that / comma) over raw word-thirds
-  // so medium-length quotes don't collapse to 2 wrapped lines on device.
-  const [line1, rest] = findNaturalSplit(trimmed);
-  if (rest) return splitIntoThreeLines(line1, rest);
-
-  const third = Math.ceil(words.length / 3);
-  return [
-    words.slice(0, third).join(" "),
-    words.slice(third, third * 2).join(" "),
-    words.slice(third * 2).join(" "),
-  ]
-    .filter(Boolean)
-    .join("\n");
+  return splitIntoThreeLines(tokens).join("\n");
 }

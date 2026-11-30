@@ -11,6 +11,7 @@ import { SadaqahFoodReliefBestDayIcon } from "@/assets/icons/SadaqahFoodReliefBe
 import { SadaqahDebtBestDayIcon } from "@/assets/icons/SadaqahDebtBestDayIcon";
 import { SadaqahQardHassanBestDayIcon } from "@/assets/icons/SadaqahQardHassanBestDayIcon";
 import type { LillahCategoryId } from "@/src/screens/private/goalprogressloggingscreen/lillahCategories";
+import { ms } from "@/src/utils/responsive";
 
 export type LillahRingCategory = LillahCategoryId | null;
 
@@ -26,7 +27,7 @@ type Props = {
 };
 
 /** Best-day ring is slightly larger (same boost as SinglePrayerDayRing). */
-const BEST_DAY_SIZE_BOOST = 6;
+const BEST_DAY_SIZE_BOOST = ms(6);
 
 function CategoryIcon({
   category,
@@ -161,9 +162,9 @@ export function LillahDayRing({
       style={[
         styles.ringOuter,
         {
-          width: size + BEST_DAY_SIZE_BOOST + 5,
-          height: size + BEST_DAY_SIZE_BOOST + 5,
-          borderRadius: 8,
+          width: size + BEST_DAY_SIZE_BOOST + ms(5),
+          height: size + BEST_DAY_SIZE_BOOST + ms(5),
+          borderRadius: ms(8),
         },
         isBlurDay && styles.ringOuterBlur,
       ]}

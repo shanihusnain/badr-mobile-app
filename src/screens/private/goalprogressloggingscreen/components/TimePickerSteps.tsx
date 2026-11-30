@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TextInput, TouchableOpacity } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 
 export type StartTimeParts = {
   hour: string;
@@ -281,9 +282,9 @@ export const StartTimeStep: React.FC<StartTimeStepProps> = ({
             {canTogglePeriod ? (
               <Ionicons
                 name="chevron-down"
-                size={14}
+                size={ms(14)}
                 color={Colors.light.white}
-                style={{ marginTop: 2 }}
+                style={{ marginTop: ms(2) }}
               />
             ) : null}
           </TouchableOpacity>

@@ -89,10 +89,10 @@ export const styles = StyleSheet.create({
 
   primaryButton: {
     width: "90%",
-    minHeight: s(40),
+    minHeight: s(38),
     borderRadius: ms(6),
-    paddingTop: ms(10),
-    paddingBottom: ms(10),
+    paddingTop: ms(9),
+    paddingBottom: ms(9),
     paddingHorizontal: ms(8),
     justifyContent: "center",
     alignItems: "center",

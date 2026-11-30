@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { Colors } from "@/constants/theme";
 import { BestdayStarIcon } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
 import {
   clampDailyRecitationTarget,
   getRecitationSegmentColor,
@@ -19,7 +20,7 @@ type Props = {
 };
 
 /** Match SinglePrayerDayRing — best day circle is slightly larger. */
-const BEST_DAY_SIZE_BOOST = 6;
+const BEST_DAY_SIZE_BOOST = ms(6);
 
 export function QuranRecitationDayRing({
   day,
@@ -75,9 +76,9 @@ export function QuranRecitationDayRing({
         style={[
           styles.ringOuter,
           {
-            width: size + BEST_DAY_SIZE_BOOST + 5,
-            height: size + BEST_DAY_SIZE_BOOST + 5,
-            borderRadius: (size + BEST_DAY_SIZE_BOOST + 5) / 2,
+            width: size + BEST_DAY_SIZE_BOOST + ms(5),
+            height: size + BEST_DAY_SIZE_BOOST + ms(5),
+            borderRadius: (size + BEST_DAY_SIZE_BOOST + ms(5)) / 2,
             opacity: fadeAnim,
           },
         ]}
@@ -130,8 +131,8 @@ export function QuranRecitationDayRing({
       style={[
         styles.ringOuter,
         {
-          width: size + 6,
-          height: size + 6,
+          width: size + ms(6),
+          height: size + ms(6),
           opacity: fadeAnim,
         },
         isSelected && styles.ringOuterSelected,

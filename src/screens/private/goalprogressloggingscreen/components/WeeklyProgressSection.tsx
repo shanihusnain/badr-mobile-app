@@ -179,6 +179,7 @@ import {
 import { useAuth } from "@/provider/useAuth";
 import type { PrayerGoalFrameData } from "@/src/api/queries/useGetPrayerGoalFrame";
 import type { QuranGoalFrameData } from "@/src/api/queries/useGetQuranGoalFrame";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalData: GoalData;
@@ -2012,7 +2013,7 @@ export function WeeklyProgressSection({
               isToday={day.isToday}
               isFuture={day.isFuture}
               size={size}
-              strokeWidth={2.5}
+              strokeWidth={ms(2.5)}
             />
           )}
         />
@@ -2042,7 +2043,7 @@ export function WeeklyProgressSection({
             isToday={day.isToday}
             isFuture={day.isFuture}
             size={size}
-            strokeWidth={2.5}
+            strokeWidth={ms(2.5)}
           />
         )}
       />
@@ -3008,7 +3009,7 @@ export function WeeklyProgressSection({
           isToday={day.isToday}
           isFuture={day.isFuture}
           size={size}
-          strokeWidth={2.5}
+          strokeWidth={ms(2.5)}
         />
       )}
     />

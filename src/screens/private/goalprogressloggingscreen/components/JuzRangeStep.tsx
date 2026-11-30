@@ -8,6 +8,7 @@ import {
   MIN_JUZ,
   snapJuzOffExcluded,
 } from "../quranRecitationCompletionTarget";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   startJuz: number;
@@ -58,16 +59,16 @@ export function JuzRangeStep({
   };
 
   return (
-    <View style={{ marginTop: 12, alignItems: "center" }}>
+    <View style={{ marginTop: ms(12), alignItems: "center" }}>
       <View
         style={{
           flexDirection: "row",
           alignItems: "flex-start",
           justifyContent: "center",
-          gap: 10,
+          gap: ms(10),
         }}
       >
-        <View style={{ alignItems: "center", gap: 4 }}>
+        <View style={{ alignItems: "center", gap: ms(4) }}>
           <JuzStepper
             value={startJuz}
             min={goalMin}
@@ -81,7 +82,7 @@ export function JuzRangeStep({
           <Text
             style={{
               color: Colors.light.white,
-              fontSize: 10.5,
+              fontSize: ms(10.5),
               fontWeight: "500",
               opacity: 0.6,
               textAlign: "center",
@@ -90,11 +91,11 @@ export function JuzRangeStep({
             {t("progressLogging.juzPrefixLegend")}
           </Text>
         </View>
-        <View style={{ height: 24, justifyContent: "center" }}>
+        <View style={{ height: ms(24), justifyContent: "center" }}>
           <Text
             style={{
               color: Colors.light.white,
-              fontSize: 14,
+              fontSize: ms(14),
               fontWeight: "600",
             }}
           >

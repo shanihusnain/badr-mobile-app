@@ -93,9 +93,9 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   } satisfies ViewStyle,
   buttonCompact: {
-    paddingTop: ms(5),
-    paddingBottom: ms(5),
-    minHeight: ms(35),
+    paddingTop: ms(2),
+    paddingBottom: ms(2),
+    minHeight: ms(30),
   },
   buttonModal: {
     paddingTop: ms(3),

@@ -18,6 +18,7 @@ import { FLOW_CARD_HEIGHT, styles } from "./DailyProgressLogging.styles";
 import { resolveQuranGoalCardStatusLabel } from "./resolveQuranGoalCardStatusLabel";
 import { surahGoalStyles } from "./SurahRecitationGoals.styles";
 import { stripEnglishParenthetical } from "@/src/utils/quranGoalMap";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goal: SurahMemorisationGoal;
@@ -111,7 +112,7 @@ export function SurahMemorisationGoalCard({
             {/* Same structure as Istikhara summaryBody + textBlock */}
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
-                <QuranMemorizationIcon color={Colors.light.white} size={26} />
+                <QuranMemorizationIcon color={Colors.light.white} size={ms(26)} />
               </View>
 
               <View style={surahGoalStyles.textColumn}>
@@ -165,14 +166,14 @@ export function SurahMemorisationGoalCard({
                   style={surahGoalStyles.insightsBtn}
                   onPress={() => quranFrame?.openInsights?.()}
                   activeOpacity={0.8}
-                  hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                  hitSlop={{ top: ms(12), bottom: ms(12), left: ms(8), right: ms(8) }}
                 >
                   <Text style={surahGoalStyles.insightsText}>
                     {t("progressLogging.viewInsights")}
                   </Text>
                   <Ionicons
                     name="chevron-forward"
-                    size={22}
+                    size={ms(22)}
                     color={Colors.light.white}
                   />
                 </TouchableOpacity>
@@ -189,7 +190,7 @@ export function SurahMemorisationGoalCard({
                 activeOpacity={0.8}
                 disabled={isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             ) : null}
           </View>

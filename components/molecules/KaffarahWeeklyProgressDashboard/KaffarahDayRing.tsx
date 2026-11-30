@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Colors } from "@/constants/theme";
 import { KaffarahDashboardClothesIcon } from "@/assets/icons/KaffarahDashboardClothesIcon";
 import { KaffarahMealIcon } from "@/assets/icons/KaffarahMealIcon";
+import { ms } from "@/src/utils/responsive";
 
 export type KaffarahRingCategory = "clothes" | "meals" | null;
 
@@ -18,7 +19,7 @@ type Props = {
 };
 
 /** Best-day ring is slightly larger (same boost as SinglePrayerDayRing). */
-const BEST_DAY_SIZE_BOOST = 6;
+const BEST_DAY_SIZE_BOOST = ms(6);
 
 /**
  * Kaffarah 7-day rings:
@@ -107,9 +108,9 @@ export function KaffarahDayRing({
       style={[
         styles.ringOuter,
         {
-          width: size + BEST_DAY_SIZE_BOOST + 5,
-          height: size + BEST_DAY_SIZE_BOOST + 5,
-          borderRadius: 8,
+          width: size + BEST_DAY_SIZE_BOOST + ms(5),
+          height: size + BEST_DAY_SIZE_BOOST + ms(5),
+          borderRadius: ms(8),
         },
         isBlurDay && styles.ringOuterBlur,
       ]}

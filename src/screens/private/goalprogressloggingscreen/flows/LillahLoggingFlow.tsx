@@ -45,6 +45,7 @@ import {
   sadaqahUiCategoryToCauseCategory,
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type LillahStepId =
   | "date"
@@ -297,27 +298,27 @@ export default function LillahLoggingFlow({ goalData, onLogComplete }: Props) {
       case "date":
         return {
           label: t("progressLogging.whichDay"),
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
         };
       case "category":
         return {
           label: "Select Your Lillah Contribution.",
-          icon: <HeartOnHandIcon size={20} Color={Colors.light.white} />,
+          icon: <HeartOnHandIcon size={ms(20)} Color={Colors.light.white} />,
         };
       case "amount":
         return {
           label: "How much did you spend?",
-          icon: <FlowCardWalletIcon size={20} color={Colors.light.white} />,
+          icon: <FlowCardWalletIcon size={ms(20)} color={Colors.light.white} />,
         };
       case "start-time":
         return {
           label: t("progressLogging.enterStartTime"),
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
         };
       case "time-spent":
         return {
           label: t("progressLogging.enterTimeSpent"),
-          icon: <WhiteTimerIcon size={24} />,
+          icon: <WhiteTimerIcon size={ms(24)} />,
         };
     }
   };
@@ -401,7 +402,7 @@ export default function LillahLoggingFlow({ goalData, onLogComplete }: Props) {
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -415,7 +416,7 @@ export default function LillahLoggingFlow({ goalData, onLogComplete }: Props) {
             <View style={localStyles.summaryCard}>
               <View style={localStyles.summaryBody}>
                 <View style={localStyles.summaryIconCircle}>
-                  <AllahNameIcon size={24} color={Colors.light.white} />
+                  <AllahNameIcon size={ms(24)} color={Colors.light.white} />
                 </View>
                 <View style={localStyles.summaryTextBlock}>
                   <View
@@ -458,7 +459,7 @@ export default function LillahLoggingFlow({ goalData, onLogComplete }: Props) {
                     <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -471,7 +472,7 @@ export default function LillahLoggingFlow({ goalData, onLogComplete }: Props) {
                   onPress={handleOpenFlow}
                   activeOpacity={0.8}
                 >
-                  <AddLoggingFlowIcon size={32} />
+                  <AddLoggingFlowIcon size={ms(31)} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -525,19 +526,19 @@ export default function LillahLoggingFlow({ goalData, onLogComplete }: Props) {
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -550,9 +551,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -566,51 +567,51 @@ const localStyles = StyleSheet.create({
   summaryBody: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 6,
+    gap: ms(6),
   },
   summaryTextBlock: {
     flex: 1,
-    gap: 9,
+    gap: ms(9),
   },
   summaryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(36),
+    height: ms(36),
+    borderRadius: ms(18),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
     // Align with title (below badge) — same offset as prayer summary cards.
-    marginTop: 33,
+    marginTop: ms(33),
   },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },

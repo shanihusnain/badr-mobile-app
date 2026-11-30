@@ -10,6 +10,7 @@ import {
 } from "@/components/molecules/SinglePrayerWeeklyProgressDashboard";
 import { useDeleteSadaqahLog } from "@/src/api/mutations/useDeleteSadaqahLog";
 import { KaffarahDayRing } from "./KaffarahDayRing";
+import { ms } from "@/src/utils/responsive";
 
 /**
  * Kaffarah category type:
@@ -177,7 +178,7 @@ export function KaffarahWeeklyProgressDashboard({
       greenActivityCaptions
       statsRow={
         <View style={styles.statsRow}>
-          <DashBoardHandHeartIcon size={24} color={Colors.light.lightblue} />
+          <DashBoardHandHeartIcon size={ms(24)} color={Colors.light.lightblue} />
           <Text style={styles.statsText} numberOfLines={1}>
             <Text style={styles.statsCount}>
               {loading ? "---" : totalThisWeek}
@@ -195,13 +196,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
-    paddingLeft: 7,
+    paddingLeft: ms(7),
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -210,7 +211,7 @@ const styles = StyleSheet.create({
   statsCount: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 20,
+    fontSize: ms(20),
     fontFamily: fonts.primary.bold,
     letterSpacing: 0.1,
   },

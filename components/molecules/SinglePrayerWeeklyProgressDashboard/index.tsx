@@ -25,6 +25,7 @@ import {
 
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { PrayerWeeklyDashboardBody } from "@/components/molecules/PrayerWeeklyDashboardBody";
+import { ms } from "@/src/utils/responsive";
 
 /** Keep short ayah ranges inline; only split long ranges for narrow day columns. */
 function formatDayDurationLabel(label: string): string {
@@ -406,12 +407,12 @@ export function SinglePrayerWeeklyProgressDashboard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 14,
+    borderRadius: ms(14),
     backgroundColor: Colors.light.greybuttonBackground,
-    paddingHorizontal: 4,
-    paddingVertical: 16,
+    paddingHorizontal: ms(4),
+    paddingVertical: ms(16),
     // Keep day→stats gap tight; daysRow paddingBottom reserves delete bin space.
-    gap: 4,
+    gap: ms(4),
     zIndex: 150,
   },
   daysRow: {
@@ -419,9 +420,9 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     overflow: "visible",
     // Always reserve space for the delete bin so long-press doesn't push stats down.
-    paddingBottom: 1,
-    paddingTop: 24,
-    paddingHorizontal: 4,
+    paddingBottom: ms(1),
+    paddingTop: ms(24),
+    paddingHorizontal: ms(4),
   },
   dayColumn: {
     flex: 1,
@@ -430,8 +431,8 @@ const styles = StyleSheet.create({
     // Match deletion chrome border width so toggling red doesn't grow the column.
     borderWidth: 1,
     borderColor: "transparent",
-    borderRadius: 6,
-    paddingBottom: 4,
+    borderRadius: ms(6),
+    paddingBottom: ms(4),
   },
   dayColumnMarkedForDeletion: {
     borderColor: Colors.light.red,
@@ -439,17 +440,17 @@ const styles = StyleSheet.create({
     zIndex: 99999,
   },
   deleteButton: {
-    height: 20,
-    width: 24,
+    height: ms(20),
+    width: ms(24),
     backgroundColor: Colors.light.red,
-    borderRadius: 5,
+    borderRadius: ms(5),
     zIndex: 1000,
     alignSelf: "center",
     justifyContent: "center",
     alignItems: "center",
     position: "absolute",
     // Sit in the reserved daysRow padding — never extend layout further.
-    bottom: -10,
+    bottom: ms(-10),
   },
   deleteLoading: {
     transform: [{ scale: 0.65 }],
@@ -457,75 +458,75 @@ const styles = StyleSheet.create({
   dayItemWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: 4,
-    paddingTop: 3,
+    paddingHorizontal: ms(4),
+    paddingTop: ms(3),
     // Shorter selected grey chrome under multi-line captions (C2 / j26-30).
-    paddingBottom: 8,
-    borderRadius: 8,
+    paddingBottom: ms(8),
+    borderRadius: ms(8),
     width: "100%",
     overflow: "visible",
   },
   dayItemSelected: {
     backgroundColor: Colors.light.dayProgressCardBg,
-    borderRadius: 6,
+    borderRadius: ms(6),
   },
   dayItemBestDay: {
     width: "118%",
-    paddingTop: 3,
-    paddingBottom: 8,
+    paddingTop: ms(3),
+    paddingBottom: ms(8),
     // Reserve border box so delete chrome doesn't reflow / shrink the label.
     borderWidth: 1,
     borderColor: "transparent",
   },
   deletingBestDay: {
     borderColor: Colors.light.red,
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.dullRed,
     zIndex: 99999,
   },
   bestDayLabel: {
     color: Colors.light.green,
-    fontSize: 11.5,
+    fontSize: ms(11.5),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
-    marginTop: 5.5,
+    marginTop: ms(5.5),
     letterSpacing: -0.3,
     width: "100%",
   },
   dayLabel: {
     color: Colors.light.subtext,
-    fontSize: 10.5,
+    fontSize: ms(10.5),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    marginTop: 2,
+    marginTop: ms(2),
     textAlign: "center",
   },
   durationSlot: {
-    minHeight: 18,
-    height: 28,
+    minHeight: ms(18),
+    height: ms(28),
     justifyContent: "flex-start",
     alignItems: "center",
     width: "100%",
-    marginTop: 6,
+    marginTop: ms(6),
   },
   durationText: {
-    fontSize: 11,
+    fontSize: ms(11),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
-    lineHeight: 11,
+    lineHeight: ms(11),
   },
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -534,7 +535,7 @@ const styles = StyleSheet.create({
   statsCount: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 20,
+    fontSize: ms(20),
     fontFamily: fonts.primary.bold,
     letterSpacing: 0.1,
   },

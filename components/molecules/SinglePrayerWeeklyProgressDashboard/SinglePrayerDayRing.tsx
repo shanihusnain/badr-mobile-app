@@ -2,6 +2,7 @@ import React from "react";
 import { View, StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { BestdayStarIcon } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
 
 type SinglePrayerDayRingProps = {
   size: number;
@@ -14,7 +15,7 @@ type SinglePrayerDayRingProps = {
 };
 
 /** Best day is a little larger than a normal day circle. */
-const BEST_DAY_SIZE_BOOST = 6;
+const BEST_DAY_SIZE_BOOST = ms(6);
 
 export function SinglePrayerDayRing({
   size,
@@ -39,9 +40,9 @@ export function SinglePrayerDayRing({
       style={[
         styles.ringOuter,
         {
-          width: size + BEST_DAY_SIZE_BOOST + 5,
-          height: size + BEST_DAY_SIZE_BOOST + 5,
-          borderRadius: 8,
+          width: size + BEST_DAY_SIZE_BOOST + ms(5),
+          height: size + BEST_DAY_SIZE_BOOST + ms(5),
+          borderRadius: ms(8),
         },
       ]}
     >

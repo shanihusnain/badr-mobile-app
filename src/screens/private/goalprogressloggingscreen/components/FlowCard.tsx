@@ -15,6 +15,7 @@ import {
   FlowCardChevronBackIcon,
   FlowCardChevronForwardIcon,
 } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
 
 type FlowCardProps = {
   headerIcon: React.ReactNode;
@@ -63,7 +64,6 @@ export const FlowCard: React.FC<FlowCardProps> = ({
   headerSingleLine = false,
   footerLeading,
 }) => {
-  console.log("headerLabel headerLabel headerLabel headerLabel", headerLabel);
   const { i18n } = useTranslation();
   const isRtl = i18n.language === "ar";
   const BackIcon = isRtl ? FlowCardChevronForwardIcon : FlowCardChevronBackIcon;
@@ -80,8 +80,8 @@ export const FlowCard: React.FC<FlowCardProps> = ({
         <Text
           style={styles.flowHeaderText}
           numberOfLines={headerSingleLine ? 1 : 2}
-          adjustsFontSizeToFit={headerSingleLine}
-          minimumFontScale={headerSingleLine ? 0.8 : undefined}
+          adjustsFontSizeToFit
+          minimumFontScale={headerSingleLine ? 0.8 : 0.85}
         >
           {headerLabel}
         </Text>
@@ -144,7 +144,7 @@ export const FlowCard: React.FC<FlowCardProps> = ({
               ) : (
                 <Ionicons
                   name="checkmark"
-                  size={17}
+                  size={ms(17)}
                   color={
                     canConfirm ? Colors.light.white : Colors.light.white + "CC"
                   }

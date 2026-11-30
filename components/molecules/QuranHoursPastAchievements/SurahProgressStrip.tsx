@@ -2,6 +2,7 @@ import React from "react";
 import { View, StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import type { SurahProgressSegment } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationPastAchievementData";
+import { ms } from "@/src/utils/responsive";
 
 type SurahProgressStripProps = {
   segments: SurahProgressSegment[];
@@ -34,13 +35,13 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     width: "100%",
-    height: 6,
-    borderRadius: 8,
+    height: ms(6),
+    borderRadius: ms(8),
     overflow: "hidden",
   },
   segment: {
-    marginHorizontal: 1,
-    borderRadius: 3,
+    marginHorizontal: ms(1),
+    borderRadius: ms(3),
   },
   completed: {
     backgroundColor: Colors.light.white,

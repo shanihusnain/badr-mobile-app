@@ -8,6 +8,7 @@ import {
   type SinglePrayerDayProgress,
 } from "@/components/molecules/SinglePrayerWeeklyProgressDashboard";
 import { useDeleteSadaqahLog } from "@/src/api/mutations/useDeleteSadaqahLog";
+import { ms } from "@/src/utils/responsive";
 
 export type MissedZakatDayProgress = {
   day: string;
@@ -148,7 +149,7 @@ export function MissedZakatWeeklyProgressDashboard({
       isDeletingLog={isDeletingLog}
       statsRow={
         <View style={styles.statsRow}>
-          <DashBoardHandHeartIcon size={24} color={Colors.light.lightblue} />
+          <DashBoardHandHeartIcon size={ms(24)} color={Colors.light.lightblue} />
           <Text style={styles.statsText} numberOfLines={1}>
             <Text style={styles.statsCount}>
               {loading ? "---" : formatAmount(totalSpentThisWeek)}
@@ -166,13 +167,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
-    paddingLeft: 7,
+    paddingLeft: ms(7),
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -181,7 +182,7 @@ const styles = StyleSheet.create({
   statsCount: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 20,
+    fontSize: ms(20),
     fontFamily: fonts.primary.bold,
     letterSpacing: 0.1,
   },

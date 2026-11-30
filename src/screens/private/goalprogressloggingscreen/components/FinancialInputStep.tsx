@@ -2,9 +2,10 @@ import React, { useMemo, useState } from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
 
 /** ~px per digit at fontSize 16 semiBold. */
-const DIGIT_WIDTH = 10;
+const DIGIT_WIDTH = ms(10);
 const MIN_DIGITS = 1;
 const MAX_DIGITS = 8;
 
@@ -104,33 +105,33 @@ const localStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-start",
-    gap: 8,
-    marginTop: 10,
+    gap: ms(8),
+    marginTop: ms(10),
     // Match flowIconCircle (35) + marginRight (8) so the box aligns with the header text.
-    marginLeft: 43,
+    marginLeft: ms(43),
   },
   inputWrapper: {
     flexDirection: "row",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.4)",
-    borderRadius: 6,
-    height: 24,
+    borderRadius: ms(6),
+    height: ms(24),
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
-    paddingHorizontal: 8,
+    paddingHorizontal: ms(8),
   },
   currencySymbol: {
     color: "rgba(255, 255, 255, 0.8)",
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
-    lineHeight: 18,
-    marginRight: 4,
+    fontSize: ms(14),
+    lineHeight: ms(18),
+    marginRight: ms(4),
   },
   input: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 16,
+    fontSize: ms(16),
     padding: 0,
   },
 });

@@ -16,6 +16,7 @@ import type {
 import { WhiteDaysFastDayRing } from "./WhiteDaysFastDayRing";
 import { useDeleteFastingLog } from "@/src/api/mutations/useDeleteFastingLog";
 import { formatMotivationalQuoteForThreeLines } from "@/src/utils/formatMotivationalQuoteForThreeLines";
+import { ms } from "@/src/utils/responsive";
 
 export type WhiteDaysFastsWeeklyProgressDashboardProps = {
   weekSummary: WhiteDaysFastWeekSummary;
@@ -190,7 +191,7 @@ export function WhiteDaysFastsWeeklyProgressDashboard({
       compactWeekOneQuote
       statsRow={
         <View style={styles.statsRow}>
-          <FastingDashboardIcon size={28} color={Colors.light.seagreen} />
+          <FastingDashboardIcon size={ms(28)} color={Colors.light.seagreen} />
           <Text style={styles.statsText} numberOfLines={1}>
             <Text style={styles.statsCount}>
               {loading ? "---" : weekSummary.completedFastsThisWeek}
@@ -208,14 +209,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
     // Slight left of center — not flush with the streak row.
-    transform: [{ translateX: -12 }],
+    transform: [{ translateX: ms(-12) }],
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -224,7 +225,7 @@ const styles = StyleSheet.create({
   statsCount: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 20,
+    fontSize: ms(20),
     fontFamily: fonts.primary.bold,
     letterSpacing: 0.1,
   },

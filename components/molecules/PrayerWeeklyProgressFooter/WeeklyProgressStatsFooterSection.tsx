@@ -5,6 +5,7 @@ import {
   PRAYER_WEEKLY_LATER_WEEK_MARGIN_TOP_ADJUSTMENT,
   type PrayerWeeklyProgressFooterProps,
 } from "./index";
+import { ms } from "@/src/utils/responsive";
 
 export type WeeklyProgressStatsFooterSectionProps = {
   vsLastWeek?: number | null;
@@ -44,10 +45,10 @@ const styles = StyleSheet.create({
     gap: 0,
   },
   containerWeekOne: {
-    marginTop: 1,
+    marginTop: ms(1),
   },
   // Pull later weeks up so overall card height matches week 1’s reserved quote block.
   containerLaterWeek: {
-    marginTop: 1 + PRAYER_WEEKLY_LATER_WEEK_MARGIN_TOP_ADJUSTMENT,
+    marginTop: ms(1) + PRAYER_WEEKLY_LATER_WEEK_MARGIN_TOP_ADJUSTMENT,
   },
 });

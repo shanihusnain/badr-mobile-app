@@ -8,6 +8,7 @@ import type { QuranCompletionLogEntry } from "../types";
 import { styles } from "./DailyProgressLogging.styles";
 import { CompletionRecitationGoalCard } from "./CompletionRecitationGoalCard";
 import { LoggingBackdrop } from "./LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalData: GoalData;
@@ -38,7 +39,7 @@ export function CompletionRecitationLoggingSection({
           onPress={handleFlowClose}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       ) : null}
 
@@ -48,7 +49,7 @@ export function CompletionRecitationLoggingSection({
         </Text>
         <View
           style={[
-            { marginTop: 4 },
+            { marginTop: ms(4) },
             isFlowActive
               ? { zIndex: 101, elevation: 12, position: "relative" as const }
               : undefined,

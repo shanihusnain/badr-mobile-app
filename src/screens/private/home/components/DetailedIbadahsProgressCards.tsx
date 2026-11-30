@@ -66,11 +66,11 @@ type Props = {
 export function getDetailedIbadahIcon(
   goalId: GoalId,
   color: string,
-  size = 19,
+  size = ms(19),
 ): React.ReactNode {
   switch (goalId) {
     case "prayer-tahiyyat":
-      return <Ionicons name="water" size={25} color={color} />;
+      return <Ionicons name="water" size={ms(25)} color={color} />;
     case "prayer-fiveDailyPrayers":
       return (
         <FiveDailyPrayerIDetailedIbadhasIcon color={color} size={size + 1} />

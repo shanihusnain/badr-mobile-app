@@ -62,6 +62,7 @@ import { QiyamMaleUserIcon } from "@/assets/icons/QiyamMaleUser";
 import { QiyamWhenDidYouPrayIcon } from "@/assets/icons/QiyamWhenDidYouPrayIcon";
 import type { ProgressLogEntry } from "../types";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type QiyamLoggedTime = "after-isha" | "before-fajr";
 
@@ -78,7 +79,7 @@ const getQiyamTimingOptions = (isFemale: boolean): QiyamTimingOption[] => [
     label: "After Isha",
     description:
       "(Concluding your day with Qiyam after the Isha prayer and before going to sleep.)",
-    renderIcon: () => <QiyamAfterIshaIcon size={16} outline />,
+    renderIcon: () => <QiyamAfterIshaIcon size={ms(16)} outline />,
   },
   {
     value: "before-fajr",
@@ -87,9 +88,9 @@ const getQiyamTimingOptions = (isFemale: boolean): QiyamTimingOption[] => [
       "(Rising from sleep in the final third of the night to pray before the Fajr Adhan.)",
     renderIcon: () =>
       isFemale ? (
-        <QiyamFemaleUserIcon size={16} outline />
+        <QiyamFemaleUserIcon size={ms(16)} outline />
       ) : (
-        <QiyamMaleUserIcon size={16} outline />
+        <QiyamMaleUserIcon size={ms(16)} outline />
       ),
   },
 ];
@@ -132,7 +133,7 @@ const QiyamTimingStep = ({
               {selectedOption.label}
             </Text>
           </View>
-          <Ionicons name="chevron-down" size={12} color={Colors.light.white} />
+          <Ionicons name="chevron-down" size={ms(12)} color={Colors.light.white} />
         </TouchableOpacity>
 
         {isOpen ? (
@@ -190,10 +191,10 @@ const QiyamTimingStep = ({
 const timingStepStyles = StyleSheet.create({
   container: {
     width: "100%",
-    gap: 6,
+    gap: ms(6),
     paddingTop: 0,
     // Clear the "When did you pray?" header before the timing chip + description.
-    marginTop: 12,
+    marginTop: ms(12),
   },
   /** Same width for selector + open menu (no asymmetric shared wrapper insets). */
   dropdownWrapper: {
@@ -202,9 +203,9 @@ const timingStepStyles = StyleSheet.create({
     alignSelf: "stretch",
   },
   selector: {
-    minHeight: 26,
-    height: 26,
-    paddingHorizontal: 8,
+    minHeight: ms(26),
+    height: ms(26),
+    paddingHorizontal: ms(8),
     paddingVertical: 0,
     borderColor: Colors.light.dullWhite + "66",
   },
@@ -212,46 +213,46 @@ const timingStepStyles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
     minWidth: 0,
-    marginRight: 6,
+    marginRight: ms(6),
   },
   selectorLabel: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: -0.3,
   },
   dropdownMenu: {
     left: 0,
     right: 0,
     width: "100%",
-    marginTop: 2,
-    paddingVertical: 4,
-    paddingHorizontal: 4,
+    marginTop: ms(2),
+    paddingVertical: ms(4),
+    paddingHorizontal: ms(4),
   },
   dropdownOption: {
-    gap: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    minHeight: 26,
+    gap: ms(6),
+    paddingHorizontal: ms(6),
+    paddingVertical: ms(4),
+    minHeight: ms(26),
   },
   dropdownLabel: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 16,
+    lineHeight: ms(16),
     letterSpacing: -0.3,
   },
   description: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 10,
-    lineHeight: 10,
+    fontSize: ms(10),
+    lineHeight: ms(10),
     fontWeight: "400",
     opacity: 0.8,
     textAlign: "left",
@@ -874,37 +875,37 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: "Which night are you logging for?",
         };
       case "prayers-quantity":
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: "How many 2-rak'ah prayers did you pray?",
         };
       case "start-time":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: "Enter start time.",
         };
       case "time-spent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: "Enter time spent.",
         };
       case "when-pray":
         return {
-          icon: <QiyamWhenDidYouPrayIcon size={20} />,
+          icon: <QiyamWhenDidYouPrayIcon size={ms(20)} />,
           label: "When did you pray?",
         };
       case "prayed-witr":
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: "Did you pray Witr?",
         };
       case "witr":
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: "Did you conclude with Witr?",
         };
     }
@@ -1006,7 +1007,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -1052,7 +1053,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
                   <View style={localStyles.summaryTitleRow}>
                     <View style={localStyles.summaryIconCircle}>
                       <QiyamMainFlowCardIcon
-                        size={22}
+                        size={ms(22)}
                         color={Colors.light.white}
                       />
                     </View>
@@ -1075,7 +1076,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
                     <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -1092,7 +1093,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
                 activeOpacity={0.8}
                 disabled={frameLoading || isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -1154,18 +1155,18 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -1178,9 +1179,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -1198,24 +1199,24 @@ const localStyles = StyleSheet.create({
   /** One column: badge above, then icon + title row. */
   summaryColumn: {
     flex: 1,
-    gap: 6,
+    gap: ms(6),
     minWidth: 0,
   },
   /** Icon circle (38) + gap (6) so badge left-aligns with title text. */
   badgeAlignedWithTitle: {
     alignSelf: "flex-start",
-    marginLeft: 44,
+    marginLeft: ms(44),
   },
   summaryTitleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
     minWidth: 0,
   },
   summaryIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: ms(38),
+    height: ms(38),
+    borderRadius: ms(19),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
@@ -1227,32 +1228,32 @@ const localStyles = StyleSheet.create({
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1261,7 +1262,7 @@ const localStyles = StyleSheet.create({
   },
   badgeRow: {
     flexDirection: "row",
-    marginLeft: 14,
+    marginLeft: ms(14),
   },
   spacer: {
     flex: 1,
@@ -1269,7 +1270,7 @@ const localStyles = StyleSheet.create({
   whenPrayFlowContent: {
     justifyContent: "flex-start",
     paddingTop: 0,
-    marginTop: 3,
+    marginTop: ms(3),
     marginBottom: 0,
     paddingBottom: 0,
   },

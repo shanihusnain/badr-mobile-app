@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
 
 interface CounterStepProps {
   label: string;
@@ -92,35 +93,35 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: ms(4),
     width: "100%",
-    marginTop: 8,
+    marginTop: ms(8),
   },
   inputWrapper: {
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.8)",
-    borderRadius: 6,
-    minWidth: 48,
-    height: 28,
+    borderRadius: ms(6),
+    minWidth: ms(48),
+    height: ms(28),
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
-    paddingHorizontal: 10,
+    paddingHorizontal: ms(10),
   },
   input: {
     color: "rgba(255, 255, 255, 0.8)",
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     padding: 0,
     margin: 0,
     textAlign: "center",
-    minWidth: 28,
+    minWidth: ms(28),
     width: "100%",
   },
   unitText: {
     color: "rgba(255, 255, 255, 0.8)",
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "400",
     letterSpacing: 0.1,
   },

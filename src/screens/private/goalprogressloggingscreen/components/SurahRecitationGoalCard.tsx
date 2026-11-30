@@ -24,6 +24,7 @@ import type { QuranRecitationLogEntry } from "../types";
 import { FLOW_CARD_HEIGHT, styles } from "./DailyProgressLogging.styles";
 import { resolveQuranGoalCardStatusLabel } from "./resolveQuranGoalCardStatusLabel";
 import { surahGoalStyles } from "./SurahRecitationGoals.styles";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goal: SurahRecitationGoal;
@@ -127,7 +128,7 @@ export function SurahRecitationGoalCard({
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
                 <QuranRecitationBySurahFlowCardImage
-                  size={26}
+                  size={ms(26)}
                   color={Colors.light.white}
                 />
               </View>
@@ -209,7 +210,7 @@ export function SurahRecitationGoalCard({
                   </Text>
                   <Ionicons
                     name="chevron-forward"
-                    size={22}
+                    size={ms(22)}
                     color={Colors.light.white}
                   />
                 </TouchableOpacity>
@@ -226,7 +227,7 @@ export function SurahRecitationGoalCard({
                 activeOpacity={0.8}
                 disabled={isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             ) : null}
           </View>

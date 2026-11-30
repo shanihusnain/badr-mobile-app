@@ -9,6 +9,7 @@ import type {
   RecitationAnalyticsView,
   RecitationSurahBreakdownRow,
 } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationPastAchievementData";
+import { ms } from "@/src/utils/responsive";
 
 type RecitationSurahDetailCardProps = {
   row: RecitationSurahBreakdownRow;
@@ -122,7 +123,7 @@ export function RecitationSurahDetailCard({
         </View>
 
         <View style={styles.streakCard}>
-          <Ionicons name="flame" size={13} color={Colors.light.warning} />
+          <Ionicons name="flame" size={ms(13)} color={Colors.light.warning} />
           <Text style={styles.streakText}>
             {t("progressLogging.recitationLongestStreak", {
               count: formatNumber(row.longestStreak),
@@ -136,40 +137,40 @@ export function RecitationSurahDetailCard({
 
 const styles = StyleSheet.create({
   card: {
-    gap: 12,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    gap: ms(12),
+    borderRadius: ms(12),
+    paddingHorizontal: ms(14),
+    paddingVertical: ms(14),
   },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    marginTop: 4,
+    gap: ms(10),
+    marginTop: ms(4),
   },
   surahMetaTitle: {
     flex: 1,
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   surahMetaFrequency: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   activeBadge: {
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.white,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(4),
   },
   activeBadgeText: {
     color: Colors.light.green,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.4,
@@ -177,8 +178,8 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     width: "100%",
-    height: 6,
-    borderRadius: 3,
+    height: ms(6),
+    borderRadius: ms(3),
     backgroundColor: Colors.light.calendarBg,
     overflow: "hidden",
     flexDirection: "row",
@@ -204,11 +205,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
+    gap: ms(10),
   },
   recitationCountCompleted: {
     color: Colors.light.green,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
@@ -216,25 +217,25 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   recitationCount: {
     color: Colors.light.white,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   streakCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    gap: ms(5),
+    borderRadius: ms(8),
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(6),
   },
   streakText: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.regular,
   },
 });

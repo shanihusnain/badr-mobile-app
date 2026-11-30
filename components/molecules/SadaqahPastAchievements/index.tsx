@@ -41,6 +41,7 @@ import {
   mapSadaqahGoalAchievementsToUi,
   shiftSadaqahAchievementsPeriodStart,
 } from "@/src/utils/sadaqahGoalAchievementsMap";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalId: GoalId;
@@ -627,9 +628,9 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
                   params: { goalId },
                 })
               }
-              style={{ marginLeft: "auto", padding: 4 }}
+              style={{ marginLeft: "auto", padding: ms(4) }}
             >
-              <Ionicons name="chevron-forward" size={20} color={Colors.light.white} />
+              <Ionicons name="chevron-forward" size={ms(20)} color={Colors.light.white} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -692,7 +693,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
                 >
                   <Ionicons
                     name={deltaIsPositive ? "arrow-up" : "arrow-down"}
-                    size={11}
+                    size={ms(11)}
                     color={
                       deltaIsPositive
                         ? Colors.light.green
@@ -725,7 +726,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
               >
                 <Ionicons
                   name="chevron-back"
-                  size={24}
+                  size={ms(24)}
                   color={
                     canNavigateBack
                       ? Colors.light.dullWhite
@@ -750,7 +751,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
               >
                 <Ionicons
                   name="chevron-forward"
-                  size={24}
+                  size={ms(24)}
                   color={
                     canNavigateForward
                       ? Colors.light.dullWhite
@@ -767,7 +768,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
 
         {/* ── Kaffarah filters from API (ALL / MEALS / CLOTHING_ITEMS) ── */}
         {isKaffarah && (
-          <View style={{ marginBottom: 12, flexDirection: "row", gap: 8 }}>
+          <View style={{ marginBottom: ms(12), flexDirection: "row", gap: ms(8) }}>
             {kaffarahFilters.map((tab) => {
               const isActive = kaffarahFilter === tab.code;
               return (
@@ -780,8 +781,8 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
                       ? styles.categoryTabActive
                       : styles.categoryTabInactive,
                     {
-                      paddingVertical: 8,
-                      paddingHorizontal: 31,
+                      paddingVertical: ms(8),
+                      paddingHorizontal: ms(31),
                     },
                   ]}
                 >
@@ -792,7 +793,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
                       isActive
                         ? styles.categoryTabTextActive
                         : styles.categoryTabTextInactive,
-                      { textAlign: "center", fontSize: 14 },
+                      { textAlign: "center", fontSize: ms(14) },
                     ]}
                   >
                     {tab.label}
@@ -805,7 +806,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
 
         {/* ── Volunteering category chips (All / Distributing Food / …) ── */}
         {isVolunteering && (
-          <View style={[styles.categoryTabsWrapper, { marginBottom: 6 }]}>
+          <View style={[styles.categoryTabsWrapper, { marginBottom: ms(6) }]}>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -822,7 +823,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
                       isActive
                         ? styles.categoryTabActive
                         : styles.categoryTabInactive,
-                      { paddingVertical: 4, paddingHorizontal: 12 },
+                      { paddingVertical: ms(4), paddingHorizontal: ms(12) },
                     ]}
                   >
                     <Text
@@ -848,7 +849,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
           style={[
             styles.goalHeader,
             // Pull GOAL closer to volunteering category chips.
-            isVolunteering && { marginTop: -3 },
+            isVolunteering && { marginTop: ms(-3) },
           ]}
         >
           <Text style={styles.goalLabel}>{t("progressLogging.goal")}</Text>
@@ -1053,24 +1054,24 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: 20,
+    marginTop: ms(20),
   },
   card: {
-    borderRadius: 14,
+    borderRadius: ms(14),
     backgroundColor: Colors.light.greybuttonBackground,
-    paddingHorizontal: 14,
-    paddingTop: 16,
-    paddingBottom: 16,
-    gap: 12,
+    paddingHorizontal: ms(14),
+    paddingTop: ms(16),
+    paddingBottom: ms(16),
+    gap: ms(12),
   },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   sectionTitle: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
     letterSpacing: 0.4,
@@ -1089,11 +1090,11 @@ const styles = StyleSheet.create({
   },
   achievementBlock: {
     alignItems: "flex-start",
-    marginTop: 11,
+    marginTop: ms(11),
   },
   achievementCaption: {
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.heavy,
     fontWeight: "800",
     letterSpacing: 0.5,
@@ -1102,35 +1103,35 @@ const styles = StyleSheet.create({
   achievementPercentRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginBottom: 6,
+    marginBottom: ms(6),
   },
   achievementPercent: {
     color: Colors.light.white,
-    fontSize: 28,
+    fontSize: ms(28),
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
-    lineHeight: 28,
+    lineHeight: ms(28),
     letterSpacing: 0,
     textTransform: "uppercase",
   },
   achievementPercentSymbol: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
-    lineHeight: 16,
-    marginBottom: 1,
-    marginLeft: 2,
+    lineHeight: ms(16),
+    marginBottom: ms(1),
+    marginLeft: ms(2),
   },
   deltaBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 2,
-    paddingHorizontal: 2,
-    paddingVertical: 4,
-    height: 24,
+    borderRadius: ms(2),
+    paddingHorizontal: ms(2),
+    paddingVertical: ms(4),
+    height: ms(24),
   },
   deltaBadgeNegative: {
     backgroundColor: Colors.light.calendarBg,
@@ -1139,11 +1140,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.calendarBg,
   },
   deltaBadgePlaceholder: {
-    height: 24,
+    height: ms(24),
   },
   deltaText: {
     color: Colors.light.white,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
@@ -1152,32 +1153,32 @@ const styles = StyleSheet.create({
   },
   deltaSlot: {
     minWidth: 0,
-    marginRight: 8,
+    marginRight: ms(8),
     justifyContent: "center",
-    height: 24,
+    height: ms(24),
   },
   periodNavRow: {
-    width: 185,
-    height: 24,
+    width: ms(185),
+    height: ms(24),
     justifyContent: "center",
     alignItems: "stretch",
     flexShrink: 0,
-    marginTop: -26,
+    marginTop: ms(-26),
   },
   periodToggle: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    padding: 2,
+    padding: ms(2),
     backgroundColor: Colors.light.blackBackground,
-    borderRadius: 6,
+    borderRadius: ms(6),
     maxWidth: "70%",
   },
   periodButton: {
     flex: 1,
-    borderRadius: 5,
+    borderRadius: ms(5),
     paddingHorizontal: 0,
-    paddingVertical: 8,
+    paddingVertical: ms(8),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1189,7 +1190,7 @@ const styles = StyleSheet.create({
   },
   periodButtonText: {
     color: Colors.light.grey,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
@@ -1204,8 +1205,8 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   navBtn: {
-    width: 24,
-    height: 24,
+    width: ms(24),
+    height: ms(24),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1213,24 +1214,24 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     textAlign: "center",
   },
   summaryText: {
     color: Colors.light.grey,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
   summaryBold: {
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
   // Full-width dark GOAL row
   goalHeader: {
@@ -1238,13 +1239,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     backgroundColor: Colors.light.blackBackground,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingHorizontal: ms(14),
+    paddingVertical: ms(12),
+    borderRadius: ms(10),
   },
   goalLabel: {
     color: Colors.light.subtext,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.bold,
     fontWeight: "600",
     textTransform: "uppercase",
@@ -1253,39 +1254,39 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
-    fontSize: 22,
+    fontSize: ms(22),
   },
   goalValueRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: ms(8),
   },
   goalUnitPill: {
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
   },
   goalUnitPillText: {
     color: Colors.light.white,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.medium,
     fontWeight: "400",
   },
   // Analytics toggle — bleed to card edges like prayer past achievements
   analyticsToggleScroll: {
-    marginHorizontal: -14,
+    marginHorizontal: ms(-14),
   },
   analyticsToggle: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
+    gap: ms(8),
+    paddingHorizontal: ms(14),
   },
   analyticsButton: {
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(6),
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -1298,7 +1299,7 @@ const styles = StyleSheet.create({
   },
   analyticsButtonText: {
     color: Colors.light.dullWhite,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
@@ -1309,16 +1310,16 @@ const styles = StyleSheet.create({
   },
   // Category chips
   categoryTabsWrapper: {
-    marginHorizontal: -14,
+    marginHorizontal: ms(-14),
   },
   categoryTabsContainer: {
-    paddingHorizontal: 14,
-    gap: 8,
+    paddingHorizontal: ms(14),
+    gap: ms(8),
   },
   categoryTab: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
+    paddingVertical: ms(6),
+    paddingHorizontal: ms(12),
+    borderRadius: ms(6),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1329,8 +1330,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.blackBackground,
   },
   categoryTabText: {
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: ms(14),
+    lineHeight: ms(18),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
@@ -1348,11 +1349,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   statColumn: {
-    gap: 4,
+    gap: ms(4),
   },
   statLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.4,
@@ -1360,47 +1361,47 @@ const styles = StyleSheet.create({
   },
   statValueCompleted: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueIncomplete: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   insightsSection: {
-    marginTop: 8,
+    marginTop: ms(8),
   },
   insightsHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: ms(12),
   },
   insightsTitleLabel: {
     color: Colors.light.white,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
   },
   insightsSubtitleLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
   },
   insightsScrollContent: {
     flexDirection: "row",
-    gap: 10,
-    paddingRight: 20,
+    gap: ms(10),
+    paddingRight: ms(20),
   },
   /** Match PrayerPastAchievements insight card width. */
   insightCardFixed: {
-    width: 176,
+    width: ms(176),
     flex: 0,
     minWidth: "auto",
   },
@@ -1408,11 +1409,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 16,
+    marginTop: ms(16),
   },
   learnMoreSeeAll: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
   },
 });

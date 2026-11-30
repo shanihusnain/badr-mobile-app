@@ -42,6 +42,7 @@ import {
 } from "../quranRecitationTarget";
 import type { QuranRecitationLogEntry } from "../types";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type FlowMode = "collapsed" | "active";
 
@@ -454,25 +455,25 @@ export default function QuranRecitationLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "recitationCount":
         return {
           icon: (
-            <QuranImageIcon color={Colors.light.white} size={24} />
+            <QuranImageIcon color={Colors.light.white} size={ms(24)} />
           ),
           label: t("progressLogging.addCompletion"),
         };
       default: {
         const durationIndex = parseDurationStepIndex(step);
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
       }
@@ -583,7 +584,7 @@ export default function QuranRecitationLoggingFlow({
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -599,7 +600,7 @@ export default function QuranRecitationLoggingFlow({
             <View style={styles.summaryIconCircle}>
               <MaterialCommunityIcons
                 name="book-open-page-variant"
-                size={20}
+                size={ms(20)}
                 color={Colors.light.white}
               />
             </View>
@@ -631,7 +632,7 @@ export default function QuranRecitationLoggingFlow({
             onPress={() => setFlowMode("active")}
             activeOpacity={0.8}
           >
-            <Ionicons name="add" size={22} color={Colors.light.white} />
+            <Ionicons name="add" size={ms(22)} color={Colors.light.white} />
           </TouchableOpacity>
         </View>
       ) : (

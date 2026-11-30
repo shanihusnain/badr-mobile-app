@@ -17,6 +17,7 @@ import type {
 import { ProphetDawoodFastDayRing } from "./ProphetDawoodFastDayRing";
 import { useDeleteFastingLog } from "@/src/api/mutations/useDeleteFastingLog";
 import { DawoodCycleRefresh } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
 
 export type ProphetDawoodFastsWeeklyProgressDashboardProps = {
   weekSummary: ProphetDawoodFastWeekSummary;
@@ -167,7 +168,7 @@ export function ProphetDawoodFastsWeeklyProgressDashboard({
       comparisonVariant="fasts"
       statsRow={
         <View style={styles.statsRow}>
-          <FastingDashboardIcon size={28} color={Colors.light.seagreen} />
+          <FastingDashboardIcon size={ms(28)} color={Colors.light.seagreen} />
           <Text style={styles.statsText} numberOfLines={1}>
             <Text style={styles.statsCount}>
               {loading ? "---" : weekSummary.completedFastsThisWeek}
@@ -188,13 +189,13 @@ const styles = StyleSheet.create({
   },
   cycleRestartIcon: {
     position: "absolute",
-    right: -8,
-    bottom: -5,
+    right: ms(-8),
+    bottom: ms(-5),
   },
   cycleRestartBadge: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: ms(14),
+    height: ms(14),
+    borderRadius: ms(7),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -202,13 +203,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
-    transform: [{ translateX: -12 }],
+    transform: [{ translateX: ms(-12) }],
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -217,7 +218,7 @@ const styles = StyleSheet.create({
   statsCount: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 20,
+    fontSize: ms(20),
     fontFamily: fonts.primary.bold,
     letterSpacing: 0.1,
   },

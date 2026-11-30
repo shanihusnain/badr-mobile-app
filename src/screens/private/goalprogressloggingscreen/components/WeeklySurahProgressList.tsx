@@ -17,6 +17,7 @@ import {
   CARD_GAP,
   weeklySurahProgressStyles as styles,
 } from "./SurahRecitationGoals.styles";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   surahItems: WeeklySurahDashboardItem[];
@@ -111,7 +112,7 @@ export function WeeklySurahProgressList({
       snapToAlignment="start"
       removeClippedSubviews={false}
       style={{ overflow: "visible" }}
-      contentContainerStyle={{ paddingRight: 8 }}
+      contentContainerStyle={{ paddingRight: ms(8) }}
     />
   );
 }

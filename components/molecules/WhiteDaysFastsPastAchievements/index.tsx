@@ -83,8 +83,9 @@ import { InsightCard } from "../InsightCard";
 import type { InsightCardData } from "../PrayerPastAchievements/insightCardsData";
 import { getGoalById } from "@/src/screens/private/home/components/goalsData";
 import { PastAchievementStudyMaterial } from "@/components/molecules/PastAchievementStudyMaterial";
+import { ms } from "@/src/utils/responsive";
 
-const WHITE_DAYS_INSIGHT_ICON_SIZE = 14;
+const WHITE_DAYS_INSIGHT_ICON_SIZE = ms(14);
 
 function getWhiteDaysInsightIcon(card: InsightCardData) {
   const title = card.title.toUpperCase();
@@ -691,18 +692,18 @@ export function WhiteDaysFastsPastAchievements({
     <View style={[styles.section, isDetailed && styles.sectionDetailed]}>
       <View style={styles.card}>
         <View style={styles.cardHeader}>
-          <AchivementArrowIcon size={15} color={Colors.light.subtext} />
+          <AchivementArrowIcon size={ms(15)} color={Colors.light.subtext} />
           <Text style={styles.sectionTitle}>
             {t("progressLogging.pastGoalAchievements")}
           </Text>
           {showDetailedStatsChevron ? (
             <TouchableOpacity
               onPress={handleNavigateToDetailed}
-              style={{ marginLeft: "auto", padding: 4 }}
+              style={{ marginLeft: "auto", padding: ms(4) }}
             >
               <Ionicons
                 name="chevron-forward"
-                size={20}
+                size={ms(20)}
                 color={Colors.light.white}
               />
             </TouchableOpacity>
@@ -795,7 +796,7 @@ export function WhiteDaysFastsPastAchievements({
               >
                 <Ionicons
                   name="chevron-back"
-                  size={24}
+                  size={ms(24)}
                   color={
                     canNavigateBack
                       ? Colors.light.dullWhite
@@ -818,7 +819,7 @@ export function WhiteDaysFastsPastAchievements({
               >
                 <Ionicons
                   name="chevron-forward"
-                  size={24}
+                  size={ms(24)}
                   color={
                     canNavigateForward
                       ? Colors.light.dullWhite
@@ -939,7 +940,7 @@ export function WhiteDaysFastsPastAchievements({
                   <View style={styles.legendDotOutlinedWhite} />
                   <FontAwesome
                     name="warning"
-                    size={5}
+                    size={ms(5)}
                     color={Colors.light.golden}
                   />
                 </View>
@@ -964,7 +965,7 @@ export function WhiteDaysFastsPastAchievements({
                 </>
               ) : null}
             </View>
-            <TopSpace top={2} />
+            <TopSpace top={ms(2)} />
             <CalendarGrid
               mode="white_days_achievement"
               currentDate={cycleStartDate}
@@ -1059,116 +1060,116 @@ export function WhiteDaysFastsPastAchievements({
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: 20,
+    marginTop: ms(20),
   },
   sectionDetailed: {
     marginTop: 0,
   },
   card: {
-    borderRadius: 14,
+    borderRadius: ms(14),
     backgroundColor: Colors.light.greybuttonBackground,
-    paddingHorizontal: 14,
-    paddingTop: 16,
-    paddingBottom: 16,
-    gap: 12,
+    paddingHorizontal: ms(14),
+    paddingTop: ms(16),
+    paddingBottom: ms(16),
+    gap: ms(12),
   },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
   },
   sectionTitle: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
     letterSpacing: 0,
     textTransform: "uppercase",
     flexShrink: 1,
-    marginLeft: 6,
+    marginLeft: ms(6),
   },
   achievementBlock: {
-    gap: 6,
-    marginTop: 6,
-    marginBottom: -2,
+    gap: ms(6),
+    marginTop: ms(6),
+    marginBottom: ms(-2),
   },
   achievementCaption: {
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.heavy,
     fontWeight: "800",
-    marginTop: 10,
+    marginTop: ms(10),
   },
   achievementPercentRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginBottom: 6,
+    marginBottom: ms(6),
   },
   achievementPercent: {
     color: Colors.light.white,
-    fontSize: 28,
+    fontSize: ms(28),
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
-    lineHeight: 28,
+    lineHeight: ms(28),
     letterSpacing: 0,
     textTransform: "uppercase",
   },
   achievementPercentSymbol: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
-    lineHeight: 16,
-    marginBottom: 1,
-    marginLeft: 2,
+    lineHeight: ms(16),
+    marginBottom: ms(1),
+    marginLeft: ms(2),
   },
   deltaBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 2,
-    paddingHorizontal: 2,
-    paddingVertical: 4,
-    height: 24,
+    borderRadius: ms(2),
+    paddingHorizontal: ms(2),
+    paddingVertical: ms(4),
+    height: ms(24),
   },
   deltaBadgePlaceholder: {
-    height: 24,
+    height: ms(24),
   },
   deltaText: {
     color: Colors.light.white,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
   deltaSlot: {
     minWidth: 0,
-    marginRight: 8,
+    marginRight: ms(8),
     justifyContent: "center",
-    height: 24,
+    height: ms(24),
   },
   periodNavRow: {
-    width: 185,
-    height: 24,
+    width: ms(185),
+    height: ms(24),
     justifyContent: "center",
     alignItems: "stretch",
     flexShrink: 0,
-    marginTop: -26,
+    marginTop: ms(-26),
   },
   periodToggle: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    padding: 2,
+    padding: ms(2),
     backgroundColor: Colors.light.blackBackground,
-    borderRadius: 6,
+    borderRadius: ms(6),
     maxWidth: "70%",
   },
   periodButton: {
     flex: 1,
-    borderRadius: 5,
+    borderRadius: ms(5),
     paddingHorizontal: 0,
-    paddingVertical: 8,
+    paddingVertical: ms(8),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1180,7 +1181,7 @@ const styles = StyleSheet.create({
   },
   periodButtonText: {
     color: Colors.light.grey,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
@@ -1193,8 +1194,8 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   navBtn: {
-    width: 24,
-    height: 24,
+    width: ms(24),
+    height: ms(24),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1202,39 +1203,39 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     textAlign: "center",
   },
   summaryText: {
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    lineHeight: 20,
+    lineHeight: ms(20),
     letterSpacing: 0,
   },
   summaryTextDetailed: {
     color: Colors.light.grey,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.regular,
-    lineHeight: 17,
+    lineHeight: ms(17),
     textAlign: "center",
   },
   goalHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 2,
+    marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(10),
+    borderRadius: ms(10),
   },
   goalLabel: {
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
@@ -1243,17 +1244,17 @@ const styles = StyleSheet.create({
   goalValueRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   goalPill: {
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 8,
-    paddingHorizontal: 4,
-    paddingVertical: 5,
+    borderRadius: ms(8),
+    paddingHorizontal: ms(4),
+    paddingVertical: ms(5),
   },
   goalPillText: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
     opacity: 0.6,
@@ -1262,21 +1263,21 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    fontSize: 22,
+    fontSize: ms(22),
   },
   analyticsToggleScroll: {
-    marginHorizontal: -14,
+    marginHorizontal: ms(-14),
   },
   analyticsToggle: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
+    gap: ms(8),
+    paddingHorizontal: ms(14),
   },
   analyticsButton: {
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(6),
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -1289,7 +1290,7 @@ const styles = StyleSheet.create({
   },
   analyticsButtonText: {
     color: Colors.light.dullWhite,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     textAlign: "center",
@@ -1303,11 +1304,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   statColumn: {
-    gap: 4,
+    gap: ms(4),
   },
   statLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.4,
@@ -1315,52 +1316,52 @@ const styles = StyleSheet.create({
   },
   statValueCompleted: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueCompletedWhite: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueIncomplete: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueTimeSpent: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   legendRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 12,
-    marginTop: 26,
+    gap: ms(12),
+    marginTop: ms(26),
     backgroundColor: Colors.light.calendarBg,
-    padding: 12,
-    borderRadius: 6,
+    padding: ms(12),
+    borderRadius: ms(6),
     justifyContent: "space-between",
   },
   legendItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   legendWarningWrap: {
     flexDirection: "row",
     alignItems: "baseline",
-    gap: 2,
+    gap: ms(2),
   },
   legendDotFilledWhite: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
     borderWidth: 1.2,
     borderColor: Colors.light.white,
     backgroundColor: "transparent",
@@ -1368,47 +1369,47 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   legendDotFilledWhiteInner: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
+    width: ms(5),
+    height: ms(5),
+    borderRadius: ms(2.5),
     backgroundColor: Colors.light.white,
   },
   legendDotOutlinedWhite: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
     borderWidth: 1.2,
     borderColor: Colors.light.white,
     backgroundColor: "transparent",
   },
   legendDotMenstruation: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
     backgroundColor: Colors.light.red,
     borderWidth: 1.2,
     borderColor: Colors.light.white,
   },
   legendText: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     textTransform: "uppercase",
     letterSpacing: 0.3,
   },
   insightsSection: {
-    marginTop: 16,
+    marginTop: ms(16),
   },
   insightsHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: ms(12),
   },
   insightsTitleLabel: {
     color: Colors.light.white,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
@@ -1416,7 +1417,7 @@ const styles = StyleSheet.create({
   },
   insightsSubtitleLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
@@ -1424,8 +1425,8 @@ const styles = StyleSheet.create({
   },
   insightsScrollContent: {
     flexDirection: "row",
-    gap: 10,
-    paddingRight: 20,
+    gap: ms(10),
+    paddingRight: ms(20),
   },
   insightCardFixed: {
     flex: 0,
@@ -1434,7 +1435,7 @@ const styles = StyleSheet.create({
   },
   insightsTitle: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "500",
     letterSpacing: 0.5,

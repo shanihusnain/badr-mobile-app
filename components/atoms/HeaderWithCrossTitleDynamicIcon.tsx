@@ -12,11 +12,12 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
 
 /** Some goal titles embed `\n` for multi-line cards; headers always stay one line. */
 const toSingleLine = (value: string) => value.replace(/\s*\n\s*/g, " ").trim();
 
-const DROPDOWN_GAP = 2;
+const DROPDOWN_GAP = ms(2);
 
 export type HeaderTitleDropdownOption = {
   value: string;
@@ -151,7 +152,7 @@ export const HeaderWithCrossTitleDynamicIcon = ({
           {hasTitleDropdown ? (
             <Feather
               name="chevron-down"
-              size={14}
+              size={ms(14)}
               color={Colors.light.white}
               style={styles.secondTitleChevron}
             />
@@ -166,9 +167,9 @@ export const HeaderWithCrossTitleDynamicIcon = ({
       ref={headerRef}
       onLayout={handleHeaderLayout}
       style={{
-        height: 100,
+        height: ms(100),
         position: "relative",
-        paddingTop: 40,
+        paddingTop: ms(40),
         backgroundColor: bgcolor ?? Colors.light.blackBackground,
         zIndex: dropdownOpen ? 40 : 11,
         elevation: dropdownOpen ? 40 : 0,
@@ -178,9 +179,9 @@ export const HeaderWithCrossTitleDynamicIcon = ({
       <View
         style={{
           position: "absolute",
-          left: 52,
-          right: 52,
-          top: 40,
+          left: ms(52),
+          right: ms(52),
+          top: ms(40),
           bottom: 0,
           justifyContent: "center",
           alignItems: "center",
@@ -213,11 +214,11 @@ export const HeaderWithCrossTitleDynamicIcon = ({
       <Pressable
         style={{
           position: "absolute",
-          left: 18,
-          top: 52,
-          width: 36,
-          height: 36,
-          borderRadius: 18,
+          left: ms(18),
+          top: ms(52),
+          width: ms(36),
+          height: ms(36),
+          borderRadius: ms(18),
           backgroundColor:
             leftButtonBackground ?? Colors.light.greybuttonBackground,
           justifyContent: "center",
@@ -229,18 +230,18 @@ export const HeaderWithCrossTitleDynamicIcon = ({
         disabled={forloggingFlow}
         pointerEvents={forloggingFlow ? "none" : "auto"}
       >
-        <Feather name={iconName} size={24} color={Colors.light.white} />
+        <Feather name={iconName} size={ms(24)} color={Colors.light.white} />
       </Pressable>
 
       {rightIcon || rightIconName ? (
         <Pressable
           style={{
             position: "absolute",
-            right: 18,
-            top: 52,
-            width: 36,
-            height: 36,
-            borderRadius: 18,
+            right: ms(18),
+            top: ms(52),
+            width: ms(36),
+            height: ms(36),
+            borderRadius: ms(18),
             backgroundColor: rightIcon
               ? Colors.light.dullestWhite
               : Colors.light.greybuttonBackground,
@@ -257,7 +258,7 @@ export const HeaderWithCrossTitleDynamicIcon = ({
           {rightIcon ?? (
             <Feather
               name={rightIconName!}
-              size={18}
+              size={ms(18)}
               color={Colors.light.white}
             />
           )}
@@ -331,35 +332,35 @@ const styles = StyleSheet.create({
   titleText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: ms(14),
+    lineHeight: ms(18),
     fontWeight: "600",
     textAlign: "center",
     width: "100%",
   },
   titleWithChevron: {
-    paddingHorizontal: 4,
+    paddingHorizontal: ms(4),
   },
   inlineChevron: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
   },
   secondTitleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 2,
-    gap: 4,
+    marginTop: ms(2),
+    gap: ms(4),
   },
   secondTitleText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     //textTransform: "uppercase",
   },
   secondTitleChevron: {
-    marginTop: 1,
+    marginTop: ms(1),
   },
   dropdownBackdrop: {
     flex: 1,
@@ -370,14 +371,14 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: ms(18),
   },
   dropdownMenu: {
     width: "100%",
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    borderRadius: ms(12),
+    paddingVertical: ms(10),
+    paddingHorizontal: ms(14),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.35,
@@ -387,14 +388,14 @@ const styles = StyleSheet.create({
   dropdownOption: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+    gap: ms(12),
+    paddingVertical: ms(10),
+    paddingHorizontal: ms(4),
   },
   radioOuter: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: ms(18),
+    height: ms(18),
+    borderRadius: ms(9),
     borderWidth: 1.5,
     borderColor: Colors.light.grey,
     alignItems: "center",
@@ -404,16 +405,16 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.grey,
   },
   radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
     backgroundColor: Colors.light.green,
   },
   dropdownOptionText: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "600",
     letterSpacing: 0.2,
     textTransform: "uppercase",

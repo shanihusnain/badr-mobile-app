@@ -9,6 +9,7 @@ import { styles } from "./DailyProgressLogging.styles";
 import { HizbMemorisationGoalsList } from "./HizbMemorisationGoalsList";
 import { useOptionalMemorisationHizbContext } from "../memorisationHizbContext";
 import { LoggingBackdrop } from "./LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalData: GoalData;
@@ -50,7 +51,7 @@ export function HizbMemorisationLoggingSection({
           onPress={handleFlowClose}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       ) : null}
 
@@ -58,7 +59,7 @@ export function HizbMemorisationLoggingSection({
         <Text style={styles.sectionTitle}>
           {t("progressLogging.myProgress")}
         </Text>
-        <View style={{ marginTop: 4 }}>
+        <View style={{ marginTop: ms(4) }}>
           <HizbMemorisationGoalsList
             goalData={goalData}
             activeFlowGoalId={activeFlowGoalId}

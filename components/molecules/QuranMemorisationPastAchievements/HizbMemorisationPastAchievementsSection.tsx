@@ -63,6 +63,7 @@ import {
   NegativeProgressIcon,
   PositiveProgressIcon,
 } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
 
 const LOADING_DASH = "—";
 
@@ -96,7 +97,7 @@ const PERIOD_INSIGHT_SUBTITLE: Record<PastAchievementPeriod, string> = {
   sixMonths: "VS. LAST 6 MONTHS",
 };
 
-const QURAN_INSIGHT_ICON_SIZE = 14;
+const QURAN_INSIGHT_ICON_SIZE = ms(14);
 
 function getMemorisationInsightIcon(card: InsightCardData) {
   const title = card.title.toUpperCase();
@@ -630,7 +631,7 @@ export function HizbMemorisationPastAchievements({
       >
         <Ionicons
           name="chevron-back"
-          size={24}
+          size={ms(24)}
           color={canNavigateBack ? Colors.light.white : Colors.light.subtext}
         />
       </TouchableOpacity>
@@ -647,7 +648,7 @@ export function HizbMemorisationPastAchievements({
       >
         <Ionicons
           name="chevron-forward"
-          size={24}
+          size={ms(24)}
           color={
             canNavigateForward ? Colors.light.white : Colors.light.subtext
           }
@@ -882,18 +883,18 @@ export function HizbMemorisationPastAchievements({
       <View style={styles.section}>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <AchivementArrowIcon size={15} color={Colors.light.subtext} />
+            <AchivementArrowIcon size={ms(15)} color={Colors.light.subtext} />
             <Text style={styles.sectionTitle}>
               {t("progressLogging.pastGoalAchievements")}
             </Text>
             {showDetailedStatsChevron ? (
               <TouchableOpacity
                 onPress={handleNavigateToDetailed}
-                style={{ marginLeft: "auto", padding: 4 }}
+                style={{ marginLeft: "auto", padding: ms(4) }}
               >
                 <Ionicons
                   name="chevron-forward"
-                  size={20}
+                  size={ms(20)}
                   color={Colors.light.white}
                 />
               </TouchableOpacity>
@@ -990,7 +991,7 @@ export function HizbMemorisationPastAchievements({
       <View style={styles.card}>
         <View style={styles.cardHeaderBlock}>
           <View style={styles.cardHeader}>
-            <AchivementArrowIcon size={15} color={Colors.light.subtext} />
+            <AchivementArrowIcon size={ms(15)} color={Colors.light.subtext} />
             <Text style={[styles.sectionTitle, styles.sectionTitleDetailed]}>
               {t("progressLogging.pastGoalAchievements")}
             </Text>

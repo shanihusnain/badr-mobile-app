@@ -17,6 +17,7 @@ import {
   VolunteeringCategoryDef,
   VOLUNTEERING_CATEGORIES,
 } from "../volunteeringCategories";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   selectedCategory: VolunteeringCategoryId;
@@ -27,8 +28,8 @@ type Props = {
 
 /** Visible rows in the open menu (same as Lillah: two at a time, scroll for rest). */
 const VISIBLE_MENU_ROWS = 2;
-const MENU_ROW_HEIGHT = 25;
-const MENU_LIST_VERTICAL_PADDING = 7;
+const MENU_ROW_HEIGHT = ms(25);
+const MENU_LIST_VERTICAL_PADDING = ms(7);
 
 function CategoryIcon({
   id,
@@ -74,13 +75,13 @@ export function VolunteeringCategoryStep({
         onPress={() => setIsOpen((v) => !v)}
         activeOpacity={0.85}
       >
-        <CategoryIcon id={selected.id} size={18} />
+        <CategoryIcon id={selected.id} size={ms(18)} />
         <Text style={styles.dropdownLabel} numberOfLines={1}>
           {selected.label}
         </Text>
         <Ionicons
           name={isOpen ? "chevron-up" : "chevron-down"}
-          size={16}
+          size={ms(16)}
           color={Colors.light.white}
         />
       </TouchableOpacity>
@@ -124,7 +125,7 @@ export function VolunteeringCategoryStep({
                     {isChecked ? <View style={styles.radioDot} /> : null}
                   </View>
                   <View style={styles.catIconCirclePlain}>
-                    <CategoryIcon id={cat.id} size={18} />
+                    <CategoryIcon id={cat.id} size={ms(18)} />
                   </View>
                   <Text
                     style={styles.radioLabel}
@@ -147,7 +148,7 @@ export function VolunteeringCategoryStep({
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    marginTop: 14,
+    marginTop: ms(14),
     position: "relative",
     zIndex: 20,
     alignSelf: "stretch",
@@ -155,11 +156,11 @@ const styles = StyleSheet.create({
   dropdown: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: ms(8),
     backgroundColor: "transparent",
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(4),
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.5)",
   },
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "600",
   },
   description: {
@@ -178,8 +179,8 @@ const styles = StyleSheet.create({
     marginTop: Platform.OS === "android" ? -0.5 : 4,
     color: "rgba(255, 255, 255, 0.8)",
     fontFamily: fonts.primary.regular,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: ms(10),
+    lineHeight: ms(14),
     fontWeight: "400",
     textAlign: "left",
     paddingHorizontal: 0,
@@ -191,8 +192,8 @@ const styles = StyleSheet.create({
     right: 0,
     marginTop: Platform.OS === "android" ? 0.3 : 2,
     backgroundColor: Colors.light.blackBackground,
-    borderRadius: 8,
-    paddingVertical: 3.5,
+    borderRadius: ms(8),
+    paddingVertical: ms(3.5),
     zIndex: 999,
     elevation: 12,
     shadowColor: "#000",
@@ -211,14 +212,14 @@ const styles = StyleSheet.create({
   radioRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: ms(8),
     height: MENU_ROW_HEIGHT,
-    paddingHorizontal: 10,
+    paddingHorizontal: ms(10),
   },
   radioCircle: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: ms(14),
+    height: ms(14),
+    borderRadius: ms(7),
     borderWidth: 1.5,
     borderColor: Colors.light.grey,
     alignItems: "center",
@@ -228,14 +229,14 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.green,
   },
   radioDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
+    width: ms(7),
+    height: ms(7),
+    borderRadius: ms(3.5),
     backgroundColor: Colors.light.green,
   },
   catIconCirclePlain: {
-    width: 20,
-    height: 20,
+    width: ms(20),
+    height: ms(20),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
   },
 });

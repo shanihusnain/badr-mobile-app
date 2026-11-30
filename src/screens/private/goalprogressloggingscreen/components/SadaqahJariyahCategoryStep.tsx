@@ -25,6 +25,7 @@ import {
   SadaqahJariyahCategoryDef,
   SADAQAH_JARIYAH_CATEGORIES,
 } from "../sadaqahJariyahCategories";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   selectedCategory: SadaqahJariyahCategoryId;
@@ -35,10 +36,10 @@ type Props = {
 
 /** Same as Lillah: two rows visible, scroll for the rest. */
 const VISIBLE_MENU_ROWS = 2;
-const MENU_ROW_HEIGHT = 25;
-const MENU_LIST_VERTICAL_PADDING = 7;
+const MENU_ROW_HEIGHT = ms(25);
+const MENU_LIST_VERTICAL_PADDING = ms(7);
 /** Dropdown icons are designed at 18×18; keep them uniform in the menu. */
-const DROPDOWN_ICON_SIZE = 16;
+const DROPDOWN_ICON_SIZE = ms(16);
 
 function CategoryIcon({
   id,
@@ -134,13 +135,13 @@ export function SadaqahJariyahCategoryStep({
         onPress={() => setIsOpen((v) => !v)}
         activeOpacity={0.85}
       >
-        <CategoryIcon id={selected.id} size={19} />
+        <CategoryIcon id={selected.id} size={ms(19)} />
         <Text style={styles.dropdownLabel} numberOfLines={1}>
           {selected.label}
         </Text>
         <Ionicons
           name={isOpen ? "chevron-up" : "chevron-down"}
-          size={16}
+          size={ms(16)}
           color={Colors.light.white}
         />
       </TouchableOpacity>
@@ -207,7 +208,7 @@ export function SadaqahJariyahCategoryStep({
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    marginTop: 16,
+    marginTop: ms(16),
     position: "relative",
     zIndex: 20,
     // Height = trigger only so open/close never shifts the card layout.
@@ -216,11 +217,11 @@ const styles = StyleSheet.create({
   dropdown: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: ms(8),
     backgroundColor: "transparent",
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(4),
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.5)",
   },
@@ -228,7 +229,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "600",
   },
   description: {
@@ -239,8 +240,8 @@ const styles = StyleSheet.create({
     marginTop: Platform.OS === "android" ? -0.5 : 4,
     color: "rgba(255, 255, 255, 0.8)",
     fontFamily: fonts.primary.regular,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: ms(10),
+    lineHeight: ms(12),
     fontWeight: "400",
     textAlign: "left",
     // Flush with dropdown left edge (same as trigger).
@@ -253,8 +254,8 @@ const styles = StyleSheet.create({
     right: 0,
     marginTop: Platform.OS === "android" ? 0.3 : 4,
     backgroundColor: Colors.light.blackBackground,
-    borderRadius: 8,
-    paddingVertical: 6,
+    borderRadius: ms(8),
+    paddingVertical: ms(6),
     zIndex: 999,
     elevation: 12,
     shadowColor: "#000",
@@ -269,19 +270,19 @@ const styles = StyleSheet.create({
     maxHeight: MENU_ROW_HEIGHT * VISIBLE_MENU_ROWS,
   },
   radioScrollContent: {
-    paddingBottom: 2,
+    paddingBottom: ms(2),
   },
   radioRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: ms(5),
     height: MENU_ROW_HEIGHT,
-    paddingHorizontal: 12,
+    paddingHorizontal: ms(12),
   },
   radioCircle: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: ms(16),
+    height: ms(16),
+    borderRadius: ms(8),
     borderWidth: 1.5,
     borderColor: Colors.light.grey,
     alignItems: "center",
@@ -291,14 +292,14 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.green,
   },
   radioDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: ms(8),
+    height: ms(8),
+    borderRadius: ms(4),
     backgroundColor: Colors.light.green,
   },
   catIconCirclePlain: {
-    width: 18,
-    height: 18,
+    width: ms(18),
+    height: ms(18),
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "500",
   },
 });

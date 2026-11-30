@@ -19,6 +19,7 @@ import type { QuranJuzLogEntry } from "../types";
 import { styles } from "./DailyProgressLogging.styles";
 import { resolveQuranGoalCardStatusLabel } from "./resolveQuranGoalCardStatusLabel";
 import { surahGoalStyles } from "./SurahRecitationGoals.styles";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalData: GoalData;
@@ -131,7 +132,7 @@ export function JuzRecitationGoalCard({
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
                 <QuranRecitationBySurahFlowCardImage
-                  size={25}
+                  size={ms(25)}
                   color={Colors.light.white}
                 />
               </View>
@@ -196,7 +197,7 @@ export function JuzRecitationGoalCard({
                   </Text>
                   <Ionicons
                     name="chevron-forward"
-                    size={22}
+                    size={ms(22)}
                     color={Colors.light.white}
                   />
                 </TouchableOpacity>
@@ -209,7 +210,7 @@ export function JuzRecitationGoalCard({
                 onPress={onStartFlow}
                 activeOpacity={0.8}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             ) : null}
           </View>
