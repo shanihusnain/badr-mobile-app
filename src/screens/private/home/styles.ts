@@ -92,7 +92,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: Colors.light.greybuttonBackground,
     borderRadius: ms(12),
-    paddingHorizontal: ms(8),
+    paddingHorizontal: ms(4),
     paddingVertical: ms(6),
     gap: ms(2),
     height: s(40),
@@ -100,7 +100,7 @@ export const styles = StyleSheet.create({
   todayButtonTextContainer: {
     backgroundColor: Colors.light.calendarBg,
     borderRadius: ms(8),
-    paddingHorizontal: ms(20),
+    paddingHorizontal: ms(14),
     paddingVertical: 0,
     height: ms(36),
     justifyContent: "center",
@@ -136,7 +136,7 @@ export const styles = StyleSheet.create({
   // Close Button
   closeButton: {
     position: "absolute",
-    top: ms(6),
+    top: ms(0),
     right: ms(8),
     zIndex: 10,
     padding: ms(8),
@@ -170,6 +170,12 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  prayerTimelineIconLowered: {
+    transform: [{ translateY: ms(1) }],
+  },
+  prayerTimelineFirstIconLowered: {
+    transform: [{ translateY: ms(3) }],
+  },
   prayerTimelineDash: {
     flex: 1,
     flexDirection: "row",
@@ -201,9 +207,10 @@ export const styles = StyleSheet.create({
 
   prayerNameText: {
     color: Colors.light.white,
-    fontSize: ms(20),
+    fontSize: ms(16),
+    lineHeight: ms(16),
     fontFamily: fonts.primary.bold,
-    marginBottom: ms(6),
+    marginBottom: ms(4),
   },
 
   timeText: {
@@ -217,14 +224,25 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "flex-end",
     paddingLeft: ms(12),
+    marginTop: ms(10),
   },
 
   dateText: {
     color: Colors.light.white,
-    fontSize: ms(12),
-    fontFamily: fonts.primary.regular,
+    fontSize: ms(14),
+    fontWeight: "500",
+    fontFamily: fonts.primary.medium,
     textAlign: "right",
-    lineHeight: ms(18),
+    lineHeight: ms(14),
+  },
+  gregorianDateText: {
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
+    fontSize: ms(12),
+    lineHeight: ms(12),
+    letterSpacing: 0,
+    textAlign: "right",
+    marginTop: ms(7),
   },
 
   // Collapsed sticky category header (parallax)
@@ -264,6 +282,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     gap: ms(5),
+    paddingHorizontal: ms(6),
     marginBottom: HOME_SECTION_GAP,
   },
   // Keep layout height while collapsed sticky is up so scroll doesn't jump
@@ -651,9 +670,9 @@ export const styles = StyleSheet.create({
     marginBottom: ms(12),
   },
   dashboardText: {
-    fontFamily: fonts.primary.semiBold || "SF Pro Text",
-    fontWeight: "600",
-    fontSize: ms(16),
+    fontFamily: fonts.primary.medium || "SF Pro Text",
+    fontWeight: "500",
+    fontSize: ms(18),
     lineHeight: ms(20),
     letterSpacing: 0,
     color: Colors.light.white,
@@ -1046,9 +1065,8 @@ export const styles = StyleSheet.create({
     // width: "50%",
   },
   fastingLegendItem: {
-    // Figma: ring vertically centered on the 2-line text block
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     width: "100%",
   },
   fastingLegendRingSlot: {
@@ -1056,6 +1074,7 @@ export const styles = StyleSheet.create({
     marginRight: ms(8),
     alignItems: "center",
     justifyContent: "center",
+    paddingTop: ms(1.5),
     flexShrink: 0,
   },
   fastingLegendTextCol: {
@@ -1172,7 +1191,8 @@ export const styles = StyleSheet.create({
   dayProgressDescription: {
     flex: 1,
     fontFamily: fonts.primary.semiBold,
-    fontSize: ms(15),
+    fontSize: ms(14),
+    lineHeight: ms(14), 
     color: Colors.light.white,
     fontWeight: "600",
   },
@@ -1595,12 +1615,19 @@ export const styles = StyleSheet.create({
   },
 
   timeSpentCategoryList: {
-    gap: ms(16),
+    gap: ms(12),
+  },
+  timeSpentCategoryRow: {
+    paddingBottom: ms(12),
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.light.divider,
   },
   timeSpentCategoryRowHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    marginLeft: ms(8),
+    marginRight: ms(8),
   },
   timeSpentCategoryLabel: {
     color: Colors.light.white,
@@ -1623,7 +1650,10 @@ export const styles = StyleSheet.create({
     fontFamily: fonts.primary.medium,
   },
   timeSpentCategoryProgressTrack: {
-    width: "100%",
+    // Match title/badge horizontal inset on both sides.
+    marginLeft: ms(8),
+    marginRight: ms(8),
+    alignSelf: "stretch",
     height: ms(10),
     borderRadius: ms(4),
     backgroundColor: Colors.light.progressBarEmpty,

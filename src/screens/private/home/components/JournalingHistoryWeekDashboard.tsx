@@ -70,7 +70,7 @@ export function JournalingHistoryWeekDashboard({
         disabled={!onPressHeader}
       >
         <Text style={styles.titleText}>{headerTitle}</Text>
-        <Forwardchevron />
+        <Forwardchevron size={26} opacity={0.65} />
       </TouchableOpacity>
 
       <View style={styles.daysRow}>

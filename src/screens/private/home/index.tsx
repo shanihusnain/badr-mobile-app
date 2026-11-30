@@ -263,19 +263,24 @@ function mapDashboardCategoryToItem(
 function buildTextParts(text: string, highlightedTexts: string[]): TextPart[] {
   const parts: TextPart[] = [];
   let lastIndex = 0;
+  const orderedHighlights = highlightedTexts
+    .map((highlighted) => ({
+      highlighted,
+      index: text.indexOf(highlighted),
+    }))
+    .filter(({ index }) => index !== -1)
+    .sort((a, b) => a.index - b.index);
 
-  highlightedTexts.forEach((highlighted) => {
-    const index = text.indexOf(highlighted, lastIndex);
-    if (index !== -1) {
-      if (index > lastIndex) {
-        parts.push({
-          text: text.substring(lastIndex, index),
-          highlighted: false,
-        });
-      }
-      parts.push({ text: highlighted, highlighted: true });
-      lastIndex = index + highlighted.length;
+  orderedHighlights.forEach(({ highlighted, index }) => {
+    if (index < lastIndex) return;
+    if (index > lastIndex) {
+      parts.push({
+        text: text.substring(lastIndex, index),
+        highlighted: false,
+      });
     }
+    parts.push({ text: highlighted, highlighted: true });
+    lastIndex = index + highlighted.length;
   });
 
   if (lastIndex < text.length) {
@@ -522,7 +527,7 @@ export default function HomeScreen() {
       const key = (item.key ?? "").toUpperCase();
       const isUpcoming = key === upcomingPrayerKey;
       const color = isUpcoming ? Colors.light.green : Colors.light.white;
-      const size = 18;
+      const size = 20;
       let icon: React.ReactNode = null;
       switch (key) {
         case "FAJR":
@@ -565,7 +570,13 @@ export default function HomeScreen() {
               isUpcoming && { borderColor: Colors.light.green },
             ]}
           >
-            {icon}
+            {key === "FAJR" ? (
+              <View style={styles.prayerTimelineFirstIconLowered}>{icon}</View>
+            ) : key === "MAGHRIB" || key === "MAGHREB" ? (
+              <View style={styles.prayerTimelineIconLowered}>{icon}</View>
+            ) : (
+              icon
+            )}
           </View>
         </React.Fragment>
       );
@@ -702,7 +713,11 @@ export default function HomeScreen() {
         id: 1,
         title,
         content: description,
-        highlightedTexts: welcomeHighlightTexts,
+        highlightedTexts: [
+          ...welcomeHighlightTexts,
+          ...(description.match(/\bday\s+\d+\b/i) ?? []),
+          ...(description.match(/\b\d+%/) ?? []),
+        ],
       },
     ];
   }, [dashboardData?.greetingCard, welcomeHighlightTexts]);
@@ -979,7 +994,7 @@ export default function HomeScreen() {
                   name={
                     i18n.language === "ar" ? "chevron-right" : "chevron-left"
                   }
-                  size={18}
+                  size={28}
                   color={
                     canGoToPreviousMyDay
                       ? Colors.light.white
@@ -1010,7 +1025,7 @@ export default function HomeScreen() {
                   name={
                     i18n.language === "ar" ? "chevron-left" : "chevron-right"
                   }
-                  size={18}
+                  size={28}
                   color={
                     canGoToNextMyDay ? Colors.light.white : Colors.light.grey
                   }
@@ -1074,7 +1089,7 @@ export default function HomeScreen() {
                     </Text>
                   ) : null}
                   {prayerTimesCard.gregorianDate ? (
-                    <Text style={styles.dateText}>
+                    <Text style={[styles.dateText, styles.gregorianDateText]}>
                       {prayerTimesCard.gregorianDate}
                     </Text>
                   ) : null}
@@ -1133,6 +1148,10 @@ export default function HomeScreen() {
                       }
                       size={16}
                       color={Colors.light.white}
+                      style={{
+                        opacity: 0.65,
+                        transform: [{ translateY: ms(1) }],
+                      }}
                     />
                   </View>
                 </View>
@@ -1318,6 +1337,7 @@ export default function HomeScreen() {
                   label={filter.label}
                   onPress={() => setSelectedDayTab(filter.key)}
                   tabStyle={styles.myDayFilterTab}
+                  inactiveTextColor="rgba(255, 255, 255, 0.65)"
                   selectedTab={
                     myDayFilters.find((item) => item.key === selectedDayTab)
                       ?.label ?? selectedDayTab
@@ -1442,6 +1462,7 @@ export default function HomeScreen() {
                 key={tabKey}
                 label={label}
                 tabStyle={styles.myDayFilterTab}
+                inactiveTextColor="rgba(255, 255, 255, 0.65)"
                 onPress={() => {
                   setSelectedDashboardTab(tabKey);
                   setIsDashboardExpanded(false);
@@ -1625,10 +1646,16 @@ export default function HomeScreen() {
         secondaryButtonText={
           myDayDetails?.deletePopup?.cancel?.trim() || "CANCEL"
         }
-        primaryButtonVariant="red"
+        primaryButtonVariant="green"
         primaryButtonLoading={isDeletingMyDayEntry}
+        showCloseButton
+        buttonContainerStyle={{ width: "95%" }}
         onPrimaryPress={handleConfirmDeleteMyDayEntry}
         onSecondaryPress={() => {
+          setDeleteMyDayConfirmVisible(false);
+          setPendingDeleteEntryId(null);
+        }}
+        onClosePress={() => {
           setDeleteMyDayConfirmVisible(false);
           setPendingDeleteEntryId(null);
         }}

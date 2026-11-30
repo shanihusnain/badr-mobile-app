@@ -70,7 +70,7 @@ export function TimeSpentCategoryRow({
     : cleanLabel;
 
   return (
-    <View>
+    <View style={styles.timeSpentCategoryRow}>
       <View style={styles.timeSpentCategoryRowHeader}>
         <Text style={styles.timeSpentCategoryLabel}>
           {translatedLabel} ({percent}%)

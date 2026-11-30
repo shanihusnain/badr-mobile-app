@@ -1,7 +1,19 @@
 import * as React from "react";
 import Svg, { Path } from "react-native-svg";
-export const Forwardchevron = () => (
-  <Svg width={20} height={20} fill="none">
+export const Forwardchevron = ({
+  size = 20,
+  opacity = 1,
+}: {
+  size?: number;
+  opacity?: number;
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 20 20"
+    fill="none"
+    opacity={opacity}
+  >
     <Path
       stroke="#fff"
       strokeLinecap="round"

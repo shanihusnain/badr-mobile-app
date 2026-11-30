@@ -11,6 +11,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { ms } from "@/src/utils/responsive";
@@ -35,6 +36,11 @@ type WarningModalProps = {
   primaryButtonSize?: "default" | "compact" | "modal";
   /** Show a spinner on the bordered primary CTA (e.g. delete in progress). */
   primaryButtonLoading?: boolean;
+  /** Optional green circular X in the top-right (opt-in; default off). */
+  showCloseButton?: boolean;
+  onClosePress?: () => void;
+  /** Override primary+secondary stack width (default 50%). */
+  buttonContainerStyle?: StyleProp<ViewStyle>;
 };
 
 export default function WarningModal({
@@ -52,11 +58,21 @@ export default function WarningModal({
   primaryButtonVariant = "green",
   primaryButtonSize = "compact",
   primaryButtonLoading = false,
+  showCloseButton = false,
+  onClosePress,
+  buttonContainerStyle,
 }: WarningModalProps) {
   const handleBackdropPress = () => {
     if (primaryButtonLoading) return;
     if (onBackdropPress) onBackdropPress();
     else onPrimaryPress();
+  };
+
+  const handleClosePress = () => {
+    if (primaryButtonLoading) return;
+    if (onClosePress) onClosePress();
+    else if (onSecondaryPress) onSecondaryPress();
+    else handleBackdropPress();
   };
 
   const hasMessage = message != null && message !== "" && message !== false;
@@ -70,6 +86,18 @@ export default function WarningModal({
         style={styles.modalContainer}
         onPress={(e) => e.stopPropagation()}
       >
+        {showCloseButton ? (
+          <Pressable
+            style={styles.closeButton}
+            onPress={handleClosePress}
+            disabled={primaryButtonLoading}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
+            <Ionicons name="close" size={ms(22)} color={Colors.light.white} />
+          </Pressable>
+        ) : null}
         <Text style={[styles.title, !hasMessage && styles.titleOnly]}>
           {title}
         </Text>
@@ -83,7 +111,7 @@ export default function WarningModal({
           </View>
         ) : null}
 
-        <View style={styles.buttonContainer}>
+        <View style={[styles.buttonContainer, buttonContainerStyle]}>
           <SecondaryButton
             text={primaryButtonText}
             onPress={onPrimaryPress}
@@ -154,6 +182,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: ms(24),
     paddingVertical: ms(30),
     width: "100%",
+    position: "relative",
+  },
+  closeButton: {
+    position: "absolute",
+    top: ms(8),
+    right: ms(10),
+    width: ms(24),
+    height: ms(24),
+    borderRadius: ms(14),
+    backgroundColor: Colors.light.green,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 2,
   },
   title: {
     color: Colors.light.white,
