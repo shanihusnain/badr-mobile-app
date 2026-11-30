@@ -39,6 +39,7 @@ import type { SunnahPrayerId } from "@/components/molecules/SunnahRawatibDayRing
 import { resolvePrayerType } from "@/src/utils/prayerGoalMap";
 import { buildSunnahGoalFromSlotConfig } from "@/src/utils/prayerGoalFrameMap";
 import SecondaryButton from "@/components/atoms/Secondary-button";
+import { ms } from "@/src/utils/responsive";
 
 function normalizeDayDate(value?: string | null): string | null {
   if (!value) return null;
@@ -47,7 +48,7 @@ function normalizeDayDate(value?: string | null): string | null {
 }
 
 /** Scroll padding so the last option isn't covered by the pinned footer. */
-const FOOTER_SCROLL_SPACER = 140;
+const FOOTER_SCROLL_SPACER = ms(140);
 
 type DeleteSlotOption = {
   id: string;
@@ -335,7 +336,7 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
                 <Text style={styles.deleteButtonText}>DELETE</Text>
               )}
             </Pressable>
-            <TopSpace top={12} />
+            <TopSpace top={ms(12)} />
             <SecondaryButton
               text="CANCEL"
               onPress={handleClose}
@@ -357,13 +358,13 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
         footerComponent={renderFooter}
       >
         <Text style={styles.title}>DELETE PRAYER LOG</Text>
-        <TopSpace top={20} />
+        <TopSpace top={ms(20)} />
         <View
           style={{
             backgroundColor: Colors.light.greybuttonBackground,
-            paddingHorizontal: 16,
-            paddingVertical: 14,
-            borderRadius: 8,
+            paddingHorizontal: ms(16),
+            paddingVertical: ms(14),
+            borderRadius: ms(8),
           }}
         >
           <GoalSelectionOpenCloseButton
@@ -374,7 +375,7 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
             chevronOpacity={0.45}
           />
         </View>
-        <TopSpace top={20} />
+        <TopSpace top={ms(20)} />
         <View
           style={[
             globalStyles.goalSelectionWrapper,
@@ -411,7 +412,7 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
                         {isSelected ? (
                           <Feather
                             name="check"
-                            size={14}
+                            size={ms(14)}
                             color={Colors.light.white}
                           />
                         ) : null}
@@ -433,29 +434,29 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
 const styles = StyleSheet.create({
   title: {
     textAlign: "center",
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     letterSpacing: 0.4,
-    marginTop: 16,
+    marginTop: ms(16),
   },
   optionsList: {
     width: "100%",
   },
   emptyText: {
     color: Colors.light.subtext,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     textAlign: "center",
-    paddingVertical: 12,
+    paddingVertical: ms(12),
   },
   optionRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 11,
-    paddingTop: 14,
-    paddingBottom: 9,
+    gap: ms(11),
+    paddingTop: ms(14),
+    paddingBottom: ms(9),
     borderBottomWidth: 1,
     borderBottomColor: Colors.light.divider,
   },
@@ -464,9 +465,9 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.light.divider,
   },
   checkbox: {
-    width: 16,
-    height: 16,
-    borderRadius: 3,
+    width: ms(16),
+    height: ms(16),
+    borderRadius: ms(3),
     borderWidth: 1,
     borderColor: Colors.light.white,
     alignItems: "center",
@@ -479,27 +480,27 @@ const styles = StyleSheet.create({
   optionLabel: {
     flex: 1,
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     letterSpacing: 0.2,
   },
   footer: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 16,
+    paddingHorizontal: ms(20),
+    paddingTop: ms(12),
+    paddingBottom: ms(16),
     backgroundColor: Colors.light.blackBackground,
   },
   deleteButton: {
     width: "100%",
-    minHeight: 40,
-    borderRadius: 6,
+    minHeight: ms(40),
+    borderRadius: ms(6),
     borderWidth: 1.5,
     borderColor: Colors.light.red,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
-    paddingVertical: 10,
+    paddingVertical: ms(10),
   },
   deleteButtonDisabled: {
     opacity: 0.45,
@@ -508,7 +509,7 @@ const styles = StyleSheet.create({
     color: Colors.light.red,
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    fontSize: 14,
+    fontSize: ms(14),
     letterSpacing: 0.4,
   },
   cancelButton: {

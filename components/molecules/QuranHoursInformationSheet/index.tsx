@@ -25,6 +25,7 @@ import {
   LighteningIcon,
   WeighBalanceIcon,
 } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   quranGoalType: string;
@@ -51,14 +52,14 @@ function renderWithNumberStyle(
 function getStatIcon(icon: QuranGoalInsightsStatIcon) {
   switch (String(icon).toUpperCase()) {
     case "CHECK":
-      return <GoldenTickIcon size={22} />;
+      return <GoldenTickIcon size={ms(22)} />;
     case "BOLT":
       return <LighteningIcon />;
     case "STAR":
       return <BestdayStarIcon />;
     case "CLOCK":
     case "TIME":
-      return <InsightGreenClockIcon size={17} />;
+      return <InsightGreenClockIcon size={ms(17)} />;
     case "CHART":
     default:
       return <WeighBalanceIcon />;
@@ -130,17 +131,17 @@ export const QuranHoursInformationSheet = forwardRef<BottomSheet, Props>(
             style={{
               backgroundColor: Colors.light.darkgrey,
               alignSelf: "center",
-              marginTop: 75,
-              borderRadius: 16,
-              paddingVertical: 20,
-              paddingHorizontal: 14,
+              marginTop: ms(75),
+              borderRadius: ms(16),
+              paddingVertical: ms(20),
+              paddingHorizontal: ms(14),
             }}
           >
             <View style={styles.ringWrap}>
               <TaperedCircleBorder
                 percentage={`${achievementPct}%`}
                 borderColor={Colors.light.dullWhiteOpacity}
-                size={160}
+                size={ms(160)}
                 variant="illuminated"
               >
                 <View style={styles.ringInner}>
@@ -154,7 +155,7 @@ export const QuranHoursInformationSheet = forwardRef<BottomSheet, Props>(
                 </View>
               </TaperedCircleBorder>
             </View>
-            <TopSpace top={14} />
+            <TopSpace top={ms(14)} />
             {data.greeting ? (
               <Text style={styles.headline}>
                 {renderWithNumberStyle(data.greeting, styles.boldNumber)}
@@ -187,7 +188,7 @@ export const QuranHoursInformationSheet = forwardRef<BottomSheet, Props>(
                       key={stat.key || `${stat.label}-${stat.value}`}
                       icon={
                         isTimeSpent ? (
-                          <InsightGreenClockIcon size={14} />
+                          <InsightGreenClockIcon size={ms(14)} />
                         ) : (
                           getStatIcon(stat.icon)
                         )
@@ -211,35 +212,35 @@ export const QuranHoursInformationSheet = forwardRef<BottomSheet, Props>(
 
 const styles = StyleSheet.create({
   centered: {
-    paddingVertical: 48,
+    paddingVertical: ms(48),
     alignItems: "center",
     justifyContent: "center",
   },
   errorText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     textAlign: "center",
     opacity: 0.85,
   },
   ringWrap: {
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: 40,
-    paddingBottom: 30,
+    paddingTop: ms(40),
+    paddingBottom: ms(30),
     position: "relative",
   },
   ringInner: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: ms(6),
     width: "100%",
     height: "100%",
   },
   ringGoalText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
   },
   percentRow: {
@@ -250,23 +251,23 @@ const styles = StyleSheet.create({
   percentNumber: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 32,
+    fontSize: ms(32),
     fontWeight: "400",
   },
   percentSymbol: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
-    marginLeft: 2,
+    fontSize: ms(12),
+    marginLeft: ms(2),
   },
   headline: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "700",
     textAlign: "left",
-    lineHeight: 22,
-    marginBottom: 6,
+    lineHeight: ms(22),
+    marginBottom: ms(6),
   },
   boldNumber: {
     fontFamily: fonts.primary.bold,
@@ -275,33 +276,33 @@ const styles = StyleSheet.create({
   body: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "400",
     textAlign: "left",
-    lineHeight: 20,
-    marginBottom: 15,
+    lineHeight: ms(20),
+    marginBottom: ms(15),
   },
   closing: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "400",
     textAlign: "left",
-    lineHeight: 20,
-    marginBottom: 20,
+    lineHeight: ms(20),
+    marginBottom: ms(20),
   },
   statsList: {
-    gap: 12,
-    paddingBottom: 8,
-    paddingHorizontal: 24,
+    gap: ms(12),
+    paddingBottom: ms(8),
+    paddingHorizontal: ms(24),
   },
   statRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   statIcon: {
-    width: 24,
+    width: ms(24),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -309,14 +310,14 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
   statValue: {
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    fontSize: 14,
+    fontSize: ms(14),
     color: Colors.light.white,
   },
   statValueNumber: {

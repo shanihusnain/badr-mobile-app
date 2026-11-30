@@ -4,6 +4,7 @@ import { Colors } from "@/constants/theme";
 import { PrayerName, PRAYER_OPTIONS } from "../progressLoggingConfig";
 import { GreenTickIcon, JummaIcon } from "@/assets/icons";
 import { PRAYER_ICON_COMPONENTS } from "@/src/utils/prayerSlotIcons";
+import { ms } from "@/src/utils/responsive";
 
 interface PrayerSelectStepProps {
   selectedPrayer: PrayerName | null;
@@ -115,15 +116,15 @@ const PrayerItem = React.memo(
         >
           <View
             style={
-              isAsrPrayer ? { transform: [{ translateY: -1 }] } : undefined
+              isAsrPrayer ? { transform: [{ translateY: ms(-1) }] } : undefined
             }
           >
-            <Icon color={iconColor} size={14} />
+            <Icon color={iconColor} size={ms(14)} />
           </View>
         </View>
         {showTick ? (
           <View style={styles.prayerCheckBadge}>
-            <GreenTickIcon color={Colors.light.green} size={8} />
+            <GreenTickIcon color={Colors.light.green} size={ms(8)} />
           </View>
         ) : (
           <View style={[styles.prayerCheckBadge, { opacity: 0 }]} />
@@ -132,8 +133,8 @@ const PrayerItem = React.memo(
           <Text
             style={{
               color: Colors.light.subtext,
-              fontSize: 8,
-              marginTop: 2,
+              fontSize: ms(8),
+              marginTop: ms(2),
               textAlign: "center",
             }}
             numberOfLines={1}

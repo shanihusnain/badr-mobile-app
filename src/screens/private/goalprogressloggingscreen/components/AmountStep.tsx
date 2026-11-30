@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   amount: string;
@@ -50,23 +51,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1.5,
     borderColor: Colors.light.dullWhiteOpacity,
-    borderRadius: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-    minWidth: 70,
-    height: 34,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(16),
+    paddingVertical: ms(4),
+    minWidth: ms(70),
+    height: ms(34),
     justifyContent: "center",
   },
   currencySymbol: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 16,
+    fontSize: ms(16),
   },
   input: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 16,
-    minWidth: 40,
+    fontSize: ms(16),
+    minWidth: ms(40),
     textAlign: "center",
     padding: 0,
   },

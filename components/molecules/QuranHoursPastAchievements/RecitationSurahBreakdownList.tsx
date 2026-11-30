@@ -8,6 +8,7 @@ import type {
   RecitationAnalyticsView,
   RecitationSurahBreakdownRow,
 } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationPastAchievementData";
+import { ms } from "@/src/utils/responsive";
 
 type RecitationSurahBreakdownListProps = {
   rows: RecitationSurahBreakdownRow[];
@@ -15,7 +16,7 @@ type RecitationSurahBreakdownListProps = {
   formatTimeChip: (minutes: number) => string;
 };
 
-const BAR_HEIGHT = 7;
+const BAR_HEIGHT = ms(7);
 
 function getFrequencySubtextKey(
   frequency: RecitationSurahBreakdownRow["frequency"],
@@ -60,7 +61,7 @@ export function RecitationSurahBreakdownList({
                     style={[
                       styles.surahName,
                       {
-                        fontSize: 10,
+                        fontSize: ms(10),
                       },
                     ]}
                   >
@@ -151,67 +152,67 @@ export function RecitationSurahBreakdownList({
 const styles = StyleSheet.create({
   badge: {
     backgroundColor: Colors.light.white,
-    borderRadius: 4,
-    paddingVertical: 2,
-    paddingHorizontal: 4,
+    borderRadius: ms(4),
+    paddingVertical: ms(2),
+    paddingHorizontal: ms(4),
   },
   list: {
-    gap: 14,
+    gap: ms(14),
   },
   row: {
-    gap: 8,
+    gap: ms(8),
   },
   rowHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: 12,
+    gap: ms(12),
   },
   rowTitleBlock: {
     flex: 1,
-    gap: 2,
+    gap: ms(2),
   },
   surahName: {
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   frequencySubtext: {
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.regular,
   },
   statsBlock: {
     alignItems: "flex-end",
-    gap: 2,
+    gap: ms(2),
   },
   recitationCount: {
     color: Colors.light.white,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   recitationCountCompleted: {
     color: Colors.light.green,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   streakText: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.regular,
   },
   completedBadge: {
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.lightgreen,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(4),
   },
   completedBadgeText: {
     color: Colors.light.green,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
   barTrack: {
     width: "100%",
     height: BAR_HEIGHT,
-    borderRadius: 4,
+    borderRadius: ms(4),
     backgroundColor: Colors.light.calendarBg,
     overflow: "hidden",
     flexDirection: "row",

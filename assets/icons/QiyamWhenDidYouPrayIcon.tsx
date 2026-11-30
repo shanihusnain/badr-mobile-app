@@ -5,8 +5,9 @@ import { Colors } from "@/constants/theme";
 export const QiyamWhenDidYouPrayIcon = ({ color = Colors.light.white, size = 20 }: { color?: string; size?: number }) => (
   <Svg
   
-    width={20}
-    height={20}
+    width={size}
+    height={size}
+    viewBox="0 0 20 20"
     fill="none"
   
   >

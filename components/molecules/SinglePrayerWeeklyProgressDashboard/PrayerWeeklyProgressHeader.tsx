@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { DashBoardCalenderIcon } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
 
 type PrayerWeeklyProgressHeaderProps = {
   weekFraction: string;
@@ -35,7 +36,7 @@ export function PrayerWeeklyProgressHeader({
   return (
     <View style={styles.headerRow}>
       <View style={styles.headerLeft}>
-        <DashBoardCalenderIcon size={24} color={Colors.light.graylightshade} />
+        <DashBoardCalenderIcon size={ms(24)} color={Colors.light.graylightshade} />
         {!loading ? (
           <Text style={styles.weekFractionText} numberOfLines={1}>
             {`${weekFraction} ${t("homeScreen.weeklyProgress_weeks")}`}
@@ -57,7 +58,7 @@ export function PrayerWeeklyProgressHeader({
         >
           <Ionicons
             name="chevron-back"
-            size={20}
+            size={ms(20)}
             color={
               onPrevWeek && !loading
                 ? Colors.light.dullWhite
@@ -89,7 +90,7 @@ export function PrayerWeeklyProgressHeader({
         >
           <Ionicons
             name="chevron-forward"
-            size={20}
+            size={ms(20)}
             color={
               onNextWeek && !loading
                 ? Colors.light.dullWhite
@@ -107,39 +108,39 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-start",
-    gap: 6,
-    paddingHorizontal: 10,
+    gap: ms(6),
+    paddingHorizontal: ms(10),
     minWidth: 0,
     // width: "100%",
   },
   headerLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: ms(12),
     flexShrink: 0,
     flex: 1,
   },
   weekFractionText: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    lineHeight: 19,
+    lineHeight: ms(19),
   },
   headerNav: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: ms(14),
     flexShrink: 0,
     alignSelf: "flex-end",
     minWidth: 0,
   },
   headerNavLongRange: {
-    gap: 8,
+    gap: ms(8),
   },
   navBtn: {
-    width: 20,
-    height: 20,
+    width: ms(20),
+    height: ms(20),
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -152,33 +153,33 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   weekRangeTextWrapLongRange: {
-    width: 80,
-    paddingHorizontal: 8,
+    width: ms(80),
+    paddingHorizontal: ms(8),
   },
   loadingCircleWrap: {
-    width: 26,
-    height: 26,
+    width: ms(26),
+    height: ms(26),
     alignItems: "center",
     justifyContent: "center",
     opacity: 0.7,
   },
   loadingRangeWrap: {
-    width: 92,
-    height: 20,
+    width: ms(92),
+    height: ms(20),
     alignItems: "center",
     justifyContent: "center",
     opacity: 0.7,
   },
   loadingCircle: {
-    width: 18,
-    height: 18,
+    width: ms(18),
+    height: ms(18),
   },
   weekRangeText: {
     color: Colors.light.white,
-    fontSize: 15,
+    fontSize: ms(15),
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
     textAlign: "center",
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
 });

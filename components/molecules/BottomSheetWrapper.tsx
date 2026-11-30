@@ -14,6 +14,7 @@ import BottomSheet, {
 import type { BottomSheetDefaultBackdropProps } from "@gorhom/bottom-sheet/lib/typescript/components/bottomSheetBackdrop/types";
 import type { BottomSheetFooterProps } from "@gorhom/bottom-sheet/lib/typescript/components/bottomSheetFooter/types";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   children: React.ReactNode;
@@ -50,7 +51,7 @@ export const BottomSheetWrapper = forwardRef<BottomSheet, Props>(
       scrollable = true,
       footerComponent,
       bgColor,
-      borderRadius = 24,
+      borderRadius = ms(24),
       handleTopInset = 0,
     },
     ref,
@@ -83,7 +84,7 @@ export const BottomSheetWrapper = forwardRef<BottomSheet, Props>(
     const contentMinHeight = useMemo(() => {
       const openSnap = resolvedSnapPoints[openSnapIndex] ?? "80%";
       const ratio = parseSnapRatio(openSnap, screenHeight);
-      return screenHeight * ratio - 24;
+      return screenHeight * ratio - ms(24);
     }, [openSnapIndex, resolvedSnapPoints, screenHeight]);
 
     const scrollContentStyle = useMemo(
@@ -217,16 +218,16 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.greybuttonBackground,
   },
   handleContainer: {
-    paddingTop: 8,
-    paddingBottom: 4,
+    paddingTop: ms(8),
+    paddingBottom: ms(4),
   },
   handle: {
     backgroundColor: Colors.light.grey,
-    width: 102,
+    width: ms(102),
   },
   content: {
-    paddingHorizontal: 20,
-    paddingBottom: 40,
+    paddingHorizontal: ms(20),
+    paddingBottom: ms(40),
     flexGrow: 1,
   },
 });

@@ -1,9 +1,10 @@
 import React, { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
+import { ms } from "@/src/utils/responsive";
 
 /** Fallback until the first content layout is measured. */
-const FALLBACK_BODY_MIN_HEIGHT = 240;
+const FALLBACK_BODY_MIN_HEIGHT = ms(240);
 
 type Props = {
   loading: boolean;
@@ -54,7 +55,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
-    gap: 24,
+    gap: ms(24),
   },
   loader: {
     flex: 0,

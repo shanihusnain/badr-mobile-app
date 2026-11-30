@@ -5,6 +5,7 @@ import type {
   ProphetDawoodFastDayProgress,
   ProphetDawoodFastDayState,
 } from "@/src/screens/private/goalprogressloggingscreen/prophetDawoodFastsWeeklyData";
+import { ms } from "@/src/utils/responsive";
 
 export function shouldShowTodayBackground(
   day: ProphetDawoodFastDayProgress,
@@ -52,56 +53,56 @@ export function getDayLabelTextStyle(
 export const prophetDawoodFastDayLabelStyles = StyleSheet.create({
   dayItemTodayBackground: {
     backgroundColor: Colors.light.dayProgressCardBg,
-    borderRadius: 8,
-    paddingVertical: 4,
-    paddingHorizontal: 3,
+    borderRadius: ms(8),
+    paddingVertical: ms(4),
+    paddingHorizontal: ms(3),
   },
   dayLabelWrapper: {
-    marginTop: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    borderRadius: 4,
-    minWidth: 28,
+    marginTop: ms(4),
+    paddingHorizontal: ms(5),
+    paddingVertical: ms(2),
+    borderRadius: ms(4),
+    minWidth: ms(28),
     alignItems: "center",
   },
   dayLabelToday: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
   },
   dayLabelActive: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
   },
   dayLabelMuted: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
     textAlign: "center",
   },
   dayLabelInactive: {
     color: Colors.light.graylightshade,
-    fontSize: 10,
+    fontSize: ms(10),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
     textAlign: "center",
   },
   dayLabelPastNeutral: {
     color: Colors.light.calendarBg,
-    fontSize: 10,
+    fontSize: ms(10),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
     textAlign: "center",
   },
   dayLabelBlurred: {
     color: Colors.light.graylightshade,
-    fontSize: 10,
+    fontSize: ms(10),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
     textAlign: "center",

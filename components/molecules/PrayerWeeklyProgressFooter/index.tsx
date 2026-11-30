@@ -7,6 +7,7 @@ import { fonts } from "@/assets/fonts";
 import { AimIcon, LighteningIcon } from "@/assets/icons";
 import { width } from "@/src/screens/private/more/style";
 import { formatMotivationalQuoteForThreeLines } from "@/src/utils/formatMotivationalQuoteForThreeLines";
+import { ms } from "@/src/utils/responsive";
 
 export type PrayerWeeklyProgressFooterComparisonVariant =
   | "onTime"
@@ -42,20 +43,20 @@ export type PrayerWeeklyProgressFooterProps = {
 };
 
 /** Space between the stats row ("prayers this week") and the footer content below. */
-export const PRAYER_WEEKLY_STATS_FOOTER_GAP = 8;
+export const PRAYER_WEEKLY_STATS_FOOTER_GAP = ms(8);
 
 /**
  * Pull weeks 2–4 stats+footer block up so card height stays close to week 1
  * (comparison row + quote vs inline streak+quote).
  */
-export const PRAYER_WEEKLY_LATER_WEEK_MARGIN_TOP_ADJUSTMENT = -6.8;
+export const PRAYER_WEEKLY_LATER_WEEK_MARGIN_TOP_ADJUSTMENT = ms(-6.8);
 
 /**
  * Quote line metrics — week 1 reserves 3 lines; later weeks 2.
  * Fixed heights keep card height stable. Long copy wraps in the available
  * row width (no maxWidth / no font scaling).
  */
-const QUOTE_LINE_HEIGHT = 16;
+const QUOTE_LINE_HEIGHT = ms(16);
 const WEEK_ONE_QUOTE_LINE_COUNT = 3;
 const LATER_WEEK_QUOTE_LINE_COUNT = 2;
 const WEEK_ONE_QUOTE_BLOCK_MIN_HEIGHT =
@@ -205,6 +206,8 @@ export function PrayerWeeklyProgressFooter({
               <Text
                 style={styles.quoteText}
                 numberOfLines={WEEK_ONE_QUOTE_LINE_COUNT}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
               >
                 {resolvedQuote}
               </Text>
@@ -223,7 +226,7 @@ export function PrayerWeeklyProgressFooter({
           {vsLastWeekMagnitude > 0 ? (
             <Ionicons
               name={vsLastWeekImproved ? "caret-up" : "caret-down"}
-              size={13}
+              size={ms(13)}
               color={
                 vsLastWeekImproved ? Colors.light.green : Colors.light.grey
               }
@@ -231,7 +234,12 @@ export function PrayerWeeklyProgressFooter({
           ) : (
             <View style={styles.comparisonNeutralDot} />
           )}
-          <Text style={styles.comparisonText}>
+          <Text
+            style={styles.comparisonText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
             {omitComparisonSuffix ? (
               renderComparisonLabelWithBoldDigits(
                 comparisonCountLabel,
@@ -276,13 +284,13 @@ const styles = StyleSheet.create({
   footerSectionLaterWeeks: {
     width: "100%",
     paddingTop: PRAYER_WEEKLY_STATS_FOOTER_GAP,
-    gap: 6,
+    gap: ms(6),
   },
   footerRowWeekOne: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "center",
-    gap: 20,
+    gap: ms(20),
     minWidth: 0,
     // Grow up to the card width so long quotes can wrap; short clusters stay
     // content-sized and centered (equal side gaps).
@@ -290,14 +298,14 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   footerRowWeekOneCompact: {
-    gap: 28,
+    gap: ms(28),
   },
   footerRowLaterWeeks: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-start",
-    flexWrap: "wrap",
-    gap: 10,
+    flexWrap: "nowrap",
+    gap: ms(10),
     width: "100%",
     minWidth: 0,
     alignSelf: "center",
@@ -305,58 +313,58 @@ const styles = StyleSheet.create({
   streakBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
     flexShrink: 0,
   },
   streakText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
   },
   streakTextGreen: {
     color: Colors.light.green,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "600",
     fontFamily: undefined,
-    lineHeight: 16,
+    lineHeight: ms(16),
   },
   comparisonBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
     flexShrink: 1,
     minWidth: 0,
-    marginLeft: 12,
+    marginLeft: ms(12),
   },
   /** Flat / same-as-last-week indicator (replaces caret-up / caret-down). */
   comparisonNeutralDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: ms(6),
+    height: ms(6),
+    borderRadius: ms(3),
     backgroundColor: Colors.light.grey,
   },
   comparisonText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "400",
     fontFamily: fonts.primary.regular,
-    lineHeight: 16,
+    lineHeight: ms(16),
     letterSpacing: 0.1,
     flexShrink: 1,
   },
   comparisonCount: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
-    lineHeight: 16,
+    lineHeight: ms(16),
     letterSpacing: 0.1,
   },
   quoteBlockInline: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 6,
+    gap: ms(6),
     flexShrink: 1,
     minWidth: 0,
   },
@@ -390,7 +398,7 @@ const styles = StyleSheet.create({
   },
   quoteText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     lineHeight: QUOTE_LINE_HEIGHT,
     letterSpacing: -0.1,
     fontFamily: fonts.primary.regular,

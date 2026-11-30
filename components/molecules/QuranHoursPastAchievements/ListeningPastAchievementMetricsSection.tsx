@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
 
 type ListeningPastAchievementMetricsSectionProps = {
   completedMinutes: number;
@@ -57,7 +58,7 @@ export function ListeningPastAchievementMetricsSection({
 
 const styles = StyleSheet.create({
   section: {
-    gap: 8,
+    gap: ms(8),
   },
   chipsRow: {
     flexDirection: "row",
@@ -67,13 +68,13 @@ const styles = StyleSheet.create({
   },
   chip: {
     alignItems: "flex-start",
-    gap: 4,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    gap: ms(4),
+    borderRadius: ms(6),
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(5),
   },
   chipLabel: {
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
     letterSpacing: 0.3,
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
     color: Colors.light.grey,
   },
   chipValue: {
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },

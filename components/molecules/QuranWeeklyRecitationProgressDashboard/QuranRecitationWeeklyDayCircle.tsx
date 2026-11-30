@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Colors } from "@/constants/theme";
 import type { WeeklySurahDayStatus } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationWeeklyData";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   status: WeeklySurahDayStatus;
@@ -28,7 +29,7 @@ export function QuranRecitationWeeklyDayCircle({
         {
           width: size + RING_FRAME_PAD,
           height: size + RING_FRAME_PAD,
-          borderRadius: 8,
+          borderRadius: ms(8),
         },
       ]}
     >

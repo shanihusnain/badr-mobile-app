@@ -12,6 +12,7 @@ import { styles } from "../styles";
 import { FabButtonShootIcon } from "@/assets/icons/FabButtonShootIcon";
 import { JournalBookIconGoldenFabButtonIcon } from "@/assets/icons/JournalBookIconGoldenFabButtonIcon";
 import { HomeScreenGlowyMinusIcon, PlusGlowyIcon } from "@/assets/icons";
+import { ms, s } from "@/src/utils/responsive";
 
 const FAB_SPRING_CONFIG = {
   friction: 6,
@@ -19,12 +20,13 @@ const FAB_SPRING_CONFIG = {
   useNativeDriver: true as const,
 };
 
-const FAB_SIZE = 95;
-const FAB_RIGHT = 9;
-const FAB_BOTTOM_OFFSET = 9;
-const OPTION_SIZE = 44;
-const MENU_GAP_ABOVE_FAB = -3;
-const MENU_ROW_GAP = 17;
+/** Must match `goldenFab` / `fabOptionIconContainer` sizes in home styles. */
+const FAB_SIZE = s(95);
+const FAB_RIGHT = ms(9);
+const FAB_BOTTOM_OFFSET = ms(9);
+const OPTION_SIZE = s(44);
+const MENU_GAP_ABOVE_FAB = ms(-3);
+const MENU_ROW_GAP = ms(17);
 
 type Props = {
   bottomInset: number;
@@ -48,7 +50,7 @@ function HomeFabSpeedDialComponent({
     () =>
       fabAnimation.interpolate({
         inputRange: [0, 1],
-        outputRange: [30, 0],
+        outputRange: [ms(30), 0],
       }),
     [fabAnimation],
   );
@@ -150,7 +152,7 @@ function HomeFabSpeedDialComponent({
               {t("homeScreen.setNextMonthsGoals")}
             </Text>
             <View style={styles.fabOptionIconContainer}>
-              <FabButtonShootIcon size={22} color="white" />
+              <FabButtonShootIcon size={ms(25)} color="white" />
             </View>
           </TouchableOpacity>
 
@@ -169,10 +171,10 @@ function HomeFabSpeedDialComponent({
                   height: "100%",
                   alignItems: "center",
                   justifyContent: "center",
-                  transform: [{ translateX: 3 }],
+                  transform: [{ translateX: ms(3) }],
                 }}
               >
-                <JournalBookIconGoldenFabButtonIcon size={23} color="white" />
+                <JournalBookIconGoldenFabButtonIcon size={ms(23)} color="white" />
               </View>
             </View>
           </TouchableOpacity>
@@ -186,7 +188,7 @@ function HomeFabSpeedDialComponent({
               {t("homeScreen.addDailyProgress")}
             </Text>
             <View style={styles.fabOptionIconContainer}>
-              <MaterialCommunityIcons name="plus" size={26} color="white" />
+              <MaterialCommunityIcons name="plus" size={ms(26)} color="white" />
             </View>
           </TouchableOpacity>
         </Animated.View>
@@ -199,7 +201,11 @@ function HomeFabSpeedDialComponent({
         accessibilityRole="button"
         accessibilityState={{ expanded: isExpanded }}
       >
-        {!isExpanded ? <PlusGlowyIcon /> : <HomeScreenGlowyMinusIcon />}
+        {!isExpanded ? (
+          <PlusGlowyIcon size={FAB_SIZE} />
+        ) : (
+          <HomeScreenGlowyMinusIcon size={FAB_SIZE} />
+        )}
       </TouchableOpacity>
     </>
   );

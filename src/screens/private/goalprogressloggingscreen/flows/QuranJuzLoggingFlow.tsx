@@ -88,6 +88,7 @@ import {
 import { snapJuzOffExcluded } from "../quranRecitationCompletionTarget";
 import type { QuranJuzLogEntry } from "../types";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 function splitDurationMinutes(total: number, parts: number): number[] {
   if (parts <= 0) return [];
@@ -661,42 +662,42 @@ export default function QuranJuzLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "completionType":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.completionTypeTitle"),
         };
       case "fullJuzRange":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectFullJuz"),
         };
       case "partialJuz":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectPartialJuz"),
         };
       case "ayatRange":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectAyatRange"),
         };
       case "timeSpentFull":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
       case "timeSpentPartial":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
     }
@@ -753,7 +754,7 @@ export default function QuranJuzLoggingFlow({
         );
       case "partialJuz":
         return (
-          <View style={{ marginTop: 20, width: "100%", gap: 2 }}>
+          <View style={{ marginTop: ms(20), width: "100%", gap: ms(2) }}>
             <View style={{ alignItems: "center" }}>
               <JuzStepper
                 value={partialJuz}
@@ -772,11 +773,11 @@ export default function QuranJuzLoggingFlow({
               style={{
                 width: "100%",
                 color: Colors.light.white,
-                fontSize: 9.5,
-                lineHeight: 14,
+                fontSize: ms(9.5),
+                lineHeight: ms(14),
                 // Always reserve 2-line height so the stepper doesn't shift
                 // when the range label fits on one line (e.g. j11 vs j10).
-                minHeight: 28,
+                minHeight: ms(28),
                 fontFamily: fonts.primary.medium,
                 fontWeight: "500",
                 textAlign: "center",
@@ -889,7 +890,7 @@ export default function QuranJuzLoggingFlow({
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -898,7 +899,7 @@ export default function QuranJuzLoggingFlow({
           <View style={surahGoalStyles.bodyRow}>
             <View style={surahGoalStyles.iconCircle}>
               <QuranRecitationBySurahFlowCardImage
-                size={25}
+                size={ms(25)}
                 color={Colors.light.white}
               />
             </View>
@@ -934,7 +935,7 @@ export default function QuranJuzLoggingFlow({
             onPress={() => setFlowMode("active")}
             activeOpacity={0.8}
           >
-            <AddLoggingFlowIcon size={32} />
+            <AddLoggingFlowIcon size={ms(31)} />
           </TouchableOpacity>
         </View>
       ) : (

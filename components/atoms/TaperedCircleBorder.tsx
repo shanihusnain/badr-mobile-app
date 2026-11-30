@@ -16,6 +16,7 @@ import {
   Skia,
 } from "@shopify/react-native-skia";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 import { fonts } from "@/assets/fonts";
 import { GoldenTickIcon } from "@/assets/icons/GoldenTickIcon";
 import {
@@ -820,7 +821,7 @@ const styles = StyleSheet.create({
   },
   percentageText: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontFamily: fonts.primary.bold,
   },
 });

@@ -2,17 +2,18 @@ import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { FLOW_CARD_HEIGHT } from "./DailyProgressLogging.styles";
+import { ms } from "@/src/utils/responsive";
 
 export const CARD_WIDTH_RATIO = 0.8;
 /** Matches `cardAnchor` width used by Tahiyat Ul Wudhu / prayer flow cards. */
 export const FLOW_CARD_WIDTH_RATIO = 0.63;
-export const CARD_ANCHOR_PADDING_LEFT = 16;
-export const CARD_GAP = 12;
+export const CARD_ANCHOR_PADDING_LEFT = ms(16);
+export const CARD_GAP = ms(12);
 
 export const surahGoalStyles = StyleSheet.create({
   listContent: {
     paddingLeft: CARD_ANCHOR_PADDING_LEFT,
-    paddingRight: 16,
+    paddingRight: ms(16),
   },
   cardAnchor: {
     width: "100%",
@@ -26,15 +27,15 @@ export const surahGoalStyles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: ms(13),
+    lineHeight: ms(18),
   },
   // Matches TahiyatUlWudhuLoggingFlow `summaryCard`
   card: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
@@ -48,41 +49,41 @@ export const surahGoalStyles = StyleSheet.create({
     backgroundColor: Colors.light.greybuttonBackground,
   },
   cardContent: {
-    paddingRight: 8,
+    paddingRight: ms(8),
   },
   bodyRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 6,
+    gap: ms(6),
   },
   iconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(36),
+    height: ms(36),
+    borderRadius: ms(18),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
+    marginTop: ms(33),
   },
   textColumn: {
     flex: 1,
-    gap: 9,
+    gap: ms(9),
   },
   statusChip: {
     alignSelf: "flex-start",
     backgroundColor: Colors.light.lightpurple,
-    borderRadius: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    marginTop: 3,
+    borderRadius: ms(4),
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    marginTop: ms(3),
   },
   statusChipAchieved: {
     alignSelf: "flex-start",
     backgroundColor: Colors.light.lightgreenbadgecolor,
-    borderRadius: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    marginTop: 3,
+    borderRadius: ms(4),
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    marginTop: ms(3),
   },
   statusChipNotStarted: {
     backgroundColor: Colors.light.paginationInactiveDot,
@@ -91,66 +92,66 @@ export const surahGoalStyles = StyleSheet.create({
     color: Colors.light.darkblue,
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    fontSize: 12,
-    lineHeight: 12.5,
+    fontSize: ms(12),
+    lineHeight: ms(12.5),
   },
   statusChipTextAchieved: {
     color: Colors.light.green,
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    fontSize: 12,
-    lineHeight: 12.5,
+    fontSize: ms(12),
+    lineHeight: ms(12.5),
   },
   statusChipTextNotStarted: {
     color: Colors.light.notStartedTextColor,
   },
   textLines: {
-    gap: 2,
+    gap: ms(2),
   },
   /** Matches Istikhara `footerRow` — keeps space-between layout consistent. */
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
-    minHeight: 1,
+    marginTop: ms(4),
+    minHeight: ms(1),
   },
   // Matches Tahiyat `summaryTitle`
   surahName: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
   },
   metaText: {
     color: Colors.light.white,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: ms(13),
+    lineHeight: ms(18),
   },
   metaRegular: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: ms(13),
+    lineHeight: ms(18),
     opacity: 0.95,
   },
   metaBold: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: ms(13),
+    lineHeight: ms(18),
   },
   // Matches Tahiyat `addButton`
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    right: ms(16),
+    bottom: ms(15),
+    width: ms(32),
+    height: ms(32),
+    borderRadius: ms(16),
     borderWidth: 1.5,
     borderColor: Colors.light.white,
     alignItems: "center",
@@ -159,22 +160,22 @@ export const surahGoalStyles = StyleSheet.create({
   /** For `AddLoggingFlowIcon` which already draws its own ring — matches Istikhara addButton. */
   addButtonIconOnly: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
     zIndex: 2,
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButtonDisabled: {
@@ -188,14 +189,14 @@ export const flowCardCarouselDotsStyles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "center",
     alignItems: "center",
-    gap: 6,
-    marginTop: 18,
-    paddingHorizontal: 16,
+    gap: ms(6),
+    marginTop: ms(18),
+    paddingHorizontal: ms(16),
   },
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: ms(6),
+    height: ms(6),
+    borderRadius: ms(3),
   },
   dotActive: {
     backgroundColor: Colors.light.green,
@@ -207,8 +208,8 @@ export const flowCardCarouselDotsStyles = StyleSheet.create({
 
 export const weeklySurahProgressStyles = StyleSheet.create({
   card: {
-    borderRadius: 12,
-    paddingVertical: 4,
+    borderRadius: ms(12),
+    paddingVertical: ms(4),
   },
   cardActive: {},
   cardInactive: {},
@@ -220,15 +221,15 @@ export const weeklySurahProgressStyles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     minWidth: 0,
-    paddingVertical: 4,
-    borderRadius: 10,
+    paddingVertical: ms(4),
+    borderRadius: ms(10),
   },
   dayLabel: {
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(11),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    marginTop: 3,
+    marginTop: ms(3),
     textAlign: "center",
   },
 });

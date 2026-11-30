@@ -6,6 +6,7 @@ import { fonts } from "@/assets/fonts";
 import { INCOMPLETE_BAR_COLOR } from "./pastAchievementStyles";
 import type { RecitationAnalyticsView } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationPastAchievementData";
 import type { JuzAnalyticsView } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationJuzPastAchievementData";
+import { ms } from "@/src/utils/responsive";
 
 type ProgressAnalyticsView = RecitationAnalyticsView | JuzAnalyticsView;
 
@@ -24,7 +25,7 @@ type RecitationPastAchievementProgressSectionProps = {
   showStreak?: boolean;
 };
 
-const THIN_BAR_HEIGHT = 4;
+const THIN_BAR_HEIGHT = ms(4);
 
 type MetricChipProps = {
   label: string;
@@ -74,7 +75,7 @@ function StreakChip({
 }) {
   return (
     <View style={[styles.chip, styles.chipStreak]}>
-      <Ionicons name="flame" size={12} color={Colors.light.golden} />
+      <Ionicons name="flame" size={ms(12)} color={Colors.light.golden} />
       <Text style={styles.chipValueStreak}>
         {value} {streakLabel}
       </Text>
@@ -153,7 +154,7 @@ export function RecitationPastAchievementProgressSection({
 
 const styles = StyleSheet.create({
   section: {
-    gap: 8,
+    gap: ms(8),
   },
   chipsRow: {
     flexDirection: "row",
@@ -163,10 +164,10 @@ const styles = StyleSheet.create({
   },
   chip: {
     alignItems: "flex-start",
-    gap: 4,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    gap: ms(4),
+    borderRadius: ms(6),
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(5),
   },
   chipCompleted: {
     // backgroundColor: Colors.light.lightgreen,
@@ -178,14 +179,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.calendarBg,
   },
   chipLabel: {
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
     letterSpacing: 0.3,
     textTransform: "uppercase",
   },
   chipValue: {
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     color: Colors.light.green,
@@ -201,20 +202,20 @@ const styles = StyleSheet.create({
   },
   chipValueStreak: {
     color: Colors.light.white,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   thinBarTrack: {
     width: "100%",
     height: THIN_BAR_HEIGHT,
-    borderRadius: 2,
+    borderRadius: ms(2),
     backgroundColor: Colors.light.calendarBg,
     overflow: "hidden",
     flexDirection: "row",
   },
   thinBarFill: {
     height: THIN_BAR_HEIGHT,
-    borderRadius: 2,
+    borderRadius: ms(2),
   },
 });

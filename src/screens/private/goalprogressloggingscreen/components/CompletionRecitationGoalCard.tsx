@@ -18,6 +18,7 @@ import {
 import type { QuranCompletionLogEntry } from "../types";
 import { styles } from "./DailyProgressLogging.styles";
 import { surahGoalStyles } from "./SurahRecitationGoals.styles";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalData: GoalData;
@@ -92,7 +93,7 @@ export function CompletionRecitationGoalCard({
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
                 <QuranRecitationBySurahFlowCardImage
-                  size={25}
+                  size={ms(25)}
                   color={Colors.light.white}
                 />
               </View>
@@ -135,7 +136,7 @@ export function CompletionRecitationGoalCard({
                 onPress={onStartFlow}
                 activeOpacity={0.8}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             ) : null}
           </View>

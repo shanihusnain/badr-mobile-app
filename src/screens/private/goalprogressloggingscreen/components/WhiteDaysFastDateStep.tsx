@@ -4,6 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { useTranslation } from "react-i18next";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   dateLabel: string;
@@ -43,11 +44,11 @@ export function WhiteDaysFastDateStep({
           style={[localStyles.chevronHit, localStyles.chevronHitStart]}
           onPress={() => onShiftDate(-1)}
           disabled={!canGoPrev}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
         >
           <Ionicons
             name={i18n.language === "ar" ? "chevron-forward" : "chevron-back"}
-            size={32}
+            size={ms(32)}
             color={Colors.light.white}
             style={!canGoPrev ? localStyles.chevronDisabled : undefined}
           />
@@ -66,11 +67,11 @@ export function WhiteDaysFastDateStep({
           style={[localStyles.chevronHit, localStyles.chevronHitEnd]}
           onPress={() => onShiftDate(1)}
           disabled={!canGoNext}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
         >
           <Ionicons
             name={i18n.language === "ar" ? "chevron-back" : "chevron-forward"}
-            size={32}
+            size={ms(32)}
             color={Colors.light.white}
             style={!canGoNext ? localStyles.chevronDisabled : undefined}
           />
@@ -83,7 +84,7 @@ export function WhiteDaysFastDateStep({
           <View style={localStyles.descriptionInner}>
             <Ionicons
               name="warning-outline"
-              size={12}
+              size={ms(12)}
               color={Colors.light.white}
               style={localStyles.descriptionIcon}
             />
@@ -113,24 +114,24 @@ const localStyles = StyleSheet.create({
     justifyContent: "space-between",
   },
   chevronHit: {
-    width: 32,
+    width: ms(32),
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
   },
   // Nudge 2px toward the date label.
   chevronHitStart: {
-    transform: [{ translateX: 2 }],
+    transform: [{ translateX: ms(2) }],
   },
   chevronHitEnd: {
-    transform: [{ translateX: -2 }],
+    transform: [{ translateX: ms(-2) }],
   },
   dateCenter: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     minWidth: 0,
-    paddingHorizontal: 6,
+    paddingHorizontal: ms(6),
   },
   dateDisabled: {
     opacity: 0.5,
@@ -143,17 +144,17 @@ const localStyles = StyleSheet.create({
   descriptionRow: {
     position: "absolute",
     top: "100%",
-    left: 8,
-    right: 8,
+    left: ms(8),
+    right: ms(8),
     alignItems: "center",
-    transform: [{ translateY: -5 }],
+    transform: [{ translateY: ms(-5) }],
   },
   descriptionInner: {
     maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: ms(4),
   },
   descriptionIcon: {
     flexShrink: 0,
@@ -164,8 +165,8 @@ const localStyles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: ms(10),
+    lineHeight: ms(13),
     textAlign: "center",
     opacity: 0.8,
   },

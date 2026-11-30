@@ -8,6 +8,7 @@ import type { QuranJuzLogEntry } from "../types";
 import { styles } from "./DailyProgressLogging.styles";
 import { JuzRecitationGoalCard } from "./JuzRecitationGoalCard";
 import { LoggingBackdrop } from "./LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalData: GoalData;
@@ -38,7 +39,7 @@ export function JuzRecitationLoggingSection({
           onPress={handleFlowClose}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       ) : null}
 

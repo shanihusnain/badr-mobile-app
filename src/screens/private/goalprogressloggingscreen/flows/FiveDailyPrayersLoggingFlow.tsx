@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -65,6 +71,7 @@ import { useLogFiveDailyPrayersGoal } from "@/src/api/mutations/useLogFiveDailyP
 import type { FiveDailyPrayerSlot } from "@/src/api/mutations/useLogFiveDailyPrayersGoal";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 const STEPS_WITH_CONGREGATION: LogStepId[] = [
   "date",
@@ -417,9 +424,7 @@ export default function FiveDailyPrayersLoggingFlow({
 
   const goalLabel = formatPrayerGoalFlowCardLabel(frame?.goal.label ?? "---");
   const goalLabelParts = useMemo(() => {
-    const match = goalLabel.match(
-      /^(.*?)\s*\(total\s+(\d+)\s+prayers?\)\s*$/i,
-    );
+    const match = goalLabel.match(/^(.*?)\s*\(total\s+(\d+)\s+prayers?\)\s*$/i);
     if (!match) {
       return {
         title: goalLabel,
@@ -520,7 +525,11 @@ export default function FiveDailyPrayersLoggingFlow({
       setDurationHours(durationParts.hours);
       setDurationMinutes(durationParts.minutes);
     },
-    [applyStartTimeParts, dashboardForDate?.prayerTimesCard?.timeline, dayDetail],
+    [
+      applyStartTimeParts,
+      dashboardForDate?.prayerTimesCard?.timeline,
+      dayDetail,
+    ],
   );
 
   // Timeline may load after prayer select — seed Adhan once per date/prayer/on-time.
@@ -753,7 +762,7 @@ export default function FiveDailyPrayersLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "prayerSelect":
@@ -766,7 +775,7 @@ export default function FiveDailyPrayersLoggingFlow({
           icon: (
             <MaterialCommunityIcons
               name="clock-check-outline"
-              size={24}
+              size={ms(24)}
               color={Colors.light.white}
             />
           ),
@@ -779,12 +788,12 @@ export default function FiveDailyPrayersLoggingFlow({
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "duration":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
       default:
@@ -877,16 +886,14 @@ export default function FiveDailyPrayersLoggingFlow({
 
   return (
     <>
-      {flowMode === "active" && (
-        <LoggingBackdrop />
-      )}
+      {flowMode === "active" && <LoggingBackdrop />}
       {flowMode === "active" && (
         <TouchableOpacity
           style={commonStyles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
       <View style={commonStyles.section}>
@@ -901,7 +908,7 @@ export default function FiveDailyPrayersLoggingFlow({
                 <View style={localStyles.summaryIconCircle}>
                   <FiveDailyPrayerIDetailedIbadhasIcon
                     color={Colors.light.white}
-                    size={22}
+                    size={ms(22)}
                   />
                 </View>
                 <View style={localStyles.summaryTextBlock}>
@@ -973,7 +980,7 @@ export default function FiveDailyPrayersLoggingFlow({
                     <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -990,7 +997,7 @@ export default function FiveDailyPrayersLoggingFlow({
                 activeOpacity={0.8}
                 disabled={frameLoading || isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -1037,19 +1044,19 @@ export default function FiveDailyPrayersLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -1062,9 +1069,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -1078,53 +1085,53 @@ const localStyles = StyleSheet.create({
   summaryBody: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 6,
+    gap: ms(6),
   },
   summaryTextBlock: {
     flex: 1,
-    gap: 9,
+    gap: ms(9),
   },
   summaryIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: ms(38),
+    height: ms(38),
+    borderRadius: ms(19),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
+    marginTop: ms(33),
   },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
   },
   summaryTitleBlock: {
-    gap: 2,
+    gap: ms(2),
   },
   summaryTotalLine: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "400",
-    lineHeight: 14,
+    lineHeight: ms(14),
   },
   /** Explicit plain weight so nested count bold doesn't leak onto "Prayers". */
   summaryTotalPlain: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "400" as const,
-    lineHeight: 14,
+    lineHeight: ms(14),
   },
   summaryTotalCount: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "700" as const,
-    lineHeight: 14,
+    lineHeight: ms(14),
   },
   loadingPlaceholderText: {
     opacity: 0.35,
@@ -1132,24 +1139,24 @@ const localStyles = StyleSheet.create({
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },

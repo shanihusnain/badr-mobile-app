@@ -24,6 +24,7 @@ import { fonts } from "@/assets/fonts";
 import { CalendarGrid } from "@/components/molecules/CalendarGrid";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { CalendarCountAndRamadanText } from "@/components/atoms/CalendarCountAndRamadanText";
+import { ms } from "@/src/utils/responsive";
 
 type DawoodCalendarProps = {
   onSave?: (startDay: 1 | 2) => void;
@@ -117,8 +118,8 @@ export const DawoodCalendar = ({
           style={[
             styles.dateLabel,
             hideRadio && {
-              borderTopLeftRadius: 12,
-              borderTopRightRadius: 12,
+              borderTopLeftRadius: ms(12),
+              borderTopRightRadius: ms(12),
             },
           ]}
         >
@@ -142,7 +143,7 @@ export const DawoodCalendar = ({
           cycle starts on the first or second day of the window.
         </Text>
         {/* <Text style={styles.count}>{fastCount} DAWOOD FASTS</Text> */}
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
         <CalendarCountAndRamadanText
           fastCount={fastCount}
           countColor={Colors.light.ringDawood}
@@ -164,30 +165,30 @@ export const DawoodCalendar = ({
 export default DawoodCalendar;
 
 const styles = StyleSheet.create({
-  wrapper: { marginBottom: 8 },
+  wrapper: { marginBottom: ms(8) },
 
   // top bar (radio buttons) — same calendarBg, rounded top
   topBar: {
     backgroundColor: Colors.light.calendarBg,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    borderTopLeftRadius: ms(12),
+    borderTopRightRadius: ms(12),
+    paddingHorizontal: ms(16),
+    paddingVertical: ms(12),
   },
 
   radioRow: {
     flexDirection: "row",
-    gap: 20,
+    gap: ms(20),
   },
   radioItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: ms(8),
   },
   radioOuter: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: ms(20),
+    height: ms(20),
+    borderRadius: ms(10),
     borderWidth: 1,
     borderColor: Colors.light.grey,
     alignItems: "center",
@@ -195,13 +196,13 @@ const styles = StyleSheet.create({
   },
   radioOuterActive: { borderColor: Colors.light.green },
   radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
     backgroundColor: Colors.light.green,
   },
   radioLabel: {
-    fontSize: 12,
+    fontSize: ms(12),
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
@@ -210,31 +211,31 @@ const styles = StyleSheet.create({
   dateLabel: {
     alignItems: "center",
     backgroundColor: Colors.light.calendarBg,
-    paddingVertical: 10,
+    paddingVertical: ms(10),
   },
   dateLabelText: {
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
   },
   islamicDateText: {
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "400",
     color: Colors.light.grey,
     fontFamily: fonts.primary.regular,
-    marginTop: 4,
+    marginTop: ms(4),
   },
 
   description: {
-    fontSize: 13,
+    fontSize: ms(13),
     color: Colors.light.grey,
-    marginTop: 16,
-    lineHeight: 20,
+    marginTop: ms(16),
+    lineHeight: ms(20),
     fontFamily: fonts.primary.regular,
   },
   count: {
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "500",
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
@@ -242,22 +243,22 @@ const styles = StyleSheet.create({
   // footer — calendarBg, rounded bottom, holds description + count + save
   footer: {
     backgroundColor: Colors.light.calendarBg,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 12,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 20,
+    borderBottomLeftRadius: ms(12),
+    borderBottomRightRadius: ms(12),
+    paddingHorizontal: ms(16),
+    paddingTop: ms(16),
+    paddingBottom: ms(20),
   },
   saveBtn: {
-    marginTop: 24,
+    marginTop: ms(24),
     backgroundColor: Colors.light.green,
-    borderRadius: 12,
-    paddingVertical: 14,
+    borderRadius: ms(12),
+    paddingVertical: ms(14),
     alignItems: "center",
   },
   saveBtnText: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
   },

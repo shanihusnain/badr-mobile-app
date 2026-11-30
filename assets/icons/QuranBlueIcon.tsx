@@ -13,6 +13,7 @@ export const QuranBlueIcon = ({
     
     width={size}
     height={size * (20 / 23)}
+    viewBox="0 0 23 20"
     fill="none"
  
   >

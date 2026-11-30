@@ -10,6 +10,7 @@ import {
   type QuranRecitationDayType,
   type RecitationSegmentVisualState,
 } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationWeeklyData";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   /** Period target (daily quantity or weekly quota), 1–5. */
@@ -22,7 +23,7 @@ type Props = {
   onChangeSessionCount: (count: number) => void;
 };
 
-const RING_SIZE = 42;
+const RING_SIZE = ms(42);
 
 /**
  * Logging “Add completion” ring.
@@ -182,20 +183,20 @@ const styles = StyleSheet.create({
   wrap: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: ms(4),
   },
   badge: {
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 4,
-    paddingHorizontal: 20,
-    paddingVertical: 6,
+    borderRadius: ms(4),
+    paddingHorizontal: ms(20),
+    paddingVertical: ms(6),
     alignItems: "center",
     justifyContent: "center",
-    minWidth: 90,
+    minWidth: ms(90),
   },
   fraction: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
   },

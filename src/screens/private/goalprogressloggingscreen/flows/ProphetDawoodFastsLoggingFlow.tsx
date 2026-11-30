@@ -36,6 +36,7 @@ import {
   getFastingFrameAchievementPct,
 } from "@/src/utils/fastingGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type ProphetDawoodFastsStepId = "selectPlannedFast" | "startTime" | "endTime";
 const STEPS: ProphetDawoodFastsStepId[] = [
@@ -387,9 +388,9 @@ export default function ProphetDawoodFastsLoggingFlow({
 
   const getStepHeader = (step: ProphetDawoodFastsStepId) => {
     const calendarIcon = (
-      <FlowCardCallender size={18} color={Colors.light.white} />
+      <FlowCardCallender size={ms(18)} color={Colors.light.white} />
     );
-    const timeIcon = <TimeSpentIcon size={18} color={Colors.light.white} />;
+    const timeIcon = <TimeSpentIcon size={ms(18)} color={Colors.light.white} />;
 
     switch (step) {
       case "selectPlannedFast":
@@ -430,12 +431,12 @@ export default function ProphetDawoodFastsLoggingFlow({
         <TouchableOpacity
           onPress={toggleTimeStep}
           disabled={!nav.canGoPrev}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
           activeOpacity={0.7}
         >
           <Ionicons
             name={i18n.language === "ar" ? "chevron-forward" : "chevron-back"}
-            size={32}
+            size={ms(32)}
             color={Colors.light.white}
             style={!nav.canGoPrev ? localStyles.chevronDisabled : undefined}
           />
@@ -446,12 +447,12 @@ export default function ProphetDawoodFastsLoggingFlow({
         <TouchableOpacity
           onPress={toggleTimeStep}
           disabled={!nav.canGoNext}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
           activeOpacity={0.7}
         >
           <Ionicons
             name={i18n.language === "ar" ? "chevron-back" : "chevron-forward"}
-            size={32}
+            size={ms(32)}
             color={Colors.light.white}
             style={!nav.canGoNext ? localStyles.chevronDisabled : undefined}
           />
@@ -544,7 +545,7 @@ export default function ProphetDawoodFastsLoggingFlow({
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -569,7 +570,7 @@ export default function ProphetDawoodFastsLoggingFlow({
               <View style={localStyles.summaryBody}>
                 <View style={localStyles.summaryIconCircle}>
                   <FastingFlowCardProphetDawoodCalender
-                    size={21}
+                    size={ms(21)}
                     color={Colors.light.white}
                   />
                 </View>
@@ -615,7 +616,7 @@ export default function ProphetDawoodFastsLoggingFlow({
                     </Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -628,7 +629,7 @@ export default function ProphetDawoodFastsLoggingFlow({
                   onPress={handleOpenFlow}
                   activeOpacity={0.8}
                 >
-                  <AddLoggingFlowIcon size={32} />
+                  <AddLoggingFlowIcon size={ms(31)} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -679,19 +680,19 @@ export default function ProphetDawoodFastsLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
     alignSelf: "flex-start",
   },
   badgeNotStarted: {
@@ -705,9 +706,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextNotStarted: {
     color: Colors.light.notStartedTextColor,
@@ -721,51 +722,51 @@ const localStyles = StyleSheet.create({
   summaryBody: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   summaryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(36),
+    height: ms(36),
+    borderRadius: ms(18),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
+    marginTop: ms(33),
   },
   titleContainer: {
     flex: 1,
     flexDirection: "column",
-    gap: 9,
+    gap: ms(9),
   },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -780,12 +781,12 @@ const localStyles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: "100%",
-    marginBottom: 2,
+    marginBottom: ms(2),
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    fontSize: 10,
-    lineHeight: 10,
+    fontSize: ms(10),
+    lineHeight: ms(10),
     textAlign: "center",
     opacity: 0.95,
   },
@@ -794,7 +795,7 @@ const localStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     minWidth: 0,
-    transform: [{ translateX: 4 }],
+    transform: [{ translateX: ms(4) }],
   },
   chevronDisabled: {
     opacity: 0.35,

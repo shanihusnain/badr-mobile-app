@@ -66,6 +66,7 @@ import {
 import { getApiErrorMessage } from "@/src/config/toastConfig";
 import { AddLoggingFlowIcon } from "@/assets/icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -841,12 +842,12 @@ export default function SunnahRawatibLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "select-prayer":
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: t("progressLogging.selectPrayer"),
         };
       case "rakahs-quantity": {
@@ -855,7 +856,7 @@ export default function SunnahRawatibLoggingFlow({
             ? "progressLogging.sunnahPrayerBeforeAsr"
             : "progressLogging.sunnahPrayerAfterDhuhr";
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: t("progressLogging.sunnahDidYouPray1Or2", {
             prayer: t(prayerNameKey),
           }),
@@ -863,12 +864,12 @@ export default function SunnahRawatibLoggingFlow({
       }
       case "start-time":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "time-spent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
     }
@@ -962,7 +963,7 @@ export default function SunnahRawatibLoggingFlow({
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -1004,7 +1005,7 @@ export default function SunnahRawatibLoggingFlow({
                     <View style={localStyles.summaryIconCircle}>
                       <SunnahRawatibDetailedIbadhasIcon
                         color={Colors.light.white}
-                        size={22}
+                        size={ms(22)}
                       />
                     </View>
                     <View style={localStyles.summaryTitleBlock}>
@@ -1026,7 +1027,7 @@ export default function SunnahRawatibLoggingFlow({
                     <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -1042,7 +1043,7 @@ export default function SunnahRawatibLoggingFlow({
                 activeOpacity={0.8}
                 disabled={isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -1087,18 +1088,18 @@ export default function SunnahRawatibLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -1111,9 +1112,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -1131,24 +1132,24 @@ const localStyles = StyleSheet.create({
   /** One column: badge above, then icon + title row. */
   summaryColumn: {
     flex: 1,
-    gap: 6,
+    gap: ms(6),
     minWidth: 0,
   },
   /** Icon circle (38) + gap (6) so badge left-aligns with title text. */
   badgeAlignedWithTitle: {
     alignSelf: "flex-start",
-    marginLeft: 44,
+    marginLeft: ms(44),
   },
   summaryTitleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
     minWidth: 0,
   },
   summaryIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: ms(38),
+    height: ms(38),
+    borderRadius: ms(19),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
@@ -1156,47 +1157,47 @@ const localStyles = StyleSheet.create({
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
     flexWrap: "wrap",
   },
   summaryTitleBlock: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: ms(2),
   },
   summaryTotalLine: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "400",
-    lineHeight: 14,
-    marginTop: 4,
+    lineHeight: ms(14),
+    marginTop: ms(4),
   },
   summaryTotalCount: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "600",
-    lineHeight: 14,
+    lineHeight: ms(14),
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   spacer: {
@@ -1204,8 +1205,8 @@ const localStyles = StyleSheet.create({
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },

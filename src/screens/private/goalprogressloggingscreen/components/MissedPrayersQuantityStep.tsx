@@ -10,6 +10,7 @@ import {
   FlowCardMaghrebIcon,
   FlowCardIshaIcon,
 } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
 
 const PRAYER_ICONS: Record<
   PrayerName,
@@ -93,7 +94,7 @@ const PrayerItem = React.memo(
           ]}
         >
           <Icon
-            size={14}
+            size={ms(14)}
             color={hasQuantity ? categoryColor : Colors.light.white}
           />
         </View>
@@ -177,15 +178,15 @@ const localStyles = StyleSheet.create({
   },
   prayerLabel: {
     width: "100%",
-    height: 10,
-    lineHeight: 12,
+    height: ms(10),
+    lineHeight: ms(12),
     textAlign: "center",
     fontFamily: fonts.primary.semiBold,
-    fontSize: 8,
+    fontSize: ms(8),
     fontWeight: "600",
     includeFontPadding: false,
     textAlignVertical: "center",
-    marginBottom: 6,
+    marginBottom: ms(6),
   },
   prayerLabelIdle: {
     color: "rgba(255, 255, 255, 0.55)",
@@ -195,8 +196,8 @@ const localStyles = StyleSheet.create({
   },
   prayerIconBox: {
     width: "90%",
-    paddingVertical: 3,
-    borderRadius: 8,
+    paddingVertical: ms(3),
+    borderRadius: ms(8),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -210,13 +211,13 @@ const localStyles = StyleSheet.create({
     opacity: 0.45,
   },
   qtyLabel: {
-    height: 12,
-    lineHeight: 12,
+    height: ms(12),
+    lineHeight: ms(12),
     fontFamily: fonts.primary.semiBold,
-    fontSize: 9,
+    fontSize: ms(9),
     fontWeight: "600",
     includeFontPadding: false,
-    marginTop: 3,
+    marginTop: ms(3),
   },
   qtyLabelIdle: {
     color: "rgba(255, 255, 255, 0.55)",

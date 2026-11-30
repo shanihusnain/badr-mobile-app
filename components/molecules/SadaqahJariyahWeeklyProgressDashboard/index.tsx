@@ -11,6 +11,7 @@ import {
 import { useDeleteSadaqahLog } from "@/src/api/mutations/useDeleteSadaqahLog";
 import type { SadaqahJariyahCategoryId } from "@/src/screens/private/goalprogressloggingscreen/sadaqahJariyahCategories";
 import { SadaqahJariyahDayRing } from "./SadaqahJariyahDayRing";
+import { ms } from "@/src/utils/responsive";
 
 export type SadaqahJariyahDayProgress = {
   day: string;
@@ -213,7 +214,7 @@ export function SadaqahJariyahWeeklyProgressDashboard({
       greenActivityCaptions
       statsRow={
         <View style={styles.statsRow}>
-          <DashBoardHandHeartIcon size={24} color={Colors.light.lightblue} />
+          <DashBoardHandHeartIcon size={ms(24)} color={Colors.light.lightblue} />
           <Text style={styles.statsText} numberOfLines={1}>
             {loading ? (
               "---"
@@ -237,13 +238,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
-    paddingLeft: 7,
+    paddingLeft: ms(7),
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
   statsCount: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 20,
+    fontSize: ms(20),
     fontFamily: fonts.primary.bold,
     letterSpacing: 0.12,
   },

@@ -69,6 +69,7 @@ import {
   getLocalCompletionLoggedJuz,
 } from "../quranRecitationCompletionData";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type FlowMode = "collapsed" | "active";
 
@@ -656,39 +657,39 @@ export default function QuranCompletionLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "completionType":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.completionTypeSelectTitle", {
             completion: formatNumber(currentCompletion),
           }),
         };
       case "fullJuzRange":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectFullJuz"),
         };
       case "partialJuz":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectPartialJuz"),
         };
       case "ayatRange":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectAyatRange"),
         };
       case "timeSpentFull":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label:
             committedCompletionType === "both"
               ? t("progressLogging.enterTimeSpentFullJuz")
@@ -696,7 +697,7 @@ export default function QuranCompletionLoggingFlow({
         };
       case "timeSpentPartial":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label:
             committedCompletionType === "partial"
               ? t("progressLogging.enterTimeSpent")
@@ -756,7 +757,7 @@ export default function QuranCompletionLoggingFlow({
         );
       case "partialJuz":
         return (
-          <View style={{ marginTop: 20, width: "100%", gap: 2 }}>
+          <View style={{ marginTop: ms(20), width: "100%", gap: ms(2) }}>
             <View style={{ alignItems: "center" }}>
               <JuzStepper
                 value={partialJuz}
@@ -775,9 +776,9 @@ export default function QuranCompletionLoggingFlow({
               style={{
                 width: "100%",
                 color: Colors.light.white,
-                fontSize: 9.5,
-                lineHeight: 14,
-                minHeight: 28,
+                fontSize: ms(9.5),
+                lineHeight: ms(14),
+                minHeight: ms(28),
                 fontFamily: fonts.primary.medium,
                 fontWeight: "500",
                 textAlign: "center",
@@ -885,7 +886,7 @@ export default function QuranCompletionLoggingFlow({
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -901,7 +902,7 @@ export default function QuranCompletionLoggingFlow({
             <View style={styles.summaryIconCircle}>
               <MaterialCommunityIcons
                 name="book-open-page-variant"
-                size={20}
+                size={ms(20)}
                 color={Colors.light.white}
               />
             </View>
@@ -932,7 +933,7 @@ export default function QuranCompletionLoggingFlow({
             onPress={() => setFlowMode("active")}
             activeOpacity={0.8}
           >
-            <Ionicons name="add" size={22} color={Colors.light.white} />
+            <Ionicons name="add" size={ms(22)} color={Colors.light.white} />
           </TouchableOpacity>
         </View>
       ) : (

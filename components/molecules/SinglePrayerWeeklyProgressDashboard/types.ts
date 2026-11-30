@@ -1,3 +1,4 @@
+import { ms } from "@/src/utils/responsive";
 import type { ReactNode } from "react";
 
 export type SinglePrayerDayProgress = {
@@ -114,6 +115,6 @@ export const LOADING_WEEK: SinglePrayerDayProgress[] = [
   isLogged: false,
 }));
 
-export const CARD_HORIZONTAL_PADDING = 16;
+export const CARD_HORIZONTAL_PADDING = ms(16);
 export const WRAPPER_WIDTH_RATIO = 0.92;
-export const RING_SIZE_MAX = 24;
+export const RING_SIZE_MAX = ms(24);

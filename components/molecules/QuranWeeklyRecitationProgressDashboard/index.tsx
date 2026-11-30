@@ -20,6 +20,7 @@ import type { QuranCompletionDayProgress } from "@/src/screens/private/goalprogr
 import { useDeleteQuranHoursLog } from "@/src/api/mutations/useDeleteQuranHoursLog";
 import { QuranRecitationDayRing } from "./QuranRecitationDayRing";
 import { QuranRecitationWeeklyDayCircle } from "./QuranRecitationWeeklyDayCircle";
+import { ms } from "@/src/utils/responsive";
 
 export type QuranWeeklyRecitationProgressDashboardProps = {
   weekDays: QuranRecitationDayProgress[];
@@ -445,7 +446,7 @@ export function QuranWeeklyRecitationProgressDashboard({
       statsRow={
         <View style={styles.statsRow}>
           <QuranRecitationBySurahFlowCardImage
-            size={28}
+            size={ms(28)}
             color={Colors.light.lightblue}
           />
           <Text
@@ -490,13 +491,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
-    paddingLeft: 7,
+    paddingLeft: ms(7),
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -505,14 +506,14 @@ const styles = StyleSheet.create({
   statsCountBold: {
     color: Colors.light.white,
     fontWeight: "700",
-    fontSize: 20,
+    fontSize: ms(20),
     fontFamily: fonts.primary.bold,
     letterSpacing: 0.1,
   },
   statsCountRegular: {
     color: Colors.light.white,
     fontWeight: "400",
-    fontSize: 20,
+    fontSize: ms(20),
     fontFamily: fonts.primary.regular,
     letterSpacing: 0.1,
   },

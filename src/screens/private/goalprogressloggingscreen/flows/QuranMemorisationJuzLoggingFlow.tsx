@@ -46,6 +46,7 @@ import type { QuranMemorisationJuzLogEntry } from "../types";
 import { DateStep } from "../components/DateStep";
 import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type FlowMode = "collapsed" | "active";
 
@@ -387,7 +388,7 @@ export default function QuranMemorisationJuzLoggingFlow({
           icon: (
             <MaterialCommunityIcons
               name="book-open-page-variant"
-              size={24}
+              size={ms(24)}
               color={Colors.light.white}
             />
           ),
@@ -395,24 +396,24 @@ export default function QuranMemorisationJuzLoggingFlow({
         };
       case "date":
         return {
-          icon: <QuranIconForSlider size={24} Color={Colors.light.white} />,
+          icon: <QuranIconForSlider size={ms(24)} Color={Colors.light.white} />,
           label: t("progressLogging.whichDay"),
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "ayahCount":
         return {
           icon: (
-            <QuranIconForSlider size={24} Color={Colors.light.white} />
+            <QuranIconForSlider size={ms(24)} Color={Colors.light.white} />
           ),
           label: t("progressLogging.selectAyatRange"),
         };
       case "timeSpent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
     }
@@ -530,7 +531,7 @@ export default function QuranMemorisationJuzLoggingFlow({
             onPress={resetFlow}
             activeOpacity={0.8}
           >
-            <Ionicons name="close" size={20} color={Colors.light.white} />
+            <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
           </TouchableOpacity>
         )}
         {flowMode === "collapsed" && !hideCollapsedSummary ? null : flowCard}

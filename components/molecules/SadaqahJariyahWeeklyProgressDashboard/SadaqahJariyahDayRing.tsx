@@ -12,6 +12,7 @@ import { SvgComponent as ProvidingKnowledgeWhiteIcon } from "@/assets/icons/Prov
 import { SvgComponent as CloathingWhiteIcon } from "@/assets/icons/CloathingWhiteIcon";
 import { SvgComponent as PlantingTreesWhiteIcon } from "@/assets/icons/PlantingTreesWhiteIcon";
 import type { SadaqahJariyahCategoryId } from "@/src/screens/private/goalprogressloggingscreen/sadaqahJariyahCategories";
+import { ms } from "@/src/utils/responsive";
 
 export type SadaqahJariyahRingCategory = SadaqahJariyahCategoryId | null;
 
@@ -27,7 +28,7 @@ type Props = {
 };
 
 /** Best-day ring is slightly larger (same boost as SinglePrayerDayRing). */
-const BEST_DAY_SIZE_BOOST = 6;
+const BEST_DAY_SIZE_BOOST = ms(6);
 
 function CategoryIcon({
   category,
@@ -156,9 +157,9 @@ export function SadaqahJariyahDayRing({
       style={[
         styles.ringOuter,
         {
-          width: size + BEST_DAY_SIZE_BOOST + 5,
-          height: size + BEST_DAY_SIZE_BOOST + 5,
-          borderRadius: 8,
+          width: size + BEST_DAY_SIZE_BOOST + ms(5),
+          height: size + BEST_DAY_SIZE_BOOST + ms(5),
+          borderRadius: ms(8),
         },
         isBlurDay && styles.ringOuterBlur,
       ]}

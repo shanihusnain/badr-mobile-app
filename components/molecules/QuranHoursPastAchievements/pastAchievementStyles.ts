@@ -1,64 +1,65 @@
 import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
 
 export const INCOMPLETE_BAR_COLOR = Colors.light.goldenBright;
 
 export const pastAchievementStyles = StyleSheet.create({
   chartSection: {
-    marginTop: 2,
+    marginTop: ms(2),
   },
   chartWrapper: {
     position: "relative",
     width: "100%",
-    height: 240,
+    height: ms(240),
   },
   chartContainer: {
     width: "100%",
-    height: 240,
+    height: ms(240),
     position: "relative",
   },
   chartHintOverlay: {
     position: "absolute",
-    left: 80,
-    bottom: 200,
+    left: ms(80),
+    bottom: ms(200),
     width: "45%",
-    maxWidth: 140,
+    maxWidth: ms(140),
     zIndex: 3,
   },
   chartHintBubble: {
-    borderRadius: 4,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    borderRadius: ms(4),
+    paddingVertical: ms(8),
+    paddingHorizontal: ms(8),
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
     backgroundColor: Colors.light.calendarBg,
   },
   chartHintText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 11,
+    fontSize: ms(11),
     fontWeight: "500",
-    lineHeight: 15,
+    lineHeight: ms(15),
     textAlign: "center",
   },
   chartHintAction: {
     color: Colors.light.green,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 11,
+    fontSize: ms(11),
     fontWeight: "600",
     textAlign: "center",
   },
   chartHintPointerRow: {
     position: "absolute",
-    right: -7,
+    right: ms(-7),
     top: "42%",
-    marginTop: -7,
+    marginTop: ms(-7),
   },
   chartHintPointer: {
     width: 0,
     height: 0,
-    marginTop: -1,
+    marginTop: ms(-1),
     borderLeftWidth: 7,
     borderRightWidth: 7,
     borderTopWidth: 8,
@@ -69,14 +70,14 @@ export const pastAchievementStyles = StyleSheet.create({
   },
   barHitArea: {
     position: "absolute",
-    top: 12,
-    bottom: 8,
+    top: ms(12),
+    bottom: ms(8),
     zIndex: 4,
   },
   xAxisContainer: {
-    height: 28,
+    height: ms(28),
     position: "relative",
-    marginTop: 4,
+    marginTop: ms(4),
     overflow: "hidden",
   },
   xAxisLabelPosition: {
@@ -89,8 +90,8 @@ export const pastAchievementStyles = StyleSheet.create({
   xAxisDateLabel: {
     color: Colors.light.grey,
     fontFamily: fonts.primary.medium,
-    fontSize: 9,
-    lineHeight: 11,
+    fontSize: ms(9),
+    lineHeight: ms(11),
     textAlign: "center",
   },
   xAxisDateLabelSelected: {
@@ -101,11 +102,11 @@ export const pastAchievementStyles = StyleSheet.create({
     position: "absolute",
     color: Colors.light.green,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 11,
+    fontSize: ms(11),
     fontWeight: "600",
     textAlign: "center",
-    width: 52,
-    marginLeft: -26,
+    width: ms(52),
+    marginLeft: ms(-26),
     zIndex: 5,
   },
   barValueLabelDimmed: {
@@ -118,13 +119,13 @@ export const pastAchievementStyles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 8,
-    gap: 3,
+    marginTop: ms(8),
+    gap: ms(3),
   },
   paginationDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: ms(6),
+    height: ms(6),
+    borderRadius: ms(3),
     backgroundColor: Colors.light.dullWhite,
   },
   paginationDotActive: {

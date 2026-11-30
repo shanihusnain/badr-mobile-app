@@ -121,6 +121,7 @@ import { TopSpace } from "@/components/atoms/TopSpace";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { setDailyProgressSheetReturn } from "@/src/screens/private/home/dailyProgressSheetReturn";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
+import { ms } from "@/src/utils/responsive";
 
 /** Hero background per prayer / Quran / fasting / sadaqah logging goal. */
 function getLoggingBackgroundSource(
@@ -502,7 +503,7 @@ function GoalProgressLoggingBody({
             <TaperedCircleBorder
               percentage={displayPercentage}
               borderColor={Colors.light.unfilledTaperred}
-              size={110}
+              size={ms(110)}
               variant="illuminated"
             >
               <View style={styles.largeCircleInner}>

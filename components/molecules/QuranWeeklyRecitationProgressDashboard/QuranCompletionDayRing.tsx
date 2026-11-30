@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { Colors } from "@/constants/theme";
 import { BestdayStarIcon } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
 import {
   getCompletionDayRingColor,
   type QuranCompletionDayProgress,
@@ -14,7 +15,7 @@ type Props = {
 };
 
 /** Match SinglePrayerDayRing — best day circle is slightly larger. */
-const BEST_DAY_SIZE_BOOST = 6;
+const BEST_DAY_SIZE_BOOST = ms(6);
 
 export function QuranCompletionDayRing({ day, size, isSelected }: Props) {
   const isFuture = day.dayType === "future";
@@ -38,9 +39,9 @@ export function QuranCompletionDayRing({ day, size, isSelected }: Props) {
       style={[
         styles.ringOuter,
         {
-          width: size + BEST_DAY_SIZE_BOOST + 5,
-          height: size + BEST_DAY_SIZE_BOOST + 5,
-          borderRadius: (size + BEST_DAY_SIZE_BOOST + 5) / 2,
+          width: size + BEST_DAY_SIZE_BOOST + ms(5),
+          height: size + BEST_DAY_SIZE_BOOST + ms(5),
+          borderRadius: (size + BEST_DAY_SIZE_BOOST + ms(5)) / 2,
           opacity: fadeAnim,
         },
         isSelected && styles.ringOuterSelected,

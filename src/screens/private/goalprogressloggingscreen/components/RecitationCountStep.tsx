@@ -4,6 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { useTranslation } from "react-i18next";
+import { ms } from "@/src/utils/responsive";
 
 interface RecitationCountStepProps {
   maxQuantity: number;
@@ -35,7 +36,7 @@ export const RecitationCountStep: React.FC<RecitationCountStepProps> = ({
     <View
       style={{
         flexDirection: "row",
-        gap: 5,
+        gap: ms(5),
         alignItems: "center",
         justifyContent: "center",
         alignSelf: "center",
@@ -48,10 +49,10 @@ export const RecitationCountStep: React.FC<RecitationCountStepProps> = ({
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
-            gap: 4,
-            paddingHorizontal: 5,
-            paddingVertical: 2,
-            borderRadius: 12,
+            gap: ms(4),
+            paddingHorizontal: ms(5),
+            paddingVertical: ms(2),
+            borderRadius: ms(12),
             width: "40%",
             borderWidth: 1,
             borderColor: Colors.light.white,
@@ -64,14 +65,14 @@ export const RecitationCountStep: React.FC<RecitationCountStepProps> = ({
             onPress={handleDecrement}
             disabled={count <= 1}
             hitSlop={{
-              top: 12,
-              bottom: 12,
-              left: 12,
-              right: 12,
+              top: ms(12),
+              bottom: ms(12),
+              left: ms(12),
+              right: ms(12),
             }}
             activeOpacity={0.8}
           >
-            <Ionicons name="remove" size={28} color={Colors.light.white} />
+            <Ionicons name="remove" size={ms(28)} color={Colors.light.white} />
           </TouchableOpacity>
 
           <View style={[styles.recitationCounterValueColumn]}>
@@ -83,12 +84,12 @@ export const RecitationCountStep: React.FC<RecitationCountStepProps> = ({
             <TouchableOpacity
               onPress={handleIncrement}
               disabled={count >= maxQuantity}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
               activeOpacity={0.8}
             >
               <Ionicons
                 name="add"
-                size={28}
+                size={ms(28)}
                 color={
                   count >= maxQuantity
                     ? Colors.light.dullWhiteOpacity

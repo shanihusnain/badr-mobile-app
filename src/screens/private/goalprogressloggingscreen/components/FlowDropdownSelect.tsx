@@ -3,6 +3,7 @@ import { Text, TouchableOpacity, View, type ViewStyle } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 
 export type FlowDropdownOption<T extends string> = {
   value: T;
@@ -169,7 +170,7 @@ export function FlowDropdownSelect<T extends string>({
           >
             {displayLabel}
           </Text>
-          <Ionicons name="chevron-down" size={14} color={Colors.light.white} />
+          <Ionicons name="chevron-down" size={ms(14)} color={Colors.light.white} />
         </TouchableOpacity>
 
         {isOpen && !isInline ? (
