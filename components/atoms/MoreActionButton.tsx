@@ -182,6 +182,7 @@ export const styles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
     fontSize: 14,
+    lineHeight: 14,
     textTransform: "uppercase",
   },
   titleSheet: {
@@ -195,6 +196,8 @@ export const styles = StyleSheet.create({
     color: Colors.light.subtext,
     fontFamily: fonts.primary.medium,
     fontSize: 12,
+    lineHeight: 12,
+    fontWeight: "400",
     marginTop: 4,
   },
   descriptionHighlighted: {
