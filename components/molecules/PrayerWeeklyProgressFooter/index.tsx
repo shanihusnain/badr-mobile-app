@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-start",
     flexWrap: "nowrap",
-    gap: ms(10),
+    gap: ms(7),
     width: "100%",
     minWidth: 0,
     alignSelf: "center",

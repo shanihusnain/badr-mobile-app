@@ -43,8 +43,6 @@ export type MissedZakatWeeklyProgressDashboardProps = {
   sadaqahType?: string;
   /** ISO currency code from the goal frame (`USD`, `SAR`, …). */
   currencyCode?: string;
-  /** From API `week.motivation.message` — never invent client-side copy. */
-  motivationalQuote?: string;
 };
 
 function getLocalTodayString(): string {
@@ -97,7 +95,6 @@ export function MissedZakatWeeklyProgressDashboard({
   allowLogDeletion = true,
   sadaqahType = "MISSED_ZAKAT",
   currencyCode = "USD",
-  motivationalQuote = "",
 }: MissedZakatWeeklyProgressDashboardProps) {
   const { mutateAsync: deleteSadaqahLog, isPending: isDeletingLog } =
     useDeleteSadaqahLog();
@@ -125,6 +122,10 @@ export function MissedZakatWeeklyProgressDashboard({
     [deleteSadaqahLog, onDeleted, sadaqahType],
   );
 
+  const motivationalQuote = loading
+    ? "---"
+    : `Zakat is the right of the poor and the command of Allah—${formatAmount(remainingAmount)} remaining!`;
+
   return (
     <SinglePrayerWeeklyProgressDashboard
       weekDays={mappedWeekDays}
@@ -134,7 +135,7 @@ export function MissedZakatWeeklyProgressDashboard({
       vsLastWeek={vsLastWeek}
       vsLastWeekDisplay={vsLastWeekDisplay}
       comparisonVariant="hours"
-      motivationalQuote={loading ? "---" : motivationalQuote}
+      motivationalQuote={motivationalQuote}
       selectedDayIndex={selectedDayIndex}
       onDayPress={onDayPress}
       onPrevWeek={onPrevWeek}

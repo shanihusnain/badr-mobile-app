@@ -73,9 +73,7 @@ function mapKaffarahDayToSinglePrayerDay(
 ): SinglePrayerDayProgress {
   const hasLog = day.count > 0 && day.category !== null;
   const dateKey = normalizeDayDate(day.date);
-  const isToday = dateKey
-    ? dateKey === getLocalTodayString()
-    : !!day.isToday;
+  const isToday = dateKey ? dateKey === getLocalTodayString() : !!day.isToday;
 
   return {
     day: day.day,
@@ -135,8 +133,7 @@ export function KaffarahWeeklyProgressDashboard({
       const kaffarahDay = weekDays[args.index];
       if (!kaffarahDay) return null;
 
-      const hasLog =
-        kaffarahDay.count > 0 && kaffarahDay.category !== null;
+      const hasLog = kaffarahDay.count > 0 && kaffarahDay.category !== null;
 
       return (
         <KaffarahDayRing
@@ -178,12 +175,19 @@ export function KaffarahWeeklyProgressDashboard({
       greenActivityCaptions
       statsRow={
         <View style={styles.statsRow}>
-          <DashBoardHandHeartIcon size={ms(24)} color={Colors.light.lightblue} />
+          <DashBoardHandHeartIcon
+            size={ms(24)}
+            color={Colors.light.lightblue}
+          />
           <Text style={styles.statsText} numberOfLines={1}>
             <Text style={styles.statsCount}>
               {loading ? "---" : totalThisWeek}
             </Text>
-            {loading ? "" : " total meals/clothes this week"}
+            {loading
+              ? ""
+              : totalThisWeek === 1
+                ? " total meal/clothing this week"
+                : " total meals/clothings this week"}
           </Text>
         </View>
       }
