@@ -24,7 +24,7 @@ import Animated, {
 import { ContainerCard, type ContainerCardData } from "./ContainerCard";
 
 const SCREEN_H_PADDING = 16;
-const CARD_HEIGHT = 160;
+const CARD_HEIGHT = 180;
 const SWIPE_THRESHOLD = 100;
 const STACK_OFFSET_Y = 8;
 const STACK_SCALE = 0.04;

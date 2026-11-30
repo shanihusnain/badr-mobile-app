@@ -262,9 +262,7 @@ export const ConnectHome = () => {
         button: [
           {
             title: "REFER A FRIEND",
-            description:
-              referral?.shareText ??
-              "Get one month credit for each friend you refer",
+            description: "Get one month credit for each friend you refer",
             icon: <ReferUserIcon size={34} />,
             onPress: () => {
               router.push({
@@ -466,10 +464,10 @@ const styles = StyleSheet.create({
   },
   sectionDescription: {
     color: Colors.light.subtext,
-    fontSize: 13,
-    fontFamily: fonts.primary.regular,
-    fontWeight: "400",
-    lineHeight: 18,
+    fontSize: 14,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    lineHeight: 14,
     marginTop: 6,
   },
   sheetContent: {

@@ -211,6 +211,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     fontSize: 14,
+    lineHeight: 14,
     textTransform: "uppercase",
     marginBottom: 6,
   },
@@ -224,8 +225,8 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontSize: 12,
-    lineHeight: 17,
-    opacity: 0.85,
+    lineHeight: 12,
+    opacity: 0.90,
   },
   categoryRow: {
     flexDirection: "row",
