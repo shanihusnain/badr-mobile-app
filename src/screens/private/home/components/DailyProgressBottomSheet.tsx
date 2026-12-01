@@ -115,8 +115,11 @@ export const DailyProgressBottomSheet = ({
   const router = useRouter();
   const { t, i18n } = useTypedTranslation();
   const { height: windowHeight } = useWindowDimensions();
-  /** Fill most of the visible sheet so the loader can sit in the vertical center. */
-  const loadingMinHeight = Math.max(ms(280), Math.round(windowHeight * 0.42));
+  /** Fill the sheet’s visible body (exclude header + bottom tab) so the loader centers. */
+  const loadingMinHeight = Math.max(
+    ms(280),
+    Math.round(windowHeight * 0.94 - ms(200)),
+  );
   const [currentView, setCurrentView] = useState<ViewType>("main");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
@@ -532,11 +535,11 @@ const styles = StyleSheet.create({
   loadingContainer: {
     width: "100%",
     alignItems: "center",
-    justifyContent: "flex-start",
+    justifyContent: "center",
   },
-  /** Override LoadingComponent's flex:1 so marginTop actually moves the ring. */
+  /** Override LoadingComponent's flex:1; slight nudge down for optical middle. */
   loadingSpinner: {
     flex: 0,
-    marginTop: ms(260),
+    marginTop: ms(42),
   },
 });

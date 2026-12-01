@@ -67,9 +67,9 @@ const createStyles = (scale: number = 1) => {
       textAlign: "center",
     },
     statsValueLight: {
-      fontFamily: fonts.primary.light,
-      fontWeight: "300",
-      fontSize: s(15),
+      fontFamily: fonts.primary.medium,
+      fontWeight: "500",
+      fontSize: s(12),
       color: Colors.light.white,
       marginBottom: s(6),
       textAlign: "center",
@@ -77,7 +77,7 @@ const createStyles = (scale: number = 1) => {
     statsLabel: {
       fontFamily: fonts.primary.regular,
       fontWeight: "400",
-      fontSize: s(12),
+      fontSize: s(11),
       color: Colors.light.grey,
       textAlign: "center",
     },

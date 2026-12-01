@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import Feather from "@expo/vector-icons/Feather";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import moment from "moment-hijri";
 import { Colors } from "@/constants/theme";
@@ -548,6 +549,10 @@ export default function QuranRecitationLoggingFlow({
     }
   };
 
+  const handleUndoCompletion = useCallback(() => {
+    setRecitationCount((count) => Math.max(0, count - 1));
+  }, []);
+
   const stepHeader = getStepHeader(currentStep);
   const showOverlay = flowMode === "active" && !suppressOverlay;
 
@@ -565,6 +570,27 @@ export default function QuranRecitationLoggingFlow({
         isConfirmLoading={isLogging}
         styles={styles}
         style={styles.inPlaceFlowCard}
+        footerLeading={
+          currentStep === "recitationCount" ? (
+            <TouchableOpacity
+              style={[
+                localStyles.undoButton,
+                recitationCount <= 0 && localStyles.undoButtonDisabled,
+              ]}
+              onPress={handleUndoCompletion}
+              disabled={recitationCount <= 0}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Undo last completion"
+            >
+              <Feather
+                name="rotate-ccw"
+                size={ms(17)}
+                color={Colors.light.white}
+              />
+            </TouchableOpacity>
+          ) : undefined
+        }
       >
         {renderStepContent(currentStep)}
       </FlowCard>
@@ -658,3 +684,22 @@ export default function QuranRecitationLoggingFlow({
     </View>
   );
 }
+
+const localStyles = StyleSheet.create({
+  undoButton: {
+    position: "absolute",
+    left: 0,
+    width: ms(30),
+    height: ms(30),
+    borderRadius: ms(15),
+    borderWidth: 1.5,
+    borderColor: Colors.light.white + "99",
+    backgroundColor: Colors.light.white + "29",
+    alignItems: "center",
+    justifyContent: "center",
+    transform: [{ translateY: ms(-5) }],
+  },
+  undoButtonDisabled: {
+    opacity: 0.6,
+  },
+});
