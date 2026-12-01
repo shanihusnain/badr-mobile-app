@@ -41,7 +41,7 @@ import {
   fidyabottomsheetimage,
   lillahdonationbottomsheetimage,
   volunteeringservicesbottomsheetimage,
-  sadaqahjariyahbottomsheetimage,
+  sadaqahjariyahimagebackground,
 } from "@/assets/images";
 import {
   TahiyyatWudhuEyeIcon,
@@ -907,7 +907,7 @@ export const GoalDescriptionDetails = ({
     if (goalUiId === "lilah-donations") return lillahdonationbottomsheetimage;
     if (goalUiId === "volunteering-services")
       return volunteeringservicesbottomsheetimage;
-    if (goalUiId === "sadaqah-jariyah") return sadaqahjariyahbottomsheetimage;
+    if (goalUiId === "sadaqah-jariyah") return sadaqahjariyahimagebackground;
     return getSadaqahDetailImage(goalUiId) ?? Icon;
   };
 

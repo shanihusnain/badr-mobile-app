@@ -71,6 +71,11 @@ export type SinglePrayerWeeklyProgressDashboardProps = {
    */
   greenActivityCaptions?: boolean;
   /**
+   * When true, only digits in streak / vs-last-week footer copy are bold
+   * (sadaqah dashboards).
+   */
+  boldStatDigitsOnly?: boolean;
+  /**
    * When true, captions use the same colors as the weekday label
    * (selected → white, else → subtext); best day stays green.
    * Used by RECITATION_COMPLETION.
