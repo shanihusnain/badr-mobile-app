@@ -1026,7 +1026,7 @@ export function WeeklyProgressSection({
           progressPercent={juzMemorisationWeek.progressPercent}
           completed={juzMemorisationWeek.completed}
           streakDays={juzMemorisationWeek.streakDays}
-          motivationalQuote={t(juzMemorisationWeek.motivationalQuoteKey)}
+          motivationalQuote=""
           currentWeek={juzMemorisationWeek.currentWeek}
           loading={quranFrame ? frameLoading || !quranFrame.isError : false}
           quranGoalType="MEMORIZATION_JUZ"
@@ -1265,7 +1265,7 @@ export function WeeklyProgressSection({
           weekFraction={quranWeek.weekFraction}
           totalMinutesThisWeek={quranWeek.totalMinutesThisWeek}
           streakDays={quranWeek.streakDays}
-          motivationalQuote={t(quranWeek.motivationalQuoteKey)}
+          motivationalQuote=""
           statsIcon={statsIcon}
         />
       );
@@ -1344,7 +1344,7 @@ export function WeeklyProgressSection({
           juzCompletedThisWeek={0}
           streakDays={0}
           vsLastWeek={null}
-          motivationalQuote={t(quranJuzWeek.motivationalQuoteKey)}
+          motivationalQuote=""
           loading={Boolean(quranFrame) && !quranFrame?.isError}
           quranGoalType="RECITATION_JUZ"
         />
@@ -1443,7 +1443,7 @@ export function WeeklyProgressSection({
           completionTarget={quranCompletionWeek.targetCompletions}
           completionsLoggedThisWeek={0}
           streakDays={0}
-          motivationalQuote={t(quranCompletionWeek.motivationalQuoteKey)}
+          motivationalQuote=""
           loading={Boolean(quranFrame) && !quranFrame?.isError}
           quranGoalType="RECITATION_COMPLETION"
         />
@@ -1524,7 +1524,7 @@ export function WeeklyProgressSection({
           lockSurahSelection
           streakDays={quranRecitationWeek.streakDays}
           vsLastWeek={quranRecitationWeek.vsLastWeek ?? null}
-          motivationalQuote={t(quranRecitationWeek.motivationalQuoteKey)}
+          motivationalQuote=""
           loading={quranFrame ? frameLoading || !quranFrame.isError : false}
           onPrevWeek={
             canNavigateRecitationWeek(weekIndex, recitationCycle, "prev")
@@ -1578,7 +1578,7 @@ export function WeeklyProgressSection({
         lockSurahSelection={isSurahRecitationGoalId(goalData.id)}
         streakDays={quranRecitationWeek.streakDays}
         vsLastWeek={quranRecitationWeek.vsLastWeek ?? null}
-        motivationalQuote={t(quranRecitationWeek.motivationalQuoteKey)}
+        motivationalQuote=""
         onPrevWeek={
           canNavigateRecitationWeek(weekIndex, recitationCycle, "prev")
             ? handlePrevWeek

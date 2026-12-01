@@ -44,6 +44,12 @@ function formatDayDurationLabel(label: string): string {
   return rangeText;
 }
 
+/** `$10`, `USD 10`, `AED 5.5` — money captions under day rings. */
+function isCurrencyDurationLabel(label: string): boolean {
+  const trimmed = label.trim();
+  return /^\$\s*\d/.test(trimmed) || /^[A-Z]{3}\s+\d/.test(trimmed);
+}
+
 export type {
   SinglePrayerDayProgress,
   SinglePrayerDayRingRenderArgs,
@@ -140,6 +146,15 @@ export function SinglePrayerWeeklyProgressDashboard({
                   comparisonVariant === "quranRecitations" &&
                   typeof day.durationLabel === "string" &&
                   day.durationLabel.includes("/");
+                const isCurrencyLabel =
+                  typeof day.durationLabel === "string" &&
+                  isCurrencyDurationLabel(day.durationLabel);
+                const durationDisplay =
+                  day.durationLabel == null
+                    ? null
+                    : isBestDayVisible
+                      ? day.durationLabel
+                      : formatDayDurationLabel(day.durationLabel);
                 // Best-day label is clipped/scaled to the column; deletion chrome
                 // stays on the inner wrapper for best day, column for other days.
                 const showColumnDeletion =
@@ -331,12 +346,18 @@ export function SinglePrayerWeeklyProgressDashboard({
                                         : isSelected
                                           ? Colors.light.white
                                           : Colors.light.grey,
-                              fontFamily: isSelected
-                                ? fonts.primary.bold
-                                : fonts.primary.medium,
-                              fontWeight: isSelected ? "700" : "500",
+                              ...(isCurrencyLabel
+                                ? {}
+                                : {
+                                    fontFamily: isSelected
+                                      ? fonts.primary.bold
+                                      : fonts.primary.medium,
+                                    fontWeight: isSelected ? "700" : "500",
+                                  }),
                             },
                             styles.durationText,
+                            // Currency: same type metrics as BEST DAY! (not color).
+                            isCurrencyLabel && styles.currencyDurationText,
                             isRatioCountLabel && {
                               fontSize: recitationCountFontSize,
                               lineHeight: recitationCountFontSize + 1,
@@ -344,16 +365,20 @@ export function SinglePrayerWeeklyProgressDashboard({
                               fontWeight: "600",
                             },
                           ]}
-                          numberOfLines={2}
+                          numberOfLines={isCurrencyLabel ? 1 : 2}
+                          {...(isCurrencyLabel
+                            ? {
+                                adjustsFontSizeToFit: true,
+                                minimumFontScale: 0.8,
+                              }
+                            : {})}
                         >
                           {loading
                             ? "---"
                             : isInactiveOutline
                               ? ""
-                              : day.durationLabel != null
-                                ? isBestDayVisible
-                                  ? day.durationLabel
-                                  : formatDayDurationLabel(day.durationLabel)
+                              : durationDisplay != null
+                                ? durationDisplay
                                 : day.prayersLogged > 0
                                   ? day.prayersLogged.toString()
                                   : ""}
@@ -516,6 +541,16 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.bold,
     textAlign: "center",
     lineHeight: ms(11),
+  },
+  /** Match `bestDayLabel` font metrics for money captions (`AED 10`, `$5`). */
+  currencyDurationText: {
+    fontSize: ms(10),
+    fontWeight: "700",
+    fontFamily: fonts.primary.bold,
+    letterSpacing: -0.3,
+    lineHeight: ms(13),
+    textAlign: "center",
+    width: "100%",
   },
   statsRow: {
     flexDirection: "row",

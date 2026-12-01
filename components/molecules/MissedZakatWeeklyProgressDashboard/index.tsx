@@ -32,6 +32,8 @@ export type MissedZakatWeeklyProgressDashboardProps = {
   vsLastWeek?: number | null;
   vsLastWeekDisplay?: string | null;
   remainingAmount?: number;
+  /** From API `week.motivation.message` — no client-side copy. */
+  motivationalQuote?: string;
   selectedDayIndex?: number;
   onDayPress?: (index: number) => void;
   onPrevWeek?: () => void;
@@ -86,6 +88,7 @@ export function MissedZakatWeeklyProgressDashboard({
   vsLastWeek = null,
   vsLastWeekDisplay = null,
   remainingAmount = 70,
+  motivationalQuote = "",
   selectedDayIndex = 3,
   onDayPress,
   onPrevWeek,
@@ -122,10 +125,6 @@ export function MissedZakatWeeklyProgressDashboard({
     [deleteSadaqahLog, onDeleted, sadaqahType],
   );
 
-  const motivationalQuote = loading
-    ? "---"
-    : `Zakat is the right of the poor and the command of Allah—${formatAmount(remainingAmount)} remaining!`;
-
   return (
     <SinglePrayerWeeklyProgressDashboard
       weekDays={mappedWeekDays}
@@ -135,7 +134,7 @@ export function MissedZakatWeeklyProgressDashboard({
       vsLastWeek={vsLastWeek}
       vsLastWeekDisplay={vsLastWeekDisplay}
       comparisonVariant="hours"
-      motivationalQuote={motivationalQuote}
+      motivationalQuote={loading ? "---" : motivationalQuote}
       selectedDayIndex={selectedDayIndex}
       onDayPress={onDayPress}
       onPrevWeek={onPrevWeek}

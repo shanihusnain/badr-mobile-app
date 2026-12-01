@@ -182,34 +182,6 @@ function computeMissedRamadanStreak(
   return streak;
 }
 
-function buildMotivationalQuote(
-  weekIndex: number,
-  completedThisWeek: number,
-  upcomingThisWeek: number,
-  previousWeekCompleted: number,
-): string {
-  if (weekIndex === 0 && completedThisWeek === 0) {
-    if (upcomingThisWeek > 0) {
-      return `Work toward your goal—${upcomingThisWeek} upcoming fast${upcomingThisWeek === 1 ? "" : "s"} this week! Every fast brings you closer.`;
-    }
-    return "Work toward your goal—every fast brings you closer.";
-  }
-
-  if (previousWeekCompleted > 0) {
-    return `${previousWeekCompleted} Missed Ramadan fast${previousWeekCompleted === 1 ? "" : "s"} last week. Keep building your momentum.`;
-  }
-
-  if (completedThisWeek > 0) {
-    return "Tabarak'Allah—your makeup fasts are bringing you closer to completing your goal.";
-  }
-
-  if (upcomingThisWeek > 0) {
-    return `You have ${upcomingThisWeek} planned fast${upcomingThisWeek === 1 ? "" : "s"} ahead this week. Stay consistent.`;
-  }
-
-  return "Plan your next missed Ramadan fast to stay on track with your goal.";
-}
-
 function buildWeekDays(
   weekStart: string,
   today: string,
@@ -292,12 +264,8 @@ function buildWeekSummary(
     streakDays: computeMissedRamadanStreak(progress.logs),
     previousWeekCompletedCount,
     upcomingPlannedThisWeek,
-    motivationalQuote: buildMotivationalQuote(
-      weekIndex,
-      completedFastsThisWeek,
-      upcomingPlannedThisWeek,
-      previousWeekCompletedCount,
-    ),
+    // API week.motivation.message only — no client-side copy on mock fallback.
+    motivationalQuote: "",
     showPreviousWeekStat: weekIndex > 0,
     vsLastWeek:
       weekIndex > 0
