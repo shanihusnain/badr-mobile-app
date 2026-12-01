@@ -533,7 +533,7 @@ export default function HomeScreen() {
       let icon: React.ReactNode = null;
       switch (key) {
         case "FAJR":
-          icon = <UpComingFajrIcon color={color} size={size} />;
+          icon = <UpComingFajrIcon color={color} size={size + 2} />;
           break;
 
         case "DHUHR":
@@ -559,10 +559,7 @@ export default function HomeScreen() {
           {index > 0 ? (
             <View style={styles.prayerTimelineDash}>
               {Array.from({ length: 6 }, (_, dotIndex) => (
-                <View
-                  key={dotIndex}
-                  style={styles.prayerTimelineDashDot}
-                />
+                <View key={dotIndex} style={styles.prayerTimelineDashDot} />
               ))}
             </View>
           ) : null}
@@ -1242,32 +1239,32 @@ export default function HomeScreen() {
         ) : null}
 
         {/* Log menstruation */}
-       {isFemaleUser && (
-        <TouchableOpacity
-          activeOpacity={isFemaleUser ? 0.8 : 1}
-          disabled={!isFemaleUser}
-          style={[
-            styles.menstruationContainer,
-            !isFemaleUser && { opacity: 0.5 },
-          ]}
-          onPress={() => {
-            if (!isFemaleUser) return;
-            router.push({
-              pathname: "/menstruationlog",
-              params: { cycleStartDate: "2026-05-08" },
-            });
-          }}
-        >
-          <View style={styles.menstruationInner}>
-            <View style={styles.greenPlusCircle}>
-              <Ionicons name="add" size={16} color="white" />
+        {isFemaleUser && (
+          <TouchableOpacity
+            activeOpacity={isFemaleUser ? 0.8 : 1}
+            disabled={!isFemaleUser}
+            style={[
+              styles.menstruationContainer,
+              !isFemaleUser && { opacity: 0.5 },
+            ]}
+            onPress={() => {
+              if (!isFemaleUser) return;
+              router.push({
+                pathname: "/menstruationlog",
+                params: { cycleStartDate: "2026-05-08" },
+              });
+            }}
+          >
+            <View style={styles.menstruationInner}>
+              <View style={styles.greenPlusCircle}>
+                <Ionicons name="add" size={16} color="white" />
+              </View>
+              <Text style={styles.menstruationText}>
+                {t("homeScreen.logMenstruation")}
+              </Text>
             </View>
-            <Text style={styles.menstruationText}>
-              {t("homeScreen.logMenstruation")}
-            </Text>
-          </View>
-        </TouchableOpacity>
-       )  }
+          </TouchableOpacity>
+        )}
 
         {/* Customize journal — only when home API sends customizeJournalCard */}
         {customizeJournalCard != null ? (
