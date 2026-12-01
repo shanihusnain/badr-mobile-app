@@ -80,6 +80,7 @@ export function SinglePrayerWeeklyProgressDashboard({
   isDeletingLog: isDeletingLogProp,
   comparisonVariant = "prayers",
   greenActivityCaptions = false,
+  boldStatDigitsOnly = false,
   activityCaptionsMatchDayLabel = false,
   recitationCountFontSize = 9,
   compactWeekOneQuote = false,
@@ -421,6 +422,7 @@ export function SinglePrayerWeeklyProgressDashboard({
                 defaultMotivationalQuote,
                 comparisonVariant,
                 compactWeekOneQuote,
+                boldStatDigitsOnly,
               }}
             />
           </>

@@ -40,6 +40,11 @@ export type PrayerWeeklyProgressFooterProps = {
    * quote uses remaining width (no artificial maxWidth).
    */
   compactWeekOneQuote?: boolean;
+  /**
+   * When true, only digits in streak / vs-last-week copy are bold
+   * (sadaqah dashboards). Default keeps full streak label semi-bold.
+   */
+  boldStatDigitsOnly?: boolean;
 };
 
 /** Space between the stats row ("prayers this week") and the footer content below. */
@@ -93,6 +98,7 @@ export function PrayerWeeklyProgressFooter({
   comparisonVariant = "prayers",
   streakVariant = "default",
   compactWeekOneQuote = false,
+  boldStatDigitsOnly = false,
 }: PrayerWeeklyProgressFooterProps) {
   const { t } = useTranslation();
   // Week 1: no comparison → streak + quote side by side.
@@ -172,20 +178,40 @@ export function PrayerWeeklyProgressFooter({
     count: vsLastWeekMagnitude,
   });
 
+  const streakBaseStyle = [
+    styles.streakText,
+    streakVariant === "green" && styles.streakTextGreen,
+    boldStatDigitsOnly && styles.streakTextRegular,
+  ];
+  const streakCountStyle = [
+    styles.streakText,
+    streakVariant === "green" && styles.streakTextGreen,
+    styles.streakCountBold,
+  ];
+
   const streakLabel = (
     <View style={styles.streakBadge}>
       <LighteningIcon />
-      <Text
-        style={[
-          styles.streakText,
-          streakVariant === "green" && styles.streakTextGreen,
-        ]}
-      >
-        {loading
-          ? "---"
-          : streakLabelText?.trim()
-            ? streakLabelText.trim()
-            : t("homeScreen.weeklyProgress_dayStreak", { count: streakDays })}
+      <Text style={streakBaseStyle}>
+        {loading ? (
+          "---"
+        ) : streakLabelText?.trim() ? (
+          boldStatDigitsOnly ? (
+            renderComparisonLabelWithBoldDigits(
+              streakLabelText.trim(),
+              streakCountStyle,
+            )
+          ) : (
+            streakLabelText.trim()
+          )
+        ) : boldStatDigitsOnly ? (
+          <>
+            <Text style={streakCountStyle}>{streakDays}</Text>
+            {t("homeScreen.weeklyProgress_dayStreakLabel")}
+          </>
+        ) : (
+          t("homeScreen.weeklyProgress_dayStreak", { count: streakDays })
+        )}
       </Text>
     </View>
   );
@@ -240,9 +266,11 @@ export function PrayerWeeklyProgressFooter({
             adjustsFontSizeToFit
             minimumFontScale={0.8}
           >
-            {omitComparisonSuffix ? (
+            {boldStatDigitsOnly || omitComparisonSuffix ? (
               renderComparisonLabelWithBoldDigits(
-                comparisonCountLabel,
+                omitComparisonSuffix
+                  ? comparisonCountLabel
+                  : `${comparisonCountLabel} ${comparisonSuffix}`,
                 styles.comparisonCount,
               )
             ) : (
@@ -321,6 +349,14 @@ const styles = StyleSheet.create({
     fontSize: ms(13),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
+  },
+  streakTextRegular: {
+    fontWeight: "400",
+    fontFamily: fonts.primary.regular,
+  },
+  streakCountBold: {
+    fontWeight: "700",
+    fontFamily: fonts.primary.bold,
   },
   streakTextGreen: {
     color: Colors.light.green,

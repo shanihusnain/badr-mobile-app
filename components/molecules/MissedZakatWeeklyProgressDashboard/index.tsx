@@ -134,6 +134,7 @@ export function MissedZakatWeeklyProgressDashboard({
       vsLastWeek={vsLastWeek}
       vsLastWeekDisplay={vsLastWeekDisplay}
       comparisonVariant="hours"
+      boldStatDigitsOnly
       motivationalQuote={loading ? "---" : motivationalQuote}
       selectedDayIndex={selectedDayIndex}
       onDayPress={onDayPress}

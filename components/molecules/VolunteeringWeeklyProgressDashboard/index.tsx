@@ -213,6 +213,7 @@ export function VolunteeringWeeklyProgressDashboard({
       renderDayRing={renderDayRing}
       showTodayChip
       greenActivityCaptions
+      boldStatDigitsOnly
       statsRow={
         <View style={styles.statsRow}>
           <DashBoardHandHeartIcon size={ms(24)} color={Colors.light.lightblue} />

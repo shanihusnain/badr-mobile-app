@@ -173,6 +173,7 @@ export function KaffarahWeeklyProgressDashboard({
       renderDayRing={renderDayRing}
       showTodayChip
       greenActivityCaptions
+      boldStatDigitsOnly
       statsRow={
         <View style={styles.statsRow}>
           <DashBoardHandHeartIcon

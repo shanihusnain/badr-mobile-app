@@ -139,6 +139,7 @@ export function FidyaWeeklyProgressDashboard({
       isDeletingLog={isDeletingLog}
       showTodayChip
       greenActivityCaptions
+      boldStatDigitsOnly
       statsRow={
         <View style={styles.statsRow}>
           <DashBoardHandHeartIcon size={ms(24)} color={Colors.light.lightblue} />
@@ -146,7 +147,11 @@ export function FidyaWeeklyProgressDashboard({
             <Text style={styles.statsCount}>
               {loading ? "---" : totalThisWeek}
             </Text>
-            {loading ? "" : " total meals this week"}
+            {loading
+              ? ""
+              : totalThisWeek === 1
+                ? " total meal this week"
+                : " total meals this week"}
           </Text>
         </View>
       }
