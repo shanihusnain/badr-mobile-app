@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   ringInner: {
     alignItems: "center",
     justifyContent: "center",
-    overflow: "visible",
+    overflow: "hidden",
   },
   ringInnerLogged: {
     backgroundColor: Colors.light.green,

@@ -435,6 +435,7 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
               text={saveLabel}
               onPress={handleSave}
               disabled={activeItems.length === 0 && !isFetching}
+              style={styles.saveButton}
             />
           </View>
         </BottomSheetFooter>
@@ -706,6 +707,11 @@ const styles = StyleSheet.create({
     // paddingTop: 12,
     // paddingBottom: 16,
     backgroundColor: Colors.light.blackBackground,
+    alignItems: "center",
+  },
+  saveButton: {
+    width: "93%",
+    alignSelf: "center",
   },
   rowWrapper: {
     marginBottom: 12,

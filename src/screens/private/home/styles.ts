@@ -38,23 +38,27 @@ export const styles = StyleSheet.create({
     fontSize: ms(10),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
+    flexShrink: 0,
   },
   deltaSlot: {
-    minWidth: 0,
     marginRight: ms(8),
     justifyContent: "center",
     height: ms(24),
+    alignSelf: "flex-start",
+    flexShrink: 0,
   },
   deltaBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(4),
+    gap: ms(2),
     backgroundColor: Colors.light.calendarBg,
     borderRadius: ms(2),
-    paddingHorizontal: ms(7.5),
+    paddingHorizontal: ms(3),
     paddingVertical: ms(4),
     height: ms(24),
     marginTop: ms(24),
+    alignSelf: "flex-start",
+    flexShrink: 0,
   },
   // Avatar Container (Circular, No Edit Button)
   avatarContainer: {
@@ -1327,12 +1331,13 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  // Time Spent Overview
+  // Time Spent Overview — solid grey card so 84% + all copy sit inside it
   timeSpentContainer: {
-    backgroundColor: Colors.light.dullestWhite,
+    backgroundColor: Colors.light.greybuttonBackground,
     borderRadius: ms(10),
-    padding: ms(10),
+    padding: ms(14),
     marginBottom: HOME_SECTION_GAP,
+    overflow: "hidden",
   },
   timeSpentHeaderRow: {
     flexDirection: "row",
@@ -1359,8 +1364,7 @@ export const styles = StyleSheet.create({
     gap: ms(12),
   },
   timeSpentPercentBlock: {
-    flexShrink: 1,
-    minWidth: 0,
+    flexShrink: 0,
   },
   timeSpentPercentText: {
     fontFamily: fonts.primary.semiBold,
@@ -1703,7 +1707,9 @@ export const styles = StyleSheet.create({
   },
   timeSpentDetailDeltaBadge: {
     borderRadius: ms(4),
-    paddingHorizontal: ms(8),
+    paddingHorizontal: ms(3),
+    alignSelf: "flex-start",
+    flexShrink: 0,
   },
   timeSpentDetailDotsRow: {
     flexDirection: "row",

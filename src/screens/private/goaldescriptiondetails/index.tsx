@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import {
   FlatList,
   ScrollView,
+  StyleSheet,
   Text,
   TextStyle,
   View,
@@ -270,7 +271,6 @@ const TextWithFloatingIcon = ({
   iconColor,
   iconSize,
   iconMarginTop = 1,
-  iconVerticalAlign = "center",
 }: {
   content: string;
   textStyle: TextStyle | Array<TextStyle | undefined | null | false>;
@@ -280,10 +280,29 @@ const TextWithFloatingIcon = ({
   iconColor: string;
   iconSize: number;
   iconMarginTop?: number;
-  iconVerticalAlign?: "top" | "center";
 }) => {
   const gap = 8;
+  const flatStyle = StyleSheet.flatten(textStyle) || {};
+  const lineHeight =
+    typeof flatStyle.lineHeight === "number" ? flatStyle.lineHeight : 20;
+  const linesBeside = Math.max(1, Math.ceil(iconSize / lineHeight));
+
+  const [rowWidth, setRowWidth] = useState(0);
+  const [splitAt, setSplitAt] = useState<number | null>(null);
+  const measureWidth = rowWidth > 0 ? Math.max(1, rowWidth - iconSize - gap) : 0;
   const isRtl = textAlign === "right";
+
+  useEffect(() => {
+    setSplitAt(null);
+  }, [content, measureWidth, linesBeside]);
+
+  const beside =
+    splitAt === null ? content : content.slice(0, splitAt).replace(/\s+$/, "");
+  const below =
+    splitAt !== null && splitAt < content.length
+      ? content.slice(splitAt).replace(/^\s+/, "")
+      : "";
+
   const floatTextStyle = [
     textStyle,
     {
@@ -291,43 +310,83 @@ const TextWithFloatingIcon = ({
       marginBottom: 0,
     },
   ];
-  const iconAlignSelf = iconVerticalAlign === "top" ? "flex-start" : "center";
 
   return (
     <View
-      style={[
-        {
-          width: "100%",
-          flexDirection: isRtl ? "row-reverse" : "row",
-          alignItems: iconVerticalAlign === "top" ? "flex-start" : "center",
-        },
-        spacingStyle,
-      ]}
+      style={[{ width: "100%" }, spacingStyle]}
+      onLayout={(e) => {
+        const next = e.nativeEvent.layout.width;
+        if (next > 0 && next !== rowWidth) setRowWidth(next);
+      }}
     >
+      {measureWidth > 0 && splitAt === null ? (
+        <Text
+          pointerEvents="none"
+          style={[
+            floatTextStyle,
+            {
+              position: "absolute",
+              opacity: 0,
+              width: measureWidth,
+            },
+          ]}
+          onTextLayout={(e) => {
+            const { lines } = e.nativeEvent;
+            if (!lines?.length) {
+              setSplitAt(content.length);
+              return;
+            }
+            if (lines.length <= linesBeside) {
+              setSplitAt(content.length);
+              return;
+            }
+            let count = 0;
+            for (let i = 0; i < linesBeside; i++) {
+              count += lines[i]?.text?.length ?? 0;
+            }
+            setSplitAt(Math.min(count, content.length));
+          }}
+        >
+          {content}
+        </Text>
+      ) : null}
+
       <View
         style={{
-          marginTop: iconMarginTop,
-          marginRight: isRtl ? 0 : gap,
-          marginLeft: isRtl ? gap : 0,
-          alignSelf: iconAlignSelf,
+          flexDirection: isRtl ? "row-reverse" : "row",
+          alignItems: "flex-start",
+          width: "100%",
         }}
       >
-        <IconComponent color={iconColor} size={iconSize} />
+        <View
+          style={{
+            marginTop: iconMarginTop,
+            marginRight: isRtl ? 0 : gap,
+            marginLeft: isRtl ? gap : 0,
+          }}
+        >
+          <IconComponent color={iconColor} size={iconSize} />
+        </View>
+        <Text
+          style={[
+            floatTextStyle,
+            {
+              flex: 1,
+              width: undefined,
+              alignSelf: undefined,
+              textAlign,
+            },
+          ]}
+        >
+          {renderParsedContent(beside)}
+        </Text>
       </View>
 
-      <Text
-        style={[
-          floatTextStyle,
-          {
-            flex: 1,
-            minWidth: 0,
-            textAlign,
-            alignSelf: iconVerticalAlign === "top" ? "flex-start" : "center",
-          },
-        ]}
-      >
-        {renderParsedContent(content)}
-      </Text>
+      {below ? (
+        <Text style={[floatTextStyle, { textAlign, width: "100%" }]}>
+          {renderParsedContent(below)}
+        </Text>
+      ) : null}
     </View>
   );
 };
@@ -727,20 +786,7 @@ const renderReadMoreItem = (
         IconComponent={IconComponent}
         iconColor={iconColor}
         iconSize={iconSize}
-        iconMarginTop={
-          item.style === "bilalQuote"
-            ? 6
-            : item.icon === "MissedRamadanFastsHandsIcon" ||
-                item.icon === "MissedRamadanFastsPlatesIcon"
-              ? 2
-              : 1
-        }
-        iconVerticalAlign={
-          item.icon === "MissedRamadanFastsHandsIcon" ||
-          item.icon === "MissedRamadanFastsPlatesIcon"
-            ? "top"
-            : "center"
-        }
+        iconMarginTop={item.style === "bilalQuote" ? 6 : 2}
       />
     );
   }
