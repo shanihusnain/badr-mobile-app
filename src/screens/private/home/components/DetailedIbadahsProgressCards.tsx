@@ -174,6 +174,8 @@ export const DetailedIbadahsProgressCard = ({
     icon.type === FiveDailyPrayerIDetailedIbadhasIcon;
   const isIstikharaIcon =
     React.isValidElement(icon) && icon.type === IstikharaPrayerDetailedIcon;
+  const isMissedZakatIcon =
+    React.isValidElement(icon) && icon.type === MissedZakatFlowCardIcon;
   const isQuran = Boolean(
     centerIconOnMultiLine ||
     isQuranGoal ||
@@ -220,6 +222,8 @@ export const DetailedIbadahsProgressCard = ({
               paddingBottom: isFiveDailyPrayerIcon ? 2 : 0,
               paddingTop: isIstikharaIcon ? 3 : 0,
               paddingLeft: isIstikharaIcon ? 2 : 0,
+              // Missed Zakat bag sits slightly right — nudge left in this card only.
+              paddingRight: isMissedZakatIcon ? 3 : 0,
               alignSelf: isQuran ? "center" : "flex-start",
             },
           ]}

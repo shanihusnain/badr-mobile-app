@@ -192,7 +192,7 @@ export function TimeSpentOverview({
                       : Colors.light.graylightshade
                   }
                 />
-                <Text style={styles.deltaText} numberOfLines={1}>
+                <Text style={styles.deltaText}>
                   {timeSpentData?.badge.label}
                 </Text>
               </View>

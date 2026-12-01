@@ -205,7 +205,7 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
                       : Colors.light.graylightshade
                   }
                 />
-                <Text style={styles.deltaText} numberOfLines={1}>
+                <Text style={styles.deltaText}>
                   {timeSpentData?.badge.label}
                 </Text>
               </View>

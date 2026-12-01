@@ -6,8 +6,8 @@ import {
   Modal,
   StatusBar,
   ScrollView,
+  Pressable,
 } from "react-native";
-import { Pressable } from "react-native-gesture-handler";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
