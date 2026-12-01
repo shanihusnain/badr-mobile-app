@@ -66,7 +66,8 @@ const styles = StyleSheet.create({
     lineHeight: ms(20),
   },
   content: {
-    color: "rgba(255, 255, 255, 0.8)",
+    color: Colors.light.white,
+    opacity: 0.8,
     fontSize: ms(14),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
@@ -75,6 +76,7 @@ const styles = StyleSheet.create({
   },
   highlightedText: {
     color: Colors.light.white,
+    opacity: 0.8,
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
   },

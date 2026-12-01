@@ -6,6 +6,7 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import { useHeaderHeight } from "expo-router/react-navigation";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import createStyles from "./style";
 import { useTranslation } from "react-i18next";
 import { localizeNumber } from "@/src/utils/localizeNumbers";
@@ -17,6 +18,7 @@ import { BadarNameLogo } from "@/assets/icons";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Image } from "expo-image";
 import { streakImage } from "@/assets/images";
+import { Colors } from "@/constants/theme";
 import { getScale } from "@/src/utils/responsive";
 
 /** Content stack height under header on the 812-tall frame. */
@@ -162,9 +164,17 @@ export default function StreakCounter({ date }: { date?: string }) {
             <View style={styles.verticalDivider} />
 
             <View style={styles.statsColumn}>
-              <Text style={styles.statsValue}>
-                {localizeNumber(details?.max?.value ?? "", lng)}
-              </Text>
+              <View style={styles.statsValueRow}>
+                <Text style={styles.statsValueInline}>
+                  {localizeNumber(details?.max?.value ?? "", lng)}
+                </Text>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={14 * scale}
+                  color={Colors.light.grey}
+                  style={styles.statsInfoIcon}
+                />
+              </View>
               <Text style={styles.statsLabel}>{details?.max?.label}</Text>
             </View>
           </View>
@@ -177,7 +187,13 @@ export default function StreakCounter({ date }: { date?: string }) {
             <View style={styles.daysRow}>
               {details?.thisWeek?.days?.map((day) => (
                 <View key={day.date} style={styles.dayColumn}>
-                  <Text style={styles.dayText}>{day.label}</Text>
+                  <Text style={styles.dayText}>
+                    {day.label
+                      ? `${day.label.charAt(0).toUpperCase()}${day.label
+                          .slice(1)
+                          .toLowerCase()}`
+                      : day.label}
+                  </Text>
                   {day.active ? (
                     <FlashIcon size={weekFlashSize} />
                   ) : (
@@ -262,7 +278,17 @@ export default function StreakCounter({ date }: { date?: string }) {
           <View style={styles.consistencyContainer}>
             <Text style={styles.consistencyHeader}>{details?.card?.title}</Text>
             <Text style={styles.consistencyBody}>
-              {details?.card?.description}
+              {(details?.card?.description ?? "")
+                .split(/(Badr|بدر)/g)
+                .map((part, index) =>
+                  part === "Badr" || part === "بدر" ? (
+                    <Text key={`badr-${index}`} style={styles.badrText}>
+                      {part}
+                    </Text>
+                  ) : (
+                    part
+                  ),
+                )}
             </Text>
           </View>
         </View>

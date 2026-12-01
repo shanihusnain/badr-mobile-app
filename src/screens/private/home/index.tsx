@@ -1408,6 +1408,23 @@ export default function HomeScreen() {
                   </TouchableOpacity>
                 </>
               ) : null}
+              <TopSpace top={2} />
+              <TouchableOpacity
+                style={styles.addDailyProgressButton}
+                onPress={handleAddDailyProgress}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={t("homeScreen.addDailyProgress")}
+              >
+                <View style={styles.addDailyProgressInner}>
+                  <View style={styles.greenPlusCircle}>
+                    <Ionicons name="add" size={16} color="white" />
+                  </View>
+                  <Text style={styles.addDailyProgressText}>
+                    {t("homeScreen.addDailyProgress").toUpperCase()}
+                  </Text>
+                </View>
+              </TouchableOpacity>
             </View>
           </>
         ) : null}

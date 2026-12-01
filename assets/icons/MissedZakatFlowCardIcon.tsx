@@ -20,9 +20,8 @@ export const MissedZakatFlowCardIcon = ({
   <Svg
     width={size}
     height={size}
+    viewBox="0 0 20 20"
     fill="none"
- 
-    
   >
     <G clipPath="url(#a)">
       <Path fill="#425060" d="M12 11h8v9h-8z" />

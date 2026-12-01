@@ -66,6 +66,23 @@ const createStyles = (scale: number = 1) => {
       marginBottom: s(6),
       textAlign: "center",
     },
+    statsValueRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: s(6),
+      gap: s(3),
+    },
+    statsValueInline: {
+      fontFamily: fonts.primary.medium,
+      fontWeight: "500",
+      fontSize: s(15),
+      color: Colors.light.white,
+      textAlign: "center",
+    },
+    statsInfoIcon: {
+      marginTop: s(3),
+    },
     statsValueLight: {
       fontFamily: fonts.primary.medium,
       fontWeight: "500",
@@ -118,10 +135,10 @@ const createStyles = (scale: number = 1) => {
       fontSize: s(11),
       lineHeight: s(11),
       letterSpacing: 0,
-      fontVariant: ["small-caps"],
       color: Colors.light.grey || "#8e8e93",
       textAlign: "center",
       marginBottom: s(8),
+      textTransform: "none",
     },
     dayColumn: {
       flex: 1,
@@ -246,10 +263,12 @@ const createStyles = (scale: number = 1) => {
     consistencyBody: {
       fontFamily: fonts.primary.regular,
       fontWeight: "400",
+
       fontSize: s(14),
       lineHeight: s(18),
       letterSpacing: 0.1,
-      color: Colors.light.grey,
+      color: Colors.light.white,
+      opacity: 0.8,
       textAlignVertical: "bottom",
     },
     badrText: {
@@ -258,7 +277,8 @@ const createStyles = (scale: number = 1) => {
       fontSize: s(14),
       lineHeight: s(18),
       letterSpacing: 0.1,
-      color: Colors.light.grey,
+      color: Colors.light.white,
+      opacity: 0.8,
       textAlignVertical: "bottom",
     },
   });

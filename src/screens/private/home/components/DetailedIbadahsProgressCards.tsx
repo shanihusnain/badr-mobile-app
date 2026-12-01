@@ -70,7 +70,7 @@ export function getDetailedIbadahIcon(
 ): React.ReactNode {
   switch (goalId) {
     case "prayer-tahiyyat":
-      return <Ionicons name="water" size={ms(25)} color={color} />;
+      return <Ionicons name="water" size={size} color={color} />;
     case "prayer-fiveDailyPrayers":
       return (
         <FiveDailyPrayerIDetailedIbadhasIcon color={color} size={size + 1} />

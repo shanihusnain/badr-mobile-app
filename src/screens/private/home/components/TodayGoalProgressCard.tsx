@@ -69,7 +69,7 @@ export function TodayGoalProgressCard({ entry }: Props) {
       : null;
   const chipIbadahIcon =
     chipGoalId != null
-      ? getDetailedIbadahIcon(chipGoalId, Colors.light.white, ms(14))
+      ? getDetailedIbadahIcon(chipGoalId, Colors.light.white, ms(13))
       : null;
 
   return (
@@ -78,9 +78,14 @@ export function TodayGoalProgressCard({ entry }: Props) {
         {showLoggedAt ? (
           <View style={styles.dayProgressTimeBadgeWrapper}>
             <View style={styles.dayProgressTimeBadge}>
-              {chipIbadahIcon}
-              <Text style={styles.dayProgressTimeBadgeText}>
-                {(entry.loggedAt ?? "").toLocaleUpperCase("en-US")}
+              <View style={styles.dayProgressTimeBadgeIconSlot}>
+                {chipIbadahIcon}
+              </View>
+              <Text style={styles.dayProgressTimeBadgeText} numberOfLines={1}>
+                {(entry.loggedAt ?? "")
+                  .replace(/\s+/g, " ")
+                  .trim()
+                  .toLocaleUpperCase("en-US")}
               </Text>
             </View>
           </View>
@@ -136,14 +141,14 @@ export function TodayGoalProgressCard({ entry }: Props) {
             {duration?.startTime || duration?.endTime ? (
               <View style={styles.dayProgressTimesColumn}>
                 {duration?.startTime ? (
-                  <Text style={styles.dayProgressMutedTime}>
+                  <Text style={styles.dayProgressMutedTime} numberOfLines={1}>
                     {duration.startTime}
                   </Text>
                 ) : (
                   <View style={styles.dayProgressTimePlaceholder} />
                 )}
                 {duration?.endTime ? (
-                  <Text style={styles.dayProgressMutedTime}>
+                  <Text style={styles.dayProgressMutedTime} numberOfLines={1}>
                     {duration.endTime}
                   </Text>
                 ) : null}
@@ -153,7 +158,9 @@ export function TodayGoalProgressCard({ entry }: Props) {
             {showTimeline ? <DurationTimeline /> : null}
 
             {duration?.label ? (
-              <Text style={styles.dayProgressMutedTime}>{duration.label}</Text>
+              <Text style={styles.dayProgressMutedTime} numberOfLines={1}>
+                {duration.label}
+              </Text>
             ) : null}
           </View>
         ) : null}
