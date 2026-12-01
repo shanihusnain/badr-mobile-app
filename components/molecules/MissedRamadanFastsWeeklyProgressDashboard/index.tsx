@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontWeight: "600",
     fontSize: ms(20),
-    fontFamily: fonts.primary.bold,
-    letterSpacing: 0.1,
+    fontFamily: fonts.primary.semiBold,
+    letterSpacing: 0.12,
   },
 });

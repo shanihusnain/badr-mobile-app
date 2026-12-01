@@ -254,7 +254,7 @@ export const styles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
-    fontSize: ms(13),
+    fontSize: ms(14),
     lineHeight: ms(18),
   },
   flowContent: {

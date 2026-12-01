@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontWeight: "600",
     fontSize: ms(20),
-    fontFamily: fonts.primary.bold,
+    fontFamily: fonts.primary.semiBold,
     letterSpacing: 0.12,
   },
 });

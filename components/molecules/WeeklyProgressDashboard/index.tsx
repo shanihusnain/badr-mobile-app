@@ -409,5 +409,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: ms(20),
     fontFamily: fonts.primary.semiBold,
+    letterSpacing: 0.12,
   },
 });
