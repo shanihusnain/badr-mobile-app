@@ -351,6 +351,8 @@ export default function HomeScreen() {
   >(null);
   const [isAnyBottomSheetOpen, setIsAnyBottomSheetOpen] = useState(false);
   const [isNamazSheetOpen, setIsNamazSheetOpen] = useState(false);
+  const [isDailyProgressSheetOpen, setIsDailyProgressSheetOpen] =
+    useState(false);
   const [dailyProgressResume, setDailyProgressResume] = useState<{
     view: "detail";
     category: string;
@@ -761,6 +763,9 @@ export default function HomeScreen() {
       setIsAnyBottomSheetOpen(openBottomSheetsRef.current.size > 0);
       if (sheetId === "namaz") {
         setIsNamazSheetOpen(index >= 0);
+      }
+      if (sheetId === "dailyProgress") {
+        setIsDailyProgressSheetOpen(index >= 0);
       }
     },
     [],
@@ -1572,6 +1577,7 @@ export default function HomeScreen() {
       >
         <DailyProgressBottomSheet
           onClose={() => goldenBottomSheetRef.current?.close()}
+          isOpen={isDailyProgressSheetOpen}
           resumeTarget={dailyProgressResume}
           onResumeConsumed={handleDailyProgressResumeConsumed}
         />

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -45,6 +45,8 @@ type ViewType = "main" | "categories" | "detail";
 
 type Props = {
   onClose?: () => void;
+  /** True while the sheet is snapped open. A true → false change is a dismiss. */
+  isOpen?: boolean;
   /** Re-open on select-goal after returning from the logging screen. */
   resumeTarget?: {
     view: "detail";
@@ -106,6 +108,7 @@ function getCategoryCardIcon(category: UiIbadahCategory) {
 
 export const DailyProgressBottomSheet = ({
   onClose,
+  isOpen = false,
   resumeTarget,
   onResumeConsumed,
 }: Props) => {
@@ -120,6 +123,17 @@ export const DailyProgressBottomSheet = ({
   const [selectedDetailCard, setSelectedDetailCard] = useState<string | null>(
     null,
   );
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (!wasOpen || isOpen) return;
+    setCurrentView("main");
+    setSelectedCategory(null);
+    setSelectedCard(null);
+    setSelectedDetailCard(null);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!resumeTarget?.category || resumeTarget.view !== "detail") return;
