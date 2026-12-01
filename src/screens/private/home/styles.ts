@@ -1162,18 +1162,30 @@ export const styles = StyleSheet.create({
   dayProgressTimeBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(6),
+    gap: ms(3),
     backgroundColor: Colors.light.green,
     borderRadius: ms(6),
     paddingVertical: ms(5),
-    paddingHorizontal: ms(8),
+    paddingHorizontal: ms(4),
+    // Same chip width for short ("2:12AM") and long ("12:05PM") times.
+    width: ms(102),
+  },
+  dayProgressTimeBadgeIconSlot: {
+    width: ms(18),
+    height: ms(18),
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    flexShrink: 0,
   },
   dayProgressTimeBadgeText: {
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     fontSize: ms(15),
-    letterSpacing: ms(0.4),
+    letterSpacing: 0,
     color: Colors.light.white,
+    fontVariant: ["tabular-nums"],
+    flexShrink: 0,
   },
   dayProgressGoalTitle: {
     flex: 1,
@@ -1205,11 +1217,17 @@ export const styles = StyleSheet.create({
   },
   dayProgressDurationRow: {
     flexDirection: "row",
+    flexWrap: "nowrap",
     gap: ms(4),
     alignItems: "center",
+    flexShrink: 0,
+    // Fits start/end times + timeline + "(0:15)" without wrapping.
+    minWidth: ms(92),
   },
   dayProgressTimesColumn: {
     gap: ms(12),
+    flexShrink: 0,
+    minWidth: ms(48),
   },
   dayProgressTimePlaceholder: {
     height: ms(13),
@@ -1219,9 +1237,12 @@ export const styles = StyleSheet.create({
     fontFamily: fonts.primary.medium,
     fontSize: ms(11),
     fontWeight: "500",
+    flexShrink: 0,
+    fontVariant: ["tabular-nums"],
   },
   dayProgressTimeline: {
     alignItems: "center",
+    flexShrink: 0,
   },
   dayProgressTimelineDot: {
     width: ms(4),
@@ -1233,6 +1254,32 @@ export const styles = StyleSheet.create({
     width: 1,
     height: ms(30),
     backgroundColor: Colors.light.green,
+  },
+  addDailyProgressButton: {
+    borderRadius: ms(12),
+    backgroundColor: Colors.light.lightgreen,
+    alignSelf: "center",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: ms(8),
+    paddingHorizontal: ms(16),
+    flexDirection: "row",
+    gap: ms(8),
+    width: "100%",
+  },
+  addDailyProgressInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: ms(8),
+  },
+  addDailyProgressText: {
+    fontFamily: fonts.primary.bold || "SF Pro Text",
+    fontWeight: "700",
+    fontSize: ms(13),
+    color: Colors.light.green,
+    letterSpacing: ms(0.5),
+    textTransform: "uppercase",
   },
   // Show More Button
   showMoreButton: {
