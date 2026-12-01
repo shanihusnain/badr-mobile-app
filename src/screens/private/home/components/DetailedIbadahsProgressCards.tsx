@@ -102,8 +102,8 @@ export function getDetailedIbadahIcon(
     case "quran-recitationBySurah-weekly":
     case "quran-recitationByCompletion":
     case "quran-recitationByJuz":
-      // Slightly larger book glyph only — circle (iconWrapper) stays 32.
-      return <QuranImageIcon color={color} size={Math.round(size * 1.3)} />;
+      // Book glyph in detail cards — keep a bit under the circle edge.
+      return <QuranImageIcon color={color} size={Math.round(size * 1.12)} />;
     case "quran-memorisationBySurah":
     case "quran-memorisationByHizb":
     case "quran-memorisationByJuz":
