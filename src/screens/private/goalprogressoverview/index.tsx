@@ -28,6 +28,7 @@ import {
   type GoalCategorySlug,
 } from "./goalCategoryOverview";
 import { ms, s } from "@/src/utils/responsive";
+import { progressSectionHeadingText } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 type TextPart = { text: string; bold: boolean };
 
@@ -315,10 +316,7 @@ const styles = StyleSheet.create({
     fontWeight: "400",
   },
   sectionTitle: {
-    fontWeight: "500",
-    fontFamily: fonts.primary.medium,
-    fontSize: ms(18),
-    color: Colors.light.white,
+    ...progressSectionHeadingText,
   },
   goalsList: {
     paddingBottom: ms(8),

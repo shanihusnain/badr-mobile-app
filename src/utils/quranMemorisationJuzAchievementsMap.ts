@@ -34,6 +34,11 @@ function toFiniteNumber(value: unknown): number | null {
   return null;
 }
 
+function clampGoalProgressPercent(value: unknown): number {
+  const n = toFiniteNumber(value) ?? 0;
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+
 function computeYAxis(stackTotals: number[], apiYMax?: number | null) {
   const maxStack = Math.max(...stackTotals, 0);
   const fromApi = toFiniteNumber(apiYMax);
@@ -272,9 +277,9 @@ export function mapMemorisationJuzAchievementsToUi(
     timeSpentMinutes: bucketTimeSpentMinutes(bucket),
   }));
 
-  const achievementPercent = Math.round(
-    toFiniteNumber(data.achievementPct) ??
-      (totalAyahs > 0 ? (memorizedAyahs / totalAyahs) * 100 : 0),
+  const achievementPercent = Math.min(
+    100,
+    Math.max(0, Math.round(toFiniteNumber(data.achievementPct) ?? 0)),
   );
   const previousPeriodDeltaPercent = getQuranAchievementsSignedDelta(
     data.delta,
@@ -324,8 +329,7 @@ export function mapMemorisationJuzAchievementsToUi(
               | "completed"
               | "incomplete",
             timeSpentMinutes: 0,
-            progressPercent:
-              total > 0 ? Math.min(100, Math.round((memorized / total) * 100)) : 0,
+            progressPercent: clampGoalProgressPercent(goal.progressPercentage),
           };
         })
       : goals
@@ -344,8 +348,7 @@ export function mapMemorisationJuzAchievementsToUi(
                 | "completed"
                 | "incomplete",
               timeSpentMinutes: 0,
-              progressPercent:
-                total > 0 ? Math.min(100, Math.round((memorized / total) * 100)) : 0,
+              progressPercent: clampGoalProgressPercent(goal.progressPercentage),
             };
           });
 

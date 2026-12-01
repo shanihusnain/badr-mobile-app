@@ -53,7 +53,6 @@ import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
-  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { getApiErrorMessage } from "@/src/config/toastConfig";
 import {
@@ -447,7 +446,7 @@ export default function FiveDailyPrayersLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
 
   // Clamp `selectedDate` into the valid cycle range when the cycle bounds

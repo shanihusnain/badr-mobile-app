@@ -48,7 +48,10 @@ export function SurahRecitationGoalsList({
     if (recitationContext?.goals?.length) {
       return recitationContext.goals;
     }
-    const allGoals = getSurahRecitationGoals();
+    const allGoals = getSurahRecitationGoals().map((goal) => ({
+      ...goal,
+      achievementPercent: 0,
+    }));
     if (!isSurahRecitationGoalId(goalData.id)) {
       return allGoals;
     }

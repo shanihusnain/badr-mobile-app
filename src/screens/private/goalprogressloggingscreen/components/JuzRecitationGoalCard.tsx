@@ -10,7 +10,6 @@ import {
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import {
   quranFrameCycleEnded,
-  quranFrameShowsInsights,
 } from "@/src/utils/quranGoalFrameMap";
 import { GoalData } from "../../home/components/goalsData";
 import QuranJuzLoggingFlow from "../flows/QuranJuzLoggingFlow";
@@ -112,7 +111,7 @@ export function JuzRecitationGoalCard({
     ],
   );
 
-  const showInsights = frame ? quranFrameShowsInsights(frame) : false;
+  const showInsights = false;
 
   const handleFlowModeChange = (mode: "collapsed" | "active") => {
     if (mode === "collapsed") {

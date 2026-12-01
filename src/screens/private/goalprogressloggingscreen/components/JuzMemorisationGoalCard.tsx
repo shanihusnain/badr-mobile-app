@@ -5,7 +5,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { AddLoggingFlowIcon, QuranMemorizationIcon } from "@/assets/icons";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
-import { quranFrameCycleEnded, quranFrameShowsInsights } from "@/src/utils/quranGoalFrameMap";
+import { quranFrameCycleEnded } from "@/src/utils/quranGoalFrameMap";
 import { GoalData } from "../../home/components/goalsData";
 import QuranMemorisationJuzLoggingFlow from "../flows/QuranMemorisationJuzLoggingFlow";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
@@ -40,9 +40,7 @@ export function JuzMemorisationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const showInsights = quranFrame?.frame
-    ? quranFrameShowsInsights(quranFrame.frame)
-    : false;
+  const showInsights = false;
   const isFullyAchieved =
     (quranFrame?.frame?.goal.achievementPct ?? 0) >= 100 ||
     goal.completed === true;

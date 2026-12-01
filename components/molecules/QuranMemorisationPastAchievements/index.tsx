@@ -72,6 +72,8 @@ import {
   PositiveProgressIcon,
 } from "@/assets/icons";
 import { ms } from "@/src/utils/responsive";
+import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
+import { PROGRESS_DATE_NAV_ARROW_SIZE } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 export type QuranMemorisationPastAchievementsProps = {
   goalId: SurahMemorisationGoalId | HizbMemorisationGoalId;
@@ -680,7 +682,7 @@ function SurahMemorisationPastAchievements({
       >
         <Ionicons
           name="chevron-back"
-          size={ms(24)}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={
             canNavigateBack ? Colors.light.dullWhite : Colors.light.subtext
           }
@@ -703,7 +705,7 @@ function SurahMemorisationPastAchievements({
       >
         <Ionicons
           name="chevron-forward"
-          size={ms(24)}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={
             canNavigateForward ? Colors.light.dullWhite : Colors.light.subtext
           }
@@ -833,6 +835,7 @@ function SurahMemorisationPastAchievements({
   };
 
   const renderInsights = () => {
+    if (!isDetailed) return null;
     if (usesAchievementsApi && insightCards.length > 0) {
       return (
         <View style={styles.insightsSection}>
@@ -1045,6 +1048,7 @@ function SurahMemorisationPastAchievements({
         </View>
 
         {renderInsights()}
+        <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
       </View>
     );
   }
@@ -1185,6 +1189,7 @@ function SurahMemorisationPastAchievements({
       </View>
 
       {renderInsights()}
+        <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
     </View>
   );
 }

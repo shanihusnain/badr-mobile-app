@@ -9,7 +9,7 @@ import { planStyles as styles } from "../styles";
 import { router } from "expo-router";
 
 const DEFAULT_DESCRIPTION =
-  "You're on day 18 of your 28-day cycle, with a 66% achievement score. If you'd like, tap to explore a proposed plan to help complete your remaining goals.";
+  "You're on day 18 of your 28-day cycle. If you'd like, tap to explore a proposed plan to help complete your remaining goals.";
 
 type PlanNotificationsCardProps = {
   title?: string;

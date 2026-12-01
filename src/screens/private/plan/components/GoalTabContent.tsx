@@ -1,5 +1,4 @@
 import { RecordIcon } from "@/assets/icons";
-import { MoonProgress } from "@/components/atoms/MoonProgress";
 import SecondaryButton from "@/components/atoms/Secondary-button";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import {
@@ -53,17 +52,13 @@ export function GoalTabContent({ studyMaterial }: GoalTabContentProps) {
       <TopSpace top={20} />
       <View style={styles.goalProgressCard}>
         <View style={styles.goalProgressRow}>
-          <View style={styles.moonProgressWrap}>
-            <MoonProgress progressPercent={66} />
-          </View>
           <View style={styles.goalProgressTextBlock}>
             <Text style={styles.goalProgressText}>
               You're on day{" "}
               <Text style={styles.goalProgressTextBold}>18</Text> of your{" "}
-              <Text style={styles.goalProgressTextBold}>28-day cycle</Text>,
-              with a <Text style={styles.goalProgressTextBold}>66%</Text>{" "}
-              achievement score. If you'd like, tap to explore a proposed plan
-              to help complete your remaining goals.
+              <Text style={styles.goalProgressTextBold}>28-day cycle</Text>. If
+              you'd like, tap to explore a proposed plan to help complete your
+              remaining goals.
             </Text>
             <TopSpace top={12} />
             <Pressable style={styles.viewProposedPlanRow}>

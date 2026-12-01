@@ -76,6 +76,11 @@ import {
   shiftFastingAchievementsPeriodStart,
 } from "@/src/utils/fastingGoalAchievementsMap";
 import { ms } from "@/src/utils/responsive";
+import {
+  PROGRESS_DATE_NAV_ARROW_SIZE,
+  progressDateRangeText,
+  progressSectionHeadingText,
+} from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 function toProphetDawoodSliceFromApi(
   slice: ReturnType<typeof mapFastingGoalAchievementsToMissedRamadan>["slice"],
@@ -535,6 +540,7 @@ export function MissedRamadanFastsPastAchievements({
     : null;
 
   const renderFastingInsights = () => {
+    if (!isDetailed) return null;
     // Same integration as MondayThursday / Missed Ramadan:
     // GET .../fasting-goals/:type/achievements → keyInsights via mapFastingApiKeyInsightsToCards.
     // Dawood uses PROPHET_DAWOOD on that same endpoint.
@@ -801,7 +807,7 @@ export function MissedRamadanFastsPastAchievements({
               >
                 <Ionicons
                   name="chevron-back"
-                  size={ms(24)}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
                   color={
                     canNavigateBack
                       ? Colors.light.dullWhite
@@ -826,7 +832,7 @@ export function MissedRamadanFastsPastAchievements({
               >
                 <Ionicons
                   name="chevron-forward"
-                  size={ms(24)}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
                   color={
                     canNavigateForward
                       ? Colors.light.dullWhite
@@ -1208,18 +1214,14 @@ const styles = StyleSheet.create({
     gap: ms(6),
   },
   sectionTitle: {
-    color: Colors.light.white,
-    fontSize: ms(16),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
+    ...progressSectionHeadingText,
     letterSpacing: 0,
     textTransform: "uppercase",
     flexShrink: 1,
     marginLeft: ms(6),
   },
   sectionTitleDetailed: {
-    color: Colors.light.white,
-    fontSize: ms(16),
+    ...progressSectionHeadingText,
   },
   achievementBlock: {
     gap: ms(6),
@@ -1342,19 +1344,15 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   navBtn: {
-    width: ms(24),
-    height: ms(24),
+    width: PROGRESS_DATE_NAV_ARROW_SIZE,
+    height: PROGRESS_DATE_NAV_ARROW_SIZE,
     alignItems: "center",
     justifyContent: "center",
   },
   dateRange: {
+    ...progressDateRangeText,
     flex: 1,
     minWidth: 0,
-    color: Colors.light.white,
-    fontSize: ms(13),
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    textAlign: "center",
   },
   summaryText: {
     color: Colors.light.grey,

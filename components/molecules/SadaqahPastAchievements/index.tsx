@@ -42,6 +42,11 @@ import {
   shiftSadaqahAchievementsPeriodStart,
 } from "@/src/utils/sadaqahGoalAchievementsMap";
 import { ms } from "@/src/utils/responsive";
+import {
+  PROGRESS_DATE_NAV_ARROW_SIZE,
+  progressDateRangeText,
+  progressSectionHeadingText,
+} from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 type Props = {
   goalId: GoalId;
@@ -436,9 +441,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
   ]);
 
   const renderInsights = () => {
-    // Match prayer: show API key-insights on the compact logging screen too
-    // (Zakat / Kaffarah / Fidya), not only on detailed statistics.
-    if (!isDetailed && !useAchievementsApi) return null;
+    if (!isDetailed) return null;
 
     const cards = useAchievementsApi
       ? apiInsightCards
@@ -726,7 +729,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
               >
                 <Ionicons
                   name="chevron-back"
-                  size={ms(24)}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
                   color={
                     canNavigateBack
                       ? Colors.light.dullWhite
@@ -751,7 +754,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
               >
                 <Ionicons
                   name="chevron-forward"
-                  size={ms(24)}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
                   color={
                     canNavigateForward
                       ? Colors.light.dullWhite
@@ -1070,10 +1073,7 @@ const styles = StyleSheet.create({
     gap: ms(6),
   },
   sectionTitle: {
-    color: Colors.light.white,
-    fontSize: ms(13),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
+    ...progressSectionHeadingText,
     letterSpacing: 0.4,
     textTransform: "uppercase",
     flexShrink: 1,
@@ -1205,19 +1205,15 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   navBtn: {
-    width: ms(24),
-    height: ms(24),
+    width: PROGRESS_DATE_NAV_ARROW_SIZE,
+    height: PROGRESS_DATE_NAV_ARROW_SIZE,
     alignItems: "center",
     justifyContent: "center",
   },
   dateRange: {
+    ...progressDateRangeText,
     flex: 1,
     minWidth: 0,
-    color: Colors.light.white,
-    fontSize: ms(13),
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    textAlign: "center",
   },
   summaryText: {
     color: Colors.light.grey,

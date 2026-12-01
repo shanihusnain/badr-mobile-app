@@ -54,6 +54,8 @@ import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievemen
 import { GraphBarSelectionFooter } from "../QuranHoursPastAchievements/GraphBarSelectionFooter";
 import { RecitationJuzDetailCard } from "../QuranHoursPastAchievements/RecitationJuzDetailCard";
 import { InsightCard } from "../InsightCard";
+import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
+import { PROGRESS_DATE_NAV_ARROW_SIZE } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 import { memorisationPastAchievementStyles as styles } from "../QuranMemorisationPastAchievements/memorisationPastAchievementsStyles";
 import {
   InsightCardFlashIcon,
@@ -507,7 +509,7 @@ export function QuranJuzPastAchievements({
       >
         <Ionicons
           name="chevron-back"
-          size={24}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={
             canNavigateBack && !showPlaceholders
               ? Colors.light.dullWhite
@@ -532,7 +534,7 @@ export function QuranJuzPastAchievements({
       >
         <Ionicons
           name="chevron-forward"
-          size={24}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={
             canNavigateForward && !showPlaceholders
               ? Colors.light.dullWhite
@@ -1058,6 +1060,7 @@ export function QuranJuzPastAchievements({
       </View>
 
       {renderInsights()}
+      <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
     </View>
   );
 }

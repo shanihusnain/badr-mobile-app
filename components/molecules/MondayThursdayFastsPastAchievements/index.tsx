@@ -57,6 +57,11 @@ import {
   shiftFastingAchievementsPeriodStart,
 } from "@/src/utils/fastingGoalAchievementsMap";
 import { ms } from "@/src/utils/responsive";
+import {
+  PROGRESS_DATE_NAV_ARROW_SIZE,
+  progressDateRangeText,
+  progressSectionHeadingText,
+} from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 const FASTING_INSIGHT_ICON_SIZE = ms(14);
 
@@ -441,6 +446,7 @@ export function MondayThursdayFastsPastAchievements({
   };
 
   const renderFastingInsights = () => {
+    if (!isDetailed) return null;
     if (apiInsightCards.length > 0) {
       return (
         <View style={styles.insightsSection}>
@@ -640,7 +646,7 @@ export function MondayThursdayFastsPastAchievements({
               >
                 <Ionicons
                   name="chevron-back"
-                  size={ms(24)}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
                   color={
                     canNavigateBack
                       ? Colors.light.dullWhite
@@ -663,7 +669,7 @@ export function MondayThursdayFastsPastAchievements({
               >
                 <Ionicons
                   name="chevron-forward"
-                  size={ms(24)}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
                   color={
                     canNavigateForward
                       ? Colors.light.dullWhite
@@ -915,17 +921,13 @@ const styles = StyleSheet.create({
     gap: ms(6),
   },
   sectionTitle: {
-    color: Colors.light.subtext,
-    fontSize: ms(11),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
+    ...progressSectionHeadingText,
     letterSpacing: 0.4,
     textTransform: "uppercase",
     flexShrink: 1,
   },
   sectionTitleDetailed: {
-    color: Colors.light.white,
-    fontSize: ms(13),
+    ...progressSectionHeadingText,
   },
   achievementBlock: {
     alignItems: "flex-start",
@@ -1034,19 +1036,15 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   navBtn: {
-    width: ms(24),
-    height: ms(24),
+    width: PROGRESS_DATE_NAV_ARROW_SIZE,
+    height: PROGRESS_DATE_NAV_ARROW_SIZE,
     alignItems: "center",
     justifyContent: "center",
   },
   dateRange: {
+    ...progressDateRangeText,
     flex: 1,
     minWidth: 0,
-    color: Colors.light.white,
-    fontSize: ms(13),
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    textAlign: "center",
   },
   summaryTextDetailed: {
     color: Colors.light.grey,

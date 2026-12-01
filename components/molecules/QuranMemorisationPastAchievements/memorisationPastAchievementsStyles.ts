@@ -1,6 +1,11 @@
 import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import {
+  PROGRESS_DATE_NAV_ARROW_SIZE,
+  progressDateRangeText,
+  progressSectionHeadingText,
+} from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 export const memorisationPastAchievementStyles = StyleSheet.create({
   section: {
@@ -34,20 +39,14 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
     textTransform: "uppercase",
   },
   sectionTitle: {
-    color: Colors.light.white,
-    fontSize: 16,
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
+    ...progressSectionHeadingText,
     letterSpacing: 0,
     textTransform: "uppercase",
     flexShrink: 1,
     marginLeft: 6,
   },
   sectionTitleDetailed: {
-    color: Colors.light.white,
-    fontSize: 16,
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
+    ...progressSectionHeadingText,
     letterSpacing: 0,
     textTransform: "uppercase",
     flexShrink: 1,
@@ -276,19 +275,15 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
     width: "100%",
   },
   navBtn: {
-    width: 24,
-    height: 24,
+    width: PROGRESS_DATE_NAV_ARROW_SIZE,
+    height: PROGRESS_DATE_NAV_ARROW_SIZE,
     alignItems: "center",
     justifyContent: "center",
   },
   dateRange: {
+    ...progressDateRangeText,
     flex: 1,
     minWidth: 0,
-    color: Colors.light.white,
-    fontSize: 13,
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    textAlign: "center",
   },
   summaryText: {
     color: Colors.light.white,

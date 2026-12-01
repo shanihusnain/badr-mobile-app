@@ -41,6 +41,8 @@ import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievemen
 import { GraphBarSelectionFooter } from "../QuranHoursPastAchievements/GraphBarSelectionFooter";
 import { MemorisationHizbDetailCard } from "../QuranHoursPastAchievements/MemorisationHizbDetailCard";
 import { InsightCard } from "../InsightCard";
+import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
+import { PROGRESS_DATE_NAV_ARROW_SIZE } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 import type { InsightCardData } from "../PrayerPastAchievements/insightCardsData";
 import { memorisationPastAchievementStyles as styles } from "./memorisationPastAchievementsStyles";
 import { useGetQuranGoalAchievements } from "@/src/api/queries/useGetQuranGoalAchievements";
@@ -631,7 +633,7 @@ export function HizbMemorisationPastAchievements({
       >
         <Ionicons
           name="chevron-back"
-          size={ms(24)}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={canNavigateBack ? Colors.light.white : Colors.light.subtext}
         />
       </TouchableOpacity>
@@ -648,7 +650,7 @@ export function HizbMemorisationPastAchievements({
       >
         <Ionicons
           name="chevron-forward"
-          size={ms(24)}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={
             canNavigateForward ? Colors.light.white : Colors.light.subtext
           }
@@ -756,6 +758,7 @@ export function HizbMemorisationPastAchievements({
   };
 
   const renderInsights = () => {
+    if (!isDetailed) return null;
     if (usesAchievementsApi) {
       if (insightCards.length === 0 && !showPlaceholders) return null;
       return (
@@ -982,6 +985,7 @@ export function HizbMemorisationPastAchievements({
         </View>
 
         {renderInsights()}
+        <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
       </View>
     );
   }
@@ -1120,6 +1124,7 @@ export function HizbMemorisationPastAchievements({
       </View>
 
       {renderInsights()}
+        <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
     </View>
   );
 }

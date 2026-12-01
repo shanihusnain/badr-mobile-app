@@ -388,37 +388,23 @@ export function getFastingFrameMotivationalQuote(
   return frame.week.motivation?.message?.trim() ?? "";
 }
 
-/** Ring fill 0–100 from frame `goal.achievementPct`, with completed/target fallback. */
+function clampAchievementPct(raw: unknown): number | null {
+  const n =
+    typeof raw === "number"
+      ? raw
+      : typeof raw === "string" && raw.trim() !== ""
+        ? Number.parseFloat(raw.replace("%", ""))
+        : Number.NaN;
+  if (!Number.isFinite(n)) return null;
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+
+/** Ring fill 0–100 from frame `goal.achievementPct` only. */
 export function getFastingFrameAchievementPct(
   frame: FastingGoalFrameData | null | undefined,
 ): number {
   if (!frame?.goal) return 0;
-
-  const raw: unknown = frame.goal.achievementPct;
-  if (typeof raw === "number" && Number.isFinite(raw)) {
-    // Support both 0–100 and 0–1 API scales.
-    const pct = raw > 0 && raw <= 1 ? raw * 100 : raw;
-    return Math.min(100, Math.max(0, Math.round(pct)));
-  }
-  if (typeof raw === "string" && raw.trim() !== "") {
-    const n = Number.parseFloat(raw.replace("%", ""));
-    if (Number.isFinite(n)) {
-      const pct = n > 0 && n <= 1 ? n * 100 : n;
-      return Math.min(100, Math.max(0, Math.round(pct)));
-    }
-  }
-
-  const completed = frame.goal.completed;
-  const target = frame.goal.target;
-  if (
-    typeof completed === "number" &&
-    typeof target === "number" &&
-    target > 0
-  ) {
-    return Math.min(100, Math.max(0, Math.round((completed / target) * 100)));
-  }
-
-  return 0;
+  return clampAchievementPct(frame.goal.achievementPct) ?? 0;
 }
 
 /**

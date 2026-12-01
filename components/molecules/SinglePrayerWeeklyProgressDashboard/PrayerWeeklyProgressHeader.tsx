@@ -9,9 +9,13 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTranslation } from "react-i18next";
 import { Colors } from "@/constants/theme";
-import { fonts } from "@/assets/fonts";
 import { DashBoardCalenderIcon } from "@/assets/icons";
 import { ms } from "@/src/utils/responsive";
+import {
+  PROGRESS_DATE_NAV_ARROW_SIZE,
+  progressDateRangeText,
+  progressSectionHeadingText,
+} from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 type PrayerWeeklyProgressHeaderProps = {
   weekFraction: string;
@@ -58,11 +62,11 @@ export function PrayerWeeklyProgressHeader({
         >
           <Ionicons
             name="chevron-back"
-            size={ms(20)}
+            size={PROGRESS_DATE_NAV_ARROW_SIZE}
             color={
               onPrevWeek && !loading
                 ? Colors.light.dullWhite
-                : Colors.light.dullWhite + "4D"
+                : Colors.light.subtext
             }
           />
         </TouchableOpacity>
@@ -90,11 +94,11 @@ export function PrayerWeeklyProgressHeader({
         >
           <Ionicons
             name="chevron-forward"
-            size={ms(20)}
+            size={PROGRESS_DATE_NAV_ARROW_SIZE}
             color={
               onNextWeek && !loading
                 ? Colors.light.dullWhite
-                : Colors.light.dullWhite + "4D"
+                : Colors.light.subtext
             }
           />
         </TouchableOpacity>
@@ -121,11 +125,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   weekFractionText: {
-    color: Colors.light.white,
-    fontSize: ms(16),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
-    lineHeight: ms(19),
+    ...progressSectionHeadingText,
   },
   headerNav: {
     flexDirection: "row",
@@ -139,8 +139,8 @@ const styles = StyleSheet.create({
     gap: ms(8),
   },
   navBtn: {
-    width: ms(20),
-    height: ms(20),
+    width: PROGRESS_DATE_NAV_ARROW_SIZE,
+    height: PROGRESS_DATE_NAV_ARROW_SIZE,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -175,11 +175,6 @@ const styles = StyleSheet.create({
     height: ms(18),
   },
   weekRangeText: {
-    color: Colors.light.white,
-    fontSize: ms(15),
-    fontWeight: "500",
-    fontFamily: fonts.primary.medium,
-    textAlign: "center",
-    lineHeight: ms(20),
+    ...progressDateRangeText,
   },
 });

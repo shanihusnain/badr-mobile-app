@@ -34,7 +34,6 @@ import {
 import { useLogFastingGoal } from "@/src/api/mutations/useLogFastingGoal";
 import { usePrefillFastingTimesFromApi } from "../hooks/usePrefillFastingTimesFromApi";
 import {
-  fastingFrameShowsInsights,
   getFastingFrameAchievementLabel,
   getFastingFrameAchievementPct,
 } from "@/src/utils/fastingGoalFrameMap";
@@ -169,7 +168,7 @@ export default function MissedRamadanFastsLoggingFlow({
     getFastingFrameAchievementPct(frame) >= 100 ||
     String(frame?.goal?.status ?? "").toUpperCase() === "COMPLETED";
 
-  const showInsights = frame ? fastingFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const canLog = Boolean(frameItem?.canLog) && dateOptions.length > 0;
 
   const summaryTitle =

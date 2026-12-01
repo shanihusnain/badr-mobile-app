@@ -41,7 +41,6 @@ import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
-  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import {
   WhitePrayerMatIcon,
@@ -210,7 +209,7 @@ export default function MissedPrayersLoggingFlow({
   }, [frame, t]);
 
   const isCompleted = (frame?.goal.achievementPct ?? 0) >= 100;
-  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
+  const showInsights = false;
 
   const rawGoalLabel = formatPrayerGoalFlowCardLabel(
     frame?.goal.label ?? "---",

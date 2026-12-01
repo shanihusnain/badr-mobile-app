@@ -293,11 +293,9 @@ export function mapRecitationCompletionAchievementsToUi(
     Math.round(completedUnits),
   );
 
-  const achievementPercent = Math.round(
-    toFiniteNumber(data.achievementPct) ??
-      (targetCompletions > 0
-        ? (completedCompletions / targetCompletions) * 100
-        : 0),
+  const achievementPercent = Math.min(
+    100,
+    Math.max(0, Math.round(toFiniteNumber(data.achievementPct) ?? 0)),
   );
   const previousPeriodDeltaPercent = getQuranAchievementsSignedDelta(
     data.delta,

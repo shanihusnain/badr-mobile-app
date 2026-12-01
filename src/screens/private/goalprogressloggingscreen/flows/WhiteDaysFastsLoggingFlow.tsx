@@ -29,7 +29,6 @@ import { useLogFastingGoal } from "@/src/api/mutations/useLogFastingGoal";
 import { useGetFastingLoggableDates } from "@/src/api/queries/useGetFastingLoggableDates";
 import { usePrefillFastingTimesFromApi } from "../hooks/usePrefillFastingTimesFromApi";
 import {
-  fastingFrameShowsInsights,
   getFastingFrameAchievementLabel,
   getFastingFrameAchievementPct,
 } from "@/src/utils/fastingGoalFrameMap";
@@ -133,7 +132,7 @@ export default function WhiteDaysFastsLoggingFlow({
     count: summaryCount,
   });
 
-  const showInsights = frame ? fastingFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const canLog =
     Boolean(frame?.items?.[0]?.canLog) && navigationOptions.length > 0;
   const goalCompleted =

@@ -27,6 +27,7 @@ import type { PastAchievementPeriod } from "@/src/screens/private/goalprogresslo
 import { INCOMPLETE_BAR_COLOR } from "../QuranHoursPastAchievements/pastAchievementStyles";
 import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievements/QuranHoursPastAchievementChartBlock";
 import { InsightCard } from "../InsightCard";
+import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
 import { PRAYER_INSIGHT_CARDS, type InsightCardData } from "./insightCardsData";
 import {
   getGoalById,
@@ -48,6 +49,11 @@ import {
 } from "@/src/utils/pastAchievementNoData";
 import { AchivementArrowIcon } from "@/assets/icons";
 import { ms } from "@/src/utils/responsive";
+import {
+  PROGRESS_DATE_NAV_ARROW_SIZE,
+  progressDateRangeText,
+  progressSectionHeadingText,
+} from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 type Props = {
   goalId: GoalId;
@@ -595,7 +601,7 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
   }
 
   const renderInsights = () => {
-    if (!isDetailed && !usesAchievementsApi) return null;
+    if (!isDetailed) return null;
 
     const cards = usesAchievementsApi
       ? mapApiKeyInsightsToCards(
@@ -743,7 +749,7 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
               >
                 <Ionicons
                   name="chevron-back"
-                  size={ms(24)}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
                   color={
                     canNavigateBack
                       ? Colors.light.dullWhite
@@ -768,7 +774,7 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
               >
                 <Ionicons
                   name="chevron-forward"
-                  size={ms(24)}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
                   color={
                     canNavigateForward
                       ? Colors.light.dullWhite
@@ -1100,6 +1106,7 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
       </View>
 
       {renderInsights()}
+      <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
     </View>
   );
 }
@@ -1122,10 +1129,7 @@ const styles = StyleSheet.create({
     gap: ms(6),
   },
   sectionTitle: {
-    color: Colors.light.subtext,
-    fontSize: ms(11),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
+    ...progressSectionHeadingText,
     letterSpacing: 0.4,
     textTransform: "uppercase",
     flexShrink: 1,
@@ -1247,19 +1251,15 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   navBtn: {
-    width: ms(24),
-    height: ms(24),
+    width: PROGRESS_DATE_NAV_ARROW_SIZE,
+    height: PROGRESS_DATE_NAV_ARROW_SIZE,
     alignItems: "center",
     justifyContent: "center",
   },
   dateRange: {
+    ...progressDateRangeText,
     flex: 1,
     minWidth: 0,
-    color: Colors.light.white,
-    fontSize: ms(13),
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    textAlign: "center",
   },
   summaryText: {
     color: Colors.light.grey,

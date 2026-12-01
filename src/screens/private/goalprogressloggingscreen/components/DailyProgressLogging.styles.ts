@@ -2,6 +2,7 @@ import { StyleSheet, Dimensions } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { ms } from "@/src/utils/responsive";
+import { progressSectionHeadingText } from "../progressSectionHeading";
 
 const WINDOW = Dimensions.get("window");
 const OVERLAY_COVER_HEIGHT = WINDOW.height * 4;
@@ -82,11 +83,7 @@ export const styles = StyleSheet.create({
     elevation: 16,
   },
   sectionTitle: {
-    color: Colors.light.white,
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    fontSize: ms(18),
-    lineHeight: ms(20),
+    ...progressSectionHeadingText,
     marginBottom: ms(12),
     marginLeft: ms(4),
     paddingHorizontal: ms(16),

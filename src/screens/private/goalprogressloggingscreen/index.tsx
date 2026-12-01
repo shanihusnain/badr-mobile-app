@@ -314,7 +314,7 @@ function GoalProgressLoggingBody({
           ? `${sadaqahFrameAchievementPct ?? 0}%`
           : frameAchievementPct != null
             ? `${frameAchievementPct}%`
-            : liveGoalData.percentage;
+            : "0%";
   const mondayThursdayCompletedCount = useMemo(() => {
     if (!isMondayThursdayFasts) return 0;
     const fromFrame = fastingFrame?.frame?.goal?.completed;

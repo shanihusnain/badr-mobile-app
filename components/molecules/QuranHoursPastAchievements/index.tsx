@@ -54,6 +54,12 @@ import {
 } from "@/src/utils/quranHoursGoalAchievementsMap";
 import { shiftPrayerAchievementsPeriodStart } from "@/src/utils/prayerGoalAchievementsMap";
 import { ms } from "@/src/utils/responsive";
+import {
+  PROGRESS_DATE_NAV_ARROW_SIZE,
+  progressDateRangeText,
+  progressSectionHeadingText,
+} from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
 
 type Props = {
   goalId: QuranHoursGoalId;
@@ -445,6 +451,7 @@ export function QuranHoursPastAchievements({
   );
 
   const renderInsights = () => {
+    if (!isDetailed) return null;
     if (!usesAchievementsApi) return null;
     if (!insightCards.length) return null;
 
@@ -579,7 +586,7 @@ export function QuranHoursPastAchievements({
                   >
                     <Ionicons
                       name="chevron-back"
-                      size={ms(24)}
+                      size={PROGRESS_DATE_NAV_ARROW_SIZE}
                       color={
                         canNavigateBack
                           ? Colors.light.dullWhite
@@ -604,7 +611,7 @@ export function QuranHoursPastAchievements({
                   >
                     <Ionicons
                       name="chevron-forward"
-                      size={ms(24)}
+                      size={PROGRESS_DATE_NAV_ARROW_SIZE}
                       color={
                         canNavigateForward
                           ? Colors.light.dullWhite
@@ -719,6 +726,7 @@ export function QuranHoursPastAchievements({
         ) : null}
       </View>
       {renderInsights()}
+      <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
     </View>
   );
 }
@@ -757,23 +765,16 @@ const styles = StyleSheet.create({
     gap: ms(4),
   },
   sectionTitle: {
-    color: Colors.light.subtext,
-    fontSize: ms(11),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
+    ...progressSectionHeadingText,
     letterSpacing: 0.4,
     textTransform: "uppercase",
     flexShrink: 1,
   },
   sectionTitleDetailed: {
-    color: Colors.light.white,
-    fontSize: ms(13),
+    ...progressSectionHeadingText,
   },
   sectionTitleTajweed: {
-    color: Colors.light.white,
-    fontSize: ms(16),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
+    ...progressSectionHeadingText,
     letterSpacing: 0,
     textTransform: "uppercase",
     flexShrink: 1,
@@ -886,19 +887,15 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   navBtnTajweed: {
-    width: ms(24),
-    height: ms(24),
+    width: PROGRESS_DATE_NAV_ARROW_SIZE,
+    height: PROGRESS_DATE_NAV_ARROW_SIZE,
     alignItems: "center",
     justifyContent: "center",
   },
   dateRangeTajweed: {
+    ...progressDateRangeText,
     flex: 1,
     minWidth: 0,
-    color: Colors.light.white,
-    fontSize: ms(13),
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    textAlign: "center",
   },
   goalHeaderTajweed: {
     flexDirection: "row",
@@ -1053,11 +1050,7 @@ const styles = StyleSheet.create({
     padding: ms(2),
   },
   dateRange: {
-    color: Colors.light.white,
-    fontSize: ms(12),
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    textAlign: "center",
+    ...progressDateRangeText,
     flexShrink: 1,
   },
   summaryText: {

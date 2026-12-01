@@ -22,6 +22,11 @@ import {
   type MemorisationHizbFilterId,
 } from "./quranMemorisationHizbGoals";
 
+function clampItemAchievementPct(raw: unknown): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) return 0;
+  return Math.min(100, Math.max(0, Math.round(raw)));
+}
+
 type MemorisationHizbContextValue = {
   activeHizbId: MemorisationHizbFilterId;
   setActiveHizbId: (id: MemorisationHizbFilterId) => void;
@@ -77,12 +82,7 @@ function mapFrameItemToGoal(item: QuranGoalFrameItem): HizbMemorisationGoal {
   const itemNumber = Number(item.itemNumber);
   const memorizedAyahs = Math.max(0, Math.round(Number(item.completed) || 0));
   const totalAyahs = Math.max(0, Math.round(Number(item.target) || 0));
-  const progressPercentage =
-    typeof item.achievementPct === "number"
-      ? Math.min(100, Math.max(0, Math.round(item.achievementPct)))
-      : totalAyahs > 0
-        ? Math.min(100, Math.round((memorizedAyahs / totalAyahs) * 100))
-        : 0;
+  const progressPercentage = clampItemAchievementPct(item.achievementPct);
   const pillState = String(item.pill?.state ?? "").toUpperCase();
   const completed =
     pillState === "COMPLETED" ||
@@ -139,10 +139,9 @@ function mapDetailItemToGoal(item: QuranGoalDetailItem): HizbMemorisationGoal {
     0,
     Number(raw.targetCount ?? raw.target ?? 0) || totalFromVerses || 0,
   );
-  const progressPercentage =
-    totalAyahs > 0
-      ? Math.min(100, Math.round((memorizedAyahs / totalAyahs) * 100))
-      : 0;
+  const progressPercentage = clampItemAchievementPct(
+    (item as { achievementPct?: unknown }).achievementPct,
+  );
   const completed =
     String(item.status ?? "").toUpperCase() === "COMPLETED" ||
     (totalAyahs > 0 && memorizedAyahs >= totalAyahs);
@@ -283,7 +282,10 @@ export function MemorisationHizbProvider({
           ? detailGoals
           : frameActiveGoal
             ? [frameActiveGoal]
-            : getHizbMemorisationGoals();
+            : getHizbMemorisationGoals().map((goal) => ({
+                ...goal,
+                progressPercentage: 0,
+              }));
 
     return base.map((goal) => enrichGoalFromFrame(goal, frameActiveGoal));
   }, [detailGoals, frameActiveGoal, frameGoals]);

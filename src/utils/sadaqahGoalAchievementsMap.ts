@@ -169,9 +169,9 @@ export function mapSadaqahGoalAchievementsToUi(
   const periodGoalAmount =
     chartData.length > 0 ? goalAmount / chartData.length : goalAmount;
 
-  const achievementPercent = Math.round(
-    toFiniteNumber(data.achievementPct) ??
-      (goalAmount > 0 ? (completedAmount / goalAmount) * 100 : 0),
+  const achievementPercent = Math.min(
+    100,
+    Math.max(0, Math.round(toFiniteNumber(data.achievementPct) ?? 0)),
   );
   const previousPeriodDeltaPercent = getSignedDelta(data.delta);
 

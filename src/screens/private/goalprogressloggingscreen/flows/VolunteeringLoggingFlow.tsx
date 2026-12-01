@@ -38,7 +38,6 @@ import {
   getSadaqahFrameAchievementLabel,
   getSadaqahFrameAchievementPct,
   getVolunteeringFrameFlowCardTitle,
-  sadaqahFrameShowsInsights,
   sadaqahUiCategoryToCauseCategory,
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
@@ -118,7 +117,7 @@ export default function VolunteeringLoggingFlow({
     ? getVolunteeringFrameFlowCardTitle(frame)
     : `${goalData?.target ?? "4"} Hours of\nVolunteering`;
   const achievementPct = getSadaqahFrameAchievementPct(frame);
-  const showInsights = frame ? sadaqahFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const canLog = frame ? Boolean(frame.items?.[0]?.canLog ?? true) : true;
   const goalCompleted =
     achievementPct >= 100 ||

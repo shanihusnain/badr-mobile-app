@@ -616,12 +616,8 @@ export function getQuranFrameCompletionProgress(frame: QuranGoalFrameData): {
     targetCompletions,
     Math.floor(completedJuz / 30),
   );
-  const achievementPct = Math.round(
-    toFiniteNumber(frame.goal.achievementPct) ??
-      (targetCompletions > 0
-        ? (completedJuz / (targetCompletions * 30)) * 100
-        : 0),
-  );
+  const rawAchievementPct = toFiniteNumber(frame.goal.achievementPct) ?? 0;
+  const achievementPct = Math.min(100, Math.max(0, Math.round(rawAchievementPct)));
 
   return {
     targetCompletions,
@@ -946,17 +942,13 @@ export function getQuranFrameMemorisationProgress(
     Math.round(toFiniteNumber(item?.completed) ?? 0),
   );
   const totalAyahs = Math.max(0, Math.round(toFiniteNumber(item?.target) ?? 0));
-  const progressPercent = Math.max(
-    0,
-    Math.min(
-      100,
-      Math.round(
-        toFiniteNumber(item?.achievementPct) ??
-          (totalAyahs > 0
-            ? (memorizedAyahs / totalAyahs) * 100
-            : (toFiniteNumber(frame.goal.achievementPct) ?? 0)),
-      ),
-    ),
+  const rawProgressPercent =
+    toFiniteNumber(item?.achievementPct) ??
+    toFiniteNumber(frame.goal.achievementPct) ??
+    0;
+  const progressPercent = Math.min(
+    100,
+    Math.max(0, Math.round(rawProgressPercent)),
   );
   const remainingAyahs = Math.max(0, totalAyahs - memorizedAyahs);
   const completed =
@@ -1041,10 +1033,7 @@ export function getQuranFrameMemorisationProgressFromCycle(
   );
   const safeTotal = Math.max(totalAyahs, base.totalAyahs);
   const remainingAyahs = Math.max(0, safeTotal - memorizedAyahs);
-  const progressPercent =
-    safeTotal > 0
-      ? Math.min(100, Math.round((memorizedAyahs / safeTotal) * 100))
-      : base.progressPercent;
+  const progressPercent = base.progressPercent;
   const completed =
     progressPercent >= 100 || (safeTotal > 0 && memorizedAyahs >= safeTotal);
 

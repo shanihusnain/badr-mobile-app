@@ -37,7 +37,6 @@ import {
   getFidyaFrameFlowCardTitle,
   getSadaqahFrameAchievementLabel,
   getSadaqahFrameAchievementPct,
-  sadaqahFrameShowsInsights,
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
@@ -109,7 +108,7 @@ export default function FidyaLoggingFlow({ goalData, onLogComplete }: Props) {
     ? getFidyaFrameFlowCardTitle(frame)
     : "Fidya for Missed Fasts";
   const achievementPct = getSadaqahFrameAchievementPct(frame);
-  const showInsights = frame ? sadaqahFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const canLog = frame ? Boolean(frame.items?.[0]?.canLog ?? true) : true;
   const goalCompleted =
     achievementPct >= 100 ||

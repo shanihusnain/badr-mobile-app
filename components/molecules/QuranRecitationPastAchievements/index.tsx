@@ -70,6 +70,8 @@ import { RecitationSurahDetailCard } from "../QuranHoursPastAchievements/Recitat
 import { GraphBarSelectionFooter } from "../QuranHoursPastAchievements/GraphBarSelectionFooter";
 import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievements/QuranHoursPastAchievementChartBlock";
 import { InsightCard } from "../InsightCard";
+import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
+import { PROGRESS_DATE_NAV_ARROW_SIZE } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 import type { InsightCardData } from "../PrayerPastAchievements/insightCardsData";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { memorisationPastAchievementStyles as styles } from "../QuranMemorisationPastAchievements/memorisationPastAchievementsStyles";
@@ -694,7 +696,7 @@ const surahContext = useOptionalRecitationSurahContext();
       <TouchableOpacity activeOpacity={0.7} style={styles.navBtn}>
         <Ionicons
           name="chevron-back"
-          size={ms(24)}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={Colors.light.dullWhite}
         />
       </TouchableOpacity>
@@ -706,7 +708,7 @@ const surahContext = useOptionalRecitationSurahContext();
       <TouchableOpacity activeOpacity={0.7} style={styles.navBtn}>
         <Ionicons
           name="chevron-forward"
-          size={ms(24)}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={Colors.light.dullWhite}
         />
       </TouchableOpacity>
@@ -924,6 +926,7 @@ const surahContext = useOptionalRecitationSurahContext();
   };
 
   const renderInsights = () => {
+    if (!isDetailed) return null;
     if (usesAchievementsApi) {
       if (!apiInsightCards.length) return null;
 
@@ -1372,6 +1375,7 @@ return (
         ) : null}
       </View>
       {renderInsights()}
+      <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
     </View>
   );
 }

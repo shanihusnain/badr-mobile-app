@@ -41,6 +41,8 @@ import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievemen
 import { GraphBarSelectionFooter } from "../QuranHoursPastAchievements/GraphBarSelectionFooter";
 import { MemorisationJuzDetailCard } from "../QuranHoursPastAchievements/MemorisationJuzDetailCard";
 import { InsightCard } from "../InsightCard";
+import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
+import { PROGRESS_DATE_NAV_ARROW_SIZE } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 import type { InsightCardData } from "../PrayerPastAchievements/insightCardsData";
 import { memorisationPastAchievementStyles as styles } from "./memorisationPastAchievementsStyles";
 import { useGetQuranGoalAchievements } from "@/src/api/queries/useGetQuranGoalAchievements";
@@ -602,7 +604,7 @@ export function JuzMemorisationPastAchievements({
       <TouchableOpacity activeOpacity={0.7} style={styles.navBtn} disabled>
         <Ionicons
           name="chevron-back"
-          size={ms(24)}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={Colors.light.subtext}
         />
       </TouchableOpacity>
@@ -612,7 +614,7 @@ export function JuzMemorisationPastAchievements({
       <TouchableOpacity activeOpacity={0.7} style={styles.navBtn} disabled>
         <Ionicons
           name="chevron-forward"
-          size={ms(24)}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={Colors.light.subtext}
         />
       </TouchableOpacity>
@@ -718,6 +720,7 @@ export function JuzMemorisationPastAchievements({
   };
 
   const renderInsights = () => {
+    if (!isDetailed) return null;
     if (usesAchievementsApi && insightCards.length > 0) {
       return (
         <View style={styles.insightsSection}>
@@ -923,6 +926,7 @@ export function JuzMemorisationPastAchievements({
         </View>
 
         {renderInsights()}
+        <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
       </View>
     );
   }
@@ -1053,6 +1057,7 @@ export function JuzMemorisationPastAchievements({
       </View>
 
       {renderInsights()}
+        <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
     </View>
   );
 }

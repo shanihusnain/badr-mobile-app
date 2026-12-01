@@ -5,6 +5,11 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { progressSectionHeadingText } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import {
+  getGoalById,
+  type GoalId,
+} from "@/src/screens/private/home/components/goalsData";
 import {
   ScrollView,
   StyleSheet,
@@ -66,6 +71,19 @@ function StudyMaterialCard({ item, width }: StudyMaterialCardProps) {
   );
 }
 
+export function PastAchievementLearnMore({
+  goalId,
+  isDetailed = false,
+}: {
+  goalId: GoalId;
+  isDetailed?: boolean;
+}) {
+  const items = getGoalById(goalId)?.studyMaterial ?? [];
+  return (
+    <PastAchievementStudyMaterial items={items} isDetailed={isDetailed} />
+  );
+}
+
 export function PastAchievementStudyMaterial({
   items,
   isDetailed = false,
@@ -89,7 +107,7 @@ export function PastAchievementStudyMaterial({
     <View style={styles.container}>
       <TopSpace top={16} />
       <View style={styles.headerRow}>
-        <Text style={styles.title}>{sectionTitle}</Text>
+        <Text style={styles.sectionTitle}>{sectionTitle}</Text>
         {showSeeAll ? (
           <TouchableOpacity
             style={styles.seeAllRow}
@@ -143,6 +161,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
+  },
+  sectionTitle: {
+    ...progressSectionHeadingText,
   },
   title: {
     color: Colors.light.white,

@@ -38,7 +38,6 @@ import {
   getQuranFrameCycleStart,
   getQuranFrameGoalTitle,
   getQuranFrameTargetHours,
-  quranFrameShowsInsights,
 } from "@/src/utils/quranGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
@@ -123,7 +122,7 @@ export default function QuranHoursLoggingFlow({
     return getQuranFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = frame ? quranFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
   const frameTargetHours = frame ? getQuranFrameTargetHours(frame) : null;
   const frameGoalTitle = frame ? getQuranFrameGoalTitle(frame) : null;

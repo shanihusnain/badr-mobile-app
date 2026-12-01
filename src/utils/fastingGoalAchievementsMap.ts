@@ -283,9 +283,9 @@ export function mapFastingGoalAchievementsToMissedRamadan(
       ? goalValue
       : Math.max(completedFasts + incompleteFasts, 0);
 
-  const achievementPercent = Math.round(
-    toFiniteNumber(data.achievementPct) ??
-      (targetFasts > 0 ? (completedFasts / targetFasts) * 100 : 0),
+  const achievementPercent = Math.min(
+    100,
+    Math.max(0, Math.round(toFiniteNumber(data.achievementPct) ?? 0)),
   );
   const previousPeriodDeltaPercent = getSignedDelta(data.delta);
 

@@ -30,7 +30,6 @@ import { getQiyamInitial } from "@/src/utils/prayerGoalMap";
 import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import {
   getPrayerFrameAchievementLabel,
-  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import {
   isPrayerGoalDayDetailForDate,
@@ -598,7 +597,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
   const todayString = toDateString(new Date());
   const maxSelectableDate = cycleEnd
