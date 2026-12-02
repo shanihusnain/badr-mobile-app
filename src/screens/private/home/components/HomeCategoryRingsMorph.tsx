@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
+  Dimensions,
   type LayoutChangeEvent,
   Pressable,
   StyleSheet,
@@ -24,12 +25,43 @@ import {
 } from "@/src/utils/figmaTypography";
 import { ms, s } from "@/src/utils/responsive";
 
-export const HOME_RING_SIZE_LARGE = s(80);
+/** Figma: visible ring is 76 tall on an 812 tall artboard. */
+const DESIGN_RING_VISIBLE = 76;
+const DESIGN_SCREEN_HEIGHT = 812;
+/** TaperedCircleBorder draws its circle at 66/80 of the `size` box. */
+const RING_VISIBLE_RATIO = 66 / 80;
+const heightScale = Math.min(
+  1.15,
+  Math.max(0.9, Dimensions.get("window").height / DESIGN_SCREEN_HEIGHT),
+);
+/** Figma: 13.8 between neighbouring visible rings, scaled like the ring. */
+const RING_GAP = 13.8 * heightScale;
+const RING_COUNT = 4;
+/** Home content width (same as CARD_WIDTH in home styles). */
+const ROW_CONTENT_WIDTH = Dimensions.get("window").width - ms(32);
+/** Breathing room each side used to cap ring size so four rings + gaps fit. */
+const ROW_EDGE_INSET = ms(6);
+/** Shifts the large ring group left of center. */
+const ROW_SHIFT_X = ms(6);
+/** Home scroll view's side padding; the backdrop bleeds into it. */
+const SCREEN_GUTTER = 16;
+const MAX_VISIBLE_FOR_WIDTH =
+  (ROW_CONTENT_WIDTH - ROW_EDGE_INSET * 2 - RING_GAP * (RING_COUNT - 1)) /
+  RING_COUNT;
+/** Capped below TaperedCircleBorder's compact-glow cutoff (size < 100). */
+export const HOME_RING_SIZE_LARGE = Math.min(
+  99,
+  Math.floor(
+    Math.min(DESIGN_RING_VISIBLE * heightScale, MAX_VISIBLE_FOR_WIDTH) /
+      RING_VISIBLE_RATIO,
+  ),
+);
 export const HOME_RING_SIZE_SMALL = s(32);
 /** Scroll distance (after the row pins) over which rings shrink to the bar. */
 export const HOME_RING_COLLAPSE_RANGE = 140;
 
-const ROW_PAD_H = ms(6);
+const RING_VISIBLE = HOME_RING_SIZE_LARGE * RING_VISIBLE_RATIO;
+const RING_PITCH = RING_VISIBLE + RING_GAP;
 const UNDER_LABEL_GAP = ms(3);
 const UNDER_LABEL_H = ms(20);
 /** Fixed row height — sized for the large state so layout never changes. */
@@ -38,6 +70,8 @@ const COMPACT_PAD_V = ms(8);
 const COMPACT_PAD_H = ms(10);
 const COMPACT_BAR_H = HOME_RING_SIZE_SMALL + COMPACT_PAD_V * 2;
 const SIDE_LABEL_GAP = ms(6);
+const COMPACT_MIN_SPACING = ms(4);
+const COMPACT_MIN_LABEL_SCALE = 0.75;
 /** Precomputed — `ms` cannot run inside Reanimated worklets. */
 const LABEL_SHIFT = ms(8);
 const SIDE_LABEL_FALLBACK_W = ms(56);
@@ -71,7 +105,13 @@ type ItemGeometry = {
   compactX: number;
   slotLeft: number;
   slotWidth: number;
+  /** Under-label row, kept inside the row so the scroll view doesn't clip it. */
+  underLabelLeft: number;
+  underLabelWidth: number;
+  /** Side label width after `labelScale`. */
   labelWidth: number;
+  rawLabelWidth: number;
+  labelScale: number;
   labelHeight: number;
 };
 
@@ -100,8 +140,18 @@ function MorphRingItem({
   collapsed: boolean;
   onPress: () => void;
 }) {
-  const { largeCx, compactX, slotLeft, slotWidth, labelWidth, labelHeight } =
-    geometry;
+  const {
+    largeCx,
+    compactX,
+    slotLeft,
+    slotWidth,
+    underLabelLeft,
+    underLabelWidth,
+    labelWidth,
+    rawLabelWidth,
+    labelScale,
+    labelHeight,
+  } = geometry;
   const compactCx = compactX + HOME_RING_SIZE_SMALL / 2;
   const compactCy = COMPACT_BAR_H / 2;
   const largeCy = HOME_RING_SIZE_LARGE / 2;
@@ -256,24 +306,34 @@ function MorphRingItem({
           styles.abs,
           styles.underLabelRow,
           {
-            left: slotLeft,
-            width: slotWidth,
+            left: underLabelLeft,
+            width: underLabelWidth,
             top: HOME_RING_SIZE_LARGE + UNDER_LABEL_GAP,
           },
           underLabelStyle,
         ]}
       >
-        <View style={styles.chevronSlot} />
-        <Text style={styles.underLabel} numberOfLines={1}>
-          {prepareFigmaForcedSmallCapsText(label)}
-        </Text>
-        <View style={styles.chevronSlot}>
-          <MaterialIcons
-            name={language === "ar" ? "chevron-left" : "chevron-right"}
-            size={16}
-            color={Colors.light.white}
-            style={styles.chevronIcon}
-          />
+        {/* Text is centered under the ring; the chevron hangs off its end. */}
+        <View>
+          <Text style={styles.underLabel} numberOfLines={1}>
+            {prepareFigmaForcedSmallCapsText(label)}
+          </Text>
+          <View
+            style={[
+              styles.chevronSlot,
+              styles.chevronTrailing,
+              language === "ar"
+                ? { right: "100%", marginRight: ms(2) }
+                : { left: "100%", marginLeft: ms(2) },
+            ]}
+          >
+            <MaterialIcons
+              name={language === "ar" ? "chevron-left" : "chevron-right"}
+              size={16}
+              color={Colors.light.white}
+              style={styles.chevronIcon}
+            />
+          </View>
         </View>
       </Animated.View>
 
@@ -289,9 +349,18 @@ function MorphRingItem({
           sideLabelStyle,
         ]}
       >
-        <Text style={styles.sideLabel} numberOfLines={1}>
-          {prepareFigmaForcedSmallCapsText(label)}
-        </Text>
+        {/* Laid out at full width, then scaled, so the text never ellipsizes. */}
+        <View
+          style={{
+            width: rawLabelWidth + 2,
+            transformOrigin: "left center",
+            transform: [{ scale: labelScale }],
+          }}
+        >
+          <Text style={styles.sideLabel} numberOfLines={1}>
+            {prepareFigmaForcedSmallCapsText(label)}
+          </Text>
+        </View>
       </Animated.View>
 
       {/* Touch target matches whichever state is showing. */}
@@ -351,7 +420,11 @@ export function HomeCategoryRingsMorph({
       const { width, height } = e.nativeEvent.layout;
       setLabelSizes((prev) => {
         const cur = prev[key];
-        if (cur && Math.abs(cur.w - width) < 0.5 && Math.abs(cur.h - height) < 0.5) {
+        if (
+          cur &&
+          Math.abs(cur.w - width) < 0.5 &&
+          Math.abs(cur.h - height) < 0.5
+        ) {
           return prev;
         }
         return { ...prev, [key]: { w: width, h: height } };
@@ -363,7 +436,10 @@ export function HomeCategoryRingsMorph({
   const geometries = useMemo((): ItemGeometry[] => {
     const count = categories.length;
     if (count === 0 || rowWidth <= 0) return [];
-    const slotWidth = (rowWidth - ROW_PAD_H * 2) / count;
+    // Large state: fixed pitch, group centered in the row then nudged left.
+    const slotWidth = RING_PITCH;
+    const groupWidth = RING_VISIBLE * count + RING_GAP * (count - 1);
+    const groupStart = (rowWidth - groupWidth) / 2 - ROW_SHIFT_X;
     const sizes = categories.map((c) => {
       const m = labelSizes[c.apiCategory];
       return {
@@ -372,21 +448,43 @@ export function HomeCategoryRingsMorph({
       };
     });
     // Compact bar: ring + label groups spread edge to edge (space-between).
+    // Narrow phones: first bleed into the screen gutters, then shrink labels.
+    const ringsWidth = (HOME_RING_SIZE_SMALL + SIDE_LABEL_GAP) * count;
+    const labelsWidth = sizes.reduce((a, sz) => a + sz.w, 0);
+    const minSpacingTotal = COMPACT_MIN_SPACING * Math.max(0, count - 1);
+    const fits = (inner: number) =>
+      ringsWidth + labelsWidth + minSpacingTotal <= inner;
+    const contentInner = rowWidth - COMPACT_PAD_H * 2;
+    const bleed = fits(contentInner) ? 0 : SCREEN_GUTTER;
+    const inner = contentInner + bleed * 2;
+    const labelScale =
+      labelsWidth > 0
+        ? Math.max(
+            COMPACT_MIN_LABEL_SCALE,
+            Math.min(1, (inner - ringsWidth - minSpacingTotal) / labelsWidth),
+          )
+        : 1;
     const contentWidths = sizes.map(
-      (sz) => HOME_RING_SIZE_SMALL + SIDE_LABEL_GAP + sz.w,
+      (sz) => HOME_RING_SIZE_SMALL + SIDE_LABEL_GAP + sz.w * labelScale,
     );
     const total = contentWidths.reduce((a, b) => a + b, 0);
-    const inner = rowWidth - COMPACT_PAD_H * 2;
     const spacing =
-      count > 1 ? Math.max(ms(4), (inner - total) / (count - 1)) : 0;
-    let x = COMPACT_PAD_H;
+      count > 1
+        ? Math.max(COMPACT_MIN_SPACING, (inner - total) / (count - 1))
+        : 0;
+    let x = COMPACT_PAD_H - bleed;
     return categories.map((_, i) => {
+      const largeCx = groupStart + RING_PITCH * i + RING_VISIBLE / 2;
       const geometry: ItemGeometry = {
-        largeCx: ROW_PAD_H + slotWidth * i + slotWidth / 2,
+        largeCx,
         compactX: x,
-        slotLeft: ROW_PAD_H + slotWidth * i,
+        slotLeft: largeCx - slotWidth / 2,
         slotWidth,
-        labelWidth: sizes[i].w,
+        underLabelLeft: largeCx - slotWidth / 2,
+        underLabelWidth: slotWidth,
+        labelWidth: sizes[i].w * labelScale,
+        rawLabelWidth: sizes[i].w,
+        labelScale,
         labelHeight: sizes[i].h,
       };
       x += contentWidths[i] + spacing;
@@ -457,8 +555,8 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     position: "absolute",
-    left: 0,
-    right: 0,
+    left: -SCREEN_GUTTER,
+    right: -SCREEN_GUTTER,
     top: 0,
     height: LARGE_ROW_H,
     backgroundColor: Colors.light.blackBackground,
@@ -509,6 +607,12 @@ const styles = StyleSheet.create({
     height: ms(16),
     alignItems: "center",
     justifyContent: "center",
+  },
+  chevronTrailing: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    height: "100%",
   },
   chevronIcon: {
     opacity: 0.65,

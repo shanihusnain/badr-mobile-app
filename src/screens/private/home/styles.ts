@@ -7,6 +7,8 @@ const CARD_WIDTH = Dimensions.get("window").width - ms(32);
 
 /** Consistent vertical gap between major home ScrollView sections. */
 export const HOME_SECTION_GAP = ms(24);
+/** Matches BlackScreenWrapper's horizontal padding. */
+const HOME_SCREEN_PAD_H = 16;
 
 export const styles = StyleSheet.create({
   container: {
@@ -16,9 +18,14 @@ export const styles = StyleSheet.create({
     paddingBottom: ms(12),
     overflow: "visible",
   },
+  /** Bleeds past BlackScreenWrapper's 16pt side padding so edge content (rings, glows) isn't clipped. */
+  homeScrollView: {
+    flex: 1,
+    marginHorizontal: -HOME_SCREEN_PAD_H,
+  },
   scrollContainer: {
     flexGrow: 1,
-
+    paddingHorizontal: HOME_SCREEN_PAD_H,
     paddingBottom: ms(32),
   },
 
@@ -326,8 +333,8 @@ export const styles = StyleSheet.create({
 
   // Category Circle
   categoryCircle: {
-    width: s(73),
-    height: s(73),
+    width: s(75),
+    height: s(75),
     borderRadius: ms(36.5),
     backgroundColor: Colors.light.greybuttonBackground,
     borderWidth: 2,
@@ -698,7 +705,7 @@ export const styles = StyleSheet.create({
   dashboardText: {
     fontFamily: fonts.primary.medium || "SF Pro Text",
     fontWeight: "500",
-    fontSize: ms(18),
+    fontSize: ms(16),
     lineHeight: ms(20),
     letterSpacing: 0,
     color: Colors.light.white,
@@ -1456,7 +1463,8 @@ export const styles = StyleSheet.create({
     gap: ms(12),
   },
   timeSpentPercentBlock: {
-    flexShrink: 0,
+    flex: 1,
+    minWidth: 0,
   },
   timeSpentPercentText: {
     fontFamily: fonts.primary.semiBold,
@@ -1481,14 +1489,17 @@ export const styles = StyleSheet.create({
     padding: ms(3),
     backgroundColor: Colors.light.blackBackground,
     borderRadius: ms(8),
+    // Fixed so W/M switches (different delta chip text) don't resize it.
+    width: s(196),
     flexShrink: 0,
   },
   timeSpentPeriodButton: {
+    flex: 1,
     minWidth: s(44),
     alignItems: "center",
     justifyContent: "center",
     borderRadius: ms(6),
-    paddingHorizontal: ms(50),
+    paddingHorizontal: ms(8),
     paddingVertical: ms(8),
   },
   timeSpentPeriodButtonSelected: {

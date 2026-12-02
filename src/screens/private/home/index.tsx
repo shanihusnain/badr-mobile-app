@@ -915,7 +915,7 @@ export default function HomeScreen() {
             sticky ring morph tracks the finger. Child index 1 (rings) is pinned
             natively via stickyHeaderIndices. */}
         <Animated.ScrollView
-          style={{ width: "100%", flex: 1 }}
+          style={styles.homeScrollView}
           contentContainerStyle={styles.scrollContainer}
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
