@@ -1187,6 +1187,13 @@ export const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
     flexShrink: 0,
   },
+  dayProgressEntryIconCircle: {
+    // Slightly darker than ibadahIconCircleBg (#425060).
+    backgroundColor: "#54616F",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
   dayProgressGoalTitle: {
     flex: 1,
     ...getFigmaForcedSmallCapsTextStyle({
@@ -1287,7 +1294,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: ms(8),
-    marginBottom: HOME_SECTION_GAP,
+    marginBottom: ms(8),
   },
   showMoreText: {
     fontFamily: fonts.primary.semiBold,
