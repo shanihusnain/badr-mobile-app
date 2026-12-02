@@ -16,7 +16,10 @@ import {
   type LayoutChangeEvent,
   ImageBackground,
   Pressable,
+  RefreshControl,
 } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
+import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import AntDesign from "@expo/vector-icons/AntDesign";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Entypo from "@expo/vector-icons/Entypo";
@@ -323,6 +326,7 @@ function getFilterTabTranslationKey(tab: string): any {
 export default function HomeScreen() {
   const safeAreaInsets = useSafeAreaInsets();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { t, i18n } = useTypedTranslation();
   const namazBottomSheetRef = useRef<BottomSheet>(null);
   const goldenBottomSheetRef = useRef<BottomSheet>(null);
@@ -331,6 +335,7 @@ export default function HomeScreen() {
   const yesterdayJournalSheetRef = useRef<BottomSheet>(null);
   const yesterdayJournalPromptShownRef = useRef(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isHomeRefreshing, setIsHomeRefreshing] = useState(false);
 
   const [isPrayerCardVisible, setIsPrayerCardVisible] = useState(true);
   const [activeInspirationIndex, setActiveInspirationIndex] = useState(0);
@@ -893,6 +898,27 @@ export default function HomeScreen() {
     [scrollCollapseThreshold, syncStickyPinned],
   );
 
+  const handleHomeRefresh = useCallback(async () => {
+    if (isHomeRefreshing) return;
+    setIsHomeRefreshing(true);
+    try {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["dashboard-data-for-date"],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["home"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["home-screen-time-spent"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["prayer-goal-frame", "FIVE_DAILY_PRAYERS"],
+        }),
+      ]);
+    } finally {
+      setIsHomeRefreshing(false);
+    }
+  }, [isHomeRefreshing, queryClient]);
+
   const handleInspirationScroll = (
     e: NativeSyntheticEvent<NativeScrollEvent>,
   ) => {
@@ -949,7 +975,24 @@ export default function HomeScreen() {
         scrollEventThrottle={16}
         removeClippedSubviews={false}
         onScroll={handleHomeScroll}
+        refreshControl={
+          <RefreshControl
+            refreshing={isHomeRefreshing}
+            onRefresh={handleHomeRefresh}
+            tintColor="transparent"
+            colors={["transparent"]}
+            progressBackgroundColor={Colors.light.blackBackground}
+          />
+        }
       >
+        {isHomeRefreshing ? (
+          <View style={styles.homeRefreshLoader}>
+            <LoadingComponent
+              size="medium"
+              style={styles.homeRefreshLoaderInner}
+            />
+          </View>
+        ) : null}
         {/* Avatar + Streak row */}
         <View style={styles.topSection}>
           <View style={styles.avatarContainer}>

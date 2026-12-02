@@ -22,6 +22,15 @@ export const styles = StyleSheet.create({
     paddingBottom: ms(32),
   },
 
+  homeRefreshLoader: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingBottom: ms(8),
+    // minHeight: ms(28),
+  },
+  homeRefreshLoaderInner: {
+    flex: 0,
+  },
   // Top Section
   topSection: {
     flexDirection: "row",
@@ -1215,7 +1224,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fonts.primary.semiBold,
     fontSize: ms(14),
-    lineHeight: ms(14), 
+    lineHeight: ms(14),
     color: Colors.light.white,
     fontWeight: "600",
   },
@@ -1625,7 +1634,7 @@ export const styles = StyleSheet.create({
     textAlign: "center",
   },
   timeSpentXAxisDateLabelWeek: {
-     color: Colors.light.grey,
+    color: Colors.light.grey,
     fontFamily: fonts.primary.medium,
     fontSize: ms(10),
     lineHeight: ms(10),
@@ -1643,7 +1652,6 @@ export const styles = StyleSheet.create({
   timeSpentXAxisDayLabelSelected: {
     color: Colors.light.white,
     fontWeight: "600",
-    
   },
   timeSpentXAxisDateLabelWeekSelected: {
     color: Colors.light.green,
