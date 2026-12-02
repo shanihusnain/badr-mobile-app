@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   bottomRightSection: {
-    alignItems: "center",
+    alignItems: "flex-end",
   },
   bottomLabel: {
     color: Colors.light.white,

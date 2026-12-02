@@ -160,7 +160,7 @@ export function FastingOverviewCalendarSection({
             activeOpacity={0.7}
             onPress={() => setShowInfoBannerVisible(false)}
           >
-            <Ionicons name="close" size={18} color={Colors.light.white} />
+            <Ionicons name="close" size={14} color={Colors.light.white} />
           </TouchableOpacity>
         </View>
       ) : null} */}

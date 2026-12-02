@@ -788,6 +788,10 @@ export const styles = StyleSheet.create({
     marginTop: 0,
     marginBottom: HOME_SECTION_GAP,
   },
+  /** Tighter gap above Today's Goals Progress (My Day tabs only). */
+  myDayCategoryFilterScroll: {
+    marginBottom: ms(15),
+  },
   categoryFilterContent: {
     flexDirection: "row",
     alignItems: "center",
@@ -795,7 +799,12 @@ export const styles = StyleSheet.create({
     paddingRight: ms(16),
   },
   myDayFilterTab: {
-    paddingHorizontal: ms(14),
+    paddingHorizontal: ms(13),
+    paddingVertical: ms(5),
+  },
+  myDayFilterTabText: {
+    fontSize: ms(13),
+    lineHeight: ms(16),
   },
   categoryFilterItem: {
     height: ms(28),
@@ -943,6 +952,7 @@ export const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: Colors.light.greybuttonBackground,
     borderRadius: ms(10),
+    marginTop: ms(16),
     marginBottom: HOME_SECTION_GAP,
     paddingVertical: ms(17),
     paddingHorizontal: ms(12),
@@ -1455,6 +1465,7 @@ export const styles = StyleSheet.create({
     lineHeight: ms(19),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
+    textTransform: "uppercase",
   },
   timeSpentPercentRow: {
     flexDirection: "row",

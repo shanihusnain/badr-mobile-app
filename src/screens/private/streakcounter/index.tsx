@@ -265,8 +265,8 @@ export default function StreakCounter({ date }: { date?: string }) {
             <View style={styles.milestoneRightCircle}>
               <FlashIcon
                 size={milestoneFlashSize}
-                fillColor="#3a3a3c"
-                strokeColor="#5c5c5e"
+                fillColor={Colors.light.inactiveStreakIcon}
+                strokeColor={Colors.light.inactiveStreakIcon}
               />
               <Text style={styles.milestoneCircleText}>
                 {localizeNumber(milestone?.next ?? "", lng)}

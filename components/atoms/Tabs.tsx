@@ -1,6 +1,12 @@
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
-import { StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
 import { Pressable } from "react-native-gesture-handler";
 
 export const Tabs = ({
@@ -9,6 +15,7 @@ export const Tabs = ({
   selectedTab,
   bgColor,
   tabStyle,
+  textStyle,
   inactiveTextColor,
 }: {
   label: string;
@@ -16,6 +23,7 @@ export const Tabs = ({
   selectedTab: string;
   bgColor?: string;
   tabStyle?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
   inactiveTextColor?: string;
 }) => {
   const isSelected = selectedTab === label;
@@ -41,6 +49,7 @@ export const Tabs = ({
         style={[
           styles.categoryFilterText,
           isSelected && styles.categoryFilterTextActive,
+          textStyle,
           !isSelected && inactiveTextColor
             ? { color: inactiveTextColor }
             : null,

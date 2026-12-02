@@ -9,7 +9,6 @@ import {
   type PointsArray,
 } from "victory-native";
 import type { TimeSpentChartItem, TimeSpentPeriod } from "../timeSpentData";
-import { formatHoursToTimeLabel, formatTotalTime } from "../timeSpentData";
 import { styles } from "../styles";
 
 /** Match past-achievement graph bar geometry. */
@@ -254,10 +253,13 @@ export function TimeSpentChartBlock({
     require("@/assets/fonts/SF-Pro-Text-Regular.otf"),
     10,
   );
-  const formatBarLabel = (hours: number) =>
-    selectedPeriod === "week"
-      ? formatHoursToTimeLabel(hours)
-      : formatTotalTime(hours);
+  const formatBarLabel = (hours: number) => {
+    const totalMinutes = Math.round(hours * 60);
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    // Chart bars: "9:30" (not "9h 30m").
+    return `${h}:${String(m).padStart(2, "0")}`;
+  };
 
   const syncBarLabelPositions = useCallback((xs: number[]) => {
     barCenterXsRef.current = xs;

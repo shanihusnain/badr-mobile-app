@@ -8,13 +8,28 @@ type FastingLegendRingProps = {
   size?: number;
 };
 
-function getCompletedRingStyle(size: number, color: string): ViewStyle {
+/** Figma completed: solid disc + same-color outer stroke with a clear gap. */
+function getCompletedOuterStyle(size: number, color: string): ViewStyle {
   return {
     width: size,
     height: size,
     borderRadius: size / 2,
+    borderWidth: 1,
+    borderColor: color,
+    backgroundColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
+  };
+}
+
+function getCompletedInnerStyle(size: number, color: string): ViewStyle {
+  // Match calendar COMPLETED_DOT / RING ratio (~18/24).
+  const inner = Math.max(4, Math.round(size * 0.7));
+  return {
+    width: inner,
+    height: inner,
+    borderRadius: inner / 2,
     backgroundColor: color,
-    borderWidth: 0,
   };
 }
 
@@ -35,14 +50,21 @@ export function FastingLegendRing({
   completed = false,
   size = DEFAULT_RING_SIZE,
 }: FastingLegendRingProps) {
+  if (completed) {
+    return (
+      <View
+        style={[styles.ring, getCompletedOuterStyle(size, color)]}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      >
+        <View style={getCompletedInnerStyle(size, color)} />
+      </View>
+    );
+  }
+
   return (
     <View
-      style={[
-        styles.ring,
-        completed
-          ? getCompletedRingStyle(size, color)
-          : getPlannedRingStyle(size, color),
-      ]}
+      style={[styles.ring, getPlannedRingStyle(size, color)]}
       accessibilityElementsHidden
       importantForAccessibility="no"
     />
