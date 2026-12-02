@@ -130,7 +130,7 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
 
   if (!slug) {
     return (
-      <BlackScreenWrapper>
+      <BlackScreenWrapper edges={["bottom", "left", "right"]}>
         <View style={styles.emptyState}>
           <Text style={styles.emptyStateText}>
             {t("goalProgressOverview.notFound")}
@@ -142,7 +142,7 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
 
   if (isLoading || !overview) {
     return (
-      <BlackScreenWrapper>
+      <BlackScreenWrapper edges={["bottom", "left", "right"]}>
         <View style={styles.loadingState}>
           <LoadingComponent size="large" />
         </View>
@@ -175,7 +175,7 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
   };
 
   return (
-    <BlackScreenWrapper>
+    <BlackScreenWrapper edges={["bottom", "left", "right"]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -243,6 +243,7 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
 
 const styles = StyleSheet.create({
   scrollContent: {
+    paddingTop: ms(12),
     paddingBottom: ms(32),
   },
   card: {
