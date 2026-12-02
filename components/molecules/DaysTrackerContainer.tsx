@@ -293,15 +293,16 @@ const styles = StyleSheet.create({
   bottomInfoWrapper: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-end",
+    alignItems: "center",
     width: "100%",
+
     // marginTop: hp(2),
   },
   bottomLeftSection: {
     alignItems: "flex-start",
   },
   bottomRightSection: {
-    alignItems: "flex-end",
+    alignItems: "center",
   },
   bottomLabel: {
     color: Colors.light.white,

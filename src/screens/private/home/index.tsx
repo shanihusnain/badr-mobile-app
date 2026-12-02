@@ -1060,7 +1060,7 @@ export default function HomeScreen() {
                 >
                   <AntDesign
                     name="close"
-                    size={15}
+                    size={20}
                     color={Colors.light.white}
                   />
                 </TouchableOpacity>
@@ -1292,10 +1292,7 @@ export default function HomeScreen() {
             <>
               <ScrollView
                 horizontal
-                style={[
-                  styles.categoryFilterScroll,
-                  styles.myDayCategoryFilterScroll,
-                ]}
+                style={styles.categoryFilterScroll}
                 contentContainerStyle={styles.categoryFilterContent}
                 showsHorizontalScrollIndicator={false}
                 nestedScrollEnabled
@@ -1307,8 +1304,7 @@ export default function HomeScreen() {
                     label={filter.label}
                     onPress={() => setSelectedDayTab(filter.key)}
                     tabStyle={styles.myDayFilterTab}
-                    textStyle={styles.myDayFilterTabText}
-                    inactiveTextColor={Colors.light.dullWhite}
+                    inactiveTextColor="rgba(255, 255, 255, 0.65)"
                     selectedTab={
                       myDayFilters.find((item) => item.key === selectedDayTab)
                         ?.label ?? selectedDayTab
@@ -1450,8 +1446,7 @@ export default function HomeScreen() {
                   key={tabKey}
                   label={label}
                   tabStyle={styles.myDayFilterTab}
-                  textStyle={styles.myDayFilterTabText}
-                  inactiveTextColor={Colors.light.dullWhite}
+                  inactiveTextColor="rgba(255, 255, 255, 0.65)"
                   onPress={() => {
                     setSelectedDashboardTab(tabKey);
                     setIsDashboardExpanded(false);

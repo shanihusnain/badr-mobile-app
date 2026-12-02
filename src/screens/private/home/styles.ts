@@ -9,6 +9,8 @@ const CARD_WIDTH = Dimensions.get("window").width - ms(32);
 export const HOME_SECTION_GAP = ms(24);
 /** Matches BlackScreenWrapper's horizontal padding. */
 const HOME_SCREEN_PAD_H = 16;
+const TIME_SPENT_TOGGLE_W = s(196);
+const TIME_SPENT_TOGGLE_PAD = ms(3);
 
 export const styles = StyleSheet.create({
   container: {
@@ -788,10 +790,6 @@ export const styles = StyleSheet.create({
     marginTop: 0,
     marginBottom: HOME_SECTION_GAP,
   },
-  /** Tighter gap above Today's Goals Progress (My Day tabs only). */
-  myDayCategoryFilterScroll: {
-    marginBottom: ms(15),
-  },
   categoryFilterContent: {
     flexDirection: "row",
     alignItems: "center",
@@ -799,12 +797,7 @@ export const styles = StyleSheet.create({
     paddingRight: ms(16),
   },
   myDayFilterTab: {
-    paddingHorizontal: ms(13),
-    paddingVertical: ms(5),
-  },
-  myDayFilterTabText: {
-    fontSize: ms(13),
-    lineHeight: ms(16),
+    paddingHorizontal: ms(14),
   },
   categoryFilterItem: {
     height: ms(28),
@@ -952,7 +945,6 @@ export const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: Colors.light.greybuttonBackground,
     borderRadius: ms(10),
-    marginTop: ms(16),
     marginBottom: HOME_SECTION_GAP,
     paddingVertical: ms(17),
     paddingHorizontal: ms(12),
@@ -1465,7 +1457,6 @@ export const styles = StyleSheet.create({
     lineHeight: ms(19),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
-    textTransform: "uppercase",
   },
   timeSpentPercentRow: {
     flexDirection: "row",
@@ -1497,20 +1488,20 @@ export const styles = StyleSheet.create({
     minHeight: s(40),
     flexDirection: "row",
     alignItems: "center",
-    padding: ms(3),
+    padding: TIME_SPENT_TOGGLE_PAD,
     backgroundColor: Colors.light.blackBackground,
     borderRadius: ms(8),
     // Fixed so W/M switches (different delta chip text) don't resize it.
-    width: s(196),
+    width: TIME_SPENT_TOGGLE_W,
     flexShrink: 0,
+    overflow: "hidden",
   },
+  // Explicit half width: the buttons can never outgrow the toggle.
   timeSpentPeriodButton: {
-    flex: 1,
-    minWidth: s(44),
+    width: (TIME_SPENT_TOGGLE_W - TIME_SPENT_TOGGLE_PAD * 2) / 2,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: ms(6),
-    paddingHorizontal: ms(8),
     paddingVertical: ms(8),
   },
   timeSpentPeriodButtonSelected: {
