@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: -7,
     right: -8,
-    bottom: -14,
+    bottom: -10,
     left: -8,
     backgroundColor: Colors.light.dayProgressCardBg,
     borderRadius: 8,
@@ -211,6 +211,10 @@ const styles = StyleSheet.create({
   },
   dayLabelToday: {
     color: Colors.light.white,
+    // Nudge label down inside the today highlight without resizing it.
+    transform: [{ translateY: 3 }],
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
   },
   insightsButton: {
     flexDirection: "row",
