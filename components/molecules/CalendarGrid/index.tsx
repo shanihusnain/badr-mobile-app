@@ -145,7 +145,7 @@ export type CalendarGridProps = {
   endDate?: string;
   /** DOB / cycle_start: earliest selectable date (YYYY-MM-DD). */
   minDate?: string;
-  /** DOB mode: latest selectable date (YYYY-MM-DD). */
+  /** DOB and cycle_start: latest selectable date (YYYY-MM-DD). */
   maxDate?: string;
   /** Prophet Dawood achievement: show cycle restart marker on this date. */
   cycleRestartDate?: string | null;
@@ -304,12 +304,14 @@ export const CalendarGrid = ({
     return false;
   };
 
-  /** Cycle start: block dates before minDate (defaults to today if omitted). */
+  /** Cycle start: block dates before minDate (defaults to today if omitted) and after maxDate when set. */
   const isCycleStartDateDisabled = (ds: string) => {
     if (mode !== "cycle_start") return false;
     const day = moment(ds, "YYYY-MM-DD");
     const earliest = minDate ?? moment().format("YYYY-MM-DD");
-    return day.isBefore(earliest, "day");
+    if (day.isBefore(earliest, "day")) return true;
+    if (maxDate && day.isAfter(maxDate, "day")) return true;
+    return false;
   };
 
   const isInSelectedRange = (ds: string) => {
@@ -1333,6 +1335,8 @@ const styles = StyleSheet.create({
   },
   cycleStartMarkerSelected: {
     backgroundColor: Colors.light.calendarTodayBg,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.55)",
   },
   cycleStartDayGregorian: {
     fontSize: ms(12),

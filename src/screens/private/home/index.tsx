@@ -79,6 +79,7 @@ import { TimeSpentOverview } from "./components/TimeSpentOverview";
 import { TimeSpentBottomSheet } from "./components/TimeSpentBottomSheet";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import { HomeFabSpeedDial } from "./components/HomeFabSpeedDial";
+import { HomeGoalCycleCalendar } from "./components/HomeGoalCycleCalendar";
 import { JournalingHistoryWeekDashboard } from "./components/JournalingHistoryWeekDashboard";
 import { ObligatoryPrayersHomeSection } from "./components/ObligatoryPrayersHomeSection";
 import { type JournalingDayProgress } from "./journalingHistory";
@@ -418,6 +419,7 @@ export default function HomeScreen() {
   const myDayMaxDateKey = todayDateKey;
 
   const [selectedMyDayDate, setSelectedMyDayDate] = useState(todayDateKey);
+  const [isCycleCalendarOpen, setIsCycleCalendarOpen] = useState(false);
 
   useEffect(() => {
     setSelectedMyDayDate((current) =>
@@ -450,10 +452,6 @@ export default function HomeScreen() {
     );
   }, [canGoToNextMyDay, myDayMinDateKey, myDayMaxDateKey]);
 
-  const handleResetMyDayToToday = useCallback(() => {
-    setSelectedMyDayDate(todayDateKey);
-  }, [todayDateKey]);
-
   const myDayDateLabel = useMemo(() => {
     if (selectedMyDayDate === todayDateKey) {
       return t("homeScreen.today");
@@ -471,10 +469,6 @@ export default function HomeScreen() {
     typeof dashboardHeader?.dateLabel === "string"
       ? dashboardHeader.dateLabel.trim()
       : "";
-  const headerIsToday =
-    typeof dashboardHeader?.isToday === "boolean"
-      ? dashboardHeader.isToday
-      : selectedMyDayDate === todayDateKey;
   const headerStreak =
     typeof dashboardHeader?.streak === "number" &&
     Number.isFinite(dashboardHeader.streak)
@@ -1006,8 +1000,7 @@ export default function HomeScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 activeOpacity={0.7}
-                onPress={handleResetMyDayToToday}
-                disabled={headerIsToday}
+                onPress={() => setIsCycleCalendarOpen(true)}
               >
                 <View style={styles.todayButtonTextContainer}>
                   <Text style={styles.todayButtonText}>
@@ -1553,6 +1546,14 @@ export default function HomeScreen() {
         />
       </ScrollView>
 
+      <HomeGoalCycleCalendar
+        visible={isCycleCalendarOpen}
+        selectedDate={selectedMyDayDate}
+        cycleStartDate={goalCycle?.startDate}
+        maxDate={todayDateKey}
+        onSelectDate={setSelectedMyDayDate}
+        onClose={() => setIsCycleCalendarOpen(false)}
+      />
       <NamazGoalBottomSheet
         ref={namazBottomSheetRef}
         onClose={() => setIsNamazSheetOpen(false)}
