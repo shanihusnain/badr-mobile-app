@@ -6,6 +6,7 @@ import BottomSheet, {
 } from "@gorhom/bottom-sheet";
 import type { BottomSheetDefaultBackdropProps } from "@gorhom/bottom-sheet/lib/typescript/components/bottomSheetBackdrop/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { DaysTrackerContainer } from "./DaysTrackerContainer";
@@ -18,6 +19,7 @@ import { TransparentPrayerMatIcon } from "@/assets/icons/TransparentPrayerMatIco
 import { TransparentQuranIcon } from "@/assets/icons/TransparentQuranIcon";
 import { TransparentFastingIcon } from "@/assets/icons/TransparentFastingIcon";
 import { TransparentHandHeartIcon } from "@/assets/icons/TransparentHandHeartIcon";
+import { ms } from "@/src/utils/responsive";
 
 const CATEGORY_SLUG: Record<string, string> = {
   PRAYER: "prayer",
@@ -53,7 +55,9 @@ type Props = {
 export const NamazGoalBottomSheet = forwardRef<BottomSheet, Props>(
   ({ onClose, onChange, date, isOpen = false }, ref) => {
     const { t, i18n } = useTranslation();
-    const snapPoints = useMemo(() => ["50%", "92%"], []);
+    const insets = useSafeAreaInsets();
+    // Open below the status bar (design: visible gap above the handle).
+    const snapPoints = useMemo(() => ["50%", "72%"], []);
 
     const {
       data: moonData,
@@ -89,6 +93,7 @@ export const NamazGoalBottomSheet = forwardRef<BottomSheet, Props>(
         ref={ref}
         index={-1}
         snapPoints={snapPoints}
+        topInset={insets.top}
         enablePanDownToClose
         onClose={onClose}
         onChange={onChange}
@@ -186,6 +191,8 @@ export const NamazGoalBottomSheet = forwardRef<BottomSheet, Props>(
 const styles = StyleSheet.create({
   sheetBackground: {
     backgroundColor: Colors.light.blackBackground,
+    borderTopLeftRadius: ms(32),
+    borderTopRightRadius: ms(32),
   },
   handle: {
     backgroundColor: Colors.light.grey,

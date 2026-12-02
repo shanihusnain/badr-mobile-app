@@ -776,14 +776,26 @@ export const TaperedCircleBorder: React.FC<TaperedCircleBorderProps> = ({
         {children ? (
           children
         ) : (
-          <Text
-            style={[
-              styles.percentageText,
-              percentageFontSize != null && { fontSize: percentageFontSize },
-            ]}
-          >
-            {percent}%
-          </Text>
+          <View style={styles.percentageRow}>
+            <Text
+              style={[
+                styles.percentageText,
+                percentageFontSize != null && { fontSize: percentageFontSize },
+              ]}
+            >
+              {percent}
+            </Text>
+            <Text
+              style={[
+                styles.percentageSymbol,
+                percentageFontSize != null && {
+                  fontSize: Math.max(8, Math.round(percentageFontSize * 0.55)),
+                },
+              ]}
+            >
+              %
+            </Text>
+          </View>
         )}
       </View>
     </View>
@@ -819,9 +831,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     zIndex: 2,
   },
+  percentageRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "center",
+  },
   percentageText: {
     color: Colors.light.white,
     fontSize: ms(16),
     fontFamily: fonts.primary.bold,
+  },
+  percentageSymbol: {
+    color: Colors.light.white,
+    fontSize: ms(9),
+    fontFamily: fonts.primary.bold,
+    marginLeft: 0.5,
   },
 });
