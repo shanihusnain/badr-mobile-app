@@ -56,7 +56,7 @@ export function TodayGoalProgressCard({ entry }: Props) {
   const translatedDesc = getTodayGoalDesc(entry.id, entry.description);
   // Shared circle before each description (Fajr, Duha, Sunnah, etc.).
   const iconCircleSize = s(28);
-  const iconSize = iconCircleSize * 0.7;
+  const iconSize = iconCircleSize * 0.76;
   const entryIcon = resolveMyDayEntryIcon(entry, Colors.light.white, iconSize);
 
   // Same goal-level glyph as categories / ibadah detail (not the slot icon).
@@ -69,7 +69,7 @@ export function TodayGoalProgressCard({ entry }: Props) {
       : null;
   const chipIbadahIcon =
     chipGoalId != null
-      ? getDetailedIbadahIcon(chipGoalId, Colors.light.white, ms(13))
+      ? getDetailedIbadahIcon(chipGoalId, Colors.light.white, ms(16))
       : null;
 
   return (
@@ -111,15 +111,14 @@ export function TodayGoalProgressCard({ entry }: Props) {
           }}
         >
           <View
-            style={{
-              height: iconCircleSize,
-              width: iconCircleSize,
-              borderRadius: iconCircleSize / 2,
-              backgroundColor: Colors.light.ibadahIconCircleBg,
-              alignItems: "center",
-              justifyContent: "center",
-              overflow: "hidden",
-            }}
+            style={[
+              styles.dayProgressEntryIconCircle,
+              {
+                height: iconCircleSize,
+                width: iconCircleSize,
+                borderRadius: iconCircleSize / 2,
+              },
+            ]}
           >
             {entryIcon}
           </View>

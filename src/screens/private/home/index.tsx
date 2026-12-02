@@ -1377,7 +1377,7 @@ export default function HomeScreen() {
               )}
               {showTodayProgressToggle ? (
                 <>
-                  <TopSpace top={10} />
+                  <TopSpace top={2} />
                   <TouchableOpacity
                     style={styles.showMoreButton}
                     onPress={() =>
@@ -1401,7 +1401,6 @@ export default function HomeScreen() {
                   </TouchableOpacity>
                 </>
               ) : null}
-              <TopSpace top={2} />
               <TouchableOpacity
                 style={styles.addDailyProgressButton}
                 onPress={handleAddDailyProgress}
