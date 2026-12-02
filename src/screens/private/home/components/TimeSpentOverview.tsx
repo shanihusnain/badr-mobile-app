@@ -2,6 +2,7 @@ import { TopSpace } from "@/components/atoms/TopSpace";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
 import { AntDesign, Entypo } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
@@ -267,9 +268,9 @@ export function TimeSpentOverview({
               hitSlop={8}
               style={{ opacity: canGoPrevious ? 1 : 0.3 }}
             >
-              <Entypo
+              <Feather
                 name={i18n.language === "ar" ? "chevron-right" : "chevron-left"}
-                size={18}
+                size={22}
                 color={Colors.light.white}
               />
             </Pressable>
@@ -282,9 +283,9 @@ export function TimeSpentOverview({
               hitSlop={8}
               style={{ opacity: canGoNext ? 1 : 0.3 }}
             >
-              <Entypo
+              <Feather
                 name={i18n.language === "ar" ? "chevron-left" : "chevron-right"}
-                size={18}
+                size={22}
                 color={Colors.light.white}
               />
             </Pressable>

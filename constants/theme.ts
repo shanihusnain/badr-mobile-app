@@ -97,6 +97,8 @@ export const Colors = {
     insightgrey: "#3B545D",
     insightpill: "#6E8D8C",
     welcomeCardHome: "#1e2d3d",
+    inactiveStreakIcon: "#393F45",
+    inactiveStreakBolt: "#1C1C1E",
   },
   dark: {
     text: "#11181C",
@@ -186,6 +188,8 @@ export const Colors = {
     dullRed: "rgba(255, 64, 70, 0.1)",
     unfilledTaperred: "#374666",
     welcomeCardHome: "#1e2d3d",
+    inactiveStreakIcon: "#393F45",
+    inactiveStreakBolt: "#1C1C1E",
   },
 };
 

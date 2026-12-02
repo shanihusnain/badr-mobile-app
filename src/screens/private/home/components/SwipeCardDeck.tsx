@@ -285,7 +285,7 @@ export const SwipeCardDeck = ({
               style={styles.emptyStateDoneBtn}
               onPress={collapseDeck}
             >
-              <AntDesign name="check" size={22} color={Colors.light.white} />
+              <AntDesign name="check" size={18} color={Colors.light.white} />
             </TouchableOpacity>
           </View>
         ) : (
@@ -405,9 +405,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 10,
     right: 6,
-    width: 40,
-    height: 40,
-    borderRadius: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 7,
     backgroundColor: Colors.light.green,
     justifyContent: "center",
     alignItems: "center",
