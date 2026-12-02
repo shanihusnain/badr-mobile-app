@@ -928,7 +928,9 @@ export default function HomeScreen() {
               onRefresh={handleHomeRefresh}
               tintColor="transparent"
               colors={["transparent"]}
-              progressBackgroundColor={Colors.light.blackBackground}
+              progressBackgroundColor="transparent"
+              // Android draws the spinner on an elevated disc that colors can't hide; park it off-screen.
+              progressViewOffset={-1000}
             />
           }
         >
