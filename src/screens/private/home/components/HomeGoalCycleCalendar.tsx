@@ -141,6 +141,7 @@ export function HomeGoalCycleCalendar({
             selectedDate={selectedDate}
             minDate={windowStart}
             maxDate={maxDate}
+            showSelectedBorder={false}
             onDayPress={(date) => {
               if (date < windowStart || date > maxDate || date > windowEnd) {
                 return;

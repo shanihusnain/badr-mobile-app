@@ -152,6 +152,8 @@ export type CalendarGridProps = {
   bgColor?: string;
   /** Optional footer rendered inside the calendar card (e.g. cycle start summary). */
   footer?: ReactNode;
+  /** cycle_start: draw the outline around the selected day chip. */
+  showSelectedBorder?: boolean;
 };
 
 // ── Ring colour constants are defined in constants/theme.ts ──────────────────
@@ -252,6 +254,7 @@ export const CalendarGrid = ({
   cycleRestartDate = null,
   bgColor,
   footer,
+  showSelectedBorder = true,
 }: CalendarGridProps) => {
   const { t } = useTypedTranslation();
   const markedSet = new Set(markedDates);
@@ -916,6 +919,10 @@ export const CalendarGrid = ({
                 isSelected &&
                   !isDisabledCycleStartDate &&
                   styles.cycleStartMarkerSelected,
+                isSelected &&
+                  !isDisabledCycleStartDate &&
+                  !showSelectedBorder &&
+                  styles.cycleStartMarkerSelectedNoBorder,
               ]}
             >
               <Text
@@ -1337,6 +1344,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.calendarTodayBg,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.55)",
+  },
+  cycleStartMarkerSelectedNoBorder: {
+    borderWidth: 0,
   },
   cycleStartDayGregorian: {
     fontSize: ms(12),
