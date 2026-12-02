@@ -83,8 +83,8 @@ export const styles = StyleSheet.create({
 
   // Streak Counter Box
   streakBox: {
-    width: s(67),
-    height: ms(36),
+    width: s(56),
+    height: ms(35),
     borderRadius: ms(6),
     backgroundColor: Colors.light.greybuttonBackground,
     justifyContent: "center",
@@ -596,7 +596,7 @@ export const styles = StyleSheet.create({
     width: ms(6),
     height: ms(6),
     borderRadius: ms(3),
-    backgroundColor: Colors.light.grey,
+    backgroundColor: Colors.light.paginationInactiveDot,
   },
 
   inspirationDotActive: {
@@ -912,6 +912,7 @@ export const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: ms(14),
     color: Colors.light.white,
+    marginBottom: ms(16),
   },
   dayProgressCard: {
     backgroundColor: Colors.light.dayProgressCardBg,

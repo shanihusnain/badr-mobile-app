@@ -537,9 +537,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  /** Override LoadingComponent's flex:1; slight nudge down for optical middle. */
+  /** Override LoadingComponent's flex:1 so it centers in the sheet body. */
   loadingSpinner: {
     flex: 0,
-    marginTop: ms(42),
+    alignSelf: "center",
   },
 });

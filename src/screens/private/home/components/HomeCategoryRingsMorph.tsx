@@ -108,7 +108,7 @@ function MorphRingItem({
 
   const percentLabel = useMemo(() => {
     const n = Number.parseFloat(String(category.percentage).replace("%", ""));
-    return Number.isFinite(n) ? `${Math.round(n)}%` : "0%";
+    return Number.isFinite(n) ? `${Math.round(n)}` : "0";
   }, [category.percentage]);
 
   const largeRingStyle = useAnimatedStyle(() => {
@@ -220,9 +220,10 @@ function MorphRingItem({
           percentageFontSize={ms(17)}
           variant="illuminated"
         >
-          <Animated.Text style={[styles.percentText, percentStyle]}>
-            {percentLabel}
-          </Animated.Text>
+          <Animated.View style={[styles.percentRow, percentStyle]}>
+            <Text style={styles.percentText}>{percentLabel}</Text>
+            <Text style={styles.percentSymbol}>%</Text>
+          </Animated.View>
         </TaperedCircleBorder>
       </Animated.View>
 
@@ -471,11 +472,22 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     opacity: 0,
   },
+  percentRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "center",
+  },
   percentText: {
     color: Colors.light.white,
-    fontSize: ms(17),
+    fontSize: ms(18),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
+  },
+  percentSymbol: {
+    color: Colors.light.white,
+    fontSize: ms(12),
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
   },
   underLabelRow: {
     height: UNDER_LABEL_H,
