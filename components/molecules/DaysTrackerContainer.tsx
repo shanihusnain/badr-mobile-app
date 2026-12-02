@@ -16,6 +16,8 @@ interface DaysTrackerContainerProps {
   isBottomSheetView?: boolean;
   /** Dashboard `moonCard` — drives labels + moon fill animation. */
   moonCard?: HomeMoonCard | null;
+  /** Moon animation pixel size. Layout slot stays fixed so the card does not grow. */
+  size?: number;
   /** Duration for moon fill animation when overallPct changes. */
   animationDurationMs?: number;
   /** Opens details — attached to text rows only so Rive is never wrapped. */
@@ -29,7 +31,8 @@ const TOTAL_DAYS_FALLBACK = 28;
 const CURRENT_DAY_FALLBACK = 10;
 const OVERALL_PROGRESS_FALLBACK = 0;
 const DEFAULT_ANIMATION_MS = 1200;
-const MOON_SIZE = 300;
+/** Fixed layout footprint for the moon area — does not change with `size`. */
+const DEFAULT_MOON_SIZE = 300;
 
 function clampPercent(value: number) {
   if (!Number.isFinite(value)) return 0;
@@ -54,6 +57,7 @@ function parseDaysLeftLabel(label: string | undefined): {
 export const DaysTrackerContainer: React.FC<DaysTrackerContainerProps> = ({
   isBottomSheetView = false,
   moonCard = null,
+  size = DEFAULT_MOON_SIZE,
   animationDurationMs = DEFAULT_ANIMATION_MS,
   onPress,
   committedTitle = null,
@@ -61,6 +65,10 @@ export const DaysTrackerContainer: React.FC<DaysTrackerContainerProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const lng = i18n.language;
+  const moonSize =
+    typeof size === "number" && Number.isFinite(size) && size > 0
+      ? Math.round(size)
+      : DEFAULT_MOON_SIZE;
 
   const daysLeftLabel = moonCard?.daysLeftLabel?.trim() ?? "";
   const dayLabel = moonCard?.dayLabel?.trim() || t("daysTracker.day");
@@ -81,7 +89,6 @@ export const DaysTrackerContainer: React.FC<DaysTrackerContainerProps> = ({
 
   const [moonProgress, setMoonProgress] = useState(0);
   const [displayProgress, setDisplayProgress] = useState(0);
-  const [moonSide, setMoonSide] = useState(MOON_SIZE);
   const [moonReady, setMoonReady] = useState(false);
 
   const handleMoonReady = useCallback(() => {
@@ -193,6 +200,8 @@ export const DaysTrackerContainer: React.FC<DaysTrackerContainerProps> = ({
     </View>
   );
 
+  const moonOffset = (DEFAULT_MOON_SIZE - moonSize) / 2;
+
   return (
     <View
       style={[
@@ -203,21 +212,25 @@ export const DaysTrackerContainer: React.FC<DaysTrackerContainerProps> = ({
     >
       {onPress ? <Pressable onPress={onPress}>{header}</Pressable> : header}
 
-      {/* Match GoalProgressCard: measure area, then give Rive absolute px size. */}
-      <View
-        style={styles.moonContainer}
-        collapsable={false}
-        onLayout={(e) => {
-          const { width, height } = e.nativeEvent.layout;
-          const side = Math.floor(Math.min(width, height));
-          if (side > 0 && side !== moonSide) setMoonSide(side);
-        }}
-      >
-        <View style={{ width: moonSide, height: moonSide }} collapsable={false}>
-          {/* Same mount as Plan GoalTabContent — % size inside fixed box, no size prop. */}
+      {/* Fixed layout slot — `size` only scales the moon animation, not the card. */}
+      <View style={styles.moonContainer} collapsable={false}>
+        <View
+          style={[
+            styles.moonAnimation,
+            {
+              width: moonSize,
+              height: moonSize,
+              left: moonOffset,
+              top: moonOffset,
+            },
+          ]}
+          collapsable={false}
+          pointerEvents="none"
+        >
           <MoonProgress
             progressPercent={moonProgress}
             onReady={handleMoonReady}
+            size={moonSize}
           />
         </View>
       </View>
@@ -248,6 +261,7 @@ const styles = StyleSheet.create({
     padding: wp(5),
     alignItems: "center",
     width: "100%",
+    overflow: "visible",
   },
   daysLeftContainerSheet: {},
   daysHeaderWrapper: {
@@ -269,11 +283,12 @@ const styles = StyleSheet.create({
     fontWeight: "400",
   },
   moonContainer: {
-    width: MOON_SIZE,
-    height: MOON_SIZE,
-    // marginVertical: hp(2),
-    alignItems: "center",
-    justifyContent: "center",
+    width: DEFAULT_MOON_SIZE,
+    height: DEFAULT_MOON_SIZE,
+    overflow: "visible",
+  },
+  moonAnimation: {
+    position: "absolute",
   },
   bottomInfoWrapper: {
     flexDirection: "row",

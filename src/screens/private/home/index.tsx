@@ -1221,6 +1221,7 @@ export default function HomeScreen() {
             isBottomSheetView={false}
             moonCard={dashboardData?.moonCard ?? null}
             onPress={openNamazSheet}
+            size={350}
           />
         </Pressable>
 
