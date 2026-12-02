@@ -21,7 +21,6 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import AntDesign from "@expo/vector-icons/AntDesign";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Entypo from "@expo/vector-icons/Entypo";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
@@ -36,7 +35,6 @@ import { UpComingIshaIcon } from "@/assets/icons/UpComingIshaIcon";
 import { SunriseIcon } from "@/assets/icons/SunriseIcon";
 import { BadarNameLogo } from "@/assets/icons/BadarNameLogo";
 import type { HomePrayerTimelineItem } from "@/src/api/queries/useGetDashboardDataForDate";
-import { TaperedCircleBorder } from "@/components/atoms/TaperedCircleBorder";
 import { SwipeCardDeck } from "./components/SwipeCardDeck";
 import { DailyProgressBottomSheet } from "./components/DailyProgressBottomSheet";
 import BottomSheet from "@gorhom/bottom-sheet";
@@ -46,7 +44,6 @@ import { NamazGoalBottomSheet } from "@/components/molecules/NamazGoalBottomShee
 import { BottomSheetWrapper } from "@/components/molecules/BottomSheetWrapper";
 import { DashboardCustomizeBottomSheet } from "./components/DashboardCustomizeBottomSheet";
 import { useRouter, useFocusEffect } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { BlackScreenWrapper } from "@/components/atoms/BlackScreenWrapper";
 import { styles } from "./styles";
@@ -83,8 +80,13 @@ import { TimeSpentBottomSheet } from "./components/TimeSpentBottomSheet";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import { HomeFabSpeedDial } from "./components/HomeFabSpeedDial";
 import { HomeGoalCycleCalendar } from "./components/HomeGoalCycleCalendar";
+import { HomeCategoryRingsMorph } from "./components/HomeCategoryRingsMorph";
 import { JournalingHistoryWeekDashboard } from "./components/JournalingHistoryWeekDashboard";
 import { ObligatoryPrayersHomeSection } from "./components/ObligatoryPrayersHomeSection";
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from "react-native-reanimated";
 import { type JournalingDayProgress } from "./journalingHistory";
 import { resolveYesterdayJournalPrompt } from "./yesterdayJournalPrompt";
 import { JournalFillingScreen } from "@/src/screens/private/journalfilling";
@@ -110,7 +112,7 @@ import {
   toDateKey,
 } from "@/src/screens/private/journalfilling/journalFillingDateUtils";
 import WarningModal from "@/components/atoms/WarningModal";
-import { ms, s } from "@/src/utils/responsive";
+import { ms } from "@/src/utils/responsive";
 import {
   useGetDashboardDataForDate,
   type HomeDailyContentItem,
@@ -324,7 +326,6 @@ function getFilterTabTranslationKey(tab: string): any {
 }
 
 export default function HomeScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { t, i18n } = useTypedTranslation();
@@ -346,9 +347,8 @@ export default function HomeScreen() {
   const [openTodayProgressRowId, setOpenTodayProgressRowId] = useState<
     string | null
   >(null);
-  const [scrollCollapseThreshold, setScrollCollapseThreshold] = useState(260);
-  const [isStickyPinned, setIsStickyPinned] = useState(false);
-  const stickyPinnedRef = useRef(false);
+  const homeScrollY = useSharedValue(0);
+  const homeRingsPinY = useSharedValue(0);
   const [hideMyDayConfirmVisible, setHideMyDayConfirmVisible] = useState(false);
   const [deleteMyDayConfirmVisible, setDeleteMyDayConfirmVisible] =
     useState(false);
@@ -365,7 +365,6 @@ export default function HomeScreen() {
     goalId?: string;
   } | null>(null);
   const openBottomSheetsRef = useRef(new Set<string>());
-  const scrollOffsetRef = useRef(0);
   const { user } = useAuth();
   console.log("user in redux", user);
 
@@ -869,34 +868,15 @@ export default function HomeScreen() {
     });
   }, [deleteMyDayEntry, myDayEntries, pendingDeleteEntryId]);
 
-  // Mutually exclusive: collapsed OR full rings — never both.
-  const syncStickyPinned = useCallback(
-    (scrollOffset: number, threshold: number) => {
-      const pinned = scrollOffset >= threshold;
-      if (pinned !== stickyPinnedRef.current) {
-        stickyPinnedRef.current = pinned;
-        setIsStickyPinned(pinned);
-      }
-    },
-    [],
-  );
-
   const handleCategoriesLayout = (e: LayoutChangeEvent) => {
-    const { y } = e.nativeEvent.layout;
-    // Pin once the top of the big rings hits the scroll viewport top.
-    const nextThreshold = Math.max(0, y);
-    setScrollCollapseThreshold(nextThreshold);
-    syncStickyPinned(scrollOffsetRef.current, nextThreshold);
+    homeRingsPinY.value = Math.max(0, e.nativeEvent.layout.y);
   };
 
-  const handleHomeScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const y = e.nativeEvent.contentOffset.y;
-      scrollOffsetRef.current = y;
-      syncStickyPinned(y, scrollCollapseThreshold);
+  const handleHomeScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      homeScrollY.value = e.contentOffset.y;
     },
-    [scrollCollapseThreshold, syncStickyPinned],
-  );
+  });
 
   const handleHomeRefresh = useCallback(async () => {
     if (isHomeRefreshing) return;
@@ -930,61 +910,31 @@ export default function HomeScreen() {
 
   return (
     <BlackScreenWrapper edges={["top"]}>
-      {/* Sticky compact category bar — only while pinned; full rings hidden */}
-      {!isAnyBottomSheetOpen && isStickyPinned ? (
-        <View
-          pointerEvents="box-none"
-          style={[
-            styles.collapsedHeader,
-            { paddingTop: safeAreaInsets.top + 8 },
-          ]}
+      <View style={styles.homeContentShell}>
+        {/* Reanimated ScrollView: scroll offset is read on the UI thread so the
+            sticky ring morph tracks the finger. Child index 1 (rings) is pinned
+            natively via stickyHeaderIndices. */}
+        <Animated.ScrollView
+          style={{ width: "100%", flex: 1 }}
+          contentContainerStyle={styles.scrollContainer}
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          removeClippedSubviews={false}
+          onScroll={handleHomeScroll}
+          stickyHeaderIndices={[1]}
+          refreshControl={
+            <RefreshControl
+              refreshing={isHomeRefreshing}
+              onRefresh={handleHomeRefresh}
+              tintColor="transparent"
+              colors={["transparent"]}
+              progressBackgroundColor={Colors.light.blackBackground}
+            />
+          }
         >
-          <View style={styles.collapsedRow}>
-            {goalCategories.map((category) => (
-              <TouchableOpacity
-                key={`sticky-${category.apiCategory}`}
-                style={styles.collapsedItem}
-                activeOpacity={0.7}
-                onPress={() => handleCategoryRingPress(category.apiCategory)}
-              >
-                <TaperedCircleBorder
-                  percentage={category.percentage}
-                  borderColor={Colors.light.grey}
-                  size={s(32)}
-                  variant="illuminated"
-                >
-                  <View />
-                </TaperedCircleBorder>
-                <Text style={styles.collapsedLabel}>
-                  {prepareFigmaForcedSmallCapsText(
-                    t(getCategoryTranslationKey(category.title)),
-                  )}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {/* Plain ScrollView (not Animated.ScrollView): Rive moon never paints
-          inside Animated.ScrollView on this screen, even with useNativeDriver:false. */}
-      <ScrollView
-        style={{ width: "100%" }}
-        contentContainerStyle={styles.scrollContainer}
-        showsVerticalScrollIndicator={false}
-        scrollEventThrottle={16}
-        removeClippedSubviews={false}
-        onScroll={handleHomeScroll}
-        refreshControl={
-          <RefreshControl
-            refreshing={isHomeRefreshing}
-            onRefresh={handleHomeRefresh}
-            tintColor="transparent"
-            colors={["transparent"]}
-            progressBackgroundColor={Colors.light.blackBackground}
-          />
-        }
-      >
+        {/* Child 0 — everything above the rings, grouped so the sticky index
+            stays 1 regardless of the loader / prayer card. */}
+        <View>
         {isHomeRefreshing ? (
           <View style={styles.homeRefreshLoader}>
             <LoadingComponent
@@ -1142,60 +1092,22 @@ export default function HomeScreen() {
             </ImageBackground>
           </View>
         ) : null}
+        </View>
 
-        {/* Goal category rings — hidden while collapsed sticky is showing */}
+        {/* Child 1 — sticky category rings (pinned natively, morph on scroll) */}
         <View
+          style={styles.categoriesStickyHeader}
           onLayout={handleCategoriesLayout}
-          style={[
-            styles.categoriesContainer,
-            isStickyPinned ? styles.categoriesContainerHidden : null,
-          ]}
-          pointerEvents={isStickyPinned ? "none" : "auto"}
+          pointerEvents="box-none"
         >
-          {goalCategories.map((category) => (
-            <Pressable
-              key={category.apiCategory}
-              style={styles.categoryItemWrapper}
-              onPress={() => handleCategoryRingPress(category.apiCategory)}
-              accessibilityRole="button"
-              accessibilityLabel={t(getCategoryTranslationKey(category.title))}
-            >
-              <TaperedCircleBorder
-                percentage={category.percentage}
-                borderColor={Colors.light.grey}
-                size={s(80)}
-                percentageFontSize={ms(17)}
-                variant="illuminated"
-              />
-              <TopSpace top={ms(3)} />
-              <View style={styles.categoryLabelWrapper}>
-                <View style={styles.categoryLabelInner}>
-                  <View style={styles.categoryLabelChevronSlot} />
-                  <Text style={styles.categoryLabel}>
-                    {prepareFigmaForcedSmallCapsText(
-                      category.title ||
-                        t(getCategoryTranslationKey(category.title)),
-                    )}
-                  </Text>
-                  <View style={styles.categoryLabelChevronSlot}>
-                    <MaterialIcons
-                      name={
-                        i18n.language === "ar"
-                          ? "chevron-left"
-                          : "chevron-right"
-                      }
-                      size={16}
-                      color={Colors.light.white}
-                      style={{
-                        opacity: 0.65,
-                        transform: [{ translateY: ms(1) }],
-                      }}
-                    />
-                  </View>
-                </View>
-              </View>
-            </Pressable>
-          ))}
+          <HomeCategoryRingsMorph
+            categories={goalCategories}
+            scrollY={homeScrollY}
+            pinY={homeRingsPinY}
+            language={i18n.language}
+            labelFor={(title) => t(getCategoryTranslationKey(title))}
+            onPressCategory={handleCategoryRingPress}
+          />
         </View>
 
         {/* Welcome / info card deck — only when home API sends greetingCard */}
@@ -1587,7 +1499,16 @@ export default function HomeScreen() {
           selectedDate={todayDateKey}
           showChartHint={false}
         />
-      </ScrollView>
+        </Animated.ScrollView>
+
+        {!isAnyBottomSheetOpen ? (
+          <HomeFabSpeedDial
+            bottomInset={0}
+            onAddDailyProgress={handleAddDailyProgress}
+            onCompleteJournal={handleCompleteJournal}
+          />
+        ) : null}
+      </View>
 
       <HomeGoalCycleCalendar
         visible={isCycleCalendarOpen}
@@ -1663,14 +1584,6 @@ export default function HomeScreen() {
           </View>
         ) : null}
       </BottomSheetWrapper>
-
-      {!isAnyBottomSheetOpen ? (
-        <HomeFabSpeedDial
-          bottomInset={0}
-          onAddDailyProgress={handleAddDailyProgress}
-          onCompleteJournal={handleCompleteJournal}
-        />
-      ) : null}
 
       <WarningModal
         visible={hideMyDayConfirmVisible}

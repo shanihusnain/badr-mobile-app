@@ -258,6 +258,13 @@ export const styles = StyleSheet.create({
     marginTop: ms(7),
   },
 
+  /** Positions absolute morph in the padded content area (below safe area). */
+  homeContentShell: {
+    flex: 1,
+    width: "100%",
+    position: "relative",
+  },
+
   // Collapsed sticky category header (parallax)
   collapsedHeader: {
     position: "absolute",
@@ -301,6 +308,11 @@ export const styles = StyleSheet.create({
   // Keep layout height while collapsed sticky is up so scroll doesn't jump
   categoriesContainerHidden: {
     opacity: 0,
+  },
+  /** Sticky ScrollView child that hosts the morphing category rings. */
+  categoriesStickyHeader: {
+    marginBottom: HOME_SECTION_GAP,
+    zIndex: 10,
   },
 
   categoryItemWrapper: {
