@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   daysHeaderWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: hp(2),
+    marginBottom: hp(1),
   },
   daysNumberBold: {
     color: Colors.light.white,
