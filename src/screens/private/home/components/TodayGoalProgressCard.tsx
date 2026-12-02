@@ -56,7 +56,7 @@ export function TodayGoalProgressCard({ entry }: Props) {
   const translatedDesc = getTodayGoalDesc(entry.id, entry.description);
   // Shared circle before each description (Fajr, Duha, Sunnah, etc.).
   const iconCircleSize = s(28);
-  const iconSize = iconCircleSize * 0.76;
+  const iconSize = iconCircleSize * 0.62;
   const entryIcon = resolveMyDayEntryIcon(entry, Colors.light.white, iconSize);
 
   // Same goal-level glyph as categories / ibadah detail (not the slot icon).
@@ -82,10 +82,9 @@ export function TodayGoalProgressCard({ entry }: Props) {
                 {chipIbadahIcon}
               </View>
               <Text style={styles.dayProgressTimeBadgeText} numberOfLines={1}>
-                {(entry.loggedAt ?? "")
-                  .replace(/\s+/g, " ")
-                  .trim()
-                  .toLocaleUpperCase("en-US")}
+                {prepareFigmaForcedSmallCapsText(
+                  (entry.loggedAt ?? "").replace(/\s+/g, " ").trim(),
+                )}
               </Text>
             </View>
           </View>

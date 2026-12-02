@@ -95,7 +95,8 @@ export const styles = StyleSheet.create({
 
   streakText: {
     color: Colors.light.white,
-    fontSize: ms(16),
+    fontSize: ms(13),
+    fontWeight: "600",
     fontFamily: fonts.primary.bold,
   },
 
@@ -588,7 +589,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: ms(6),
-    marginTop: ms(10),
+    marginTop: ms(18),
   },
 
   inspirationDot: {
@@ -712,7 +713,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     width: CARD_WIDTH,
     alignSelf: "center",
-    marginBottom: HOME_SECTION_GAP,
+    marginBottom: ms(12),
   },
   obligatoryPrayersAddBtn: {
     flexDirection: "row",
@@ -898,11 +899,13 @@ export const styles = StyleSheet.create({
     marginBottom: HOME_SECTION_GAP,
   },
   todayGoalsProgressTitle: {
-    ...getFigmaForcedSmallCapsTextStyle({
-      fontSize: ms(14),
-      letterSpacing: ms(0.4),
-      color: Colors.light.white,
-    }),
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    fontSize: ms(14),
+    lineHeight: ms(18),
+    letterSpacing: 0,
+    color: Colors.light.white,
+    textTransform: "uppercase",
   },
   todayGoalsProgressEmptyText: {
     fontFamily: fonts.primary.semiBold,
@@ -1171,12 +1174,13 @@ export const styles = StyleSheet.create({
   },
   dayProgressHeaderRow: {
     flexDirection: "row",
-    gap: ms(10),
+    gap: ms(6),
     alignItems: "center",
   },
   dayProgressTimeBadgeWrapper: {
     paddingVertical: ms(10),
-    paddingHorizontal: ms(4),
+    paddingLeft: ms(4),
+    paddingRight: 0,
     flexDirection: "row",
     alignItems: "center",
   },
@@ -1189,7 +1193,7 @@ export const styles = StyleSheet.create({
     paddingVertical: ms(5),
     paddingHorizontal: ms(4),
     // Same chip width for short ("2:12AM") and long ("12:05PM") times.
-    width: ms(102),
+    width: ms(94),
   },
   dayProgressTimeBadgeIconSlot: {
     width: ms(18),
@@ -1200,12 +1204,13 @@ export const styles = StyleSheet.create({
     flexShrink: 0,
   },
   dayProgressTimeBadgeText: {
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: ms(15),
-    letterSpacing: 0,
-    color: Colors.light.white,
-    fontVariant: ["tabular-nums"],
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(15),
+      lineHeight: ms(15),
+      letterSpacing: 0,
+      color: Colors.light.white,
+    }),
+    marginTop: ms(4),
     flexShrink: 0,
   },
   dayProgressEntryIconCircle: {
@@ -1326,6 +1331,10 @@ export const styles = StyleSheet.create({
     color: Colors.light.white,
     textTransform: "uppercase",
     fontVariant: ["small-caps"],
+  },
+  showMoreChevron: {
+    // Entypo chevrons sit optically low next to uppercase text.
+    transform: [{ translateY: -ms(1.5) }],
   },
   goldenFab: {
     position: "absolute",

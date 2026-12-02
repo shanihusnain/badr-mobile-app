@@ -1299,10 +1299,8 @@ export default function HomeScreen() {
 
             <View style={styles.todayGoalsProgressSection}>
               <Text style={styles.todayGoalsProgressTitle}>
-                {prepareFigmaForcedSmallCapsText(
-                  myDayDetails?.sectionTitle?.trim() ||
-                    t("homeScreen.todayGoalsProgress"),
-                )}
+                {myDayDetails?.sectionTitle?.trim() ||
+                  t("homeScreen.todayGoalsProgress")}
               </Text>
               <TopSpace top={24} />
               {displayedTodayGoalsProgress.length === 0 ? (
@@ -1353,6 +1351,7 @@ export default function HomeScreen() {
                       }
                       size={24}
                       color="white"
+                      style={styles.showMoreChevron}
                     />
                   </TouchableOpacity>
                 </>
@@ -1486,6 +1485,7 @@ export default function HomeScreen() {
               name={isDashboardExpanded ? "chevron-up" : "chevron-down"}
               size={24}
               color="white"
+              style={styles.showMoreChevron}
             />
           </TouchableOpacity>
         ) : null}
