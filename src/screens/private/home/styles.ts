@@ -1,4 +1,4 @@
-import { StyleSheet, Dimensions } from "react-native";
+import { StyleSheet, Dimensions, Platform } from "react-native";
 import { fonts } from "../../../../assets/fonts";
 import { Colors } from "../../../../constants/theme";
 import { getFigmaForcedSmallCapsTextStyle } from "@/src/utils/figmaTypography";
@@ -1193,25 +1193,32 @@ export const styles = StyleSheet.create({
     paddingVertical: ms(5),
     paddingHorizontal: ms(4),
     // Same chip width for short ("2:12AM") and long ("12:05PM") times.
-    width: ms(94),
+    width: ms(100),
   },
   dayProgressTimeBadgeIconSlot: {
-    width: ms(18),
-    height: ms(18),
+    width: ms(20),
+    height: ms(20),
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
     flexShrink: 0,
   },
+  // Not small caps: small-cap "am/pm" renders shorter than the lining digits.
   dayProgressTimeBadgeText: {
-    ...getFigmaForcedSmallCapsTextStyle({
-      fontSize: ms(15),
-      lineHeight: ms(15),
-      letterSpacing: 0,
-      color: Colors.light.white,
-    }),
-    marginTop: ms(4),
+    fontSize: ms(14.5),
+    lineHeight: ms(18),
+    letterSpacing: 0,
+    fontWeight: "600",
+    color: Colors.light.white,
     flexShrink: 0,
+    ...Platform.select({
+      ios: { fontFamily: undefined },
+      android: {
+        fontFamily: fonts.primary.semiBold,
+        includeFontPadding: false,
+        textAlignVertical: "center" as const,
+      },
+    }),
   },
   dayProgressEntryIconCircle: {
     // Slightly darker than ibadahIconCircleBg (#425060).

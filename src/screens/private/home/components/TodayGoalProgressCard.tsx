@@ -82,9 +82,10 @@ export function TodayGoalProgressCard({ entry }: Props) {
                 {chipIbadahIcon}
               </View>
               <Text style={styles.dayProgressTimeBadgeText} numberOfLines={1}>
-                {prepareFigmaForcedSmallCapsText(
-                  (entry.loggedAt ?? "").replace(/\s+/g, " ").trim(),
-                )}
+                {(entry.loggedAt ?? "")
+                  .replace(/\s+/g, " ")
+                  .trim()
+                  .toLocaleUpperCase("en-US")}
               </Text>
             </View>
           </View>

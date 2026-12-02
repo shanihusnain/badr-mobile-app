@@ -934,573 +934,591 @@ export default function HomeScreen() {
             />
           }
         >
-        {/* Child 0 — everything above the rings, grouped so the sticky index
+          {/* Child 0 — everything above the rings, grouped so the sticky index
             stays 1 regardless of the loader / prayer card. */}
-        <View>
-        {isHomeRefreshing ? (
-          <View style={styles.homeRefreshLoader}>
-            <LoadingComponent
-              size="medium"
-              style={styles.homeRefreshLoaderInner}
-            />
-          </View>
-        ) : null}
-        {/* Avatar + Streak row */}
-        <View style={styles.topSection}>
-          <View style={styles.avatarContainer}>
-            {user?.avatarUrl ? (
-              <Image
-                source={{ uri: user.avatarUrl }}
-                style={{ width: 40, height: 40, borderRadius: 20 }}
-                contentFit="cover"
-              />
-            ) : (
-              <Text style={styles.streakText}>{avatarInitial}</Text>
-            )}
-          </View>
-
-          {/* Today Button */}
-          <View
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: 0,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-            pointerEvents="box-none"
-          >
-            <View style={styles.todayButtonContainer}>
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={handlePreviousMyDay}
-                disabled={!canGoToPreviousMyDay}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Previous day"
-              >
-                <Entypo
-                  name={
-                    i18n.language === "ar" ? "chevron-right" : "chevron-left"
-                  }
-                  size={28}
-                  color={
-                    canGoToPreviousMyDay
-                      ? Colors.light.white
-                      : Colors.light.grey
-                  }
+          <View>
+            {isHomeRefreshing ? (
+              <View style={styles.homeRefreshLoader}>
+                <LoadingComponent
+                  size="medium"
+                  style={styles.homeRefreshLoaderInner}
                 />
-              </TouchableOpacity>
+              </View>
+            ) : null}
+            {/* Avatar + Streak row */}
+            <View style={styles.topSection}>
+              <View style={styles.avatarContainer}>
+                {user?.avatarUrl ? (
+                  <Image
+                    source={{ uri: user.avatarUrl }}
+                    style={{ width: 40, height: 40, borderRadius: 20 }}
+                    contentFit="cover"
+                  />
+                ) : (
+                  <Text style={styles.streakText}>{avatarInitial}</Text>
+                )}
+              </View>
+
+              {/* Today Button */}
+              <View
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+                pointerEvents="box-none"
+              >
+                <View style={styles.todayButtonContainer}>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={handlePreviousMyDay}
+                    disabled={!canGoToPreviousMyDay}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Previous day"
+                  >
+                    <Entypo
+                      name={
+                        i18n.language === "ar"
+                          ? "chevron-right"
+                          : "chevron-left"
+                      }
+                      size={28}
+                      color={
+                        canGoToPreviousMyDay
+                          ? Colors.light.white
+                          : Colors.light.grey
+                      }
+                    />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => setIsCycleCalendarOpen(true)}
+                  >
+                    <View style={styles.todayButtonTextContainer}>
+                      <Text style={styles.todayButtonText}>
+                        {headerDateLabel || myDayDateLabel}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={handleNextMyDay}
+                    disabled={!canGoToNextMyDay}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Next day"
+                  >
+                    <Entypo
+                      name={
+                        i18n.language === "ar"
+                          ? "chevron-left"
+                          : "chevron-right"
+                      }
+                      size={28}
+                      color={
+                        canGoToNextMyDay
+                          ? Colors.light.white
+                          : Colors.light.grey
+                      }
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
               <TouchableOpacity
                 activeOpacity={0.7}
-                onPress={() => setIsCycleCalendarOpen(true)}
+                onPress={() =>
+                  router.push({
+                    pathname: "/(private)/streakcounter/[date]",
+                    params: { date: selectedMyDayDate },
+                  })
+                }
               >
-                <View style={styles.todayButtonTextContainer}>
-                  <Text style={styles.todayButtonText}>
-                    {headerDateLabel || myDayDateLabel}
-                  </Text>
+                <View style={styles.streakBox}>
+                  <FlashIcon size={12} />
+                  <Text style={styles.streakText}>{headerStreak}</Text>
                 </View>
               </TouchableOpacity>
+            </View>
+
+            {/* Badr Logo */}
+            <View style={styles.badrLogoContainer}>
+              <BadarNameLogo size={26} />
+            </View>
+
+            {/* Upcoming prayer card */}
+            {isPrayerCardVisible && prayerTimesCard ? (
+              <View style={styles.prayerCardWrapper}>
+                <TouchableOpacity
+                  style={styles.closeButton}
+                  onPress={() => setIsPrayerCardVisible(false)}
+                >
+                  <AntDesign
+                    name="close"
+                    size={20}
+                    color={Colors.light.white}
+                  />
+                </TouchableOpacity>
+                <ImageBackground
+                  source={require("@/assets/images/homescreennamazbackgroundimage.png")}
+                  style={styles.prayerCardContainer}
+                  imageStyle={{ borderRadius: 16 }}
+                >
+                  <View style={styles.prayerCardTopRow}>
+                    <View style={styles.prayerDetailsLeft}>
+                      <Text style={styles.upcomingText}>
+                        {prayerTimesCard.upcomingLabel?.trim() ||
+                          t("homeScreen.upcoming")}
+                      </Text>
+                      <Text style={styles.prayerNameText}>
+                        {prayerTimesCard.upcoming?.name?.trim() || "—"}
+                      </Text>
+                      <Text style={styles.timeText}>
+                        {prayerTimesCard.upcoming?.time?.trim() || "—"}
+                      </Text>
+                    </View>
+                    <View style={styles.dateRight}>
+                      {prayerTimesCard.hijriDate ? (
+                        <Text style={styles.dateText}>
+                          {prayerTimesCard.hijriDate}
+                        </Text>
+                      ) : null}
+                      {prayerTimesCard.gregorianDate ? (
+                        <Text
+                          style={[styles.dateText, styles.gregorianDateText]}
+                        >
+                          {prayerTimesCard.gregorianDate}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+
+                  {prayerTimeline.length > 0 ? (
+                    <View style={styles.prayerTimelineRow}>
+                      {prayerTimeline.map(renderPrayerTimelineIcon)}
+                    </View>
+                  ) : null}
+                </ImageBackground>
+              </View>
+            ) : null}
+          </View>
+
+          {/* Child 1 — sticky category rings (pinned natively, morph on scroll) */}
+          <View
+            style={styles.categoriesStickyHeader}
+            onLayout={handleCategoriesLayout}
+            pointerEvents="box-none"
+          >
+            <HomeCategoryRingsMorph
+              categories={goalCategories}
+              scrollY={homeScrollY}
+              pinY={homeRingsPinY}
+              language={i18n.language}
+              labelFor={(title) => t(getCategoryTranslationKey(title))}
+              onPressCategory={handleCategoryRingPress}
+            />
+          </View>
+
+          {/* Welcome / info card deck — only when home API sends greetingCard */}
+          {translatedWelcomeCards.length > 0 ? (
+            <View style={styles.containersSection}>
+              <SwipeCardDeck
+                data={translatedWelcomeCards}
+                renderTextWithHighlight={buildTextParts}
+                onAllCardsSwiped={handleGreetingCardsFullySwiped}
+                showPagination={false}
+              />
+            </View>
+          ) : null}
+
+          {/* Plain View only around Rive — press targets live inside DaysTracker
+            on the text rows, never wrapping the moon itself. */}
+          <Pressable
+            style={styles.moonSection}
+            collapsable={false}
+            onPress={openNamazSheet}
+          >
+            <DaysTrackerContainer
+              isBottomSheetView={false}
+              moonCard={dashboardData?.moonCard ?? null}
+              onPress={openNamazSheet}
+              size={350}
+            />
+          </Pressable>
+
+          {/* Inspiration cards */}
+          <View style={styles.inspirationSection}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={SCREEN_CARD_WIDTH + 16}
+              decelerationRate="fast"
+              contentContainerStyle={styles.inspirationScrollContainer}
+              onScroll={handleInspirationScroll}
+              scrollEventThrottle={16}
+            >
+              {translatedInspirationCards.map((card) => (
+                <ImageBackground
+                  key={card.id}
+                  source={hometabcard}
+                  style={styles.inspirationCard}
+                  imageStyle={styles.inspirationCardImage}
+                >
+                  <Text style={styles.inspirationTitle}>
+                    {prepareFigmaForcedSmallCapsText(card.title)}
+                  </Text>
+                  <Text style={styles.inspirationQuote}>
+                    {card.quote}{" "}
+                    <Text style={styles.inspirationReference}>
+                      {card.reference}
+                    </Text>
+                  </Text>
+                </ImageBackground>
+              ))}
+            </ScrollView>
+            <View style={styles.inspirationDots}>
+              {translatedInspirationCards.map((card, i) => (
+                <View
+                  key={card.id}
+                  style={[
+                    styles.inspirationDot,
+                    i === activeInspirationIndex && styles.inspirationDotActive,
+                  ]}
+                />
+              ))}
+            </View>
+          </View>
+
+          {/* My Obligatory Prayers — home API `obligatoryPrayers` */}
+          {dashboardData?.obligatoryPrayers != null ? (
+            <ObligatoryPrayersHomeSection
+              obligatoryPrayers={dashboardData.obligatoryPrayers}
+            />
+          ) : null}
+
+          {/* Log menstruation */}
+          {isFemaleUser && (
+            <TouchableOpacity
+              activeOpacity={isFemaleUser ? 0.8 : 1}
+              disabled={!isFemaleUser}
+              style={[
+                styles.menstruationContainer,
+                !isFemaleUser && { opacity: 0.5 },
+              ]}
+              onPress={() => {
+                if (!isFemaleUser) return;
+                router.push({
+                  pathname: "/menstruationlog",
+                  params: { cycleStartDate: "2026-05-08" },
+                });
+              }}
+            >
+              <View style={styles.menstruationInner}>
+                <View style={styles.greenPlusCircle}>
+                  <Ionicons name="add" size={16} color="white" />
+                </View>
+                <Text style={styles.menstruationText}>
+                  {t("homeScreen.logMenstruation")}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          )}
+
+          {/* Customize journal — only when home API sends customizeJournalCard */}
+          {customizeJournalCard != null ? (
+            <View style={styles.journalContainer}>
+              <Text style={styles.journalTitle}>
+                {customizeJournalCard.title?.trim() ||
+                  t("homeScreen.customizeJournalTitle")}
+              </Text>
+              <Text style={styles.journalDescription}>
+                {customizeJournalCard.description?.trim() ||
+                  customizeJournalCard.subtitle?.trim() ||
+                  t("homeScreen.customizeJournalDesc")}
+              </Text>
               <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={handleNextMyDay}
-                disabled={!canGoToNextMyDay}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Next day"
+                style={styles.getStartedButton}
+                onPress={handleCustomizeJournalPress}
+                activeOpacity={0.8}
               >
+                <Text style={styles.getStartedText}>
+                  {customizeJournalCard.button?.trim() ||
+                    t("homeScreen.getStarted")}
+                </Text>
                 <Entypo
                   name={
                     i18n.language === "ar" ? "chevron-left" : "chevron-right"
                   }
-                  size={28}
-                  color={
-                    canGoToNextMyDay ? Colors.light.white : Colors.light.grey
-                  }
+                  size={24}
+                  color={Colors.light.green}
                 />
               </TouchableOpacity>
             </View>
-          </View>
+          ) : null}
+          {/* My Day */}
 
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() =>
-              router.push({
-                pathname: "/(private)/streakcounter/[date]",
-                params: { date: selectedMyDayDate },
-              })
-            }
-          >
-            <View style={styles.streakBox}>
-              <FlashIcon size={12} />
-              <Text style={styles.streakText}>{headerStreak}</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* Badr Logo */}
-        <View style={styles.badrLogoContainer}>
-          <BadarNameLogo size={26} />
-        </View>
-
-        {/* Upcoming prayer card */}
-        {isPrayerCardVisible && prayerTimesCard ? (
-          <View style={styles.prayerCardWrapper}>
+          <View style={[styles.dashboardSection, styles.myDaySection]}>
+            <Text style={styles.dashboardText}>
+              {myDayDetails?.title?.trim() || t("homeScreen.myDay")}
+            </Text>
             <TouchableOpacity
-              style={styles.closeButton}
-              onPress={() => setIsPrayerCardVisible(false)}
+              activeOpacity={0.7}
+              style={[styles.customizeContainer, { gap: 8 }]}
+              onPress={handleShowHideTodayProgress}
+              disabled={isTogglingMyDay}
             >
-              <AntDesign name="close" size={20} color={Colors.light.white} />
+              <Text style={styles.customizeText}>
+                {isMyDayVisible
+                  ? myDayDetails?.toggleLabel?.trim() || t("homeScreen.hide")
+                  : t("homeScreen.show")}
+              </Text>
+              {isMyDayVisible ? (
+                <AntDesign
+                  name="eye-invisible"
+                  size={16}
+                  color={Colors.light.green}
+                />
+              ) : (
+                <AntDesign name="eye" size={16} color={Colors.light.green} />
+              )}
             </TouchableOpacity>
-            <ImageBackground
-              source={require("@/assets/images/homescreennamazbackgroundimage.png")}
-              style={styles.prayerCardContainer}
-              imageStyle={{ borderRadius: 16 }}
-            >
-              <View style={styles.prayerCardTopRow}>
-                <View style={styles.prayerDetailsLeft}>
-                  <Text style={styles.upcomingText}>
-                    {prayerTimesCard.upcomingLabel?.trim() ||
-                      t("homeScreen.upcoming")}
-                  </Text>
-                  <Text style={styles.prayerNameText}>
-                    {prayerTimesCard.upcoming?.name?.trim() || "—"}
-                  </Text>
-                  <Text style={styles.timeText}>
-                    {prayerTimesCard.upcoming?.time?.trim() || "—"}
-                  </Text>
-                </View>
-                <View style={styles.dateRight}>
-                  {prayerTimesCard.hijriDate ? (
-                    <Text style={styles.dateText}>
-                      {prayerTimesCard.hijriDate}
+          </View>
+          {isMyDayVisible ? (
+            <>
+              <ScrollView
+                horizontal
+                style={styles.categoryFilterScroll}
+                contentContainerStyle={styles.categoryFilterContent}
+                showsHorizontalScrollIndicator={false}
+                nestedScrollEnabled
+                scrollEventThrottle={16}
+              >
+                {myDayFilters.map((filter) => (
+                  <Tabs
+                    key={filter.key}
+                    label={filter.label}
+                    onPress={() => setSelectedDayTab(filter.key)}
+                    tabStyle={styles.myDayFilterTab}
+                    inactiveTextColor="rgba(255, 255, 255, 0.65)"
+                    selectedTab={
+                      myDayFilters.find((item) => item.key === selectedDayTab)
+                        ?.label ?? selectedDayTab
+                    }
+                  />
+                ))}
+              </ScrollView>
+
+              <View style={styles.todayGoalsProgressSection}>
+                <Text style={styles.todayGoalsProgressTitle}>
+                  {myDayDetails?.sectionTitle?.trim() ||
+                    t("homeScreen.todayGoalsProgress")}
+                </Text>
+                <TopSpace top={24} />
+                {displayedTodayGoalsProgress.length === 0 ? (
+                  myDayDetails?.emptyText ? (
+                    <Text style={styles.todayGoalsProgressEmptyText}>
+                      {myDayDetails.emptyText}
                     </Text>
-                  ) : null}
-                  {prayerTimesCard.gregorianDate ? (
-                    <Text style={[styles.dateText, styles.gregorianDateText]}>
-                      {prayerTimesCard.gregorianDate}
+                  ) : null
+                ) : (
+                  displayedTodayGoalsProgress.map((entry) => (
+                    <SwipeToDeleteRow
+                      key={entry.id}
+                      rowId={entry.id}
+                      onDelete={handleTodayProgressDelete}
+                      onSwipeOpen={handleTodayProgressSwipeOpen}
+                      openRowId={openTodayProgressRowId}
+                      wrapperStyle={[
+                        styles.todayProgressSwipeWrapper,
+                        {
+                          marginBottom: 16,
+                        },
+                      ]}
+                      contentStyle={styles.todayProgressSwipeContent}
+                    >
+                      <TodayGoalProgressCard entry={entry} />
+                    </SwipeToDeleteRow>
+                  ))
+                )}
+                {showTodayProgressToggle ? (
+                  <>
+                    <TopSpace top={2} />
+                    <TouchableOpacity
+                      style={styles.showMoreButton}
+                      onPress={() =>
+                        setIsTodayProgressExpanded((expanded) => !expanded)
+                      }
+                    >
+                      <Text style={styles.showMoreText}>
+                        {isTodayProgressExpanded
+                          ? myDayDetails?.showLessLabel?.trim() ||
+                            t("homeScreen.showLess")
+                          : myDayDetails?.showMoreLabel?.trim() ||
+                            t("homeScreen.showMore")}
+                      </Text>
+                      <Entypo
+                        name={
+                          isTodayProgressExpanded
+                            ? "chevron-up"
+                            : "chevron-down"
+                        }
+                        size={24}
+                        color="white"
+                        style={styles.showMoreChevron}
+                      />
+                    </TouchableOpacity>
+                  </>
+                ) : null}
+                <TouchableOpacity
+                  style={styles.addDailyProgressButton}
+                  onPress={handleAddDailyProgress}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("homeScreen.addDailyProgress")}
+                >
+                  <View style={styles.addDailyProgressInner}>
+                    <View style={styles.greenPlusCircle}>
+                      <Ionicons name="add" size={16} color="white" />
+                    </View>
+                    <Text style={styles.addDailyProgressText}>
+                      {t("homeScreen.addDailyProgress").toUpperCase()}
                     </Text>
-                  ) : null}
-                </View>
+                  </View>
+                </TouchableOpacity>
               </View>
-
-              {prayerTimeline.length > 0 ? (
-                <View style={styles.prayerTimelineRow}>
-                  {prayerTimeline.map(renderPrayerTimelineIcon)}
-                </View>
-              ) : null}
-            </ImageBackground>
+            </>
+          ) : null}
+          {/* Journal week card — only when home API sends journalCard */}
+          {journalCard != null ? (
+            <View style={styles.journalWeekSection}>
+              <JournalingHistoryWeekDashboard
+                weekDays={journalingWeekDays}
+                title={journalCardTitle}
+                buttonLabel={journalCardButton}
+                onDayPress={handleJournalDayPress}
+                onPressHeader={handleJournalCardButtonPress}
+                onBehaviorInsightsPress={handleJournalCardButtonPress}
+              />
+            </View>
+          ) : null}
+          {/* My Dashboard */}
+          <View style={styles.dashboardSection}>
+            <Text style={styles.dashboardText}>
+              {homeDashboard?.title?.trim() || t("homeScreen.myDashboard")}
+            </Text>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={[styles.customizeContainer, { gap: 6 }]}
+              onPress={() => dashboardSheetRef.current?.expand()}
+            >
+              <Text style={styles.customizeText}>
+                {homeDashboard?.customizeLabel?.trim() ||
+                  t("homeScreen.customize")}
+              </Text>
+              <CustomizeBadgeSettingIcon size={16} color={Colors.light.green} />
+            </TouchableOpacity>
           </View>
-        ) : null}
-        </View>
 
-        {/* Child 1 — sticky category rings (pinned natively, morph on scroll) */}
-        <View
-          style={styles.categoriesStickyHeader}
-          onLayout={handleCategoriesLayout}
-          pointerEvents="box-none"
-        >
-          <HomeCategoryRingsMorph
-            categories={goalCategories}
-            scrollY={homeScrollY}
-            pinY={homeRingsPinY}
-            language={i18n.language}
-            labelFor={(title) => t(getCategoryTranslationKey(title))}
-            onPressCategory={handleCategoryRingPress}
-          />
-        </View>
-
-        {/* Welcome / info card deck — only when home API sends greetingCard */}
-        {translatedWelcomeCards.length > 0 ? (
-          <View style={styles.containersSection}>
-            <SwipeCardDeck
-              data={translatedWelcomeCards}
-              renderTextWithHighlight={buildTextParts}
-              onAllCardsSwiped={handleGreetingCardsFullySwiped}
-              showPagination={false}
-            />
-          </View>
-        ) : null}
-
-        {/* Plain View only around Rive — press targets live inside DaysTracker
-            on the text rows, never wrapping the moon itself. */}
-        <Pressable
-          style={styles.moonSection}
-          collapsable={false}
-          onPress={openNamazSheet}
-        >
-          <DaysTrackerContainer
-            isBottomSheetView={false}
-            moonCard={dashboardData?.moonCard ?? null}
-            onPress={openNamazSheet}
-            size={350}
-          />
-        </Pressable>
-
-        {/* Inspiration cards */}
-        <View style={styles.inspirationSection}>
+          {/* Dashboard category filter */}
           <ScrollView
             horizontal
+            style={styles.categoryFilterScroll}
+            contentContainerStyle={styles.categoryFilterContent}
             showsHorizontalScrollIndicator={false}
-            snapToInterval={SCREEN_CARD_WIDTH + 16}
-            decelerationRate="fast"
-            contentContainerStyle={styles.inspirationScrollContainer}
-            onScroll={handleInspirationScroll}
+            nestedScrollEnabled
             scrollEventThrottle={16}
           >
-            {translatedInspirationCards.map((card) => (
-              <ImageBackground
-                key={card.id}
-                source={hometabcard}
-                style={styles.inspirationCard}
-                imageStyle={styles.inspirationCardImage}
-              >
-                <Text style={styles.inspirationTitle}>
-                  {prepareFigmaForcedSmallCapsText(card.title)}
-                </Text>
-                <Text style={styles.inspirationQuote}>
-                  {card.quote}{" "}
-                  <Text style={styles.inspirationReference}>
-                    {card.reference}
-                  </Text>
-                </Text>
-              </ImageBackground>
-            ))}
-          </ScrollView>
-          <View style={styles.inspirationDots}>
-            {translatedInspirationCards.map((card, i) => (
-              <View
-                key={card.id}
-                style={[
-                  styles.inspirationDot,
-                  i === activeInspirationIndex && styles.inspirationDotActive,
-                ]}
-              />
-            ))}
-          </View>
-        </View>
-
-        {/* My Obligatory Prayers — home API `obligatoryPrayers` */}
-        {dashboardData?.obligatoryPrayers != null ? (
-          <ObligatoryPrayersHomeSection
-            obligatoryPrayers={dashboardData.obligatoryPrayers}
-          />
-        ) : null}
-
-        {/* Log menstruation */}
-        {isFemaleUser && (
-          <TouchableOpacity
-            activeOpacity={isFemaleUser ? 0.8 : 1}
-            disabled={!isFemaleUser}
-            style={[
-              styles.menstruationContainer,
-              !isFemaleUser && { opacity: 0.5 },
-            ]}
-            onPress={() => {
-              if (!isFemaleUser) return;
-              router.push({
-                pathname: "/menstruationlog",
-                params: { cycleStartDate: "2026-05-08" },
-              });
-            }}
-          >
-            <View style={styles.menstruationInner}>
-              <View style={styles.greenPlusCircle}>
-                <Ionicons name="add" size={16} color="white" />
-              </View>
-              <Text style={styles.menstruationText}>
-                {t("homeScreen.logMenstruation")}
-              </Text>
-            </View>
-          </TouchableOpacity>
-        )}
-
-        {/* Customize journal — only when home API sends customizeJournalCard */}
-        {customizeJournalCard != null ? (
-          <View style={styles.journalContainer}>
-            <Text style={styles.journalTitle}>
-              {customizeJournalCard.title?.trim() ||
-                t("homeScreen.customizeJournalTitle")}
-            </Text>
-            <Text style={styles.journalDescription}>
-              {customizeJournalCard.description?.trim() ||
-                customizeJournalCard.subtitle?.trim() ||
-                t("homeScreen.customizeJournalDesc")}
-            </Text>
-            <TouchableOpacity
-              style={styles.getStartedButton}
-              onPress={handleCustomizeJournalPress}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.getStartedText}>
-                {customizeJournalCard.button?.trim() ||
-                  t("homeScreen.getStarted")}
-              </Text>
-              <Entypo
-                name={i18n.language === "ar" ? "chevron-left" : "chevron-right"}
-                size={24}
-                color={Colors.light.green}
-              />
-            </TouchableOpacity>
-          </View>
-        ) : null}
-        {/* My Day */}
-
-        <View style={[styles.dashboardSection, styles.myDaySection]}>
-          <Text style={styles.dashboardText}>
-            {myDayDetails?.title?.trim() || t("homeScreen.myDay")}
-          </Text>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={[styles.customizeContainer, { gap: 8 }]}
-            onPress={handleShowHideTodayProgress}
-            disabled={isTogglingMyDay}
-          >
-            <Text style={styles.customizeText}>
-              {isMyDayVisible
-                ? myDayDetails?.toggleLabel?.trim() || t("homeScreen.hide")
-                : t("homeScreen.show")}
-            </Text>
-            {isMyDayVisible ? (
-              <AntDesign
-                name="eye-invisible"
-                size={16}
-                color={Colors.light.green}
-              />
-            ) : (
-              <AntDesign name="eye" size={16} color={Colors.light.green} />
-            )}
-          </TouchableOpacity>
-        </View>
-        {isMyDayVisible ? (
-          <>
-            <ScrollView
-              horizontal
-              style={styles.categoryFilterScroll}
-              contentContainerStyle={styles.categoryFilterContent}
-              showsHorizontalScrollIndicator={false}
-              nestedScrollEnabled
-              scrollEventThrottle={16}
-            >
-              {myDayFilters.map((filter) => (
+            {dashboardTabs.map((tab) => {
+              const tabKey = normalizeHomeDashboardTabKey(tab.key);
+              const labelKey = getFilterTabTranslationKey(tabKey);
+              const translated = t(labelKey);
+              const label =
+                translated === labelKey
+                  ? tab.label?.trim() || tabKey
+                  : translated;
+              return (
                 <Tabs
-                  key={filter.key}
-                  label={filter.label}
-                  onPress={() => setSelectedDayTab(filter.key)}
+                  key={tabKey}
+                  label={label}
                   tabStyle={styles.myDayFilterTab}
                   inactiveTextColor="rgba(255, 255, 255, 0.65)"
-                  selectedTab={
-                    myDayFilters.find((item) => item.key === selectedDayTab)
-                      ?.label ?? selectedDayTab
-                  }
+                  onPress={() => {
+                    setSelectedDashboardTab(tabKey);
+                    setIsDashboardExpanded(false);
+                  }}
+                  selectedTab={selectedDashboardTabLabel}
                 />
-              ))}
-            </ScrollView>
+              );
+            })}
+          </ScrollView>
 
-            <View style={styles.todayGoalsProgressSection}>
-              <Text style={styles.todayGoalsProgressTitle}>
-                {myDayDetails?.sectionTitle?.trim() ||
-                  t("homeScreen.todayGoalsProgress")}
-              </Text>
-              <TopSpace top={24} />
-              {displayedTodayGoalsProgress.length === 0 ? (
-                myDayDetails?.emptyText ? (
-                  <Text style={styles.todayGoalsProgressEmptyText}>
-                    {myDayDetails.emptyText}
-                  </Text>
-                ) : null
-              ) : (
-                displayedTodayGoalsProgress.map((entry) => (
-                  <SwipeToDeleteRow
-                    key={entry.id}
-                    rowId={entry.id}
-                    onDelete={handleTodayProgressDelete}
-                    onSwipeOpen={handleTodayProgressSwipeOpen}
-                    openRowId={openTodayProgressRowId}
-                    wrapperStyle={[
-                      styles.todayProgressSwipeWrapper,
-                      {
-                        marginBottom: 16,
-                      },
-                    ]}
-                    contentStyle={styles.todayProgressSwipeContent}
-                  >
-                    <TodayGoalProgressCard entry={entry} />
-                  </SwipeToDeleteRow>
-                ))
-              )}
-              {showTodayProgressToggle ? (
-                <>
-                  <TopSpace top={2} />
-                  <TouchableOpacity
-                    style={styles.showMoreButton}
-                    onPress={() =>
-                      setIsTodayProgressExpanded((expanded) => !expanded)
-                    }
-                  >
-                    <Text style={styles.showMoreText}>
-                      {isTodayProgressExpanded
-                        ? myDayDetails?.showLessLabel?.trim() ||
-                          t("homeScreen.showLess")
-                        : myDayDetails?.showMoreLabel?.trim() ||
-                          t("homeScreen.showMore")}
-                    </Text>
-                    <Entypo
-                      name={
-                        isTodayProgressExpanded ? "chevron-up" : "chevron-down"
-                      }
-                      size={24}
-                      color="white"
-                      style={styles.showMoreChevron}
-                    />
-                  </TouchableOpacity>
-                </>
-              ) : null}
-              <TouchableOpacity
-                style={styles.addDailyProgressButton}
-                onPress={handleAddDailyProgress}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel={t("homeScreen.addDailyProgress")}
-              >
-                <View style={styles.addDailyProgressInner}>
-                  <View style={styles.greenPlusCircle}>
-                    <Ionicons name="add" size={16} color="white" />
-                  </View>
-                  <Text style={styles.addDailyProgressText}>
-                    {t("homeScreen.addDailyProgress").toUpperCase()}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-          </>
-        ) : null}
-        {/* Journal week card — only when home API sends journalCard */}
-        {journalCard != null ? (
-          <View style={styles.journalWeekSection}>
-            <JournalingHistoryWeekDashboard
-              weekDays={journalingWeekDays}
-              title={journalCardTitle}
-              buttonLabel={journalCardButton}
-              onDayPress={handleJournalDayPress}
-              onPressHeader={handleJournalCardButtonPress}
-              onBehaviorInsightsPress={handleJournalCardButtonPress}
-            />
-          </View>
-        ) : null}
-        {/* My Dashboard */}
-        <View style={styles.dashboardSection}>
-          <Text style={styles.dashboardText}>
-            {homeDashboard?.title?.trim() || t("homeScreen.myDashboard")}
-          </Text>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={[styles.customizeContainer, { gap: 6 }]}
-            onPress={() => dashboardSheetRef.current?.expand()}
-          >
-            <Text style={styles.customizeText}>
-              {homeDashboard?.customizeLabel?.trim() ||
-                t("homeScreen.customize")}
-            </Text>
-            <CustomizeBadgeSettingIcon size={16} color={Colors.light.green} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Dashboard category filter */}
-        <ScrollView
-          horizontal
-          style={styles.categoryFilterScroll}
-          contentContainerStyle={styles.categoryFilterContent}
-          showsHorizontalScrollIndicator={false}
-          nestedScrollEnabled
-          scrollEventThrottle={16}
-        >
-          {dashboardTabs.map((tab) => {
-            const tabKey = normalizeHomeDashboardTabKey(tab.key);
-            const labelKey = getFilterTabTranslationKey(tabKey);
-            const translated = t(labelKey);
-            const label =
-              translated === labelKey
-                ? tab.label?.trim() || tabKey
-                : translated;
+          {visibleDashboardSubGoals.map((goal) => {
+            const iconColor = Colors.light.white;
+            const icon = goal.goalId ? (
+              getDetailedIbadahIcon(goal.goalId, iconColor)
+            ) : (
+              <FontAwesome6
+                name="person-praying"
+                size={19}
+                color={
+                  HOME_DASHBOARD_CATEGORY_COLOR[goal.uiCategory] ??
+                  Colors.light.ringPrayer
+                }
+              />
+            );
             return (
-              <Tabs
-                key={tabKey}
-                label={label}
-                tabStyle={styles.myDayFilterTab}
-                inactiveTextColor="rgba(255, 255, 255, 0.65)"
-                onPress={() => {
-                  setSelectedDashboardTab(tabKey);
-                  setIsDashboardExpanded(false);
-                }}
-                selectedTab={selectedDashboardTabLabel}
+              <DetailedIbadahsProgressCard
+                key={goal.id}
+                category={goal.uiCategory}
+                title={goal.title}
+                subtitleCount={goal.subtitleCount}
+                subtitleLabel={goal.subtitleLabel}
+                icon={icon}
+                iconBgColor={Colors.light.ibadahIconCircleBg}
+                percentage={goal.percentage}
+                progressColor={goal.progressColor}
+                centerIconOnMultiLine={
+                  goal.goalId?.startsWith("quran-") ?? false
+                }
               />
             );
           })}
-        </ScrollView>
 
-        {visibleDashboardSubGoals.map((goal) => {
-          const iconColor = Colors.light.white;
-          const icon = goal.goalId ? (
-            getDetailedIbadahIcon(goal.goalId, iconColor)
-          ) : (
-            <FontAwesome6
-              name="person-praying"
-              size={19}
-              color={
-                HOME_DASHBOARD_CATEGORY_COLOR[goal.uiCategory] ??
-                Colors.light.ringPrayer
-              }
-            />
-          );
-          return (
-            <DetailedIbadahsProgressCard
-              key={goal.id}
-              category={goal.uiCategory}
-              title={goal.title}
-              subtitleCount={goal.subtitleCount}
-              subtitleLabel={goal.subtitleLabel}
-              icon={icon}
-              iconBgColor={Colors.light.ibadahIconCircleBg}
-              percentage={goal.percentage}
-              progressColor={goal.progressColor}
-              centerIconOnMultiLine={goal.goalId?.startsWith("quran-") ?? false}
-            />
-          );
-        })}
-
-        {canExpandDashboard ? (
-          <TouchableOpacity
-            style={styles.showMoreButton}
-            activeOpacity={0.8}
-            onPress={() => setIsDashboardExpanded((prev) => !prev)}
-          >
-            <Text style={styles.showMoreText}>
-              {isDashboardExpanded
-                ? t("homeScreen.showLess")
-                : homeDashboard?.showMoreLabel?.trim() ||
-                  t("homeScreen.showMore")}
-            </Text>
-            <Entypo
-              name={isDashboardExpanded ? "chevron-up" : "chevron-down"}
-              size={24}
-              color="white"
-              style={styles.showMoreChevron}
-            />
-          </TouchableOpacity>
-        ) : null}
-        <FastingOverviewCalendarSection date={todayDateKey} />
-        <TopSpace top={16} />
-        <TimeSpentOverview
-          onExpandPress={() => {
-            setIsTimeSpentOpen(true);
-            handleBottomSheetChange("timeSpent", 0);
-          }}
-          selectedDate={todayDateKey}
-          showChartHint={false}
-        />
+          {canExpandDashboard ? (
+            <TouchableOpacity
+              style={styles.showMoreButton}
+              activeOpacity={0.8}
+              onPress={() => setIsDashboardExpanded((prev) => !prev)}
+            >
+              <Text style={styles.showMoreText}>
+                {isDashboardExpanded
+                  ? t("homeScreen.showLess")
+                  : homeDashboard?.showMoreLabel?.trim() ||
+                    t("homeScreen.showMore")}
+              </Text>
+              <Entypo
+                name={isDashboardExpanded ? "chevron-up" : "chevron-down"}
+                size={24}
+                color="white"
+                style={styles.showMoreChevron}
+              />
+            </TouchableOpacity>
+          ) : null}
+          <FastingOverviewCalendarSection date={todayDateKey} />
+          <TopSpace top={16} />
+          <TimeSpentOverview
+            onExpandPress={() => {
+              setIsTimeSpentOpen(true);
+              handleBottomSheetChange("timeSpent", 0);
+            }}
+            selectedDate={todayDateKey}
+            showChartHint={false}
+          />
         </Animated.ScrollView>
 
         {!isAnyBottomSheetOpen ? (
