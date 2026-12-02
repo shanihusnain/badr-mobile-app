@@ -153,7 +153,9 @@ export function TimeSpentOverview({
       <View style={styles.timeSpentHeaderRow}>
         <View style={styles.timeSpentTitleRow}>
           <TimeSpentMoreTabDashboardIcon size={30} color="#A0A0A0" />
-          <Text style={styles.timeSpentTitle}>{t("homeScreen.timeSpent")}</Text>
+          <Text style={styles.timeSpentTitle}>
+            {t("homeScreen.timeSpent").toLocaleUpperCase()}
+          </Text>
         </View>
         {showExpandControl ? (
           <Pressable
