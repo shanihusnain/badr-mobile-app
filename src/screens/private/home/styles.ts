@@ -1175,7 +1175,7 @@ export const styles = StyleSheet.create({
   },
   dayProgressHeaderRow: {
     flexDirection: "row",
-    gap: ms(6),
+    gap: ms(9),
     alignItems: "center",
   },
   dayProgressTimeBadgeWrapper: {
