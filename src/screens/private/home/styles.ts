@@ -1334,12 +1334,12 @@ export const styles = StyleSheet.create({
     gap: ms(8),
   },
   addDailyProgressText: {
-    fontFamily: fonts.primary.bold || "SF Pro Text",
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(13),
+      letterSpacing: ms(0.5),
+      color: Colors.light.green,
+    }),
     fontWeight: "700",
-    fontSize: ms(13),
-    color: Colors.light.green,
-    letterSpacing: ms(0.5),
-    textTransform: "uppercase",
   },
   // Show More Button
   showMoreButton: {

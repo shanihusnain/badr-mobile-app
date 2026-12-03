@@ -6,6 +6,10 @@ import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import type { JournalingDayProgress } from "../journalingHistory";
 import { Forwardchevron, JournalBulbIcon } from "@/assets/icons";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
 
 export type JournalingHistoryWeekDashboardProps = {
   weekDays: JournalingDayProgress[];
@@ -124,7 +128,9 @@ export function JournalingHistoryWeekDashboard({
         <View style={styles.insightsIcon}>
           <JournalBulbIcon />
         </View>
-        <Text style={styles.insightsText}>{ctaLabel}</Text>
+        <Text style={styles.insightsText}>
+          {prepareFigmaForcedSmallCapsText(ctaLabel)}
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -230,12 +236,12 @@ const styles = StyleSheet.create({
     transform: [{ translateY: -3 }],
   },
   insightsText: {
-    color: Colors.light.green,
-    fontFamily: fonts.primary.medium,
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: 16,
+      lineHeight: 20,
+      color: Colors.light.green,
+    }),
     fontWeight: "500",
-    fontSize: 16,
-    lineHeight: 20,
     textAlignVertical: "center",
-    textTransform: "uppercase",
   },
 });

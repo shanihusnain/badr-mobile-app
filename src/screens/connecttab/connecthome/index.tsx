@@ -311,7 +311,13 @@ export const ConnectHome = () => {
 
   const renderItem = useCallback<ListRenderItem<ConnectHomeSection>>(
     ({ item }) => (
-      <View style={styles.section}>
+      <View
+        style={[
+          styles.section,
+          item.id === "referral" && styles.referralSection,
+          item.id === "teams" && styles.teamsSection,
+        ]}
+      >
         <View style={styles.sectionHeader}>
           <View style={styles.titleRow}>
             <Text style={styles.sectionTitle}>{item.title}</Text>
@@ -338,14 +344,22 @@ export const ConnectHome = () => {
             onRankPress={handleRankPress}
           />
         ) : (
-          item.button?.map((button) => (
-            <MoreActionButton
+          item.button?.map((button, index) => (
+            <View
               key={button.title}
-              title={button.title}
-              description={button.description}
-              icon={button.icon}
-              onPress={button.onPress}
-            />
+              style={
+                item.id === "teams" && index > 0
+                  ? styles.teamsButtonGap
+                  : undefined
+              }
+            >
+              <MoreActionButton
+                title={button.title}
+                description={button.description}
+                icon={button.icon}
+                onPress={button.onPress}
+              />
+            </View>
           ))
         )}
       </View>
@@ -376,7 +390,7 @@ export const ConnectHome = () => {
   }
 
   return (
-    <BlackScreenWrapper edges={["top"]}>
+    <BlackScreenWrapper edges={[]}>
       <FlatList
         data={sections}
         keyExtractor={(item) => item.id}
@@ -444,6 +458,15 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: 20,
   },
+  referralSection: {
+    marginTop: 12,
+  },
+  teamsSection: {
+    marginTop: -6,
+  },
+  teamsButtonGap: {
+    marginTop: 6,
+  },
   sectionHeader: {
     marginBottom: 12,
   },
@@ -468,7 +491,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     lineHeight: 14,
-    marginTop: 6,
+    marginTop: 12,
   },
   sheetContent: {
     width: "100%",

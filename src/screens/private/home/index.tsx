@@ -1401,7 +1401,9 @@ export default function HomeScreen() {
                       <Ionicons name="add" size={16} color="white" />
                     </View>
                     <Text style={styles.addDailyProgressText}>
-                      {t("homeScreen.addDailyProgress").toUpperCase()}
+                      {prepareFigmaForcedSmallCapsText(
+                        t("homeScreen.addDailyProgress"),
+                      )}
                     </Text>
                   </View>
                 </TouchableOpacity>
