@@ -88,7 +88,11 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 import { type JournalingDayProgress } from "./journalingHistory";
-import { resolveYesterdayJournalPrompt } from "./yesterdayJournalPrompt";
+import {
+  JOURNAL_PROMPT_QUERY_KEY,
+  useGetJournalPrompt,
+} from "@/src/api/queries/useGetJournalPrompt";
+import { useDismissJournalPrompt } from "@/src/api/mutations/useDismissJournalPrompt";
 import { JournalFillingScreen } from "@/src/screens/private/journalfilling";
 import { useAuth } from "@/provider/useAuth";
 import { Image } from "expo-image";
@@ -609,9 +613,15 @@ export default function HomeScreen() {
   );
   const journalCardTitle = journalCard?.title?.trim() || undefined;
   const journalCardButton = journalCard?.button?.trim() || undefined;
+  // Backend decides (saved timezone, dismissed-today, already filled).
+  const { data: journalPromptStatus } = useGetJournalPrompt();
+  const { mutate: dismissJournalPrompt } = useDismissJournalPrompt();
   const yesterdayJournalPrompt = useMemo(
-    () => resolveYesterdayJournalPrompt(journalCard, todayDateKey),
-    [journalCard, todayDateKey],
+    () =>
+      journalPromptStatus?.show && journalPromptStatus.date
+        ? { date: journalPromptStatus.date }
+        : null,
+    [journalPromptStatus?.date, journalPromptStatus?.show],
   );
   const journalPromptDisplayName = useMemo(() => {
     const fromUsername = user?.username?.trim();
@@ -893,6 +903,7 @@ export default function HomeScreen() {
         queryClient.invalidateQueries({
           queryKey: ["prayer-goal-frame", "FIVE_DAILY_PRAYERS"],
         }),
+        queryClient.invalidateQueries({ queryKey: JOURNAL_PROMPT_QUERY_KEY }),
       ]);
     } finally {
       setIsHomeRefreshing(false);
@@ -1594,7 +1605,13 @@ export default function HomeScreen() {
         borderRadius={30}
         handleTopInset={8}
         scrollable={false}
-        onChange={(index) => handleBottomSheetChange("yesterdayJournal", index)}
+        onChange={(index) => {
+          handleBottomSheetChange("yesterdayJournal", index);
+          // Any close (✕, swipe, after save) hides it for the rest of the user's local today.
+          if (index === -1 && yesterdayJournalPromptShownRef.current) {
+            dismissJournalPrompt();
+          }
+        }}
       >
         {yesterdayJournalPrompt ? (
           <View

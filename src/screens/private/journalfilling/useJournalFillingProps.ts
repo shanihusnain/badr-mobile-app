@@ -14,6 +14,7 @@ import {
   journalCalendarQueryKey,
 } from "@/src/api/queries/useGetJournalCalendar";
 import { useUpdateJournalDay } from "@/src/api/mutations/useUpdateJournalDay";
+import { JOURNAL_PROMPT_QUERY_KEY } from "@/src/api/queries/useGetJournalPrompt";
 import {
   addDays,
   getMonthName,
@@ -533,9 +534,12 @@ export function useJournalFillingProps({
         setHasSavedEntry(true);
       }
 
-      await queryClient.invalidateQueries({
-        queryKey: [JOURNAL_CALENDAR_QUERY_KEY],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [JOURNAL_CALENDAR_QUERY_KEY],
+        }),
+        queryClient.invalidateQueries({ queryKey: JOURNAL_PROMPT_QUERY_KEY }),
+      ]);
 
       setShowSuccessToast(true);
 
