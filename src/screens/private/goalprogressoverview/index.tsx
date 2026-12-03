@@ -20,6 +20,11 @@ import {
 import { GoalData } from "@/src/screens/private/home/components/goalsData";
 import { useGetGoalCycleCategories } from "@/src/api/queries/useGetGoalCycleCategories";
 import { useGetGoalCycleCategoryGoals } from "@/src/api/queries/useGetGoalCycleCategoryGoals";
+import { useGetHomeMoon } from "@/src/api/queries/useGetHomeMoon";
+import {
+  startOfDay,
+  toDateKey,
+} from "@/src/screens/private/journalfilling/journalFillingDateUtils";
 import {
   buildCategoryProgressOverview,
   findCategorySummary,
@@ -102,6 +107,13 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
   const { data: categoryGoals, isLoading: isCategoryGoalsLoading } =
     useGetGoalCycleCategoryGoals(slug, { enabled: !!slug });
 
+  const todayDateKey = useMemo(() => toDateKey(startOfDay(new Date())), []);
+  const { data: moonData } = useGetHomeMoon(todayDateKey, {
+    enabled: !!slug,
+  });
+  const cycleDaysLeft = moonData?.cycle?.daysLeft;
+  const cycleTotalDays = moonData?.cycle?.totalDays;
+
   const summary = useMemo(
     () => (slug ? findCategorySummary(categorySummaries, slug) : null),
     [categorySummaries, slug],
@@ -181,6 +193,22 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
         contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.card}>
+          <Text style={styles.daysLeftRow}>
+            {typeof cycleDaysLeft === "number" &&
+            typeof cycleTotalDays === "number" ? (
+              <>
+                <Text style={styles.daysLeftBold}>
+                  {formatNumber(cycleDaysLeft)}
+                </Text>
+                {t("daysTracker.daysLeft", {
+                  total: formatNumber(cycleTotalDays),
+                })}
+              </>
+            ) : (
+              " "
+            )}
+          </Text>
+          <TopSpace top={ms(18)} />
           <TaperedCircleBorder
             percentage={`${overview.averagePercentage}%`}
             progressColor={overview.progressColor}
@@ -248,10 +276,24 @@ const styles = StyleSheet.create({
   },
   card: {
     paddingHorizontal: ms(10),
-    paddingTop: ms(50),
-    paddingBottom: ms(34),
+    paddingTop: ms(20),
+    paddingBottom: ms(16),
     borderRadius: ms(10),
     backgroundColor: Colors.light.darkgrey,
+  },
+  daysLeftRow: {
+    textAlign: "center",
+    color: Colors.light.white,
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
+    fontSize: ms(12),
+    lineHeight: ms(16),
+    paddingTop: ms(-8),
+    paddingBottom: ms(4),
+  },
+  daysLeftBold: {
+    fontFamily: fonts.primary.bold,
+    fontWeight: "600",
   },
   emptyState: {
     flex: 1,
