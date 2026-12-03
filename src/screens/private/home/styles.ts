@@ -1402,8 +1402,9 @@ export const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    backgroundColor: "rgba(0, 0, 0, 0.8)",
     zIndex: 998,
+    
   },
   fabMenuContainer: {
     position: "absolute",
