@@ -13,6 +13,10 @@ import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { ms } from "@/src/utils/responsive";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
 
 /** Some goal titles embed `\n` for multi-line cards; headers always stay one line. */
 const toSingleLine = (value: string) => value.replace(/\s*\n\s*/g, " ").trim();
@@ -48,6 +52,8 @@ export type HeaderWithCrossTitleDynamicIconProps = {
   titleOffsetY?: number;
   /** Small downward offset for the dropdown menu so it sits beneath the header. */
   dropdownOffsetY?: number;
+  /** Left-aligned step header: large green `titleHighlight`, small `title`, large `secondTitle`. */
+  stepLayout?: boolean;
 };
 
 type HeaderWindowRect = {
@@ -74,6 +80,7 @@ export const HeaderWithCrossTitleDynamicIcon = ({
   onTitleOptionSelect,
   titleOffsetY = 0,
   dropdownOffsetY = 0,
+  stepLayout = false,
 }: HeaderWithCrossTitleDynamicIconProps) => {
   const singleLineTitle = toSingleLine(title);
   const singleLineSecondTitle = secondTitle ? toSingleLine(secondTitle) : "";
@@ -175,7 +182,26 @@ export const HeaderWithCrossTitleDynamicIcon = ({
         elevation: dropdownOpen ? 40 : 0,
       }}
     >
-      {/* Centered title — inset so it clears the side buttons */}
+      {stepLayout ? (
+        <View style={styles.stepRow} pointerEvents="none">
+          {!!titleHighlight && (
+            <Text style={styles.stepNumber}>{titleHighlight}</Text>
+          )}
+          <View style={styles.stepTextColumn}>
+            {!!singleLineTitle && (
+              <Text numberOfLines={1} style={styles.stepSmallTitle}>
+                {prepareFigmaForcedSmallCapsText(singleLineTitle)}
+              </Text>
+            )}
+            {!!singleLineSecondTitle && (
+              <Text numberOfLines={1} style={styles.stepLargeTitle}>
+                {prepareFigmaForcedSmallCapsText(singleLineSecondTitle)}
+              </Text>
+            )}
+          </View>
+        </View>
+      ) : (
+      /* Centered title — inset so it clears the side buttons */
       <View
         style={{
           position: "absolute",
@@ -209,6 +235,7 @@ export const HeaderWithCrossTitleDynamicIcon = ({
           titleBlock
         )}
       </View>
+      )}
 
       {/* Close button — fixed top-left position */}
       <Pressable
@@ -361,6 +388,49 @@ const styles = StyleSheet.create({
   },
   secondTitleChevron: {
     marginTop: ms(1),
+  },
+  stepRow: {
+    position: "absolute",
+    left: ms(66),
+    right: ms(18),
+    top: ms(52),
+    height: ms(36),
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: ms(6),
+  },
+  stepNumber: {
+    color: Colors.light.green,
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    fontSize: ms(26),
+    lineHeight: ms(26),
+    letterSpacing: 0,
+    textTransform: "uppercase",
+  },
+  stepTextColumn: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  stepSmallTitle: {
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(12),
+      lineHeight: ms(12),
+      letterSpacing: 0,
+      color: Colors.light.white,
+    }),
+    opacity: 0.8,
+    fontWeight: "600",
+  },
+  stepLargeTitle: {
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(18),
+      lineHeight: ms(18),
+      letterSpacing: 0,
+      color: Colors.light.white,
+    }),
+    fontWeight: "500",
+    marginTop: ms(4),
   },
   dropdownBackdrop: {
     flex: 1,

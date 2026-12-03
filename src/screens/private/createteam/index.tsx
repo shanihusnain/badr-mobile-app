@@ -89,7 +89,11 @@ export const CreateTeam = () => {
           navigation={navigation}
           bgcolor="transparent"
           secondTitle={meta.secondTitle}
-          iconName="chevron-left"
+          stepLayout
+          iconName={step === "name" ? "x" : "chevron-left"}
+          leftButtonBackground={
+            step === "name" ? "rgba(255, 255, 255, 0.2)" : undefined
+          }
           onBackPress={() => {
             if (meta.backTo) {
               setStep(meta.backTo);
