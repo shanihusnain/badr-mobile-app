@@ -288,7 +288,7 @@ export const ConnectHome = () => {
           ? undefined
           : [
               {
-                title: "CREATE A TEAM",
+                title: "CREATE TEAM",
                 description: "",
                 icon: <AddIcon size={26} />,
                 onPress: () => {
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   teamsSection: {
-    marginTop: -6,
+    marginTop: 4,
   },
   teamsButtonGap: {
     marginTop: 6,
