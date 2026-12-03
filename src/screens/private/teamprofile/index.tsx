@@ -7,6 +7,7 @@ import { useGetConnectTeam } from "@/src/api/queries/useGetConnectTeam";
 import { useGetConnectTeamLeaderboard } from "@/src/api/queries/useGetConnectTeamLeaderboard";
 import { useGetConnectTeamMessages } from "@/src/api/queries/useGetConnectTeamMessages";
 import { useTeamTyping } from "@/src/realtime/useTeamTyping";
+import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 import BottomSheet from "@gorhom/bottom-sheet";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -415,7 +416,9 @@ export const TeamProfile = () => {
                 <View style={styles.content}>
                   {!rankDropdownOpen ? (
                     <>
-                      <Text style={styles.sectionLabel}>ABOUT</Text>
+                      <Text style={styles.sectionLabel}>
+                        {prepareFigmaForcedSmallCapsText("ABOUT")}
+                      </Text>
                       {description ? (
                         <Text style={styles.descriptionText}>{description}</Text>
                       ) : isAdmin ? (
@@ -441,7 +444,7 @@ export const TeamProfile = () => {
                       !rankDropdownOpen && styles.sectionSpacing,
                     ]}
                   >
-                    {memberCountLabel}
+                    {prepareFigmaForcedSmallCapsText(memberCountLabel)}
                   </Text>
 
                   {isAdmin ? (

@@ -9,7 +9,6 @@ import { BlackScreenWrapper } from "@/components/atoms/BlackScreenWrapper";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import MoreActionButton from "@/components/atoms/MoreActionButton";
 import PrimaryButton from "@/components/atoms/Primary-button";
-import { BottomSheetWrapper } from "@/components/molecules/BottomSheetWrapper";
 import {
   PastAchievementStudyMaterial,
   type StudyMaterialItem,
@@ -22,7 +21,13 @@ import {
   type ConnectHomeTeam,
 } from "@/src/api/queries/useConnectHomeData";
 import { useGetConnectTeam } from "@/src/api/queries/useGetConnectTeam";
-import BottomSheet from "@gorhom/bottom-sheet";
+import { ms } from "@/src/utils/responsive";
+import BottomSheet, {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  type BottomSheetBackdropProps,
+} from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -140,7 +145,7 @@ function mapLearnMoreItems(
 }
 
 export const ConnectHome = () => {
-  const teamsMenuSheetRef = useRef<BottomSheet>(null);
+  const teamsMenuSheetRef = useRef<BottomSheetModal>(null);
   const editRankSheetRef = useRef<BottomSheet>(null);
   const { data: connectHomeData, isLoading: isLoadingConnectHome } =
     useConnectHomeData();
@@ -203,8 +208,20 @@ export const ConnectHome = () => {
   );
 
   const closeTeamsMenu = useCallback(() => {
-    teamsMenuSheetRef.current?.close();
+    teamsMenuSheetRef.current?.dismiss();
   }, []);
+
+  const renderTeamsMenuBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        pressBehavior="close"
+      />
+    ),
+    [],
+  );
 
   const closeEditRankSheet = useCallback(() => {
     editRankSheetRef.current?.close();
@@ -323,7 +340,7 @@ export const ConnectHome = () => {
             <Text style={styles.sectionTitle}>{item.title}</Text>
             {item.titleIcon ? (
               <Pressable
-                onPress={() => teamsMenuSheetRef.current?.expand()}
+                onPress={() => teamsMenuSheetRef.current?.present()}
                 hitSlop={12}
                 style={styles.moreButton}
               >
@@ -400,17 +417,22 @@ export const ConnectHome = () => {
         contentContainerStyle={styles.contentContainer}
       />
 
-      <BottomSheetWrapper
+      <BottomSheetModal
         ref={teamsMenuSheetRef}
         snapPoints={["42%"]}
-        bgColor={Colors.light.blackBackground}
-        onClose={closeTeamsMenu}
+        enableDynamicSizing={false}
+        enablePanDownToClose
+        backdropComponent={renderTeamsMenuBackdrop}
+        backgroundStyle={styles.sheetBackground}
+        handleStyle={styles.sheetHandleContainer}
+        handleIndicatorStyle={styles.sheetHandle}
       >
-        <View style={styles.sheetContent}>
+        <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
           <MoreActionButton
             title="CREATE TEAM"
-            icon={<AddIcon size={26} color={Colors.light.white} />}
-            variant="outline"
+            icon={<AddIcon size={26} color={Colors.light.graylightshade} />}
+            variant="sheet"
+            style={styles.sheetActionButton}
             onPress={() => {
               closeTeamsMenu();
               router.push("/createteam");
@@ -418,16 +440,21 @@ export const ConnectHome = () => {
           />
           <MoreActionButton
             title="ENTER INVITE CODE"
-            icon={<EnterInviteCode size={26} color={Colors.light.white} />}
+            icon={<EnterInviteCode size={26} color={Colors.light.graylightshade} />}
             variant="sheet"
+            style={styles.sheetActionButton}
             onPress={() => {
               closeTeamsMenu();
               router.push("/enterinvitecode");
             }}
           />
-          <PrimaryButton text="CANCEL" onPress={closeTeamsMenu} />
-        </View>
-      </BottomSheetWrapper>
+          <PrimaryButton
+            text="CANCEL"
+            onPress={closeTeamsMenu}
+            style={styles.sheetCancelButton}
+          />
+        </BottomSheetScrollView>
+      </BottomSheetModal>
 
       <EditDisplayRankSheet
         ref={editRankSheetRef}
@@ -494,7 +521,29 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   sheetContent: {
-    width: "100%",
+    paddingHorizontal: ms(20),
+    paddingTop: ms(32),
+    paddingBottom: ms(40),
     gap: 4,
+  },
+  sheetBackground: {
+    backgroundColor: Colors.light.blackBackground,
+    borderTopLeftRadius: ms(24),
+    borderTopRightRadius: ms(24),
+  },
+  sheetHandleContainer: {
+    paddingTop: ms(8),
+    paddingBottom: ms(4),
+  },
+  sheetHandle: {
+    backgroundColor: Colors.light.grey,
+    width: ms(102),
+  },
+  sheetCancelButton: {
+    width: "92%",
+    alignSelf: "center",
+  },
+  sheetActionButton: {
+    borderRadius: ms(12),
   },
 });
