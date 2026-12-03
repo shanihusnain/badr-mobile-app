@@ -40,7 +40,7 @@ export const createTeamStyles = StyleSheet.create({
     fontWeight: "600",
     fontSize: 28,
     lineHeight: 34,
-    textAlign: "center",
+    textAlign: "left",
     letterSpacing: 0.5,
     paddingVertical: 8,
     paddingHorizontal: 4,
