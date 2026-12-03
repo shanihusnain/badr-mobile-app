@@ -8,9 +8,6 @@ import type { GoalCycleCategoryGoal } from "@/src/api/queries/useGetGoalCycleCat
 import type { GoalCycleCategorySummary } from "@/src/api/queries/useGetGoalCycleCategories";
 import {
   formatDailyProgressGoalSubtitle,
-  formatDailyProgressGoalTitle,
-  getFastingGoalsDataKey,
-  getSadaqahGoalsDataKey,
   goalTypeToGoalId,
   toUiIbadahCategory,
   type UiIbadahCategory,
@@ -57,10 +54,7 @@ export const isGoalCategorySlug = (value: string): value is GoalCategorySlug =>
   value in SLUG_TO_CATEGORY;
 
 export type ProgressMessageTier =
-  | "complete"
-  | "outstanding"
-  | "strong"
-  | "promising";
+  "complete" | "outstanding" | "strong" | "promising";
 
 export const getProgressMessageTier = (
   percentage: number,
@@ -96,29 +90,21 @@ type MapGoalsOptions = {
   slug: GoalCategorySlug;
   goals: GoalCycleCategoryGoal[];
   progressColor: string;
-  translateGoalsDataTitle?: (key: string) => string;
 };
 
 export function mapCategoryGoalsToRows({
   slug,
   goals,
   progressColor,
-  translateGoalsDataTitle,
 }: MapGoalsOptions): CategoryProgressGoalRow[] {
   return goals.flatMap((goal) => {
     const goalId = goalTypeToGoalId(slug, goal.goalType);
     const target = goal.target ?? 0;
     if (!goalId || target <= 0) return [];
 
-    const goalsDataKey =
-      getFastingGoalsDataKey(goal.goalType) ??
-      getSadaqahGoalsDataKey(goal.goalType);
-    const translated =
-      goalsDataKey && translateGoalsDataTitle
-        ? translateGoalsDataTitle(goalsDataKey).trim()
-        : "";
-    const title =
-      translated || formatDailyProgressGoalTitle(goalId, goal.displayName);
+    // Title is owned by the backend: render `displayName` as-is (no local
+    // overrides / translations), same as the My Dashboard widget `name`.
+    const title = goal.displayName?.trim() ?? "";
     const { subtitleCount, subtitleLabel } =
       formatDailyProgressGoalSubtitle(goal);
 
@@ -140,16 +126,14 @@ export function buildCategoryProgressOverview(params: {
   slug: GoalCategorySlug;
   summary: GoalCycleCategorySummary | null;
   goals: GoalCycleCategoryGoal[];
-  translateGoalsDataTitle?: (key: string) => string;
 }): CategoryProgressOverview {
-  const { slug, summary, goals, translateGoalsDataTitle } = params;
+  const { slug, summary, goals } = params;
   const category = SLUG_TO_CATEGORY[slug];
   const progressColor = CATEGORY_ICON_COLOR[category];
   const rows = mapCategoryGoalsToRows({
     slug,
     goals,
     progressColor,
-    translateGoalsDataTitle,
   });
 
   const goalsCount =
@@ -164,7 +148,8 @@ export function buildCategoryProgressOverview(params: {
         ? Math.round(
             rows.reduce(
               (sum, row) =>
-                sum + (Number.parseInt(row.percentage.replace("%", ""), 10) || 0),
+                sum +
+                (Number.parseInt(row.percentage.replace("%", ""), 10) || 0),
               0,
             ) / rows.length,
           )

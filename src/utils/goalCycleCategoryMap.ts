@@ -1,7 +1,5 @@
 import type { GoalId } from "@/src/screens/private/home/components/goalsData";
 import { GOAL_ID_TO_PRAYER_TYPE } from "@/src/utils/prayerGoalMap";
-import { FASTING_TYPE_TO_UI_ID } from "@/src/utils/fastingGoalMap";
-import { SADAQAH_TYPE_TO_UI_ID } from "@/src/utils/sadaqahGoalMap";
 import type { GoalCycleCategoryGoal } from "@/src/api/queries/useGetGoalCycleCategoryGoals";
 
 export type UiIbadahCategory = "PRAYER" | "QURAN" | "FASTING" | "SADAQAH";
@@ -86,73 +84,8 @@ export function goalTypeToGoalId(
   }
 }
 
-/**
- * Daily-progress detail card titles for Quran goals.
- * Base name on line 1; metric in parentheses on line 2, e.g.
- * "Quran Recitation\n(by Completion)".
- */
-const QURAN_DAILY_PROGRESS_TITLES: Partial<Record<GoalId, string>> = {
-  "quran-listening": "Quran Listening",
-  "quran-Tajweed": "Quran Tajweed",
-  "quran-recitationBySurah-daily": "Quran Recitation\n(by Surah)",
-  "quran-recitationBySurah-weekly": "Quran Recitation\n(by Surah)",
-  "quran-recitationByCompletion": "Quran Recitation\n(by Completion)",
-  "quran-recitationByJuz": "Quran Recitation\n(by Juz)",
-  "quran-memorisationBySurah": "Quran Memorization\n(by Surah)",
-  "quran-memorisationByJuz": "Quran Memorization\n(by Juz)",
-  "quran-memorisationByHizb": "Quran Memorization\n(by Hizb)",
-};
-
-/**
- * Figma `goalsData.*` keys for fasting (missed-fasts, dawood-fasts, …).
- * Prefer these over the short API `displayName`.
- */
-export function getFastingGoalsDataKey(goalType: string): string | null {
-  return FASTING_TYPE_TO_UI_ID[goalType.toUpperCase()] ?? null;
-}
-
-/**
- * Figma `goalsData.*` keys for sadaqah (missed-zakat, lilah-donations, …).
- * Prefer these over the short API `displayName` (e.g. "Kaffarah").
- */
-export function getSadaqahGoalsDataKey(goalType: string): string | null {
-  return SADAQAH_TYPE_TO_UI_ID[goalType.toUpperCase()] ?? null;
-}
-
-/**
- * Fallback English titles matching `goalsData.<key>.title` / Figma when i18n
- * is unavailable. Forced-small-caps prep will lowercase these.
- */
-const FASTING_DAILY_PROGRESS_TITLES: Partial<Record<GoalId, string>> = {
-  "fasting-ramadan": "Missed Ramadan Fasts",
-  "fasting-mondayThursday": "Mondays & Thursdays",
-  "fasting-whiteDays": "White Days",
-  "fasting-Dawwod": "Prophet Dawood (AS) Fasts",
-};
-
-const SADAQAH_DAILY_PROGRESS_TITLES: Partial<Record<GoalId, string>> = {
-  "sadaqah-zakat": "Missed Zakat",
-  "sadaqah-kafarah": "Kaffarah for Breaking Fasts or Oaths",
-  "sadaqah-fidya": "Fidya",
-  "sadaqah-Lillah": "Lillah Donations",
-  "sadaqah-jariyah": "Sadaqah Jariyah",
-  "sadaqah-volunteering": "Volunteering Services",
-};
-
-export function formatDailyProgressGoalTitle(
-  goalId: GoalId,
-  displayName: string,
-): string {
-  if (goalId === "prayer-tahiyyatMasjid") {
-    return displayName.replace(/\s+Prayer$/i, "");
-  }
-  return (
-    QURAN_DAILY_PROGRESS_TITLES[goalId] ??
-    FASTING_DAILY_PROGRESS_TITLES[goalId] ??
-    SADAQAH_DAILY_PROGRESS_TITLES[goalId] ??
-    displayName
-  );
-}
+// Goal titles are rendered from the backend (`displayName` / widget `name`)
+// as-is; no front-end title overrides or translations.
 
 function formatHoursAmount(value: number): string {
   const rounded = Math.round(value * 10) / 10;

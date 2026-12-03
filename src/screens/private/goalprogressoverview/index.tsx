@@ -95,7 +95,7 @@ interface GoalProgressOverViewProps {
 }
 
 export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const formatNumber = useLocaleNumber();
 
@@ -128,10 +128,8 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
       slug,
       summary,
       goals: categoryGoals?.goals ?? [],
-      translateGoalsDataTitle: (key) =>
-        i18n.t(`goalsData.${key}.title`, { defaultValue: "" }),
     });
-  }, [category, categoryGoals?.goals, i18n, isLoading, slug, summary]);
+  }, [category, categoryGoals?.goals, isLoading, slug, summary]);
 
   if (!slug) {
     return (

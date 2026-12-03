@@ -27,10 +27,7 @@ import { useGetGoalCycleCategories } from "@/src/api/queries/useGetGoalCycleCate
 import { useGetGoalCycleCategoryGoals } from "@/src/api/queries/useGetGoalCycleCategoryGoals";
 import {
   goalTypeToGoalId,
-  formatDailyProgressGoalTitle,
   formatDailyProgressGoalSubtitle,
-  getFastingGoalsDataKey,
-  getSadaqahGoalsDataKey,
   toUiIbadahCategory,
   type UiIbadahCategory,
 } from "@/src/utils/goalCycleCategoryMap";
@@ -75,9 +72,13 @@ function getCategoryGoalIcon(category: UiIbadahCategory, color: string) {
     case "QURAN":
       return <Ionicons name="book" size={ms(18)} color={color} />;
     case "FASTING":
-      return <MaterialCommunityIcons name="food-off" size={ms(18)} color={color} />;
+      return (
+        <MaterialCommunityIcons name="food-off" size={ms(18)} color={color} />
+      );
     case "SADAQAH":
-      return <FontAwesome6 name="hand-holding-heart" size={ms(16)} color={color} />;
+      return (
+        <FontAwesome6 name="hand-holding-heart" size={ms(16)} color={color} />
+      );
     case "PRAYER":
     default:
       return <FontAwesome6 name="person-praying" size={ms(18)} color={color} />;
@@ -88,20 +89,27 @@ function getCategoryCardIcon(category: UiIbadahCategory) {
   switch (category) {
     case "QURAN":
       return (
-        <IbadhasQuranProgressCardsIcon color={Colors.light.white} size={ms(20)} />
+        <IbadhasQuranProgressCardsIcon
+          color={Colors.light.white}
+          size={ms(20)}
+        />
       );
     case "FASTING":
       return (
-        <IbadhasFastingProgressCardsIcon color={Colors.light.white} size={ms(20)} />
+        <IbadhasFastingProgressCardsIcon
+          color={Colors.light.white}
+          size={ms(20)}
+        />
       );
     case "SADAQAH":
-      return (
-        <FlowCardHandHeartIcon color={Colors.light.white} size={ms(20)} />
-      );
+      return <FlowCardHandHeartIcon color={Colors.light.white} size={ms(20)} />;
     case "PRAYER":
     default:
       return (
-        <IbadhasPrayerProgressCardsIcon color={Colors.light.white} size={ms(20)} />
+        <IbadhasPrayerProgressCardsIcon
+          color={Colors.light.white}
+          size={ms(20)}
+        />
       );
   }
 }
@@ -222,9 +230,6 @@ export const DailyProgressBottomSheet = ({
       }));
     }
 
-
-
-    
     const goals = categoryGoals?.goals ?? [];
     const categorySlug = selectedCategory ?? "";
     return goals.flatMap((goal) => {
@@ -232,16 +237,9 @@ export const DailyProgressBottomSheet = ({
       const target = goal.target ?? 0;
       if (!goalId || target <= 0) return [];
 
-      // Prefer Figma goalsData keys over short API displayName.
-      const goalsDataKey =
-        getFastingGoalsDataKey(goal.goalType) ??
-        getSadaqahGoalsDataKey(goal.goalType);
-      const goalsDataTitle = goalsDataKey
-        ? i18n.t(`goalsData.${goalsDataKey}.title`, { defaultValue: "" })
-        : "";
-      const title =
-        (typeof goalsDataTitle === "string" && goalsDataTitle.trim()) ||
-        formatDailyProgressGoalTitle(goalId, goal.displayName);
+      // Title is owned by the backend: render `displayName` as-is (no local
+      // overrides / translations), same as the My Dashboard widget `name`.
+      const title = goal.displayName?.trim() ?? "";
       const { subtitleCount, subtitleLabel } =
         formatDailyProgressGoalSubtitle(goal);
 
@@ -259,7 +257,6 @@ export const DailyProgressBottomSheet = ({
     });
   }, [
     categoryGoals?.goals,
-    i18n,
     isCategoryGoalsLoading,
     selectedCategory,
     selectedCategoryTotalGoals,
@@ -359,7 +356,11 @@ export const DailyProgressBottomSheet = ({
           >
             <View style={styles.mainCardLeft}>
               <View style={styles.gridIconWrapper}>
-                <Ionicons name="grid" size={ms(18)} color={Colors.light.white} />
+                <Ionicons
+                  name="grid"
+                  size={ms(18)}
+                  color={Colors.light.white}
+                />
               </View>
               <Text style={styles.mainCardTitle}>
                 {prepareFigmaForcedSmallCapsText(
