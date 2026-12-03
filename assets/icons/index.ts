@@ -21,6 +21,7 @@ import { CreateAccountCalenderIcon } from "./CreateAccountCalenderIcon";
 import { ChevronUpIcon } from "./ChecvronUpIcon";
 import { ChevronDownIcon } from "./ChevronDownIcon";
 import { CalendarWarning } from "./CalendarWarning";
+import { CalendarInfoIcon } from "./CalendarInfoIcon";
 //D
 import { DocumentIcon } from "./DocumentIcon";
 import { DocumentSearchIcon } from "./DocumentSearchIcon";
@@ -295,6 +296,7 @@ import { WhiteClockIcon } from "./WhiteClockIcon";
 
 export {
   VolunteeringServicesFlowCardIcon,
+  CalendarInfoIcon,
   AddGoalIcon,
   AimIcon,
   AchivementArrowIcon,

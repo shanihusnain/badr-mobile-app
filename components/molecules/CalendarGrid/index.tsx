@@ -849,6 +849,10 @@ export const CalendarGrid = ({
       cellBg = { backgroundColor: Colors.light.calendarTodayBg };
     }
 
+    if (showPlannedProgressTodayBg) {
+      textStyle = { ...textStyle, ...styles.plannedProgressTodayGregorian };
+    }
+
     const isMonThuDay =
       monThuSet.size > 0
         ? monThuSet.has(ds)
@@ -1306,11 +1310,15 @@ const styles = StyleSheet.create({
   /** Today only — background, no size/spacing change (mirrors cycleStartMarkerSelected). */
   plannedProgressTodayMarker: {
     backgroundColor: Colors.light.calendarTodayBg,
-    minHeight: s(54),
-    borderRadius: ms(2),
   },
+  plannedProgressTodayGregorian: {
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
+  },
+  /** Ring slot is 4px taller than cycle-start's 20px digit line, so 6 + 2 keeps the same digit-to-Hijri gap. */
   plannedProgressDayHijri: {
-    marginTop: ms(4),
+    marginTop: ms(6),
+    lineHeight: ms(14),
   },
   cycleStartWeekdayLabel: {
     color: Colors.light.white,

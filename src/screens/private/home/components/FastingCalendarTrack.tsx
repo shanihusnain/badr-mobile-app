@@ -8,6 +8,8 @@ import { FastingGoalTotalCard } from "./FastingGoalTotalCard";
 import { FastingLegendCard } from "./FastingLegendCard";
 import type { FastingLegendEntry } from "../fastingLegend";
 import { TopSpace } from "@/components/atoms/TopSpace";
+import { ms } from "@/src/utils/responsive";
+import { CalendarInfoIcon, HeaderInfoIcon } from "@/assets/icons";
 
 type FastingCalendarTrackProps = {
   variant: "planned" | "progress";
@@ -45,6 +47,8 @@ export function FastingCalendarTrack({
   const currentDate = windowStartDate
     ? windowStartDate.slice(0, 8) + "01"
     : undefined;
+  const showCalendar = Boolean(hasCalendar && windowStartDate && windowEndDate);
+  const trimmedFootnote = footnote?.trim();
 
   return (
     <View style={styles.fastingCalendarTrack}>
@@ -70,20 +74,37 @@ export function FastingCalendarTrack({
           onClose={onCloseLegendCard}
         />
       ) : null}
-      {hasCalendar && windowStartDate && windowEndDate ? (
-        <View style={styles.fastingCalendarWrapper}>
-          <CalendarGrid
-            mode="planned_progress"
-            currentDate={currentDate ?? windowStartDate}
-            windowStartDate={windowStartDate}
-            windowEndDate={windowEndDate}
-            plannedFastMarkers={markers}
-            bgColor={Colors.light.greybuttonBackground}
-          />
+      {showCalendar || trimmedFootnote ? (
+        <View style={styles.fastingCalendarWithFootnote}>
+          {hasCalendar && windowStartDate && windowEndDate ? (
+            <View style={styles.fastingCalendarWrapper}>
+              <CalendarGrid
+                mode="planned_progress"
+                currentDate={currentDate ?? windowStartDate}
+                windowStartDate={windowStartDate}
+                windowEndDate={windowEndDate}
+                plannedFastMarkers={markers}
+                bgColor={Colors.light.greybuttonBackground}
+              />
+            </View>
+          ) : null}
+          {trimmedFootnote ? (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: ms(8),
+                paddingHorizontal: ms(24),
+              }}
+            >
+              <CalendarInfoIcon />
+              <Text style={styles.fastingInfoBannerText}>
+                {trimmedFootnote}
+              </Text>
+            </View>
+          ) : null}
         </View>
-      ) : null}
-      {footnote?.trim() ? (
-        <Text style={styles.fastingInfoBannerText}>{footnote.trim()}</Text>
       ) : null}
     </View>
   );

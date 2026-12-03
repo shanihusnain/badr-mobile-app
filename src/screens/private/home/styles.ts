@@ -979,13 +979,10 @@ export const styles = StyleSheet.create({
     borderRadius: ms(10),
   },
   fastingInfoBannerText: {
-    flex: 1,
-    flexShrink: 1,
-    minWidth: 0,
-    color: Colors.light.white,
-    fontFamily: fonts.primary.regular,
-    fontWeight: "400",
-    fontSize: ms(14),
+    color: Colors.light.grey,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: ms(10),
   },
   fastingInfoBannerClose: {
     flexShrink: 0,
@@ -1065,14 +1062,15 @@ export const styles = StyleSheet.create({
     fontFamily: fonts.primary.medium,
     color: Colors.light.white,
     textAlign: "center",
+    letterSpacing: 0.2,
   },
   fastingCycleIslamicDate: {
-    fontWeight: "400",
+    fontWeight: "500",
     fontSize: ms(12),
-    fontFamily: fonts.primary.regular,
+    fontFamily: fonts.primary.medium,
     color: Colors.light.grey,
     textAlign: "center",
-    marginTop: ms(4),
+    marginTop: ms(8),
   },
   fastingLegendCard: {
     width: "100%",
@@ -1187,6 +1185,9 @@ export const styles = StyleSheet.create({
     fontFamily: fonts.primary.regular,
     letterSpacing: ms(0.1),
     color: Colors.light.grey,
+  },
+  fastingCalendarWithFootnote: {
+    gap: ms(12),
   },
   fastingCalendarWrapper: {
     borderRadius: ms(12),
