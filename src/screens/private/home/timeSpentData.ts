@@ -111,6 +111,26 @@ export function formatHoursToTimeLabel(hours: number): string {
   return `${h}${hourLabel} ${m}${minLabel}`;
 }
 
+/** Y-axis top = tallest bar (rounded up to a whole hour), split into 3 equal steps. */
+export function buildTimeSpentYAxis(maxBarHours: number): {
+  yMax: number;
+  yTicks: number[];
+} {
+  const yMax = Math.max(1, Math.ceil(maxBarHours));
+  const step = yMax / 3;
+  const yTicks = [0, 1, 2, 3].map((index) =>
+    Number((step * index).toFixed(2)),
+  );
+  return { yMax, yTicks };
+}
+
+export function formatHoursToClockLabel(hours: number): string {
+  const totalMinutes = Math.round(hours * 60);
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return `${h}:${String(m).padStart(2, "0")}`;
+}
+
 export function formatTotalTime(hours: number): string {
   const totalMinutes = Math.round(hours * 60);
   const h = Math.floor(totalMinutes / 60);
@@ -314,7 +334,7 @@ export function transformBackendRows(
       return {
         label: cleanLabel,
         percent: 0,
-        timeLabel: formatHoursToTimeLabel(0),
+        timeLabel: formatHoursToClockLabel(0),
         progressPercent: 0,
       };
     });
@@ -327,7 +347,7 @@ export function transformBackendRows(
       return {
         label: cleanLabel,
         percent: row.percent ?? 0,
-        timeLabel: formatHoursToTimeLabel(categoryHours),
+        timeLabel: formatHoursToClockLabel(categoryHours),
         progressPercent: row.percent ?? 0,
       };
     });
@@ -338,7 +358,7 @@ export function transformBackendRows(
     return {
       label: cleanLabel,
       percent: row.percent ?? 0,
-      timeLabel: formatHoursToTimeLabel((row.minutes ?? 0) / 60),
+      timeLabel: formatHoursToClockLabel((row.minutes ?? 0) / 60),
       progressPercent: row.percent ?? 0,
     };
   });
@@ -437,7 +457,7 @@ function buildBreakdownFromWeights(
       percent: Math.round(
         useStaticPercents ? category.weight : progressPercent,
       ),
-      timeLabel: formatHoursToTimeLabel(hours),
+      timeLabel: formatHoursToClockLabel(hours),
       progressPercent,
     };
   });
