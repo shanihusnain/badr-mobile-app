@@ -131,14 +131,7 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
       translateGoalsDataTitle: (key) =>
         i18n.t(`goalsData.${key}.title`, { defaultValue: "" }),
     });
-  }, [
-    category,
-    categoryGoals?.goals,
-    i18n,
-    isLoading,
-    slug,
-    summary,
-  ]);
+  }, [category, categoryGoals?.goals, i18n, isLoading, slug, summary]);
 
   if (!slug) {
     return (
@@ -187,7 +180,7 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
   };
 
   return (
-    <BlackScreenWrapper edges={["bottom", "left", "right"]}>
+    <BlackScreenWrapper edges={["left", "right"]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
