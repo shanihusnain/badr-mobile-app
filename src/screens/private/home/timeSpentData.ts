@@ -111,12 +111,19 @@ export function formatHoursToTimeLabel(hours: number): string {
   return `${h}${hourLabel} ${m}${minLabel}`;
 }
 
-/** Y-axis top = tallest bar (rounded up to a whole hour), split into 3 equal steps. */
+/** Default axis when there is no data: 0, 5, 10, 15. */
+const EMPTY_Y_AXIS_MAX = 15;
+
+/**
+ * Y-axis top = tallest bar (rounded up to a whole hour), split into 3 equal steps.
+ * Not capped: the top grows with the data. With no data, falls back to 0–15.
+ */
 export function buildTimeSpentYAxis(maxBarHours: number): {
   yMax: number;
   yTicks: number[];
 } {
-  const yMax = Math.max(1, Math.ceil(maxBarHours));
+  const yMax =
+    maxBarHours > 0 ? Math.ceil(maxBarHours) : EMPTY_Y_AXIS_MAX;
   const step = yMax / 3;
   const yTicks = [0, 1, 2, 3].map((index) =>
     Number((step * index).toFixed(2)),
