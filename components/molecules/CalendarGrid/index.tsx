@@ -912,6 +912,7 @@ export const CalendarGrid = ({
             (mode === "cycle_start" || mode === "white_days_achievement") &&
               styles.cycleStartDayCell,
             mode === "dob" && styles.dobDayCell,
+            mode === "planned_progress" && styles.plannedProgressDayCell,
             mode !== "cycle_start" ? cellBg : null,
             { opacity: cellOpacity },
           ]}
@@ -1064,6 +1065,7 @@ export const CalendarGrid = ({
         <View
           style={[
             isCycleStartMode ? styles.cycleStartGrid : styles.cycleGrid,
+            mode === "planned_progress" && styles.plannedProgressGrid,
             {
               backgroundColor: bgColor ?? Colors.light.calendarBg,
             },
@@ -1077,6 +1079,8 @@ export const CalendarGrid = ({
                   styles.weekdayLabel,
                   isCycleStartMode && styles.cycleStartWeekdayLabel,
                   mode === "dob" && styles.dobWeekdayLabel,
+                  mode === "planned_progress" &&
+                    styles.plannedProgressWeekdayLabel,
                 ]}
               >
                 {t(key as any)}
@@ -1101,6 +1105,8 @@ export const CalendarGrid = ({
                         styles.paddingDayCell,
                         isCycleStartMode && styles.cycleStartPaddingDayCell,
                         mode === "dob" && styles.dobPaddingDayCell,
+                        mode === "planned_progress" &&
+                          styles.plannedProgressPaddingDayCell,
                       ]}
                     />
                   )}
@@ -1315,10 +1321,33 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
   },
-  /** Ring slot is 4px taller than cycle-start's 20px digit line, so 6 + 2 keeps the same digit-to-Hijri gap. */
+  /** Figma: Hijri sits just under the ring (~18pt centre-to-centre with the Gregorian digit). */
   plannedProgressDayHijri: {
-    marginTop: ms(6),
-    lineHeight: ms(14),
+    marginTop: ms(2),
+    lineHeight: ms(12),
+  },
+  /**
+   * Cell hugs its content (24 ring slot + 2 gap + 12 Hijri line = 38) so the
+   * marginBottom is the exact visual gap between rows — Figma: 12.
+   */
+  plannedProgressDayCell: {
+    height: ms(38),
+    marginBottom: ms(12),
+  },
+  /**
+   * No top padding: the parent fasting track's gap (HOME_SECTION_GAP = 24)
+   * is the full Figma spacing between the legend card and the weekday names.
+   */
+  plannedProgressGrid: {
+    paddingTop: 0,
+  },
+  /** Figma: 16 between the weekday names and the first row of dates. */
+  plannedProgressWeekdayLabel: {
+    marginBottom: ms(16),
+  },
+  plannedProgressPaddingDayCell: {
+    height: ms(38),
+    marginBottom: ms(12),
   },
   cycleStartWeekdayLabel: {
     color: Colors.light.white,
