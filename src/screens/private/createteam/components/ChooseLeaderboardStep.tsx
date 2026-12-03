@@ -127,10 +127,11 @@ export function ChooseLeaderboardStep({
             <Pressable
               onPress={() => console.log("Leaderboard help")}
               hitSlop={8}
+              style={styles.helpButton}
             >
               <Ionicons
                 name="help-circle-outline"
-                size={16}
+                size={20}
                 color={Colors.light.white}
               />
             </Pressable>
@@ -220,13 +221,16 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 8,
   },
+  helpButton: {
+    marginRight: 45,
+  },
   introSubtitle: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontSize: 12,
-    lineHeight: 12,
-    opacity: 0.90,
+    fontWeight: "400",
+    lineHeight: 13,
   },
   categoryRow: {
     flexDirection: "row",
