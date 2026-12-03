@@ -49,6 +49,7 @@ export function TeamProfileTabs({
           styles.tab,
           styles.tabWithChevron,
           rankActive && styles.tabActive,
+          rankActive && styles.tabRankActiveOpacity,
           rankActive && activeTab === "rank" && styles.tabRankActive,
         ]}
         onPress={onRankPress}
@@ -56,7 +57,7 @@ export function TeamProfileTabs({
         <Text
           style={[
             styles.tabText,
-            !rankActive && styles.tabTextInactive,
+            !rankActive && styles.tabTextInactiveGrey,
             activeTab === "rank" && !rankHighlighted && styles.tabTextRank,
           ]}
           numberOfLines={1}
@@ -66,7 +67,7 @@ export function TeamProfileTabs({
         <Feather
           name={rankHighlighted ? "chevron-up" : "chevron-down"}
           size={14}
-          color={Colors.light.white}
+          color={rankActive ? Colors.light.white : Colors.light.grey}
         />
       </Pressable>
 
@@ -77,7 +78,7 @@ export function TeamProfileTabs({
         <Text
           style={[
             styles.tabText,
-            activeTab !== "chat" && styles.tabTextInactive,
+            activeTab !== "chat" && styles.tabTextInactiveGrey,
           ]}
         >
           CHAT
