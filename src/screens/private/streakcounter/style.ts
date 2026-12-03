@@ -219,7 +219,8 @@ const createStyles = (scale: number = 1) => {
       marginBottom: s(8),
     },
     progressLineBg: {
-      width: "100%",
+      width: "94%",
+      alignSelf: "center",
       height: s(5),
       backgroundColor: "rgba(255, 255, 255, 0.2)",
       borderRadius: s(12),

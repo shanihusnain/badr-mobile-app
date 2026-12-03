@@ -1,4 +1,5 @@
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { MissedZakatFlowCardIcon } from "@/assets/icons/MissedZakatFlowCardIcon";
 import {
   hasDurationDetails,
   hasDurationTimeline,
@@ -57,8 +58,6 @@ export function TodayGoalProgressCard({ entry }: Props) {
   // Shared circle before each description (Fajr, Duha, Sunnah, etc.).
   const iconCircleSize = s(28);
   const iconSize = iconCircleSize * 0.62;
-  const entryIcon = resolveMyDayEntryIcon(entry, Colors.light.white, iconSize);
-
   // Same goal-level glyph as categories / ibadah detail (not the slot icon).
   const chipGoalId =
     entry.goalType != null
@@ -67,10 +66,25 @@ export function TodayGoalProgressCard({ entry }: Props) {
           entry.goalType,
         )
       : null;
-  const chipIbadahIcon =
-    chipGoalId != null
-      ? getDetailedIbadahIcon(chipGoalId, Colors.light.white, ms(16))
-      : null;
+  const isMissedZakat = chipGoalId === "sadaqah-zakat";
+  const entryIcon = isMissedZakat ? (
+    <MissedZakatFlowCardIcon
+      color={Colors.light.white}
+      size={iconSize}
+      backdropColor={StyleSheet.flatten(styles.dayProgressEntryIconCircle).backgroundColor as string}
+    />
+  ) : (
+    resolveMyDayEntryIcon(entry, Colors.light.white, iconSize)
+  );
+  const chipIbadahIcon = isMissedZakat ? (
+    <MissedZakatFlowCardIcon
+      color={Colors.light.white}
+      size={ms(16)}
+      backdropColor={Colors.light.green}
+    />
+  ) : chipGoalId != null ? (
+    getDetailedIbadahIcon(chipGoalId, Colors.light.white, ms(16))
+  ) : null;
 
   return (
     <View style={[styles.dayProgressCard, styles.dayProgressCardSwipeChild]}>

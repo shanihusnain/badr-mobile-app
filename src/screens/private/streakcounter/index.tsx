@@ -258,7 +258,7 @@ export default function StreakCounter({ date }: { date?: string }) {
               </View>
 
               <Text style={styles.milestoneSubtext} numberOfLines={2}>
-                {milestone?.suffix}
+                {milestone?.suffix?.replace(/\s+(next)\s+/i, "\n$1 ")}
               </Text>
             </View>
 

@@ -11,6 +11,7 @@ import {
   buildCategoryBreakdown,
   buildCycleWeeklyChartData,
   buildWeeklyChartData,
+  buildTimeSpentYAxis,
   formatTotalTime,
   getPeriodRangeLabel,
   transformBackendChartData,
@@ -146,8 +147,7 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
     Boolean(chartData.length);
 
   const maxBarHours = Math.max(...chartData.map((item) => item.hours), 0);
-  const yMax = Math.max(15, Math.ceil(maxBarHours / 5) * 5);
-  const yTicks = [0, Math.round(yMax / 3), Math.round((yMax * 2) / 3), yMax];
+  const { yMax, yTicks } = buildTimeSpentYAxis(maxBarHours);
 
   const handleBarPress = useCallback((index: number) => {
     setSelectedBarIndex((current) => (current === index ? null : index));

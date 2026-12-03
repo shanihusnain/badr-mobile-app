@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import {
+  buildTimeSpentYAxis,
   formatTotalTime,
   getPeriodRangeLabel,
   transformBackendChartData,
@@ -112,8 +113,7 @@ export function TimeSpentOverview({
     chartData.length > 0
       ? Math.max(...chartData.map((item) => item.hours), 0)
       : 0;
-  const yMax = Math.max(15, Math.ceil(maxBarHours / 5) * 5);
-  const yTicks = [0, Math.round(yMax / 3), Math.round((yMax * 2) / 3), yMax];
+  const { yMax, yTicks } = buildTimeSpentYAxis(maxBarHours);
 
   const canGoPrevious = Boolean(
     timeSpentData?.navigation?.previousEndDate != null,
