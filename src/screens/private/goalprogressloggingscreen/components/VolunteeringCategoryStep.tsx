@@ -9,6 +9,8 @@ import {
 import { ScrollView } from "react-native-gesture-handler";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useUniformDropdownLabelScale } from "./useUniformDropdownLabelScale";
+import { useFlowCardMenuFit } from "./useFlowCardMenuFit";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { FlowCardFoodReliefIcon } from "@/assets/icons/FlowCardFoodReleifIcon";
@@ -27,9 +29,7 @@ type Props = {
 };
 
 /** Visible rows in the open menu (same as Lillah: two at a time, scroll for rest). */
-const VISIBLE_MENU_ROWS = 2;
 const MENU_ROW_HEIGHT = ms(25);
-const MENU_LIST_VERTICAL_PADDING = ms(7);
 
 function CategoryIcon({
   id,
@@ -67,8 +67,18 @@ export function VolunteeringCategoryStep({
     (c) => c.id !== selectedCategory,
   );
 
+  // One font size for every label in this dropdown (driven by the longest).
+  const labelScale = useUniformDropdownLabelScale(
+    VOLUNTEERING_CATEGORIES.map((c) => c.label),
+    { trigger: styles.dropdownLabel, item: styles.radioLabel },
+  );
+  // Menu ends 3pt above the flow card bottom edge; extra options scroll.
+  const { menuRef, onMenuLayout, menuMaxHeight, isFitReady } =
+    useFlowCardMenuFit(isOpen);
+
   return (
     <View style={styles.container}>
+      {labelScale.measureLayer}
       {/* Trigger stays fixed; subtext + menu overlay below so layout never jumps. */}
       <TouchableOpacity
         style={styles.dropdown}
@@ -76,7 +86,11 @@ export function VolunteeringCategoryStep({
         activeOpacity={0.85}
       >
         <CategoryIcon id={selected.id} size={ms(18)} />
-        <Text style={styles.dropdownLabel} numberOfLines={1}>
+        <Text
+          style={[styles.dropdownLabel, labelScale.fontStyle("trigger")]}
+          numberOfLines={1}
+          onLayout={labelScale.onSlotLayout("trigger")}
+        >
           {selected.label}
         </Text>
         <Ionicons
@@ -91,7 +105,17 @@ export function VolunteeringCategoryStep({
           ({selected.description})
         </Text>
       ) : (
-        <View style={styles.radioList}>
+        <View
+          ref={menuRef}
+          onLayout={onMenuLayout}
+          style={[
+            styles.radioList,
+            { maxHeight: menuMaxHeight },
+            (!labelScale.isSlotMeasured("item") || !isFitReady) && {
+              opacity: 0,
+            },
+          ]}
+        >
           <ScrollView
             style={styles.radioScroll}
             contentContainerStyle={styles.radioScrollContent}
@@ -128,10 +152,9 @@ export function VolunteeringCategoryStep({
                     <CategoryIcon id={cat.id} size={ms(18)} />
                   </View>
                   <Text
-                    style={styles.radioLabel}
+                    style={[styles.radioLabel, labelScale.fontStyle("item")]}
                     numberOfLines={1}
-                    adjustsFontSizeToFit={Platform.OS === "android"}
-                    minimumFontScale={0.85}
+                    onLayout={labelScale.onSlotLayout("item")}
                   >
                     {cat.label}
                   </Text>
@@ -200,11 +223,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
-    maxHeight: MENU_ROW_HEIGHT * VISIBLE_MENU_ROWS + MENU_LIST_VERTICAL_PADDING,
     overflow: "hidden",
   },
   radioScroll: {
-    maxHeight: MENU_ROW_HEIGHT * VISIBLE_MENU_ROWS,
+    // Shrinks to the measured menu cap; scrolls when options do not fit.
+    flexShrink: 1,
   },
   radioScrollContent: {
     paddingBottom: 0,

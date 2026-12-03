@@ -8,6 +8,8 @@ import {
 } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useUniformDropdownLabelScale } from "./useUniformDropdownLabelScale";
+import { useFlowCardMenuFit } from "./useFlowCardMenuFit";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { SadaqahDropDownHonoringParentsIcon } from "@/assets/icons/SadqahDropDownHonoringParentsIcon";
@@ -34,12 +36,16 @@ type Props = {
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
-/** Same as Lillah: two rows visible, scroll for the rest. */
-const VISIBLE_MENU_ROWS = 2;
-const MENU_ROW_HEIGHT = ms(25);
-const MENU_LIST_VERTICAL_PADDING = ms(7);
+/**
+ * Figma (Sadaqah Goals › "Step 2 cont." menu 1:48629): the full category list
+ * is shown — no scroll — overlaying the step card and extending past its
+ * bottom edge. 18-tall rows, 6 gap, 14 radio, 18 icon.
+ */
+const MENU_ROW_HEIGHT = ms(18);
+const MENU_ROW_GAP = ms(6);
 /** Dropdown icons are designed at 18×18; keep them uniform in the menu. */
-const DROPDOWN_ICON_SIZE = ms(16);
+const DROPDOWN_ICON_SIZE = ms(18);
+const RADIO_SIZE = ms(14);
 
 function CategoryIcon({
   id,
@@ -58,10 +64,7 @@ function CategoryIcon({
       );
     case "sponsoring-orphans":
       return (
-        <SadaqahDropDownSponsiringIcon
-          size={size}
-          color={Colors.light.white}
-        />
+        <SadaqahDropDownSponsiringIcon size={size} color={Colors.light.white} />
       );
     case "building-wells":
       return (
@@ -90,10 +93,7 @@ function CategoryIcon({
       );
     case "providing-healthcare":
       return (
-        <SadaqahDropDownHealthCareIcon
-          size={size}
-          color={Colors.light.white}
-        />
+        <SadaqahDropDownHealthCareIcon size={size} color={Colors.light.white} />
       );
     case "spreading-knowledge":
       return (
@@ -104,9 +104,7 @@ function CategoryIcon({
         <SadaqahDropDownCloathingIcon size={size} color={Colors.light.white} />
       );
     case "planting-trees":
-      return (
-        <SadaqahDropDownTreeIcon size={size} color={Colors.light.white} />
-      );
+      return <SadaqahDropDownTreeIcon size={size} color={Colors.light.white} />;
     default:
       return null;
   }
@@ -128,15 +126,29 @@ export function SadaqahJariyahCategoryStep({
     (c) => c.id !== selectedCategory,
   );
 
+  // One font size for every label in this dropdown (driven by the longest).
+  const labelScale = useUniformDropdownLabelScale(
+    SADAQAH_JARIYAH_CATEGORIES.map((c) => c.label),
+    { trigger: styles.dropdownLabel, item: styles.radioLabel },
+  );
+  // Menu ends 3pt above the flow card bottom edge; extra options scroll.
+  const { menuRef, onMenuLayout, menuMaxHeight, isFitReady } =
+    useFlowCardMenuFit(isOpen);
+
   return (
     <View style={styles.container}>
+      {labelScale.measureLayer}
       <TouchableOpacity
         style={styles.dropdown}
         onPress={() => setIsOpen((v) => !v)}
         activeOpacity={0.85}
       >
         <CategoryIcon id={selected.id} size={ms(19)} />
-        <Text style={styles.dropdownLabel} numberOfLines={1}>
+        <Text
+          style={[styles.dropdownLabel, labelScale.fontStyle("trigger")]}
+          numberOfLines={1}
+          onLayout={labelScale.onSlotLayout("trigger")}
+        >
           {selected.label}
         </Text>
         <Ionicons
@@ -151,7 +163,17 @@ export function SadaqahJariyahCategoryStep({
           ({selected.description})
         </Text>
       ) : (
-        <View style={styles.radioList}>
+        <View
+          ref={menuRef}
+          onLayout={onMenuLayout}
+          style={[
+            styles.radioList,
+            { maxHeight: menuMaxHeight },
+            (!labelScale.isSlotMeasured("item") || !isFitReady) && {
+              opacity: 0,
+            },
+          ]}
+        >
           <ScrollView
             style={styles.radioScroll}
             contentContainerStyle={styles.radioScrollContent}
@@ -188,10 +210,9 @@ export function SadaqahJariyahCategoryStep({
                     <CategoryIcon id={cat.id} size={DROPDOWN_ICON_SIZE} />
                   </View>
                   <Text
-                    style={styles.radioLabel}
+                    style={[styles.radioLabel, labelScale.fontStyle("item")]}
                     numberOfLines={1}
-                    adjustsFontSizeToFit={Platform.OS === "android"}
-                    minimumFontScale={0.85}
+                    onLayout={labelScale.onSlotLayout("item")}
                   >
                     {cat.label}
                   </Text>
@@ -247,42 +268,45 @@ const styles = StyleSheet.create({
     // Flush with dropdown left edge (same as trigger).
     paddingHorizontal: 0,
   },
+  /**
+   * Figma 1:48629 styling (#081A2F, radius 4, 4 below the trigger). Height is
+   * capped at runtime by useFlowCardMenuFit so it ends 3pt above the card edge.
+   */
   radioList: {
     position: "absolute",
     top: "100%",
     left: 0,
     right: 0,
-    marginTop: Platform.OS === "android" ? 0.3 : 4,
+    marginTop: ms(4),
     backgroundColor: Colors.light.blackBackground,
-    borderRadius: ms(8),
+    borderRadius: ms(4),
     paddingVertical: ms(6),
+    paddingHorizontal: ms(6),
+    overflow: "hidden",
     zIndex: 999,
     elevation: 12,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
-    // Exactly two rows visible; remaining categories scroll inside.
-    maxHeight: MENU_ROW_HEIGHT * VISIBLE_MENU_ROWS + MENU_LIST_VERTICAL_PADDING,
-    overflow: "hidden",
   },
   radioScroll: {
-    maxHeight: MENU_ROW_HEIGHT * VISIBLE_MENU_ROWS,
+    // Shrinks to the measured menu cap; scrolls when options do not fit.
+    flexShrink: 1,
   },
   radioScrollContent: {
-    paddingBottom: ms(2),
+    gap: MENU_ROW_GAP,
   },
   radioRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(5),
+    gap: ms(4),
     height: MENU_ROW_HEIGHT,
-    paddingHorizontal: ms(12),
   },
   radioCircle: {
-    width: ms(16),
-    height: ms(16),
-    borderRadius: ms(8),
+    width: RADIO_SIZE,
+    height: RADIO_SIZE,
+    borderRadius: RADIO_SIZE / 2,
     borderWidth: 1.5,
     borderColor: Colors.light.grey,
     alignItems: "center",
@@ -292,9 +316,9 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.green,
   },
   radioDot: {
-    width: ms(8),
-    height: ms(8),
-    borderRadius: ms(4),
+    width: ms(7),
+    height: ms(7),
+    borderRadius: ms(3.5),
     backgroundColor: Colors.light.green,
   },
   catIconCirclePlain: {
@@ -304,11 +328,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
+  /** Figma: SF Pro Text Medium 14 / 18, tracking -0.5. */
   radioLabel: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: ms(13),
+    fontSize: ms(14),
+    lineHeight: ms(18),
+    letterSpacing: -0.5,
     fontWeight: "500",
   },
 });

@@ -946,6 +946,19 @@ export const styles = StyleSheet.create({
   dayProgressCardSwipeChild: {
     marginBottom: 0,
   },
+  /** Loading chip: same green pill as the time badge, glyph centred (no time). */
+  dayProgressLoadingBadge: {
+    justifyContent: "center",
+  },
+  /**
+   * Figma loading card: 106 tall; header ~50, so the centred
+   * "Loading Progress" line sits in the remaining space above paddingBottom.
+   */
+  dayProgressLoadingBody: {
+    minHeight: ms(46),
+    alignItems: "center",
+    justifyContent: "center",
+  },
   todayProgressSwipeWrapper: {
     borderRadius: ms(10),
     marginBottom: ms(10),

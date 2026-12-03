@@ -1,4 +1,4 @@
-import React from "react";
+import React, { createContext, useCallback, useMemo, useRef } from "react";
 import {
   View,
   Text,
@@ -16,6 +16,17 @@ import {
   FlowCardChevronForwardIcon,
 } from "@/assets/icons";
 import { ms } from "@/src/utils/responsive";
+
+/**
+ * Lets content inside a FlowCard (e.g. dropdown menus) find the card's bottom
+ * edge in window coordinates, so menus can stop just above it instead of
+ * running across the card's lower edge.
+ */
+export type FlowCardBounds = {
+  measureBottom: (onBottom: (windowBottomY: number) => void) => void;
+};
+
+export const FlowCardBoundsContext = createContext<FlowCardBounds | null>(null);
 
 type FlowCardProps = {
   headerIcon: React.ReactNode;
@@ -71,93 +82,115 @@ export const FlowCard: React.FC<FlowCardProps> = ({
     ? FlowCardChevronBackIcon
     : FlowCardChevronForwardIcon;
 
+  const cardRef = useRef<View>(null);
+  const measureBottom = useCallback(
+    (onBottom: (windowBottomY: number) => void) => {
+      cardRef.current?.measureInWindow((_x, y, _w, h) => onBottom(y + h));
+    },
+    [],
+  );
+  const bounds = useMemo<FlowCardBounds>(
+    () => ({ measureBottom }),
+    [measureBottom],
+  );
+
   return (
-    <View
-      style={[autoHeight ? styles.flowCardAutoHeight : styles.flowCard, style]}
-    >
-      <View style={[styles.flowHeader, headerStyle]}>
-        <View style={styles.flowIconCircle}>{headerIcon}</View>
-        <Text
-          style={styles.flowHeaderText}
-          numberOfLines={headerSingleLine ? 1 : 2}
-          adjustsFontSizeToFit
-          minimumFontScale={headerSingleLine ? 0.8 : 0.85}
-        >
-          {headerLabel}
-        </Text>
-      </View>
+    <FlowCardBoundsContext.Provider value={bounds}>
+      <View
+        ref={cardRef}
+        style={[
+          autoHeight ? styles.flowCardAutoHeight : styles.flowCard,
+          style,
+        ]}
+      >
+        <View style={[styles.flowHeader, headerStyle]}>
+          <View style={styles.flowIconCircle}>{headerIcon}</View>
+          <Text
+            style={styles.flowHeaderText}
+            numberOfLines={headerSingleLine ? 1 : 2}
+            adjustsFontSizeToFit
+            minimumFontScale={headerSingleLine ? 0.8 : 0.85}
+          >
+            {headerLabel}
+          </Text>
+        </View>
 
-      <View style={[styles.flowContent, contentStyle]}>{children}</View>
+        <View style={[styles.flowContent, contentStyle]}>{children}</View>
 
-      {showFooter ? (
-        <View style={styles.flowFooter}>
-          {footerLeading}
-          <View style={styles.navGroup}>
-            <TouchableOpacity
-              style={[styles.navButton, !canGoBack && { opacity: 0.65 }]}
-              onPress={onBack}
-              disabled={!canGoBack}
-              activeOpacity={0.8}
-            >
-              <BackIcon
-                Size={8}
-                Color={
-                  canGoBack ? Colors.light.white : Colors.light.white + "E6"
-                }
-              />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.navButton, !canGoForward && { opacity: 0.65 }]}
-              onPress={onForward}
-              disabled={!canGoForward}
-              activeOpacity={0.8}
-            >
-              <ForwardIcon
-                Size={8}
-                Color={
-                  canGoForward ? Colors.light.white : Colors.light.white + "E6"
-                }
-              />
-            </TouchableOpacity>
-          </View>
-
-          {showConfirmButton ? (
-            <TouchableOpacity
-              style={[
-                styles.confirmButton,
-                canConfirm && styles.confirmButtonActive,
-                (!canConfirm || isConfirmLoading) && styles.navButtonDisabled,
-              ]}
-              onPress={() => {
-                Keyboard.dismiss();
-                onConfirm();
-              }}
-              disabled={!canConfirm || isConfirmLoading}
-              activeOpacity={0.8}
-            >
-              {isConfirmLoading ? (
-                <ActivityIndicator
-                  size="small"
-                  color={Colors.light.white}
-                  style={{ transform: [{ scale: 0.95 }] }}
-                />
-              ) : (
-                <Ionicons
-                  name="checkmark"
-                  size={ms(17)}
-                  color={
-                    canConfirm ? Colors.light.white : Colors.light.white + "CC"
+        {showFooter ? (
+          <View style={styles.flowFooter}>
+            {footerLeading}
+            <View style={styles.navGroup}>
+              <TouchableOpacity
+                style={[styles.navButton, !canGoBack && { opacity: 0.65 }]}
+                onPress={onBack}
+                disabled={!canGoBack}
+                activeOpacity={0.8}
+              >
+                <BackIcon
+                  Size={8}
+                  Color={
+                    canGoBack ? Colors.light.white : Colors.light.white + "E6"
                   }
                 />
-              )}
-            </TouchableOpacity>
-          ) : (
-            // Keep footer height/alignment identical to time steps (confirm has
-            // translateY + larger hit area), so nav chevrons don't jump.
-            <View style={styles.confirmButtonPlaceholder} />
-          )}
-        </View>
-      ) : null}
-    </View>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.navButton, !canGoForward && { opacity: 0.65 }]}
+                onPress={onForward}
+                disabled={!canGoForward}
+                activeOpacity={0.8}
+              >
+                <ForwardIcon
+                  Size={8}
+                  Color={
+                    canGoForward
+                      ? Colors.light.white
+                      : Colors.light.white + "E6"
+                  }
+                />
+              </TouchableOpacity>
+            </View>
+
+            {showConfirmButton ? (
+              <TouchableOpacity
+                style={[
+                  styles.confirmButton,
+                  canConfirm && styles.confirmButtonActive,
+                  (!canConfirm || isConfirmLoading) && styles.navButtonDisabled,
+                ]}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  onConfirm();
+                }}
+                disabled={!canConfirm || isConfirmLoading}
+                activeOpacity={0.8}
+              >
+                {isConfirmLoading ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={Colors.light.white}
+                    style={{ transform: [{ scale: 0.95 }] }}
+                  />
+                ) : (
+                  <Ionicons
+                    name="checkmark"
+                    size={ms(17)}
+                    color={
+                      canConfirm
+                        ? Colors.light.white
+                        : Colors.light.white + "CC"
+                    }
+                  />
+                )}
+              </TouchableOpacity>
+            ) : (
+              // Keep footer height/alignment identical to time steps (confirm has
+              // translateY + larger hit area), so nav chevrons don't jump.
+              <View style={styles.confirmButtonPlaceholder} />
+            )}
+          </View>
+        ) : null}
+      </View>
+    </FlowCardBoundsContext.Provider>
   );
 };

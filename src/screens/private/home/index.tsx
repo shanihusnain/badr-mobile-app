@@ -60,7 +60,13 @@ import {
   normalizeHomeDashboardTabKey,
 } from "./mapHomeDashboard";
 import { useGetHomeDashboard } from "@/src/api/queries/useGetHomeDashboard";
-import { TodayGoalProgressCard } from "./components/TodayGoalProgressCard";
+import {
+  TodayGoalProgressCard,
+  TodayGoalProgressLoadingCard,
+} from "./components/TodayGoalProgressCard";
+
+/** Placeholder count while My Day loads with nothing cached for that day yet. */
+const MY_DAY_GENERIC_LOADING_CARDS = 2;
 import { consumeDailyProgressSheetReturn } from "./dailyProgressSheetReturn";
 import { SwipeToDeleteRow } from "./components/SwipeToDeleteRow";
 import {
@@ -585,12 +591,8 @@ export default function HomeScreen() {
     [upcomingPrayerKey],
   );
 
-  const { data: myDayDetails } = useGetMyDayDetails(
-    selectedMyDayDate,
-    selectedDayTab.toUpperCase(),
-    0,
-    100,
-  );
+  const { data: myDayDetails, isFetching: isMyDayFetching } =
+    useGetMyDayDetails(selectedMyDayDate, selectedDayTab.toUpperCase(), 0, 100);
   const { mutate: toggleMyDayVisibility, isPending: isTogglingMyDay } =
     useHandleToggleShowMyday();
   const { mutate: deleteMyDayEntry, isPending: isDeletingMyDayEntry } =
@@ -826,6 +828,12 @@ export default function HomeScreen() {
   const showTodayProgressToggle = canExpandTodayGoalProgress(
     visibleTodayGoalsProgress,
   );
+
+  /** Generic loading-card title when nothing is cached: the filter label, none for "All". */
+  const myDayLoadingFallbackTitle = useMemo(() => {
+    if (selectedDayTab.trim().toUpperCase() === "ALL") return undefined;
+    return myDayFilters.find((item) => item.key === selectedDayTab)?.label;
+  }, [myDayFilters, selectedDayTab]);
 
   const handleShowHideTodayProgress = useCallback(() => {
     if (isTogglingMyDay) return;
@@ -1334,7 +1342,39 @@ export default function HomeScreen() {
                     t("homeScreen.todayGoalsProgress")}
                 </Text>
                 <TopSpace top={24} />
-                {displayedTodayGoalsProgress.length === 0 ? (
+                {isMyDayFetching ? (
+                  // Figma "My Day – Loading Cards": one loading card per entry
+                  // already known for this day/filter (cached), else generic ones.
+                  displayedTodayGoalsProgress.length > 0 ? (
+                    displayedTodayGoalsProgress.map((entry) => (
+                      <View
+                        key={`loading-${entry.id}`}
+                        style={[
+                          styles.todayProgressSwipeWrapper,
+                          { marginBottom: 16 },
+                        ]}
+                      >
+                        <TodayGoalProgressLoadingCard entry={entry} />
+                      </View>
+                    ))
+                  ) : (
+                    Array.from({ length: MY_DAY_GENERIC_LOADING_CARDS }).map(
+                      (_, index) => (
+                        <View
+                          key={`loading-generic-${index}`}
+                          style={[
+                            styles.todayProgressSwipeWrapper,
+                            { marginBottom: 16 },
+                          ]}
+                        >
+                          <TodayGoalProgressLoadingCard
+                            fallbackTitle={myDayLoadingFallbackTitle}
+                          />
+                        </View>
+                      ),
+                    )
+                  )
+                ) : displayedTodayGoalsProgress.length === 0 ? (
                   myDayDetails?.emptyText ? (
                     <Text style={styles.todayGoalsProgressEmptyText}>
                       {myDayDetails.emptyText}

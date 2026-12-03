@@ -47,6 +47,88 @@ function DurationTimeline() {
   );
 }
 
+/** Goal id used for the green chip glyph (same as categories / ibadah detail). */
+function resolveChipGoalId(
+  entry: TodayGoalProgressEntry,
+): ReturnType<typeof goalTypeToGoalId> {
+  return entry.goalType != null
+    ? goalTypeToGoalId(
+        String(entry.apiCategory ?? entry.category),
+        entry.goalType,
+      )
+    : null;
+}
+
+/** Goal-level glyph shown inside the green chip. */
+function resolveChipIcon(entry: TodayGoalProgressEntry, size: number) {
+  const chipGoalId = resolveChipGoalId(entry);
+  if (chipGoalId === "sadaqah-zakat") {
+    return (
+      <MissedZakatFlowCardIcon
+        color={Colors.light.white}
+        size={size}
+        backdropColor={Colors.light.green}
+      />
+    );
+  }
+  return chipGoalId != null
+    ? getDetailedIbadahIcon(chipGoalId, Colors.light.white, size)
+    : null;
+}
+
+type LoadingProps = {
+  /** Known entry for this day; omit for a generic placeholder (nothing cached yet). */
+  entry?: TodayGoalProgressEntry;
+  /** Title for a generic placeholder (e.g. the selected filter label). */
+  fallbackTitle?: string;
+};
+
+/**
+ * Figma "My Day – Loading Cards": same card shell as a loaded entry, the chip
+ * shows only the goal glyph (no time), and the body is a centred
+ * "Loading Progress" line instead of the description / duration row.
+ */
+export function TodayGoalProgressLoadingCard({
+  entry,
+  fallbackTitle,
+}: LoadingProps) {
+  const title = entry
+    ? getTodayGoalTitle(entry.id, entry.goalTitle)
+    : (fallbackTitle ?? "");
+  return (
+    <View
+      style={[styles.dayProgressCard, styles.dayProgressCardSwipeChild]}
+      accessibilityRole="progressbar"
+      accessibilityLabel={i18next.t("homeScreen.myDayLoadingProgress")}
+    >
+      <View style={styles.dayProgressHeaderRow}>
+        <View style={styles.dayProgressTimeBadgeWrapper}>
+          <View
+            style={[
+              styles.dayProgressTimeBadge,
+              styles.dayProgressLoadingBadge,
+            ]}
+          >
+            <View style={styles.dayProgressTimeBadgeIconSlot}>
+              {entry ? resolveChipIcon(entry, ms(20)) : null}
+            </View>
+          </View>
+        </View>
+        {title ? (
+          <Text style={styles.dayProgressGoalTitle} numberOfLines={1}>
+            {prepareFigmaForcedSmallCapsText(title)}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.dayProgressLoadingBody}>
+        <Text style={styles.dayProgressMutedTime}>
+          {i18next.t("homeScreen.myDayLoadingProgress")}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 export function TodayGoalProgressCard({ entry }: Props) {
   const showLoggedAt = hasLoggedTime(entry);
   const showDuration = hasDurationDetails(entry);
@@ -58,33 +140,21 @@ export function TodayGoalProgressCard({ entry }: Props) {
   // Shared circle before each description (Fajr, Duha, Sunnah, etc.).
   const iconCircleSize = s(28);
   const iconSize = iconCircleSize * 0.62;
-  // Same goal-level glyph as categories / ibadah detail (not the slot icon).
-  const chipGoalId =
-    entry.goalType != null
-      ? goalTypeToGoalId(
-          String(entry.apiCategory ?? entry.category),
-          entry.goalType,
-        )
-      : null;
+  const chipGoalId = resolveChipGoalId(entry);
   const isMissedZakat = chipGoalId === "sadaqah-zakat";
   const entryIcon = isMissedZakat ? (
     <MissedZakatFlowCardIcon
       color={Colors.light.white}
       size={iconSize}
-      backdropColor={StyleSheet.flatten(styles.dayProgressEntryIconCircle).backgroundColor as string}
+      backdropColor={
+        StyleSheet.flatten(styles.dayProgressEntryIconCircle)
+          .backgroundColor as string
+      }
     />
   ) : (
     resolveMyDayEntryIcon(entry, Colors.light.white, iconSize)
   );
-  const chipIbadahIcon = isMissedZakat ? (
-    <MissedZakatFlowCardIcon
-      color={Colors.light.white}
-      size={ms(16)}
-      backdropColor={Colors.light.green}
-    />
-  ) : chipGoalId != null ? (
-    getDetailedIbadahIcon(chipGoalId, Colors.light.white, ms(16))
-  ) : null;
+  const chipIbadahIcon = resolveChipIcon(entry, ms(16));
 
   return (
     <View style={[styles.dayProgressCard, styles.dayProgressCardSwipeChild]}>
