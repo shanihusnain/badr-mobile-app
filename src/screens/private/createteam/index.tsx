@@ -6,12 +6,13 @@ import { useCreateConnectTeam } from "@/src/api/mutations/useCreateConnectTeam";
 import { useGetConnectTeamOptions } from "@/src/api/queries/useGetConnectTeamOptions";
 import axios from "axios";
 import { router, useNavigation } from "expo-router";
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { ChooseBannerStep } from "./components/ChooseBannerStep";
 import { ChooseLeaderboardStep } from "./components/ChooseLeaderboardStep";
 import { ChooseLogoStep } from "./components/ChooseLogoStep";
 import { ChooseTeamNameStep } from "./components/ChooseTeamNameStep";
+import { CreateTeamProgressModal } from "./components/CreateTeamProgressModal";
 import { createTeamStyles as styles } from "./styles";
 import type { TeamBanner } from "./teamBannerMockData";
 import type { TeamLogo } from "./teamLogoMockData";
@@ -47,15 +48,26 @@ const STEP_META: Record<
 export const CreateTeam = () => {
   const navigation = useNavigation();
   const { data: teamOptions, isLoading, isError } = useGetConnectTeamOptions();
-  const { mutateAsync: createTeam, isPending: isCreating } =
-    useCreateConnectTeam();
+  const { mutateAsync: createTeam } = useCreateConnectTeam();
 
   const [step, setStep] = useState<CreateTeamStep>("name");
+  const [creationStatus, setCreationStatus] = useState<"idle" | "creating" | "created">("idle");
+  const creationInProgress = useRef(false);
+  const mounted = useRef(true);
+  const completionTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [teamName, setTeamName] = useState("");
   const [bannerUri, setBannerUri] = useState<string | null>(null);
   const [bannerKey, setBannerKey] = useState<string | null>(null);
   const [logoUri, setLogoUri] = useState<string | null>(null);
   const [logoKey, setLogoKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (completionTimeout.current) clearTimeout(completionTimeout.current);
+    };
+  }, []);
 
   const bannerItems = useMemo<TeamBanner[]>(
     () =>
@@ -125,6 +137,7 @@ export const CreateTeam = () => {
 
   const handleLeaderboardNext = useCallback(
     async (selectedByCategory: Record<string, string[]>) => {
+      if (creationInProgress.current) return;
       const name = teamName.trim();
       const metrics = Object.values(selectedByCategory).flat();
 
@@ -149,6 +162,8 @@ export const CreateTeam = () => {
         return;
       }
 
+      creationInProgress.current = true;
+      setCreationStatus("creating");
       try {
         const created = await createTeam({
           name,
@@ -157,22 +172,29 @@ export const CreateTeam = () => {
           metrics,
         });
 
-        router.replace({
-          pathname: "/teamprofile",
-          params: {
-            teamName: created?.name ?? name,
-            ...(typeof created?.id === "string" ? { teamId: created.id } : {}),
-            ...(bannerUri ? { bannerUri } : {}),
-            ...(logoUri ? { logoUri } : {}),
-            ...(typeof created?.bannerUrl === "string"
-              ? { bannerUri: created.bannerUrl }
-              : {}),
-            ...(typeof created?.logoUrl === "string"
-              ? { logoUri: created.logoUrl }
-              : {}),
-          },
-        });
+        if (!mounted.current) return;
+        setCreationStatus("created");
+        completionTimeout.current = setTimeout(() => {
+          router.replace({
+            pathname: "/teamprofile",
+            params: {
+              teamName: created?.name ?? name,
+              ...(typeof created?.id === "string" ? { teamId: created.id } : {}),
+              ...(bannerUri ? { bannerUri } : {}),
+              ...(logoUri ? { logoUri } : {}),
+              ...(typeof created?.bannerUrl === "string"
+                ? { bannerUri: created.bannerUrl }
+                : {}),
+              ...(typeof created?.logoUrl === "string"
+                ? { logoUri: created.logoUrl }
+                : {}),
+            },
+          });
+        }, 700);
       } catch (error: unknown) {
+        if (!mounted.current) return;
+        creationInProgress.current = false;
+        setCreationStatus("idle");
         const message = axios.isAxiosError(error)
           ? error.response?.data?.message ?? error.message
           : error instanceof Error
@@ -230,9 +252,12 @@ export const CreateTeam = () => {
         <ChooseLeaderboardStep
           categories={metricCategories}
           maxMetricsPerCategory={maxMetricsPerCategory}
-          isSubmitting={isCreating}
+          isSubmitting={creationStatus !== "idle"}
           onNext={handleLeaderboardNext}
         />
+      )}
+      {creationStatus !== "idle" && (
+        <CreateTeamProgressModal status={creationStatus} />
       )}
     </View>
   );

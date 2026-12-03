@@ -131,8 +131,8 @@ export function ChooseLeaderboardStep({
             >
               <Ionicons
                 name="help-circle-outline"
-                size={20}
-                color={Colors.light.white}
+                size={24}
+                color={Colors.light.grey}
               />
             </Pressable>
           </View>
@@ -222,7 +222,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   helpButton: {
-    marginRight: 45,
+    marginRight: 55,
+    top: -9,
   },
   introSubtitle: {
     flex: 1,
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
   },
   categoryChip: {
     borderRadius: 20,
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
     paddingVertical: 8,
   },
   categoryChipActive: {
@@ -251,10 +252,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.greybuttonBackground,
   },
   categoryChipText: {
-    color: Colors.light.white,
-    fontFamily: fonts.primary.medium,
-    fontSize: 13,
-    fontWeight: "500",
+    color: Colors.light.dullWhite,
+    fontFamily: fonts.primary.regular,
+    fontSize: 14,
+    fontWeight: "400",
   },
   categoryChipTextActive: {
     color: Colors.light.white,
