@@ -323,6 +323,11 @@ export const styles = StyleSheet.create({
   categoriesStickyHeader: {
     marginBottom: HOME_SECTION_GAP,
     zIndex: 10,
+    // Must be a style key, not just the prop: ScrollView's sticky wrapper copies
+    // this child's *style* onto itself but not its pointerEvents prop. Without it
+    // the wrapper (full large-row height + margin, even when visually collapsed)
+    // swallows taps on content scrolling underneath the compact bar.
+    pointerEvents: "box-none",
   },
 
   categoryItemWrapper: {

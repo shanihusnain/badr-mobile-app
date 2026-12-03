@@ -506,10 +506,10 @@ export function HomeCategoryRingsMorph({
       onLayout={handleRowLayout}
       pointerEvents="box-none"
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.backdrop, backdropStyle]}
-      />
+      {/* Touchable on purpose (no pointerEvents="none"): it is translated to
+          exactly the visible bar, so it blocks taps on content hidden behind
+          the bar while the transparent area below passes taps through. */}
+      <Animated.View style={[styles.backdrop, backdropStyle]} />
 
       {/* Hidden measure pass for side-label widths (compact layout). */}
       <View style={styles.measureLayer} pointerEvents="none">
