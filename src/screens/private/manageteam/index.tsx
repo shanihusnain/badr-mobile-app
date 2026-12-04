@@ -5,7 +5,6 @@ import WarningModal from "@/components/atoms/WarningModal";
 import { Colors } from "@/constants/theme";
 import { useAddTeamDescription } from "@/src/api/mutations/useAddTeamDescription";
 import { showToast } from "@/src/config/toastConfig";
-import { Feather } from "@expo/vector-icons";
 import BottomSheet from "@gorhom/bottom-sheet";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -254,8 +253,8 @@ export const ManageTeam = () => {
             colors={[
               "transparent",
               "rgba(8, 26, 47, 0.15)",
-              "rgba(8, 26, 47, 0.55)",
-              "rgba(8, 26, 47, 0.9)",
+              "rgba(8, 26, 47, 0.2)",
+              "rgba(8, 26, 47, 0.40)",
               Colors.light.blackBackground,
             ]}
             locations={[0, 0.35, 0.58, 0.8, 1]}
@@ -268,9 +267,9 @@ export const ManageTeam = () => {
             onPress={() => pickImage("banner")}
           >
             <View style={styles.editIconCircle}>
-              <Feather name="edit-2" size={14} color={Colors.light.white} />
+              <PencilIcon size={18} color={Colors.light.white} />
             </View>
-            <Text style={styles.editBannerText}>EDIT YOUR BANNER</Text>
+            <Text style={styles.editBannerText}>{"EDIT YOUR\nBANNER"}</Text>
           </Pressable>
         </View>
 

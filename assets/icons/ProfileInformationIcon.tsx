@@ -9,7 +9,7 @@ export const ProfileInformationIcon = ({
   Color?: string;
   size?: number;
 }) => (
-  <Svg width={size} height={size} fill="none" stroke={Color} strokeWidth={0.0}>
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={Color} strokeWidth={0.0}>
     <Path
       fill={Color}
       stroke={Color}
