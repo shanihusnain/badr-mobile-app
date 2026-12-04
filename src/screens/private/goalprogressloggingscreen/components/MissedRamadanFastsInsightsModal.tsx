@@ -15,6 +15,7 @@ import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import type { MissedRamadanFastInsights } from "../missedRamadanFastsData";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   visible: boolean;
@@ -45,7 +46,7 @@ export function MissedRamadanFastsInsightsModal({
               {t("progressLogging.viewInsights")}
             </Text>
             <TouchableOpacity onPress={onClose} activeOpacity={0.7}>
-              <Ionicons name="close" size={22} color={Colors.light.white} />
+              <Ionicons name="close" size={ms(22)} color={Colors.light.white} />
             </TouchableOpacity>
           </View>
 
@@ -57,7 +58,7 @@ export function MissedRamadanFastsInsightsModal({
               <View style={styles.ringCheckmark}>
                 <Ionicons
                   name="checkmark-circle"
-                  size={28}
+                  size={ms(28)}
                   color={Colors.light.ringRamadan}
                 />
               </View>
@@ -65,7 +66,7 @@ export function MissedRamadanFastsInsightsModal({
                 percentage="100%"
                 progressColor={Colors.light.ringRamadan}
                 borderColor={Colors.light.dullWhiteOpacity}
-                size={160}
+                size={ms(160)}
               >
                 <View style={styles.ringInner}>
                   <Text style={styles.ringGoal}>
@@ -132,49 +133,49 @@ const styles = StyleSheet.create({
   sheet: {
     maxHeight: "92%",
     backgroundColor: Colors.light.blackBackground,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    paddingBottom: 32,
+    borderTopLeftRadius: ms(20),
+    borderTopRightRadius: ms(20),
+    paddingTop: ms(20),
+    paddingHorizontal: ms(20),
+    paddingBottom: ms(32),
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 20,
+    marginBottom: ms(20),
   },
   headerTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "700",
     letterSpacing: 0.6,
   },
   content: {
     alignItems: "center",
-    gap: 16,
-    paddingBottom: 16,
+    gap: ms(16),
+    paddingBottom: ms(16),
   },
   ringWrap: {
     alignItems: "center",
     position: "relative",
-    marginTop: 8,
+    marginTop: ms(8),
   },
   ringCheckmark: {
     position: "absolute",
-    top: -12,
+    top: ms(-12),
     zIndex: 2,
   },
   ringInner: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: ms(6),
   },
   ringGoal: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 13,
+    fontSize: ms(13),
     opacity: 0.9,
     textAlign: "center",
   },
@@ -185,55 +186,55 @@ const styles = StyleSheet.create({
   ringPercent: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 30,
+    fontSize: ms(30),
   },
   ringPercentSymbol: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 16,
-    marginLeft: 2,
+    fontSize: ms(16),
+    marginLeft: ms(2),
   },
   congratsTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 18,
+    fontSize: ms(18),
     fontWeight: "600",
     textAlign: "center",
-    lineHeight: 24,
-    paddingHorizontal: 8,
+    lineHeight: ms(24),
+    paddingHorizontal: ms(8),
   },
   congratsBody: {
     color: Colors.light.grey,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     textAlign: "center",
-    lineHeight: 20,
-    paddingHorizontal: 12,
+    lineHeight: ms(20),
+    paddingHorizontal: ms(12),
   },
   statsCard: {
     width: "100%",
     backgroundColor: Colors.light.greybuttonBackground,
-    borderRadius: 14,
-    padding: 16,
-    gap: 12,
-    marginTop: 8,
+    borderRadius: ms(14),
+    padding: ms(16),
+    gap: ms(12),
+    marginTop: ms(8),
   },
   statRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: ms(12),
   },
   statLabel: {
     color: Colors.light.grey,
     fontFamily: fonts.primary.medium,
-    fontSize: 13,
+    fontSize: ms(13),
     flex: 1,
   },
   statValue: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
   },
   statDivider: {

@@ -1,5 +1,5 @@
 import React, { type ReactElement, type ReactNode } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { Colors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -18,6 +18,7 @@ interface MoreActionButtonProps {
   onPress?: () => void;
   isHighlighted?: boolean;
   iconSize?: number;
+  style?: StyleProp<ViewStyle>;
   /**
    * Visual style. Defaults to `default` (existing FlatList look).
    * - `outline`: dark fill + green border (sheet primary action)
@@ -33,6 +34,7 @@ export default function MoreActionButton({
   onPress,
   isHighlighted = false,
   iconSize = 20,
+  style,
   variant = "default",
 }: MoreActionButtonProps): ReactElement {
   const isSheetVariant = variant === "outline" || variant === "sheet";
@@ -117,6 +119,7 @@ export default function MoreActionButton({
         variant === "default" && !isHighlighted && styles.defaultBackground,
         variant === "outline" && styles.outlineBackground,
         variant === "sheet" && styles.sheetBackground,
+        style,
       ]}
       onPress={onPress}
     >
@@ -182,6 +185,7 @@ export const styles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
     fontSize: 14,
+    lineHeight: 14,
     textTransform: "uppercase",
   },
   titleSheet: {
@@ -195,6 +199,8 @@ export const styles = StyleSheet.create({
     color: Colors.light.subtext,
     fontFamily: fonts.primary.medium,
     fontSize: 12,
+    lineHeight: 12,
+    fontWeight: "400",
     marginTop: 4,
   },
   descriptionHighlighted: {

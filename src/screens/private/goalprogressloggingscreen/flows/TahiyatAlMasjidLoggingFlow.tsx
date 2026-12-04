@@ -1,11 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import {
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import moment from "moment-hijri";
@@ -26,7 +20,6 @@ import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
-  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { useLogTahiyatAlMasjidGoal } from "@/src/api/mutations/useLogTahiyatAlMasjidGoal";
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
@@ -40,6 +33,8 @@ import {
   WhitePrayerMatIcon,
   WhiteTimerIcon,
 } from "@/assets/icons";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type TahiyatAlMasjidStepId =
   | "date"
@@ -135,7 +130,7 @@ export default function TahiyatAlMasjidLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
 
   const { mutateAsync: logTahiyat, isPending: isLogging } =
@@ -271,22 +266,22 @@ export default function TahiyatAlMasjidLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: "Which day are you logging for?",
         };
       case "prayer-right-after":
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: "Did you pray right after entering the mosque?",
         };
       case "start-time":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: "Enter start time.",
         };
       case "time-spent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: "Enter time spent.",
         };
     }
@@ -349,7 +344,7 @@ export default function TahiyatAlMasjidLoggingFlow({
   return (
     <>
       {flowMode === "active" && (
-        <Pressable style={commonStyles.backdrop} />
+        <LoggingBackdrop />
       )}
       {flowMode === "active" && (
         <TouchableOpacity
@@ -357,7 +352,7 @@ export default function TahiyatAlMasjidLoggingFlow({
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -371,9 +366,9 @@ export default function TahiyatAlMasjidLoggingFlow({
             <View style={localStyles.summaryCard}>
               <View style={localStyles.summaryBody}>
                 <View style={localStyles.summaryIconCircle}>
-                  <FlowCardMosqueIcon size={21} />
+                  <FlowCardMosqueIcon size={ms(22)} />
                 </View>
-                <View style={{ flex: 1, gap: 9 }}>
+                <View style={{ flex: 1, gap: ms(9) }}>
                   <View
                     style={[
                       localStyles.badge,
@@ -414,7 +409,7 @@ export default function TahiyatAlMasjidLoggingFlow({
                     <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -430,7 +425,7 @@ export default function TahiyatAlMasjidLoggingFlow({
                 activeOpacity={0.8}
                 disabled={isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -449,6 +444,7 @@ export default function TahiyatAlMasjidLoggingFlow({
                   !isLogging &&
                   isDurationEntered(durationHours, durationMinutes)
                 }
+                isConfirmLoading={isLogging}
                 styles={commonStyles}
                 style={commonStyles.inPlaceFlowCard}
               >
@@ -465,19 +461,19 @@ export default function TahiyatAlMasjidLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
   },
   // "In Progress" chip — light purple bg, dark blue text
   badgeInProgress: {
@@ -492,9 +488,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
     
   },
   badgeTextInProgress: {
@@ -508,48 +504,48 @@ const localStyles = StyleSheet.create({
   },
   summaryBody: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+    alignItems: "flex-start",
+    gap: ms(6),
   },
   summaryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(38),
+    height: ms(38),
+    borderRadius: ms(19),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
+    marginTop: ms(33),
   },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
     flex: 1,
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -558,7 +554,7 @@ const localStyles = StyleSheet.create({
   },
   badgeRow: {
     flexDirection: "row",
-    marginLeft: 14,
+    marginLeft: ms(14),
   },
   spacer: {
     flex: 1,

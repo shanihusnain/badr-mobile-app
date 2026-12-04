@@ -1,11 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import {
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import moment from "moment-hijri";
@@ -14,7 +8,12 @@ import { GoalData } from "../../home/components/goalsData";
 import { DateStep } from "../components/DateStep";
 import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
 import { PrayerQuantityInputStep } from "../components/PrayerQuantityInputStep";
-import { StartTimeStep, DurationStep, getCurrentStartTimeParts, isDurationEntered } from "../components/TimePickerSteps";
+import {
+  StartTimeStep,
+  DurationStep,
+  getCurrentStartTimeParts,
+  isDurationEntered,
+} from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
 import {
   styles as commonStyles,
@@ -26,7 +25,6 @@ import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
-  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { useLogShukrPrayerGoal } from "@/src/api/mutations/useLogShukrPrayerGoal";
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
@@ -40,6 +38,8 @@ import {
   WhiteTimerIcon,
 } from "@/assets/icons";
 import { ShukrPrayerDetailedIbadhasIcon } from "@/assets/icons/ShukrPrayerDetailedIbadhasIcon";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type ShukrPrayerStepId =
   | "date"
@@ -71,7 +71,8 @@ export default function ShukrPrayerLoggingFlow({
   onLogComplete,
 }: Props) {
   const { t } = useTranslation();
-  const { mutateAsync: logShukr, isPending: isLogging } = useLogShukrPrayerGoal();
+  const { mutateAsync: logShukr, isPending: isLogging } =
+    useLogShukrPrayerGoal();
 
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
@@ -134,7 +135,7 @@ export default function ShukrPrayerLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
   const quantityValue = parseInt(prayersCount || "0", 10) || 0;
 
@@ -265,22 +266,22 @@ export default function ShukrPrayerLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: "Which day are you logging for?",
         };
       case "prayers-quantity":
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: "How many 2-rak'ah prayers did you pray?",
         };
       case "start-time":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: "Enter start time.",
         };
       case "time-spent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: "Enter time spent.",
         };
     }
@@ -339,16 +340,14 @@ export default function ShukrPrayerLoggingFlow({
 
   return (
     <>
-      {flowMode === "active" && (
-        <Pressable style={commonStyles.backdrop} />
-      )}
+      {flowMode === "active" && <LoggingBackdrop />}
       {flowMode === "active" && (
         <TouchableOpacity
           style={commonStyles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -361,41 +360,40 @@ export default function ShukrPrayerLoggingFlow({
           {flowMode === "collapsed" ? (
             <View style={localStyles.summaryCard}>
               <View style={localStyles.summaryBody}>
-                <View style={localStyles.summaryIconCircle}>
-                  <ShukrPrayerDetailedIbadhasIcon
-                    color={Colors.light.white}
-                    size={25}
-                  />
-                </View>
-                <View style={{ flex: 1, gap: 9 }}>
-                  <View
+                <View
+                  style={[
+                    localStyles.badge,
+                    badgeStatus.type === "completed"
+                      ? localStyles.badgeCompleted
+                      : badgeStatus.type === "not-started"
+                        ? localStyles.badgeNotStarted
+                        : localStyles.badgeInProgress,
+                    { alignSelf: "flex-start" },
+                  ]}
+                >
+                  <Text
                     style={[
-                      localStyles.badge,
+                      localStyles.badgeText,
                       badgeStatus.type === "completed"
-                        ? localStyles.badgeCompleted
+                        ? localStyles.badgeTextCompleted
                         : badgeStatus.type === "not-started"
-                          ? localStyles.badgeNotStarted
-                          : localStyles.badgeInProgress,
-                      { alignSelf: "flex-start" },
+                          ? localStyles.badgeTextNotStarted
+                          : localStyles.badgeTextInProgress,
                     ]}
                   >
-                    <Text
-                      style={[
-                        localStyles.badgeText,
-                        badgeStatus.type === "completed"
-                          ? localStyles.badgeTextCompleted
-                          : badgeStatus.type === "not-started"
-                            ? localStyles.badgeTextNotStarted
-                            : localStyles.badgeTextInProgress,
-                      ]}
-                    >
-                      {badgeStatus.text}
-                    </Text>
+                    {badgeStatus.text}
+                  </Text>
+                </View>
+                <View style={localStyles.summaryTitleRow}>
+                  <View style={localStyles.summaryIconCircle}>
+                    <ShukrPrayerDetailedIbadhasIcon
+                      color={Colors.light.white}
+                      size={ms(22)}
+                    />
                   </View>
                   <Text
                     style={[
                       localStyles.summaryTitle,
-                      { flex: undefined },
                       frameLoading && localStyles.loadingPlaceholderText,
                     ]}
                     numberOfLines={2}
@@ -415,7 +413,7 @@ export default function ShukrPrayerLoggingFlow({
                     <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -432,7 +430,7 @@ export default function ShukrPrayerLoggingFlow({
                 activeOpacity={0.8}
                 disabled={frameLoading || isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -456,6 +454,7 @@ export default function ShukrPrayerLoggingFlow({
                   quantityValue >= 1 &&
                   isDurationEntered(durationHours, durationMinutes)
                 }
+                isConfirmLoading={isLogging}
                 styles={commonStyles}
                 style={commonStyles.inPlaceFlowCard}
               >
@@ -472,19 +471,21 @@ export default function ShukrPrayerLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
+    // Align with title text (icon 38 + row gap 6).
+    marginLeft: ms(44),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -497,9 +498,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -511,27 +512,29 @@ const localStyles = StyleSheet.create({
     color: Colors.light.notStartedTextColor,
   },
   summaryBody: {
+    gap: ms(9),
+  },
+  summaryTitleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   summaryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(38),
+    height: ms(38),
+    borderRadius: ms(19),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
   },
   summaryTitle: {
+    flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
-    flex: 1,
   },
   loadingPlaceholderText: {
     opacity: 0.35,
@@ -539,24 +542,24 @@ const localStyles = StyleSheet.create({
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },

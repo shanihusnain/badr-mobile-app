@@ -6,6 +6,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import type { ReactNode } from "react";
+import { ms } from "@/src/utils/responsive";
 
 export type InsightCardProps = {
   iconFamily?: "Ionicons" | "MaterialCommunityIcons";
@@ -48,13 +49,13 @@ export function InsightCard({
         ) : iconFamily === "Ionicons" ? (
           <Ionicons
             name={iconName as any}
-            size={14}
+            size={ms(14)}
             color={Colors.light.subtext}
           />
         ) : (
           <MaterialCommunityIcons
             name={iconName as any}
-            size={14}
+            size={ms(14)}
             color={Colors.light.subtext}
           />
         )}
@@ -103,57 +104,57 @@ export function InsightCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.light.greybuttonBackground,
-    borderRadius: 8,
-    padding: 12,
-    gap: 8,
+    borderRadius: ms(8),
+    padding: ms(12),
+    gap: ms(8),
     flex: 1,
     minWidth: "45%",
   },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 6,
-    marginTop: -3,
+    gap: ms(6),
+    marginTop: ms(-3),
   },
   title: {
     flex: 1,
     flexShrink: 1,
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.heavy,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.1,
-    lineHeight: 13,
+    lineHeight: ms(13),
   },
   valueContainer: {
     flexDirection: "row",
     alignItems: "baseline",
-    gap: 4,
-    marginTop: 2,
+    gap: ms(4),
+    marginTop: ms(2),
   },
   value: {
     color: Colors.light.white,
-    fontSize: 24,
+    fontSize: ms(24),
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
-    lineHeight: 28,
+    lineHeight: ms(28),
   },
   subValue: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
   trendBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
     alignSelf: "flex-start",
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 4,
+    paddingHorizontal: ms(6),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(4),
   },
   trendUp: {
     backgroundColor: Colors.light.lightgreen,
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.calendarBg,
   },
   trendText: {
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
@@ -175,23 +176,23 @@ const styles = StyleSheet.create({
   footerBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
     alignSelf: "flex-start",
     backgroundColor: Colors.light.calendarBg,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 4,
-    marginTop: 4,
+    paddingHorizontal: ms(6),
+    paddingVertical: ms(3),
+    borderRadius: ms(4),
+    marginTop: ms(4),
   },
   footerDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
+    width: ms(5),
+    height: ms(5),
+    borderRadius: ms(2.5),
     backgroundColor: Colors.light.subtext,
   },
   footerText: {
     color: Colors.light.subtext,
-    fontSize: 9,
+    fontSize: ms(9),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },

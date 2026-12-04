@@ -5,6 +5,7 @@ import { AppleIcon } from "./AppleIcon";
 import { AddLoggingFlowIcon } from "./AddLoggingFlowIcon";
 import { AimIcon } from "./AimIcon";
 import { AchivementArrowIcon } from "./AchivementArrowIcon";
+import { AddGoalIcon } from "./AddGoalIcon";
 //B
 import { BirthIcon } from "./BirthIcon";
 import { BadarNameLogo } from "./BadarNameLogo";
@@ -19,10 +20,13 @@ import { ClockIcon } from "./ClockIcon";
 import { CreateAccountCalenderIcon } from "./CreateAccountCalenderIcon";
 import { ChevronUpIcon } from "./ChecvronUpIcon";
 import { ChevronDownIcon } from "./ChevronDownIcon";
+import { CalendarWarning } from "./CalendarWarning";
+import { CalendarInfoIcon } from "./CalendarInfoIcon";
 //D
 import { DocumentIcon } from "./DocumentIcon";
 import { DocumentSearchIcon } from "./DocumentSearchIcon";
 import { DotsWithCircle } from "./DotsWithcircle";
+import { DawoodCycleRefresh } from "./DawoodCycleRefresh";
 
 import { DashBoardCalenderIcon } from "./DashBoardCalenderIcon";
 import { DashBoardHandHeartIcon } from "./DashBoardHandHeartIcon";
@@ -30,6 +34,7 @@ import { DashBoardMealsIcon } from "./DashBoardMealsIcon";
 //E
 import { EyeIcon } from "./EyeIcon";
 import { ExamIcon } from "./ExamIcon";
+import { EqualSign } from "./EqualSign";
 //F
 import { FeelingSickIcon } from "./FeelingSickIcon";
 import { FlowCardCallender } from "./FlowCardCallender";
@@ -79,6 +84,7 @@ import { InsightGreenClockIcon } from "./InsightGreenClockIcon";
 //J
 import { JournalBookIcon } from "./JournalBookIcon";
 import { JummaIcon } from "./JummaIcon";
+import { JournalBulbIcon } from "./JournalBulbIcon";
 //B
 
 //C
@@ -94,6 +100,7 @@ import { CrossBox } from "./CrossBox";
 import { ChangePasswordIcon } from "./ChangePasswordIcon";
 import { CalendarFlippingIcon } from "./CalendarFlippingIcon";
 import { CongregationalMosqueIcon } from "./CongregationalMosqueIcon";
+import { CurrentStreakBorder } from "./CurrentStreakBorder";
 //D
 import { DocumentLockIcon } from "./DocumentLockIcon";
 import { DebtAssistanceIcon } from "./DebtAssistanceIcon";
@@ -106,6 +113,7 @@ import { ExerciseIcon } from "./ExerciseIcon";
 import { EmailIcon } from "./EmailIcon";
 import { EnterInviteCode } from "./EnterInviteCode";
 import { EmailAddressMailIcon } from "./EmailAddressMailIcon";
+import { ExclamationWithcircle } from "./ExclamationWithcircle";
 //F
 import { FilterIcon } from "./FilterIcon";
 import { FlashIcon } from "./FlashIcon";
@@ -142,6 +150,7 @@ import { LillahDonationGiverIcon } from "./LillahDonationGiverIcon";
 import { LillahDonationRecipientIcon } from "./LillahDonationRecipientIcon";
 import { LetterIcon } from "./LetterIcon";
 import { LighteningIcon } from "./LighteningIcon";
+import { LongestStreakBorder } from "./LongestStreakBorder";
 //M
 import { MoonIcon } from "./MoonIcon";
 import { MenstruatingIcon } from "./MenstruatingIcon";
@@ -149,11 +158,13 @@ import { MaghribSunIcon } from "./MaghribSunIcon";
 import { ManPrayerIcon } from "./ManPrayerIcon";
 import { FajrFardPrayerIcon } from "./FajrFardPrayerIcon";
 import { DhuharFardPrayerIcon } from "./DhuharFardParyerIcon";
+import { DuhrIconReadMore } from "./DuhrIconReadMore";
 import { AsrFardPrayerIcon } from "./AsrFardPrayerIcon";
 import { MaghrebFardPrayerIcon } from "./MaghrebFardParyerIcon";
 import { IshaFardPrayerIcon } from "./IshaFardPrayerIcon";
 import { MissedPastPrayerCalenderIcon } from "./MissedPastPrayerCalenderIcon";
 import { MagnifyingGlassIcon } from "./MagnifyingGlassICon";
+import { MissedZakatIcon } from "./MissedZakatIcon";
 //N
 import { NotificationIcon } from "./NotificationIcon";
 import { NegativeProgressIcon } from "./NegativeProgressIcon";
@@ -228,6 +239,8 @@ import { TimePieceIcon } from "./TimePieceIcon";
 // import { TickIconWithCircle } from "./TickIconWithCircle";
 //U
 
+//V
+import { VolunteeringServicesFlowCardIcon } from "./VolunteeringServicesFlowCardIcon";
 import { VolunteeringServicesCharityEventIcon } from "./VolunteeringServicesCharityEventIcon";
 import { HandWithWorldIcon } from "./HandWithWorldIcon";
 import { Volunteeringservicesheart } from "./Volunteeringservicesheart";
@@ -282,6 +295,9 @@ import { CheckBoxTickIcon } from "./CheckBoxTickIcon";
 import { WhiteClockIcon } from "./WhiteClockIcon";
 
 export {
+  VolunteeringServicesFlowCardIcon,
+  CalendarInfoIcon,
+  AddGoalIcon,
   AimIcon,
   AchivementArrowIcon,
   CreateAccountCalenderIcon,
@@ -301,6 +317,7 @@ export {
   ManPrayerIcon,
   FajrFardPrayerIcon,
   DhuharFardPrayerIcon,
+  DuhrIconReadMore,
   AsrFardPrayerIcon,
   MaghrebFardPrayerIcon,
   IshaFardPrayerIcon,
@@ -381,6 +398,7 @@ export {
   FilterIcon,
   CresentAndStarIcon,
   ExclamationIconWithCircel,
+  ExclamationWithcircle,
   PersonalGrowthIcon,
   SocialResponsibilityIcon,
   HomeBondIcon,
@@ -509,4 +527,11 @@ export {
   QiyamAlLaylWitrInsightCardIcon,
   WitrUpIcon,
   MagnifyingGlassIcon,
+  DawoodCycleRefresh,
+  MissedZakatIcon,
+  JournalBulbIcon,
+  CurrentStreakBorder,
+  LongestStreakBorder,
+  CalendarWarning,
+  EqualSign,
 };

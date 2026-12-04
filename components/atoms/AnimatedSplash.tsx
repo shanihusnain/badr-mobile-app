@@ -45,7 +45,7 @@ const AnimatedSplash = ({ onFinish }: Props) => {
 
   return (
     <View style={styles.container}>
-      {riveFile ? (
+      {/* {riveFile ? (
         <RiveView
           file={riveFile}
           artboardName="Artboard"
@@ -54,7 +54,7 @@ const AnimatedSplash = ({ onFinish }: Props) => {
           fit={Fit.Contain}
           style={styles.rive}
         />
-      ) : null}
+      ) : null} */}
     </View>
   );
 };

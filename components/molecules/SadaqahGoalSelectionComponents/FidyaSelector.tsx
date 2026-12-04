@@ -1,10 +1,11 @@
-import { Colors } from "@/constants/theme";
 import { globalStyles } from "@/src/globalstyles/globalstyles";
+import { ms } from "@/src/utils/responsive";
 import { LayoutAnimation, View } from "react-native";
 import { GoalSelectionOpenCloseButton } from "../GoalSelectionOpenCloseButton";
 import { Counter } from "../Counter";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { useGoalSelectionOpenState } from "@/hooks/useGoalSelectionOpenState";
+import { useDiscardUnsavedOnCollapse } from "@/hooks/useDiscardUnsavedOnCollapse";
 import GoalSelectionSaveButton from "@/components/molecules/GoalSelectionSaveButton";
 import { useTranslation } from "react-i18next";
 
@@ -18,7 +19,9 @@ export const FidyaSelector = ({
   onSave,
   isSaving,
   openOnMount = false,
+  collapseSignal = 0,
   onInputFocus,
+  initiallySaved = false,
 }: {
   count: number;
   setCount: (value: number) => void;
@@ -26,22 +29,47 @@ export const FidyaSelector = ({
   handleIncrease: () => void;
   title: string;
   countTitle?: string;
-  onSave?: (onDone?: () => void, onFail?: () => void) => void;
+  /** Receives the live draft count so Save is not blocked by stale parent state. */
+  onSave?: (
+    count: number,
+    onDone?: () => void,
+    onFail?: () => void,
+  ) => void;
   isSaving?: boolean;
   openOnMount?: boolean;
-  onInputFocus?: () => void;
+  collapseSignal?: number;
+  onInputFocus?: (layout?: { windowY: number; inputHeight: number }) => void;
+  initiallySaved?: boolean;
 }) => {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus);
+  // Do not pass onInputFocus as onOpened — panel open must not trigger
+  // keyboard keep-visible (only Counter TextInput focus should).
+  const [isOpen, setIsOpen] = useGoalSelectionOpenState(
+    openOnMount,
+    undefined,
+    collapseSignal,
+  );
+  const [draftCount, setDraftCount, commitSaved] = useDiscardUnsavedOnCollapse(
+    isOpen,
+    count,
+    setCount,
+  );
+
   const toggleDropdown = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setIsOpen(!isOpen);
   };
+
+  const applyCount = (next: number) => {
+    setDraftCount(next);
+    setCount(next);
+  };
+
   return (
     <View
       style={[
         globalStyles.goalSelectionWrapper,
-        { paddingBottom: isOpen ? 16 : 14 },
+        { paddingBottom: isOpen ? ms(16) : ms(14) },
       ]}
     >
       <GoalSelectionOpenCloseButton
@@ -51,35 +79,38 @@ export const FidyaSelector = ({
       />
       {isOpen && (
         <>
-          <TopSpace top={24} />
+          <TopSpace top={ms(24)} />
           <Counter
-            count={count}
-            setCount={setCount}
-            handleDecrease={handleDecrease}
-            handleIncrease={handleIncrease}
+            count={draftCount}
+            setCount={applyCount}
+            handleDecrease={() => applyCount(Math.max(0, draftCount - 1))}
+            handleIncrease={() => applyCount(draftCount + 1)}
             countTitle={
-              countTitle ?? t("monthlyGoalPlanner.meals", { count })
+              countTitle ?? t("monthlyGoalPlanner.meals", { count: draftCount })
             }
             width={"50%"}
             onInputFocus={onInputFocus}
           />
           {onSave ? (
             <>
-              <TopSpace top={16} />
+              <TopSpace top={ms(16)} />
               <GoalSelectionSaveButton
                 text={t("monthlyGoalPlanner.save")}
                 onPress={(markSaved, markFailed) => {
-                  const handleSaved = () => {
-                    markSaved?.();
-                    setTimeout(() => {
-                      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                      setIsOpen(false);
-                    }, 2000);
-                  };
-                  onSave?.(handleSaved, markFailed);
+                  const toSave = draftCount;
+                  onSave?.(
+                    toSave,
+                    () => {
+                      commitSaved(toSave);
+                      markSaved();
+                    },
+                    markFailed,
+                  );
                 }}
                 isLoading={isSaving}
-                disabled={isSaving || count < 1}
+                disabled={isSaving || draftCount < 1}
+                initiallySaved={initiallySaved}
+                valueKey={draftCount}
               />
             </>
           ) : null}

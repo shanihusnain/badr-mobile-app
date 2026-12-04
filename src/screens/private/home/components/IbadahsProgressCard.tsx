@@ -1,8 +1,13 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { TaperedCircleBorder } from "@/components/atoms/TaperedCircleBorder";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
+import { ms, s } from "@/src/utils/responsive";
 
 type Props = {
   title: string;
@@ -29,7 +34,10 @@ export const IbadahsProgressCard = ({
   loading = false,
 }: Props) => {
   const percentNum = percentage.replace("%", "");
-
+  const displayTitle = useMemo(
+    () => (loading ? "---" : prepareFigmaForcedSmallCapsText(title)),
+    [loading, title],
+  );
   return (
     <TouchableOpacity
       style={[
@@ -44,13 +52,13 @@ export const IbadahsProgressCard = ({
         <View
           style={[
             styles.iconWrapper,
-            { backgroundColor: iconBgColor || Colors.light.calendarBg },
+            { backgroundColor: iconBgColor || Colors.light.ibadahIconCircleBg },
           ]}
         >
           {loading ? <Text style={styles.iconPlaceholder}>---</Text> : icon}
         </View>
         <View style={styles.textWrapper}>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title}>{displayTitle}</Text>
           <Text style={styles.subtitle}>{loading ? "---" : subtitle}</Text>
         </View>
       </View>
@@ -59,7 +67,7 @@ export const IbadahsProgressCard = ({
         <TaperedCircleBorder
           percentage={loading ? "0%" : percentage}
           borderColor={Colors.light.ringTrackEmpty}
-          size={64}
+          size={s(64)}
           variant="illuminated"
         >
           <View style={styles.percentTextContainer}>
@@ -85,12 +93,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: Colors.light.greybuttonBackground,
-    borderRadius: 12,
+    backgroundColor: Colors.light.ibadahProgressCardBg,
+    borderRadius: ms(12),
     borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    marginBottom: 18,
+    paddingHorizontal: ms(16),
+    paddingVertical: ms(16),
+    marginBottom: ms(18),
   },
   leftSection: {
     flexDirection: "row",
@@ -98,42 +106,43 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   iconWrapper: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: ms(32),
+    height: ms(32),
+    borderRadius: ms(16),
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginRight: ms(12),
   },
   iconPlaceholder: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
-    fontSize: 11,
+    fontSize: ms(11),
   },
   textWrapper: {
     justifyContent: "center",
   },
   title: {
-    color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 15,
-    textTransform: "uppercase",
-    marginBottom: 2,
+    marginBottom: ms(2),
+    // Prior style: fontSize 15 only (no lineHeight).
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(15),
+      letterSpacing: 0,
+      color: Colors.light.white,
+    }),
   },
   subtitle: {
     color: Colors.light.white,
     opacity: 0.9,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
   },
   rightSection: {
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 10,
-    width: 40,
-    height: 40,
+    marginRight: ms(10),
+    width: ms(40),
+    height: ms(40),
     overflow: "visible",
   },
   percentTextContainer: {
@@ -144,13 +153,13 @@ const styles = StyleSheet.create({
   percentText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "500",
   },
   percentSymbol: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 8,
+    fontSize: ms(8),
     marginLeft: 0.8,
   },
 });

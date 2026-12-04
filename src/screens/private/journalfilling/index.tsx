@@ -1,16 +1,12 @@
 import React, { useCallback, useLayoutEffect } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  View,
-} from "react-native";
-import { useLocalSearchParams, useNavigation } from "expo-router";
+import { View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "@/constants/theme";
 import { JournalFillingHeader } from "@/components/atoms/JournalFillingHeader";
+import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { DiscardJournalDialog } from "./components/DiscardJournalDialog";
 import { JournalDateSelector } from "./components/JournalDateSelector";
 import { JournalDateTextRow } from "./components/JournalDateTextRow";
@@ -23,14 +19,29 @@ import { JournalFillingTopGradient } from "./components/JournalFillingTopGradien
 import { JournalCalendarModal } from "./components/JournalCalendarModal";
 import { journalFillingStyles as styles } from "./styles";
 import { useJournalFillingProps } from "./useJournalFillingProps";
-import { addDays, parseDateKey, toDateKey } from "./journalFillingDateUtils";
 
-export function JournalFillingScreen() {
+export type JournalFillingScreenProps = {
+  /** Override route param — used when embedded in a home bottom sheet. */
+  initialDateKey?: string;
+  /** `sheet` renders an inline close header and skips stack navigation header. */
+  presentation?: "screen" | "sheet";
+  onClose?: () => void;
+  userName?: string;
+};
+
+export function JournalFillingScreen({
+  initialDateKey: initialDateKeyProp,
+  presentation = "screen",
+  onClose,
+  userName,
+}: JournalFillingScreenProps = {}) {
   const navigation = useNavigation();
   const headerHeight = useHeaderHeight();
   const insets = useSafeAreaInsets();
   const { date } = useLocalSearchParams<{ date?: string | string[] }>();
-  const initialDateKey = Array.isArray(date) ? date[0] : date;
+  const routeDateKey = Array.isArray(date) ? date[0] : date;
+  const initialDateKey = initialDateKeyProp ?? routeDateKey;
+  const isSheet = presentation === "sheet";
 
   const {
     sections,
@@ -39,6 +50,7 @@ export function JournalFillingScreen() {
     screenTitle,
     draft,
     hasChanges,
+    canLog,
     isLoadingEntry,
     isSaving,
     showEdit,
@@ -46,6 +58,8 @@ export function JournalFillingScreen() {
     dontShowDiscardAgain,
     showSuccessToast,
     handleSelectDate,
+    handlePreviousDay,
+    handleNextDay,
     handleAnswerChange,
     handleNotesChange,
     handleSave,
@@ -63,22 +77,41 @@ export function JournalFillingScreen() {
     discardDialogDismiss,
     successMessage,
     calendarVisible,
-    calendarMonthDateKey,
+    calendarWindowStartKey,
+    calendarWindowEndKey,
     calendarCompletionMap,
+    availableDateKeys,
     isLoadingCalendar,
     openCalendar,
     closeCalendar,
-    shiftCalendarMonth,
+    shiftCalendarWindow,
     handleCalendarDayPress,
-  } = useJournalFillingProps({ initialDateKey });
+  } = useJournalFillingProps({
+    initialDateKey,
+    userName,
+    onRequestClose: onClose,
+  });
+
+  const handleEditPress = useCallback(() => {
+    router.push({
+      pathname: "/(tabs)/(plan)",
+      params: { customizeJournal: "true" },
+    });
+  }, []);
 
   useLayoutEffect(() => {
+    // Don't touch the parent route header when embedded in a home sheet.
+    if (isSheet) return;
     navigation.setOptions({
       header: () => (
-        <JournalFillingHeader showEdit={showEdit} onBackPress={handleBack} />
+        <JournalFillingHeader
+          showEdit={showEdit}
+          onBackPress={handleBack}
+          onEditPress={handleEditPress}
+        />
       ),
     });
-  }, [navigation, showEdit, handleBack]);
+  }, [handleBack, handleEditPress, isSheet, navigation, showEdit]);
 
   const renderSection = useCallback(
     (section: (typeof sections)[number]) => (
@@ -88,26 +121,38 @@ export function JournalFillingScreen() {
         questions={section.questions}
         answers={draft.answers}
         onAnswerChange={handleAnswerChange}
+        disabled={!canLog}
       />
     ),
-    [draft.answers, handleAnswerChange],
+    [canLog, draft.answers, handleAnswerChange],
   );
 
+  const topPadding = isSheet ? 8 : headerHeight;
+
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, isSheet && styles.sheetScreen]}>
+      {isSheet ? (
+        <JournalFillingHeader
+          showEdit={showEdit}
+          onBackPress={handleBack}
+          onEditPress={handleEditPress}
+          backgroundColor={Colors.light.blackBackground}
+          compact
+        />
+      ) : null}
+
       <JournalFillingTopGradient style={styles.topGradient}>
-        <View style={[styles.topGradientContent, { paddingTop: headerHeight }]}>
+        <View style={[styles.topGradientContent, { paddingTop: topPadding }]}>
           <JournalDateTextRow
             selectedDateKey={selectedDateKey}
             onPressDate={openCalendar}
-            onPressPrevDay={() => {
-              const d = parseDateKey(selectedDateKey);
-              handleSelectDate(toDateKey(addDays(d, -1)));
-            }}
-            onPressNextDay={() => {
-              const d = parseDateKey(selectedDateKey);
-              handleSelectDate(toDateKey(addDays(d, 1)));
-            }}
+            onPressPrevDay={handlePreviousDay}
+            onPressNextDay={handleNextDay}
+            canGoNextDay={
+              availableDateKeys.length === 0 ||
+              availableDateKeys.indexOf(selectedDateKey) <
+                availableDateKeys.length - 1
+            }
           />
           <JournalDateSelector
             dates={dateCapsules}
@@ -125,51 +170,50 @@ export function JournalFillingScreen() {
       <JournalCalendarModal
         visible={calendarVisible}
         selectedDateKey={selectedDateKey}
-        calendarMonthDateKey={calendarMonthDateKey}
+        windowStartDateKey={calendarWindowStartKey}
+        windowEndDateKey={calendarWindowEndKey}
         completionMap={calendarCompletionMap}
+        availableDateKeys={availableDateKeys}
         isLoading={isLoadingCalendar}
         onClose={closeCalendar}
-        onPrevMonth={() => shiftCalendarMonth(-1)}
-        onNextMonth={() => shiftCalendarMonth(1)}
+        onPrevWindow={() => shiftCalendarWindow(-1)}
+        onNextWindow={() => shiftCalendarWindow(1)}
         onSelectDate={handleCalendarDayPress}
       />
 
-      <KeyboardAvoidingView
-        style={styles.body}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={insets.top + 72}
-      >
-        {isLoadingEntry ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator color={Colors.light.green} size="large" />
-          </View>
-        ) : (
-          <>
-            <ScrollView
-              style={styles.body}
-              contentContainerStyle={styles.scrollContent}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-            >
-              {sections.map(renderSection)}
+      {isLoadingEntry ? (
+        <View style={styles.loadingContainer}>
+          <LoadingComponent size="large" />
+        </View>
+      ) : (
+        <>
+          <KeyboardAwareScrollView
+            style={styles.body}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            enableAutomaticScroll
+            extraScrollHeight={140}
+          >
+            {sections.map(renderSection)}
 
-              <JournalNotesInput
-                value={draft.notes}
-                onChangeText={handleNotesChange}
-                placeholder={notesPlaceholder}
-              />
-            </ScrollView>
-
-            <JournalSaveButton
-              label={saveLabel}
-              disabled={!hasChanges}
-              loading={isSaving}
-              bottomInset={insets.bottom}
-              onPress={handleSave}
+            <JournalNotesInput
+              value={draft.notes}
+              onChangeText={handleNotesChange}
+              placeholder={notesPlaceholder}
+              editable={canLog}
             />
-          </>
-        )}
-      </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
+
+          <JournalSaveButton
+            label={saveLabel}
+            disabled={!canLog || !hasChanges}
+            loading={isSaving}
+            bottomInset={isSheet ? Math.max(insets.bottom, 8) : insets.bottom}
+            onPress={handleSave}
+          />
+        </>
+      )}
 
       <DiscardJournalDialog
         visible={showDiscardDialog}

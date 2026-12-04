@@ -7,6 +7,7 @@ import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { InsightCardFlashIcon } from "@/assets/icons";
 import type { MemorisationAnalyticsView } from "@/src/screens/private/goalprogressloggingscreen/quranMemorisationSurahPastAchievementData";
 import type { MemorisationProgressRailRow } from "@/src/screens/private/goalprogressloggingscreen/quranMemorisationSurahPastAchievementData";
+import { ms } from "@/src/utils/responsive";
 
 type MemorisationSurahDetailCardProps = {
   row: MemorisationProgressRailRow;
@@ -83,7 +84,7 @@ export function MemorisationSurahDetailCard({
           {` / ${formatNumber(row.totalVerses)} ${t("progressLogging.juzVerseProgressUnit")}`}
         </Text>
         <View style={styles.streakRow}>
-          <InsightCardFlashIcon size={12} color={Colors.light.green} />
+          <InsightCardFlashIcon size={ms(12)} color={Colors.light.green} />
           <Text style={styles.streakText}>
             {t("progressLogging.recitationLongestStreak", {
               count: formatNumber(longestStreak),
@@ -97,68 +98,68 @@ export function MemorisationSurahDetailCard({
 
 const styles = StyleSheet.create({
   card: {
-    gap: 12,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    gap: ms(12),
+    borderRadius: ms(12),
+    paddingHorizontal: ms(14),
   },
   metaRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: 10,
-    marginTop: 4,
+    gap: ms(10),
+    marginTop: ms(4),
   },
   metaTitle: {
     flex: 1,
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   completedBadge: {
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.green,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(4),
   },
   completedBadgeText: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.4,
     textTransform: "uppercase",
   },
   incompleteBadge: {
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.white,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(4),
   },
   incompleteBadgeText: {
     color: Colors.light.warning,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.4,
     textTransform: "uppercase",
   },
   timeBadge: {
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.white,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(4),
   },
   timeBadgeText: {
     color: Colors.light.green,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   progressTrack: {
     width: "100%",
-    height: 6,
-    borderRadius: 3,
+    height: ms(6),
+    borderRadius: ms(3),
     backgroundColor: Colors.light.calendarBg,
     overflow: "hidden",
     flexDirection: "row",
@@ -179,11 +180,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
+    gap: ms(10),
   },
   verseCount: {
     color: Colors.light.white,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     flexShrink: 1,
@@ -194,12 +195,12 @@ const styles = StyleSheet.create({
   streakRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: ms(5),
     flexShrink: 0,
   },
   streakText: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.regular,
   },
 });

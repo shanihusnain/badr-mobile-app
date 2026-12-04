@@ -16,23 +16,36 @@ import {
   Alert,
   Pressable,
   ScrollView,
+  Platform,
 } from "react-native";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { router, useNavigation } from "expo-router";
 import PrimaryButton from "@/components/atoms/Primary-button";
-import { FrameIndicator } from "./components/FrameIndicator";
-import { GoalProgressCard } from "./components/GoalProgressCard";
 import { TutorialVideoPlayer } from "./components/TutorialVideoPlayer";
 import { styles } from "./styles";
 import Header from "@/components/Header";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { setPendingOnboardingRoute } from "@/src/storage/onboardingRouteStorage";
+import { GoalProgressCard } from "./components/GoalProgressCard";
+import { useGetMe } from "@/src/api/queries/useGetMe";
+import { useAuth } from "@/provider/useAuth";
+import { ms } from "@/src/utils/responsive";
 
 export const SetPersonalizedGoalsScreen = () => {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation();
   const currentLanguage = i18n.language as SupportedLanguage;
+  // Prefer auth cache (instant, same as greetings); /me only as fallback.
+  const { user: authUser } = useAuth();
+  const { data: meUser } = useGetMe();
+
+  const displayName = useMemo(() => {
+    const fromUsername = authUser?.username?.trim() || meUser?.username?.trim();
+    if (fromUsername) return fromUsername;
+    const email = authUser?.email?.trim() || meUser?.email?.trim() || "";
+    return email.split("@")[0]?.trim() || "";
+  }, [authUser?.email, authUser?.username, meUser?.email, meUser?.username]);
 
   const [activeFrame, setActiveFrame] = useState(1);
 
@@ -86,16 +99,20 @@ export const SetPersonalizedGoalsScreen = () => {
         headerShown: true,
         header: () => (
           <Header
-            title={t("setpersonalizedgoals.Setyourperosnalizedgoals")}
+            title={t("setpersonalizedgoals.Setyourperosnalizedgoals", {
+              name: displayName,
+            })}
             showBackBtn={false}
-            fontSize={18}
+            fontSize={ms(18)}
             textAlign="left"
-            lineHeight={24}
+            lineHeight={ms(22)}
+            forceSmallCaps
+            extraTopPadding={Platform.OS === "ios" ? ms(10) : 0}
           />
         ),
       });
     }
-  }, [activeFrame, navigation, t]);
+  }, [activeFrame, displayName, navigation, t]);
 
   const onWatchTutorialPress = useCallback(() => {
     console.log("👁️ Watch tutorial pressed");
@@ -103,8 +120,12 @@ export const SetPersonalizedGoalsScreen = () => {
   }, []);
 
   const handleSkipTutorial = useCallback(() => {
-    console.log("⏭️ Skip tutorial pressed, navigating to /monthlygoalplanner");
-    router.push("/monthlygoalplanner");
+    // Open the full-screen goal planner with the cycle tab selected.
+
+    router.push({
+      pathname: "/(private)/monthlygoalplanner",
+      // params: { tab: "cycle" },
+    });
   }, []);
 
   return (
@@ -117,44 +138,33 @@ export const SetPersonalizedGoalsScreen = () => {
             showsVerticalScrollIndicator={false}
             bounces={false}
           >
-            <View
-              style={[
-                globalStyles.rowCenter,
-                {
-                  marginTop: 14,
-                },
-              ]}
-            >
+            <View style={[globalStyles.rowCenter, styles.howItWorksRow]}>
               <GreenDash />
               <Text style={styles.howItWorksText}>
                 {t("setpersonalizedgoals.howItWorks")}
               </Text>
             </View>
-            <FrameIndicator total={2} active={activeFrame} />
+
             {activeFrame === 1 && (
-              <GoalProgressCard
-                currentDay={28}
-                totalDays={28}
-                lastActiveDays={28}
-                overallProgress={100}
-                animate
-              />
+              <>
+                <TopSpace top={ms(30)} />
+                <GoalProgressCard
+                  currentDay={28}
+                  totalDays={28}
+                  lastActiveDays={28}
+                  overallProgress={100}
+                  animate
+                />
+              </>
             )}
-            <TopSpace top={20} />
+            <TopSpace top={ms(26)} />
             <Text style={styles.descriptionText}>
               {t("setpersonalizedgoals.setPersonalizedDescription")}
             </Text>
-            <View
-              style={{
-                alignSelf: "center",
-                marginTop: 40,
-              }}
-            >
+            <View style={styles.watchTutorialWrap}>
               <Pressable
                 onPress={onWatchTutorialPress}
-                style={{
-                  alignSelf: "center",
-                }}
+                style={{ alignSelf: "center" }}
               >
                 <Text style={globalStyles.greenCTA}>
                   {t("setpersonalizedgoals.watchTutorial")}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -15,6 +15,7 @@ import {
 import { DurationStep, StartTimeStep, getCurrentStartTimeParts } from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
 import { MemorisationHizbAyahCountStep } from "../components/MemorisationHizbAyahCountStep";
+import { getDefaultEndAyat } from "../components/QuranAyatRangeSlider";
 import { MemorisationHizbSelectionStep } from "../components/MemorisationHizbSelectionStep";
 import { styles } from "../components/DailyProgressLogging.styles";
 import { QuranIconForSlider } from "@/assets/icons/QuranIconForSlider";
@@ -55,6 +56,8 @@ import {
   isValidTimeSpent,
 } from "../quranRecitationTarget";
 import type { QuranMemorisationHizbLogEntry } from "../types";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type FlowMode = "collapsed" | "active";
 
@@ -178,7 +181,7 @@ export default function QuranMemorisationHizbLoggingFlow({
   const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
   const [startAyah, setStartAyah] = useState(minStartAyah);
   const [endAyah, setEndAyah] = useState(() =>
-    Math.max(minStartAyah, totalAyahs || minStartAyah),
+    getDefaultEndAyat(minStartAyah, totalAyahs || minStartAyah),
   );
   const [durationHours, setDurationHours] = useState("0");
   const [durationMinutes, setDurationMinutes] = useState("0");
@@ -221,7 +224,9 @@ export default function QuranMemorisationHizbLoggingFlow({
   useEffect(() => {
     const nextStartAyah = getNextHizbMemorisationAyah(hizbId, memorizedAyahs);
     setStartAyah(nextStartAyah);
-    setEndAyah(Math.max(nextStartAyah, totalAyahs || nextStartAyah));
+    setEndAyah(
+      getDefaultEndAyat(nextStartAyah, totalAyahs || nextStartAyah),
+    );
   }, [hizbId, memorizedAyahs, totalAyahs]);
 
   const resetFlow = useCallback(() => {
@@ -247,7 +252,9 @@ export default function QuranMemorisationHizbLoggingFlow({
       memorizedAyahs,
     );
     setStartAyah(nextStartAyah);
-    setEndAyah(Math.max(nextStartAyah, totalAyahs || nextStartAyah));
+    setEndAyah(
+      getDefaultEndAyat(nextStartAyah, totalAyahs || nextStartAyah),
+    );
     setDurationHours("0");
     setDurationMinutes("0");
     if (preselectedHizbId !== "all") {
@@ -421,7 +428,7 @@ export default function QuranMemorisationHizbLoggingFlow({
           icon: (
             <MaterialCommunityIcons
               name="book-open-page-variant"
-              size={24}
+              size={ms(24)}
               color={Colors.light.white}
             />
           ),
@@ -429,24 +436,24 @@ export default function QuranMemorisationHizbLoggingFlow({
         };
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "ayahCount":
         return {
           icon: (
-            <QuranIconForSlider size={24} Color={Colors.light.white} />
+            <QuranIconForSlider size={ms(24)} Color={Colors.light.white} />
           ),
           label: t("progressLogging.selectAyatRange"),
         };
       case "timeSpent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
     }
@@ -554,7 +561,8 @@ export default function QuranMemorisationHizbLoggingFlow({
           !isLogging &&
           steps.every((step) => isStepValid(step))
         }
-        styles={styles}
+        isConfirmLoading={isLogging}
+                styles={styles}
         style={styles.inPlaceFlowCard}
         contentStyle={
           isAyahRangeStep ? styles.flowContentAyahRange : undefined
@@ -577,14 +585,14 @@ export default function QuranMemorisationHizbLoggingFlow({
       style={[styles.section, flowMode === "active" && styles.activeSection]}
     >
       <View style={styles.cardAnchor}>
-        {showOverlay && <Pressable style={styles.backdrop} />}
+        {showOverlay && <LoggingBackdrop />}
         {showOverlay && (
           <TouchableOpacity
             style={styles.cancelButton}
             onPress={resetFlow}
             activeOpacity={0.8}
           >
-            <Ionicons name="close" size={20} color={Colors.light.white} />
+            <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
           </TouchableOpacity>
         )}
         {flowMode === "collapsed" && !hideCollapsedSummary ? null : flowCard}

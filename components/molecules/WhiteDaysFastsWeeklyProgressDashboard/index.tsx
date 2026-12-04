@@ -9,12 +9,14 @@ import {
   type SinglePrayerDayProgress,
   type SinglePrayerDayRingRenderArgs,
 } from "@/components/molecules/SinglePrayerWeeklyProgressDashboard";
-import { deleteWhiteDaysFastLog } from "@/src/screens/private/goalprogressloggingscreen/whiteDaysFastsData";
 import type {
   WhiteDaysFastDayProgress,
   WhiteDaysFastWeekSummary,
 } from "@/src/screens/private/goalprogressloggingscreen/whiteDaysFastsWeeklyData";
 import { WhiteDaysFastDayRing } from "./WhiteDaysFastDayRing";
+import { useDeleteFastingLog } from "@/src/api/mutations/useDeleteFastingLog";
+import { formatMotivationalQuoteForThreeLines } from "@/src/utils/formatMotivationalQuoteForThreeLines";
+import { ms } from "@/src/utils/responsive";
 
 export type WhiteDaysFastsWeeklyProgressDashboardProps = {
   weekSummary: WhiteDaysFastWeekSummary;
@@ -22,14 +24,27 @@ export type WhiteDaysFastsWeeklyProgressDashboardProps = {
   onDayPress?: (index: number) => void;
   onPrevWeek?: () => void;
   onNextWeek?: () => void;
+  /** Frame / week fetch in progress — skeleton like other prayer dashboards. */
+  loading?: boolean;
   /** Called after a completed log is deleted so the parent can refresh. */
   onDeleted?: () => void;
 };
+
+function isWhiteDaysFutureDate(date: string, isToday: boolean): boolean {
+  if (isToday || !date) return false;
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, "0");
+  const dd = String(today.getDate()).padStart(2, "0");
+  return date.slice(0, 10) > `${yyyy}-${mm}-${dd}`;
+}
 
 function mapWhiteDaysDayToSinglePrayerDay(
   day: WhiteDaysFastDayProgress,
 ): SinglePrayerDayProgress {
   const isCompleted = day.state === "completed";
+  const isFuture =
+    day.state === "planned" || isWhiteDaysFutureDate(day.date, day.isToday);
 
   return {
     day: day.day,
@@ -38,9 +53,8 @@ function mapWhiteDaysDayToSinglePrayerDay(
     isLogged: isCompleted,
     isBestDay: false,
     isToday: day.isToday,
-    // Keep all White Days columns tappable; ring visuals come from renderDayRing.
-    isFuture: false,
     isMenstruation: day.isMenstruating,
+    isFuture,
     canDelete: day.canDelete,
   };
 }
@@ -51,9 +65,12 @@ export function WhiteDaysFastsWeeklyProgressDashboard({
   onDayPress,
   onPrevWeek,
   onNextWeek,
+  loading = false,
   onDeleted,
 }: WhiteDaysFastsWeeklyProgressDashboardProps) {
   const { t } = useTranslation();
+  const { mutateAsync: deleteFastLog, isPending: isDeletingLog } =
+    useDeleteFastingLog();
 
   const mappedWeekDays = useMemo(
     () => weekSummary.weekDays.map(mapWhiteDaysDayToSinglePrayerDay),
@@ -68,24 +85,14 @@ export function WhiteDaysFastsWeeklyProgressDashboard({
     );
 
   const motivationalQuote = useMemo(() => {
-    switch (weekSummary.motivationalQuoteKey) {
-      case "allCompleted":
-        return t("progressLogging.whiteDaysMotivationAllCompleted");
-      case "missed":
-        return t("progressLogging.whiteDaysMotivationMissed");
-      case "completed":
-        return t("progressLogging.whiteDaysMotivationCompleted");
-      case "upcoming":
-      default:
-        return t("progressLogging.whiteDaysMotivationUpcoming", {
-          day: weekSummary.motivationalQuoteParams?.day ?? 1,
-        });
-    }
-  }, [
-    t,
-    weekSummary.motivationalQuoteKey,
-    weekSummary.motivationalQuoteParams?.day,
-  ]);
+    if (loading) return "---";
+
+    // API week.motivation.message only — week-1 gets display line breaks.
+    const fromApi = weekSummary.motivationalQuote?.trim() ?? "";
+    if (!fromApi) return "";
+    const isWeekOne = weekSummary.vsLastWeek == null;
+    return isWeekOne ? formatMotivationalQuoteForThreeLines(fromApi) : fromApi;
+  }, [loading, weekSummary.motivationalQuote, weekSummary.vsLastWeek]);
 
   const totalFastsSuffix =
     weekSummary.completedFastsThisWeek === 1
@@ -97,13 +104,22 @@ export function WhiteDaysFastsWeeklyProgressDashboard({
       const whiteDay = weekSummary.weekDays[args.index];
       if (!whiteDay) return null;
 
+      // Booked-for-other-goal: today → todayDisabled; else inactive.
+      // Future booked still uses future grey-ring UI (isFuture must stay true).
+      const state = whiteDay.bookedFor
+        ? whiteDay.isToday
+          ? "todayDisabled"
+          : "inactive"
+        : whiteDay.state;
+
       return (
         <WhiteDaysFastDayRing
           size={args.size}
-          state={whiteDay.state}
-          isMenstruating={whiteDay.isMenstruating}
-          isWhiteDay={whiteDay.isWhiteDay}
+          state={state}
+          isMenstruating={whiteDay.bookedFor ? false : whiteDay.isMenstruating}
+          isWhiteDay={whiteDay.bookedFor ? false : whiteDay.isWhiteDay}
           isToday={whiteDay.isToday}
+          isFuture={isWhiteDaysFutureDate(whiteDay.date, whiteDay.isToday)}
         />
       );
     },
@@ -111,13 +127,12 @@ export function WhiteDaysFastsWeeklyProgressDashboard({
   );
 
   const handleDeleteLog = useCallback(
-    (date: string) => {
-      const deleted = deleteWhiteDaysFastLog(date);
-      if (deleted) {
-        onDeleted?.();
-      }
+    async (date: string) => {
+      // Keep delete chrome + spinner until the API finishes.
+      await deleteFastLog({ fastingType: "WHITE_DAYS", date });
+      onDeleted?.();
     },
-    [onDeleted],
+    [deleteFastLog, onDeleted],
   );
 
   return (
@@ -126,23 +141,28 @@ export function WhiteDaysFastsWeeklyProgressDashboard({
       weekRangeLabel={weekSummary.weekRangeLabel}
       weekFraction={weekSummary.weekFraction}
       streakDays={weekSummary.monthlyStreak}
-      vsLastWeek={null}
+      vsLastWeek={weekSummary.vsLastWeek}
+      vsLastWeekDisplay={weekSummary.vsLastWeekDisplay}
       motivationalQuote={motivationalQuote}
+      comparisonVariant="fasts"
       selectedDayIndex={defaultSelectedIndex}
       onDayPress={onDayPress}
       onPrevWeek={onPrevWeek}
       onNextWeek={onNextWeek}
+      loading={loading}
       allowLogDeletion
       onDeleteLog={handleDeleteLog}
+      isDeletingLog={isDeletingLog}
       renderDayRing={renderDayRing}
+      compactWeekOneQuote
       statsRow={
         <View style={styles.statsRow}>
-          <FastingDashboardIcon size={28} color={Colors.light.seagreen} />
+          <FastingDashboardIcon size={ms(28)} color={Colors.light.seagreen} />
           <Text style={styles.statsText} numberOfLines={1}>
             <Text style={styles.statsCount}>
-              {weekSummary.completedFastsThisWeek}
+              {loading ? "---" : weekSummary.completedFastsThisWeek}
             </Text>
-            {totalFastsSuffix}
+            {loading ? "" : totalFastsSuffix}
           </Text>
         </View>
       }
@@ -155,13 +175,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
-    paddingLeft: 7,
+    // Slight left of center — not flush with the streak row.
+    transform: [{ translateX: ms(-12) }],
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -170,8 +191,8 @@ const styles = StyleSheet.create({
   statsCount: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 20,
-    fontFamily: fonts.primary.bold,
-    letterSpacing: 0.1,
+    fontSize: ms(20),
+    fontFamily: fonts.primary.semiBold,
+    letterSpacing: 0.12,
   },
 });

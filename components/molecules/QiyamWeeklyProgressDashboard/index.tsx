@@ -29,6 +29,7 @@ import {
 import { useDeletePrayerLog } from "@/src/api/mutations/useDeletePrayerLog";
 import { useOptionalPrayerGoalFrameContext } from "@/src/screens/private/goalprogressloggingscreen/prayerGoalFrameContext";
 import { PrayerWeeklyDashboardBody } from "@/components/molecules/PrayerWeeklyDashboardBody";
+import { ms } from "@/src/utils/responsive";
 
 export type QiyamDayProgress = {
   day: string;
@@ -63,7 +64,7 @@ export type QiyamWeeklyProgressDashboardProps = {
   isGoalCompleted?: boolean;
 };
 
-const BEST_DAY_SIZE_BOOST = 4;
+const BEST_DAY_SIZE_BOOST = ms(4);
 
 function resolveHasLog(day: QiyamDayProgress): boolean {
   return (
@@ -122,9 +123,9 @@ function QiyamDayIcon({
       style={[
         styles.ringOuter,
         {
-          width: size + BEST_DAY_SIZE_BOOST + 5,
-          height: size + BEST_DAY_SIZE_BOOST + 5,
-          borderRadius: 8,
+          width: size + BEST_DAY_SIZE_BOOST + ms(5),
+          height: size + BEST_DAY_SIZE_BOOST + ms(5),
+          borderRadius: ms(8),
         },
         isBlurredFuture && styles.blurredDayIconWrap,
       ]}
@@ -394,7 +395,7 @@ export function QiyamWeeklyProgressDashboard({
                         isGoalCompleted={isGoalCompleted}
                         isToday={isToday}
                       />
-                      <TopSpace top={10} />
+                      <TopSpace top={ms(10)} />
                       <Text
                         style={[
                           isBestDayVisible
@@ -494,17 +495,18 @@ export function QiyamWeeklyProgressDashboard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 14,
+    borderRadius: ms(14),
     backgroundColor: Colors.light.greybuttonBackground,
-    paddingHorizontal: 8,
-    paddingVertical: 16,
-    gap: 24,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(16),
+    gap: ms(4),
     zIndex: 150,
   },
   daysRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     overflow: "visible",
+    paddingTop: ms(17),
   },
   dayColumn: {
     flex: 1,
@@ -514,35 +516,35 @@ const styles = StyleSheet.create({
   dayColumnMarkedForDeletion: {
     borderWidth: 1,
     borderColor: Colors.light.red,
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.dullRed,
     zIndex: 99999,
   },
   deleteButton: {
-    height: 20,
-    width: 24,
+    height: ms(20),
+    width: ms(24),
     backgroundColor: Colors.light.red,
-    borderRadius: 5,
+    borderRadius: ms(5),
     zIndex: 1000,
     alignSelf: "center",
     justifyContent: "center",
     alignItems: "center",
     position: "absolute",
-    bottom: -10,
+    bottom: ms(-10),
   },
   dayItemWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: 4,
-    paddingTop: 3,
-    paddingBottom: 18,
-    borderRadius: 8,
+    paddingHorizontal: ms(4),
+    paddingTop: ms(3),
+    paddingBottom: ms(18),
+    borderRadius: ms(8),
     width: "100%",
     overflow: "visible",
   },
   dayItemSelected: {
     backgroundColor: Colors.light.dayProgressCardBg,
-    borderRadius: 6,
+    borderRadius: ms(6),
   },
   dayItemBestDay: {
     width: "108%",
@@ -553,7 +555,7 @@ const styles = StyleSheet.create({
   deletingBestDay: {
     borderWidth: 1,
     borderColor: Colors.light.red,
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.dullRed,
     zIndex: 99999,
     width: "108%",
@@ -603,48 +605,48 @@ const styles = StyleSheet.create({
   },
   bestDayLabel: {
     color: Colors.light.green,
-    fontSize: 10.5,
+    fontSize: ms(11.5),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
-    marginTop: 4,
+    marginTop: ms(4),
     letterSpacing: -0.3,
     width: "100%",
   },
   dayLabel: {
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(11),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    marginTop: 3,
+    marginTop: ms(3),
     textAlign: "center",
   },
   durationSlot: {
-    height: 18,
+    height: ms(18),
     justifyContent: "flex-start",
     alignItems: "center",
     width: "100%",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   durationText: {
-    fontSize: 11,
+    fontSize: ms(11),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
-    lineHeight: 11,
+    lineHeight: ms(11),
     includeFontPadding: false,
   },
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
-    paddingLeft: 7,
+    paddingLeft: ms(7),
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -653,8 +655,8 @@ const styles = StyleSheet.create({
   statsCount: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 20,
-    fontFamily: fonts.primary.bold,
-    letterSpacing: 0.1,
+    fontSize: ms(20),
+    fontFamily: fonts.primary.semiBold,
+    letterSpacing: 0.12,
   },
 });

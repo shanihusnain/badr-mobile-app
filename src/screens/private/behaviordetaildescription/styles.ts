@@ -24,6 +24,10 @@ export const behaviorDetailStyles = StyleSheet.create({
     paddingHorizontal: 16,
     backgroundColor: Colors.light.blackBackground,
   },
+  detailLoading: {
+    flex: 0,
+    minHeight: 420,
+  },
   heroSticky: {
     width: "100%",
     backgroundColor: Colors.light.blackBackground,
@@ -47,7 +51,7 @@ export const behaviorDetailStyles = StyleSheet.create({
   },
   heroRingContainer: {
     position: "absolute",
-    top: "28%",
+    top: "40%",
     left: 0,
     right: 0,
     alignItems: "center",
@@ -62,11 +66,12 @@ export const behaviorDetailStyles = StyleSheet.create({
   },
   summaryText: {
     fontSize: 14,
-    fontWeight: "400",
+    fontWeight: "500",
     color: Colors.light.white,
-    fontFamily: fonts.primary.regular,
-    lineHeight: 21,
+    fontFamily: fonts.primary.medium,
+    lineHeight: 17,
     opacity: 0.9,
+    letterSpacing: 0.1,
     marginTop: 20,
   },
   weekDaysRow: {
@@ -105,7 +110,7 @@ export const behaviorDetailStyles = StyleSheet.create({
   weekDayLabel: {
     fontSize: 10,
     fontWeight: "500",
-    color: Colors.light.white,
+    color: "#A0A0A0",
     fontFamily: fonts.primary.medium,
   },
   weekDayDate: {
@@ -123,9 +128,14 @@ export const behaviorDetailStyles = StyleSheet.create({
     gap: 8,
   },
   chartYAxis: {
+    position: "relative",
     width: 18,
-    justifyContent: "space-between",
-    paddingBottom: 2,
+  },
+  chartYAxisTick: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    transform: [{ translateY: -6 }],
   },
   chartYAxisLabel: {
     fontSize: 10,
@@ -135,6 +145,7 @@ export const behaviorDetailStyles = StyleSheet.create({
     textAlign: "right",
   },
   chartBarsArea: {
+    position: "relative",
     flex: 1,
     flexDirection: "row",
     alignItems: "flex-end",
@@ -142,6 +153,13 @@ export const behaviorDetailStyles = StyleSheet.create({
     gap: 8,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(160, 160, 160, 0.25)",
+  },
+  chartGridLine: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: "rgba(160, 160, 160, 0.25)",
   },
   chartBarColumn: {
     flex: 1,
@@ -185,22 +203,29 @@ export const behaviorDetailStyles = StyleSheet.create({
     backgroundColor: Colors.light.darkgrey,
     borderRadius: 8,
     paddingVertical: 18,
-    paddingHorizontal: 16,
-    marginTop: 16,
+    paddingHorizontal: 8,
+    marginTop: 30,
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
   },
   streakItem: {
     flex: 1,
     alignItems: "center",
     gap: 8,
   },
+  streakDivider: {
+    width: StyleSheet.hairlineWidth,
+    alignSelf: "stretch",
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    marginVertical: 4,
+  },
   streakRingWrap: {
     alignItems: "center",
     justifyContent: "center",
+    overflow: "visible",
   },
   streakCount: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "700",
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
@@ -208,7 +233,7 @@ export const behaviorDetailStyles = StyleSheet.create({
   streakLabel: {
     fontSize: 10,
     fontWeight: "600",
-    color: Colors.light.subtext,
+    color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     textTransform: "uppercase",
     letterSpacing: 0.4,
@@ -217,7 +242,7 @@ export const behaviorDetailStyles = StyleSheet.create({
   streakDate: {
     fontSize: 11,
     fontWeight: "500",
-    color: Colors.light.white,
+    color: Colors.light.subtext,
     fontFamily: fonts.primary.medium,
     textAlign: "center",
   },
@@ -228,11 +253,11 @@ export const behaviorDetailStyles = StyleSheet.create({
     marginTop: 16,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "600",
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    lineHeight: 21,
+    lineHeight: 20,
     marginBottom: 10,
   },
   sectionBody: {
@@ -240,27 +265,79 @@ export const behaviorDetailStyles = StyleSheet.create({
     fontWeight: "400",
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    lineHeight: 21,
+    lineHeight: 20,
+    letterSpacing: 0.1,
     opacity: 0.9,
+  },
+  blocksList: {
+    gap: 12,
+  },
+  blockHeading: {
+    fontSize: 14,
+    fontWeight: "400",
+    color: Colors.light.white,
+    fontFamily: fonts.primary.regular,
+    lineHeight: 20,
+    letterSpacing: 0.1,
+    marginTop: 4,
+    opacity: 0.9,
+  },
+  blockHeadingRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    marginTop: 4,
+  },
+  blockHeadingBullet: {
+    fontSize: 14,
+    color: Colors.light.white,
+    lineHeight: 20,
+    opacity: 0.9,
+  },
+  blockHeadingText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "400",
+    color: Colors.light.white,
+    fontFamily: fonts.primary.regular,
+    lineHeight: 20,
+    letterSpacing: 0.1,
+    opacity: 0.9,
+  },
+  blockHeadingTitle: {
+    fontWeight: "600",
+    fontFamily: fonts.primary.semiBold,
+    textAlign: "left",
+  },
+  compoundBlock: {
+    gap: 8,
   },
   quoteBlock: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
-    marginTop: 14,
+    marginTop: 2,
   },
   quoteTextWrap: {
     flex: 1,
     gap: 4,
   },
   quoteText: {
-    fontSize: 13,
-    fontWeight: "400",
+    fontSize: 14,
     color: Colors.light.white,
-    fontFamily: fonts.primary.regular,
     lineHeight: 20,
-    fontStyle: "italic",
+    letterSpacing: 0.1,
     opacity: 0.9,
+  },
+  quoteTextHadith: {
+    fontWeight: "400",
+    fontStyle: "italic",
+    fontFamily: fonts.primary.regularItalic,
+  },
+  quoteTextQuran: {
+    fontWeight: "600",
+    fontStyle: "normal",
+    fontFamily: fonts.primary.semiBold,
   },
   quoteSource: {
     fontSize: 12,
@@ -283,6 +360,7 @@ export const behaviorDetailStyles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 20,
     marginTop: 1,
+    opacity: 0.9,
   },
   recommendationText: {
     flex: 1,

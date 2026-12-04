@@ -12,6 +12,8 @@ import sadaqahjariyahimagebackground from "./sadaqahjariyahimagebackground.png";
 import Volunteeringservicesimagebackground from "./volunteeringservicesimagebackground.png";
 import lillahdonationsbackgroundimage from "./lillahdonationsbackgroundimage.png";
 import JournalGetStartedImage from "./journalgetstartedcard.png";
+import JournalCardImage from "./journalcard.png";
+import hometabcard from "./hometabcard.png";
 import tahiyyatalwudhubottomsheetimage from "./tahiyyatalwudhubottomsheetimage.png";
 import missedpastprayerbottomsheetimage from "./missedpastprayerbottomsheetimage.png";
 import tahiyyatalmasjidbottomsheetimage from "./tahiyyatalmasjidbottomsheetimage.png";
@@ -43,7 +45,9 @@ import qiyamallayldetailimage from "./qiyamallayldetailimage.png";
 import qiyamallaylflowbackgroundimage from "./qiyamallaylflowbackgroundimage.jpg";
 import duhaprayerdetailimage from "./duhaprayerdetailimage.png";
 import istikharaprayerdetailimage from "./istikharaprayerdetailimage.png";
+import istikharaprayerbackgroundimagenew from "./istikharaprayerbackgroundimagenew.jpg";
 import tawbahprayerdetailimage from "./tawbahprayerdetailimage.png";
+import tawbahprayerbackgroundimagenew from "./tawbahprayerbackgroundimagenew.jpeg";
 import tahiyyatwudhudetailimage from "./tahiyyatwudhudetailimage.png";
 import tahiyyatmasjiddetailimage from "./tahiyyatmasjiddetailimage.png";
 import sunnahrawatibdetailimage from "./sunnahrawatibdetailimage.png";
@@ -51,6 +55,13 @@ import missedprayerdetailimage from "./missedprayerdetailimage.png";
 import shukarprayerdetailimage from "./shukarprayerdetailimage.jpg";
 import quranrecitationbysurahbackgroundimage from "./quranrecitationbysurahbackgroundimage.jpg";
 import BadrTreeImage from "./badrtreeimage.png";
+import streakImage from "./streakimage.png";
+import tutorialPersonalizeNotifications from "./tutorial-personalize-notifications.png";
+import tutorialSetupJournal from "./tutorial-setup-journal.png";
+import tutorialForgeSupportTeam from "./tutorial-forge-support-team.png";
+import tutorialPrepareGoalCycle from "./tutorial-prepare-goal-cycle.png";
+import tutorialMonthlyProgress from "./tutorial-monthly-progress.png";
+import tutorialViewIbadat from "./tutorial-view-ibadat.png";
 export {
   Icon,
   BadrTreeImage,
@@ -66,6 +77,8 @@ export {
   createTeamImage,
   createTeamThreeAndFourImage,
   JournalGetStartedImage,
+  JournalCardImage,
+  hometabcard,
   tahiyyatalwudhubottomsheetimage,
   missedpastprayerbottomsheetimage,
   tahiyyatalmasjidbottomsheetimage,
@@ -81,7 +94,9 @@ export {
   qiyamallaylflowbackgroundimage,
   duhaprayerdetailimage,
   istikharaprayerdetailimage,
+  istikharaprayerbackgroundimagenew,
   tawbahprayerdetailimage,
+  tawbahprayerbackgroundimagenew,
   tahiyyatwudhudetailimage,
   tahiyyatmasjiddetailimage,
   sunnahrawatibdetailimage,
@@ -104,4 +119,11 @@ export {
   lillahdonationbottomsheetimage,
   volunteeringservicesbottomsheetimage,
   sadaqahjariyahbottomsheetimage,
+  streakImage,
+  tutorialPersonalizeNotifications,
+  tutorialSetupJournal,
+  tutorialForgeSupportTeam,
+  tutorialPrepareGoalCycle,
+  tutorialMonthlyProgress,
+  tutorialViewIbadat,
 };

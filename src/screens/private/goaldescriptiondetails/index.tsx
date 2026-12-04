@@ -14,12 +14,14 @@ import {
   ViewStyle,
 } from "react-native";
 import { HeaderWithImageAndDescription } from "@/components/atoms/HeaderWithImageAndDescription";
+import { HandHeartIconDetailTextIcon } from "@/assets/icons/HandHeartIconDetailTextIcon";
 import {
   Icon,
-  qiyamallayldetailimage,
+  qiyamallaylflowbackgroundimage,
   fivedailyprayerbottomsheetimage,
   duhaprayerdetailimage,
   istikharaprayerdetailimage,
+  tawbahprayerbackgroundimagenew,
   tawbahprayerdetailimage,
   tahiyyatwudhudetailimage,
   tahiyyatmasjiddetailimage,
@@ -39,7 +41,7 @@ import {
   fidyabottomsheetimage,
   lillahdonationbottomsheetimage,
   volunteeringservicesbottomsheetimage,
-  sadaqahjariyahbottomsheetimage,
+  sadaqahjariyahimagebackground,
 } from "@/assets/images";
 import {
   TahiyyatWudhuEyeIcon,
@@ -55,7 +57,7 @@ import {
   DuhaPrayerStar,
   ManPrayerIcon,
   FajrFardPrayerIcon,
-  DhuharFardPrayerIcon,
+  DuhrIconReadMore,
   AsrFardPrayerIcon,
   MaghrebFardPrayerIcon,
   IshaFardPrayerIcon,
@@ -150,7 +152,9 @@ const READ_MORE_ICON_MAP: Record<string, ComponentType<any>> = {
   HeartBreakIcon,
   StarSparkleIcon,
   FajrFardPrayerIcon,
-  DhuharFardPrayerIcon,
+  DuhrIconReadMore,
+  /** Legacy API/copy key — same Dhuhr read-more glyph. */
+  DhuharFardPrayerIcon: DuhrIconReadMore,
   AsrFardPrayerIcon,
   MaghrebFardPrayerIcon,
   IshaFardPrayerIcon,
@@ -395,11 +399,17 @@ const renderReadMoreItem = (
   isFirstInContainer: boolean,
   previousItem?: GoalReadMoreItem,
 ) => {
+  console.log(
+    "item.headingitem.headingitem.headingitem.headingitem.headingitem.heading",
+    item,
+  );
+
   if (item.type === "prayerSection") {
     let PrayerIcon: React.ComponentType<{
       color?: string;
       size?: number;
     }> | null = null;
+
     if (item.heading === "Fajr Prayer") PrayerIcon = FajarSunIcon;
     else if (item.heading === "Dhuhr Prayer") PrayerIcon = DuhrSunIcon;
     else if (item.heading === "Maghrib Prayer") PrayerIcon = MaghribSunIcon;
@@ -740,6 +750,11 @@ const renderReadMoreItem = (
 
   let IconComponent =
     item.type === "text" ? resolveReadMoreIcon(item.icon) : null;
+
+  if (item.icon === "DashBoardHandHeartIcon") {
+    IconComponent = HandHeartIconDetailTextIcon;
+  }
+
   if (
     !IconComponent &&
     (item.style === "hadithQuoteLead" ||
@@ -771,7 +786,7 @@ const renderReadMoreItem = (
         IconComponent={IconComponent}
         iconColor={iconColor}
         iconSize={iconSize}
-        iconMarginTop={item.style === "bilalQuote" ? 6 : 1}
+        iconMarginTop={item.style === "bilalQuote" ? 6 : 2}
       />
     );
   }
@@ -813,7 +828,14 @@ const renderReadMoreContainers = (
     </GoalDescriptionContent>
   ));
 
-export const GoalDescriptionDetails = ({ goal }: { goal: string }) => {
+export const GoalDescriptionDetails = ({
+  goal,
+  onClose,
+}: {
+  goal: string;
+  /** Optional override for back; defaults to stack goBack. */
+  onClose?: () => void;
+}) => {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.language === "ar";
   const navigation = useNavigation();
@@ -857,11 +879,11 @@ export const GoalDescriptionDetails = ({ goal }: { goal: string }) => {
   }, [navigation]);
 
   const getImageSource = () => {
-    if (goalUiId === "qiyamalLail") return qiyamallayldetailimage;
+    if (goalUiId === "qiyamalLail") return qiyamallaylflowbackgroundimage;
     if (goalUiId === "fiveDailyPrayers") return fivedailyprayerbottomsheetimage;
     if (goalUiId === "duhaPrayer") return duhaprayerdetailimage;
     if (goalUiId === "istikharah") return istikharaprayerdetailimage;
-    if (goalUiId === "tawbaPrayer") return tawbahprayerdetailimage;
+    if (goalUiId === "tawbaPrayer") return tawbahprayerbackgroundimagenew;
     if (goalUiId === "tahayyat-ul-wudhu") return tahiyyatwudhudetailimage;
     if (goalUiId === "thayyat-ul-masjid") return tahiyyatmasjiddetailimage;
     if (goalUiId === "sunnahRawatib") return sunnahrawatibdetailimage;
@@ -885,7 +907,7 @@ export const GoalDescriptionDetails = ({ goal }: { goal: string }) => {
     if (goalUiId === "lilah-donations") return lillahdonationbottomsheetimage;
     if (goalUiId === "volunteering-services")
       return volunteeringservicesbottomsheetimage;
-    if (goalUiId === "sadaqah-jariyah") return sadaqahjariyahbottomsheetimage;
+    if (goalUiId === "sadaqah-jariyah") return sadaqahjariyahimagebackground;
     return getSadaqahDetailImage(goalUiId) ?? Icon;
   };
 
@@ -927,6 +949,11 @@ export const GoalDescriptionDetails = ({ goal }: { goal: string }) => {
     if (goalUiId === "sunnahRawatib") {
       return { top: "68%", left: "50%" } as const;
     }
+    // Slight upward bias in the asset so hero content sits a bit lower
+    // (cover crop — no empty space above the image).
+    if (goalUiId === "istikharah") {
+      return { top: "40%", left: "50%" } as const;
+    }
     return undefined;
   };
 
@@ -938,7 +965,13 @@ export const GoalDescriptionDetails = ({ goal }: { goal: string }) => {
       imageSource={getImageSource()}
       imageHeight={getImageHeight()}
       contentPosition={getImageContentPosition()}
-      onBackPress={() => navigation.goBack()}
+      onBackPress={() => {
+        if (onClose) {
+          onClose();
+          return;
+        }
+        navigation.goBack();
+      }}
     />
   );
 
@@ -952,7 +985,12 @@ export const GoalDescriptionDetails = ({ goal }: { goal: string }) => {
       bounces={false}
     >
       {renderHeader()}
-      <View style={{ paddingHorizontal: 16, paddingTop: 20 }}>
+      <View
+        style={{
+          paddingHorizontal: 16,
+          paddingTop: 20,
+        }}
+      >
         {renderReadMoreContainers(readMore, textAlign, readMoreStyles)}
       </View>
     </ScrollView>

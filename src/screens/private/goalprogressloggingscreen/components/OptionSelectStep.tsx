@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 
 interface OptionSelectStepProps<T extends string> {
   options: T[];
@@ -39,7 +40,7 @@ const OptionItem = React.memo(function OptionItem<T extends string>({
       style={[styles.timingOption, compact && styles.timingOptionCompact]}
       onPress={handlePress}
       activeOpacity={0.8}
-      hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+      hitSlop={{ top: ms(10), bottom: ms(10), left: ms(6), right: ms(6) }}
     >
       <View
         style={[

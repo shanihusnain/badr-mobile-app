@@ -1,6 +1,8 @@
 import { HeaderWithCrossTitleDynamicIcon } from "@/components/atoms/HeaderWithCrossTitleDynamicIcon";
+import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { JournalConsistencySection } from "@/components/molecules/JournalConsistencySection";
+import { Colors } from "@/constants/theme";
 import { useNavigation } from "expo-router";
 import { useLayoutEffect } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -24,8 +26,14 @@ const SCREEN_HEADER_HEIGHT = 100;
 
 export const BehaviorDetailDescription = ({
   behavior,
+  fallbackTitle,
+  periodLabel,
+  endDate: initialEndDate,
 }: {
   behavior: string;
+  fallbackTitle?: string;
+  periodLabel?: string;
+  endDate?: string;
 }) => {
   const navigation = useNavigation();
   const {
@@ -40,10 +48,22 @@ export const BehaviorDetailDescription = ({
     handleNextPeriodRange,
     content,
     activePeriodView,
-  } = useBehaviorDetailDescriptionProps(behavior);
+    title,
+    isLoading,
+  } = useBehaviorDetailDescriptionProps({
+    behaviorId: behavior,
+    initialPeriodLabel: periodLabel,
+    initialEndDate,
+    fallbackTitle,
+  });
 
   const isWeekly = period.id === 1;
   const showChart = !isWeekly && !!activePeriodView.chartBars?.length;
+  const showImpact =
+    Boolean(content.impactTitle) && content.impactBlocks.length > 0;
+  const showRecommendations =
+    Boolean(content.recommendationsTitle) &&
+    content.recommendationBlocks.length > 0;
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -60,16 +80,22 @@ export const BehaviorDetailDescription = ({
           contentContainerStyle={styles.scrollContent}
         >
           <BehaviorDetailHero
-            title={behavior}
+            title={title}
             imageSource={content.heroImage}
+            blurhash={content.heroBlurhash}
+            showImage={!isLoading}
             height={SCREEN_HEADER_HEIGHT + HERO_IMAGE_HEIGHT}
             periodCount={activePeriodView.periodCount}
             showHeroRing={!isWeekly}
           />
 
           <View style={styles.scrollBody}>
-            <TopSpace top={4} />
-            <JournalConsistencySection
+            {isLoading ? (
+              <LoadingComponent size="large" style={styles.detailLoading} />
+            ) : (
+              <>
+                <TopSpace top={4} />
+                <JournalConsistencySection
               activeSnapshot={activeSnapshot}
               periods={periods}
               period={period}
@@ -86,6 +112,7 @@ export const BehaviorDetailDescription = ({
                 BEHAVIOR_DETAIL_DELTA_LABELS[item.id]
               }
               useAbsoluteDelta
+              isLoading={isLoading}
             />
 
             <Text style={styles.summaryText}>
@@ -108,28 +135,31 @@ export const BehaviorDetailDescription = ({
               longestStreak={activePeriodView.longestStreak}
             />
 
-            <BehaviorDetailImpactCard
-              title={content.impactTitle}
-              body={content.impactBody}
-              quote={content.impactQuote}
-            />
+            {showImpact ? (
+              <BehaviorDetailImpactCard
+                title={content.impactTitle}
+                blocks={content.impactBlocks}
+              />
+            ) : null}
 
-            <BehaviorDetailRecommendationsCard
-              title={content.recommendationsTitle}
-              intro={content.recommendationsIntro}
-              recommendations={content.recommendations}
-              quote={content.recommendationsQuote}
-              closing={content.recommendationsClosing}
-            />
+                {showRecommendations ? (
+                  <BehaviorDetailRecommendationsCard
+                    title={content.recommendationsTitle}
+                    blocks={content.recommendationBlocks}
+                  />
+                ) : null}
+              </>
+            )}
           </View>
         </ScrollView>
       </View>
 
       <View style={styles.screenHeader} pointerEvents="box-none">
         <HeaderWithCrossTitleDynamicIcon
-          title="BEHAVIOR DETAILS"
+          title={title.toUpperCase()}
           navigation={navigation}
           bgcolor="transparent"
+          leftButtonBackground={Colors.light.dullestWhite}
         />
       </View>
     </View>

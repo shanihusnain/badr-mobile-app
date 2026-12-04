@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGoalSelectionOpenState } from "@/hooks/useGoalSelectionOpenState";
 import {
   StyleSheet,
@@ -22,6 +22,8 @@ import {
   getJumuahCountForCycleStart,
   PRAYER_CYCLE_DAYS,
 } from "@/src/utils/prayerCycleUtils";
+import { useGetMe } from "@/src/api/queries/useGetMe";
+import { ms } from "@/src/utils/responsive";
 
 type PrayerSliderItem = {
   id: string;
@@ -55,7 +57,9 @@ type Props = {
   ) => void;
   isSaving?: boolean;
   openOnMount?: boolean;
-  onInputFocus?: () => void;
+  collapseSignal?: number;
+  onInputFocus?: (layout?: { windowY: number; inputHeight: number }) => void;
+  initiallySaved?: boolean;
 };
 
 export default function DailyPrayerGoalSelection({
@@ -64,10 +68,13 @@ export default function DailyPrayerGoalSelection({
   initialValues,
   isSaving = false,
   openOnMount = false,
+  collapseSignal = 0,
   onInputFocus,
+  initiallySaved = false,
 }: Props) {
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
+  const { data: me } = useGetMe();
   const cycleDayCount = PRAYER_CYCLE_DAYS;
   const jumuahCountInCycle = useMemo(
     () => getJumuahCountForCycleStart(cycleStartDate),
@@ -78,7 +85,14 @@ export default function DailyPrayerGoalSelection({
     [cycleStartDate],
   );
 
-  const trackingInitiallyOn = Boolean(initialValues?.congregationalTracking);
+  const hasExplicitTracking =
+    typeof initialValues?.congregationalTracking === "boolean";
+  // Male → ON, female → OFF. Prefer saved value when the goal was already configured.
+  const trackingDefaultByGender = me?.gender?.toUpperCase() !== "FEMALE";
+  const trackingInitiallyOn = hasExplicitTracking
+    ? Boolean(initialValues?.congregationalTracking)
+    : trackingDefaultByGender;
+  const userToggledCongregationRef = useRef(false);
 
   const [fajr, setFajr] = useState(
     () => initialValues?.fajr ?? congregationalAdjustments.prayerDefaults.fajr,
@@ -105,13 +119,28 @@ export default function DailyPrayerGoalSelection({
   const [isha, setIsha] = useState(
     () => initialValues?.isha ?? congregationalAdjustments.prayerDefaults.isha,
   );
-  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus);
+  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus, collapseSignal);
   const [isTrackingCongregation, setIsTrackingCongregation] = useState(
-    Boolean(initialValues?.congregationalTracking),
+    trackingInitiallyOn,
   );
-  const trackingCongregation = useSharedValue(
-    Boolean(initialValues?.congregationalTracking),
-  );
+  const trackingCongregation = useSharedValue(trackingInitiallyOn);
+
+  // Apply gender default once profile loads (if user hasn't toggled / no saved value).
+  useEffect(() => {
+    if (hasExplicitTracking || userToggledCongregationRef.current) return;
+    if (me?.gender == null) return;
+    const next = me.gender.toUpperCase() !== "FEMALE";
+    setIsTrackingCongregation(next);
+    trackingCongregation.value = next;
+    if (next) {
+      setDhuhr(congregationalAdjustments.dhuhrMax);
+    }
+  }, [
+    hasExplicitTracking,
+    me?.gender,
+    congregationalAdjustments.dhuhrMax,
+    trackingCongregation,
+  ]);
 
   const dhuhrMaxDays = isTrackingCongregation
     ? congregationalAdjustments.dhuhrMax
@@ -141,6 +170,7 @@ export default function DailyPrayerGoalSelection({
   };
 
   const handleToggleCongregation = useCallback(() => {
+    userToggledCongregationRef.current = true;
     const nextValue = !isTrackingCongregation;
     trackingCongregation.value = nextValue;
     setIsTrackingCongregation(nextValue);
@@ -160,13 +190,6 @@ export default function DailyPrayerGoalSelection({
   ]);
 
   const handleSave = (markSaved: () => void, markFailed?: () => void) => {
-    const handleSaved = () => {
-      markSaved();
-      setTimeout(() => {
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        setIsOpen(false);
-      }, 2000);
-    };
     onSave?.(
       fajr,
       dhuhr,
@@ -175,7 +198,7 @@ export default function DailyPrayerGoalSelection({
       isha,
       isTrackingCongregation ? jumuahCountInCycle : 0,
       isTrackingCongregation,
-      handleSaved,
+      markSaved,
       markFailed,
     );
   };
@@ -196,6 +219,19 @@ export default function DailyPrayerGoalSelection({
         maxDays: dhuhrMaxDays,
         onChange: (val) => setDhuhr(Math.min(val, dhuhrMaxDays)),
       },
+    ];
+
+    if (isTrackingCongregation) {
+      items.push({
+        id: "jumuah",
+        title: t("prayerGoals.jumuah"),
+        value: jumuahCountInCycle,
+        maxDays: jumuahCountInCycle,
+        onChange: () => {},
+      });
+    }
+
+    items.push(
       {
         id: "asar",
         title: t("prayerGoals.asr"),
@@ -217,17 +253,7 @@ export default function DailyPrayerGoalSelection({
         maxDays: cycleDayCount,
         onChange: setIsha,
       },
-    ];
-
-    if (isTrackingCongregation) {
-      items.push({
-        id: "jumuah",
-        title: t("prayerGoals.jumuah"),
-        value: jumuahCountInCycle,
-        maxDays: jumuahCountInCycle,
-        onChange: () => {},
-      });
-    }
+    );
 
     return items;
   }, [
@@ -256,14 +282,9 @@ export default function DailyPrayerGoalSelection({
           compact
           containerStyle={styles.slider}
         />
-        {item.id === "dhuhr" && isTrackingCongregation ? (
-          <Text style={styles.dhuhrNote}>
-            {t("prayerGoals.dhuhrFridayNote")}
-          </Text>
-        ) : null}
       </View>
     ),
-    [isTrackingCongregation, t],
+    [],
   );
 
   const totalPrayers =
@@ -286,6 +307,11 @@ export default function DailyPrayerGoalSelection({
 
       {isOpen && (
         <View style={styles.expandedContent}>
+          {me?.gender?.toUpperCase() === "FEMALE" ? (
+            <Text style={styles.lockedTotalsNote}>
+              {t("prayerGoals.prayerTotalsLockedNote")}
+            </Text>
+          ) : null}
           <FlatList
             data={sliderData}
             renderItem={renderItem}
@@ -325,6 +351,8 @@ export default function DailyPrayerGoalSelection({
               textStyle={styles.saveButtonText}
               isLoading={isSaving}
               disabled={isSaving}
+              initiallySaved={initiallySaved}
+              valueKey={`${fajr}-${dhuhr}-${asar}-${maghrib}-${isha}-${isTrackingCongregation ? jumuahCountInCycle : 0}-${isTrackingCongregation}`}
             />
           </View>
         </View>
@@ -337,29 +365,37 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 18,
+    borderRadius: ms(12),
+    paddingHorizontal: ms(16),
+    paddingTop: ms(16),
+    paddingBottom: ms(18),
     marginVertical: 0,
   },
   expandedContent: {
     width: "100%",
-    paddingTop: 12,
-    paddingBottom: 6,
+    paddingTop: ms(12),
+    paddingBottom: ms(6),
+  },
+  lockedTotalsNote: {
+    fontSize: ms(10),
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
+    color: Colors.light.white,
+    marginBottom: ms(20),
+    opacity: 0.6,
   },
   sliderGroup: {
     width: "100%",
     // Track bottom → next label ≈ Figma (~24–25px) with compact slider.
-    marginBottom: 8,
-    paddingRight: 10,
+    marginBottom: ms(8),
+    paddingRight: ms(10),
   },
   sliderHeading: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 16,
+    lineHeight: ms(16),
     alignSelf: "flex-start",
     textAlign: "left",
   },
@@ -370,35 +406,27 @@ const styles = StyleSheet.create({
     marginTop: 0,
     marginBottom: 0,
   },
-  dhuhrNote: {
-    color: Colors.light.subtext,
-    fontFamily: fonts.primary.regular,
-    fontSize: 10,
-    fontWeight: "400",
-    lineHeight: 14,
-    marginBottom: 0,
-  },
   valueText: {
     color: Colors.light.green,
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
-    lineHeight: 20,
+    lineHeight: ms(20),
     // Last row already has sliderGroup marginBottom; keep total close to Figma (~32px).
-    marginTop: 8,
-    marginBottom: 20,
+    marginTop: ms(8),
+    marginBottom: ms(20),
     textAlign: "center",
     letterSpacing: 0.1,
   },
   whiteText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
-    lineHeight: 20,
+    lineHeight: ms(20),
     // Last row already has sliderGroup marginBottom; keep total close to Figma (~32px).
-    marginTop: 8,
-    marginBottom: 20,
+    marginTop: ms(8),
+    marginBottom: ms(20),
     textAlign: "center",
     letterSpacing: 0.1,
   },
@@ -406,8 +434,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     // alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 32,
+    gap: ms(12),
+    marginBottom: ms(32),
   },
   switchCopy: {
     flex: 1,
@@ -415,19 +443,19 @@ const styles = StyleSheet.create({
   trackText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 16,
+    lineHeight: ms(16),
     letterSpacing: 0.1,
     textAlign: "left",
   },
   switchText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 10,
+    fontSize: ms(10),
     fontWeight: "400",
-    lineHeight: 14,
-    marginTop: 4,
+    lineHeight: ms(14),
+    marginTop: ms(4),
     textAlign: "left",
     opacity: 0.8,
   },
@@ -439,7 +467,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   saveButtonText: {
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
   },

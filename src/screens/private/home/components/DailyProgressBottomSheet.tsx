@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -14,31 +14,42 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { IbadhasPrayerProgressCardsIcon } from "@/assets/icons/IbadhasPrayerProgressCardsIcon";
 import { IbadhasQuranProgressCardsIcon } from "@/assets/icons/IbadhasQuranProgressCardsIcon";
 import { IbadhasFastingProgressCardsIcon } from "@/assets/icons/IbadhasFastingProgressCardsIcon";
-import { DashBoardHandHeartIcon } from "@/assets/icons/DashBoardHandHeartIcon";
+import { FlowCardHandHeartIcon } from "@/assets/icons/FlowCardHandHeartIcon";
 import { useRouter } from "expo-router";
 import { IbadahsProgressCard } from "./IbadahsProgressCard";
 import {
   DetailedIbadahsProgressCard,
   getDetailedIbadahIcon,
 } from "./DetailedIbadahsProgressCards";
-import type { GoalId } from "./goalsData";
+import { getGoalById, type GoalId } from "./goalsData";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import { useGetGoalCycleCategories } from "@/src/api/queries/useGetGoalCycleCategories";
 import { useGetGoalCycleCategoryGoals } from "@/src/api/queries/useGetGoalCycleCategoryGoals";
 import {
   goalTypeToGoalId,
-  formatDailyProgressGoalTitle,
+  formatDailyProgressGoalSubtitle,
   toUiIbadahCategory,
   type UiIbadahCategory,
 } from "@/src/utils/goalCycleCategoryMap";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
+import { ms } from "@/src/utils/responsive";
 
 type ViewType = "main" | "categories" | "detail";
 
 type Props = {
   onClose?: () => void;
+  /** True while the sheet is snapped open. A true → false change is a dismiss. */
+  isOpen?: boolean;
   /** Re-open on select-goal after returning from the logging screen. */
-  resumeTarget?: { view: "detail"; category: string } | null;
+  resumeTarget?: {
+    view: "detail";
+    category: string;
+    goalId?: string;
+  } | null;
   onResumeConsumed?: () => void;
 };
 
@@ -59,14 +70,18 @@ const DETAIL_LOADING_PLACEHOLDER_COUNT = 4;
 function getCategoryGoalIcon(category: UiIbadahCategory, color: string) {
   switch (category) {
     case "QURAN":
-      return <Ionicons name="book" size={18} color={color} />;
+      return <Ionicons name="book" size={ms(18)} color={color} />;
     case "FASTING":
-      return <MaterialCommunityIcons name="food-off" size={18} color={color} />;
+      return (
+        <MaterialCommunityIcons name="food-off" size={ms(18)} color={color} />
+      );
     case "SADAQAH":
-      return <FontAwesome6 name="hand-holding-heart" size={16} color={color} />;
+      return (
+        <FontAwesome6 name="hand-holding-heart" size={ms(16)} color={color} />
+      );
     case "PRAYER":
     default:
-      return <FontAwesome6 name="person-praying" size={18} color={color} />;
+      return <FontAwesome6 name="person-praying" size={ms(18)} color={color} />;
   }
 }
 
@@ -74,44 +89,68 @@ function getCategoryCardIcon(category: UiIbadahCategory) {
   switch (category) {
     case "QURAN":
       return (
-        <IbadhasQuranProgressCardsIcon color={Colors.light.white} size={20} />
+        <IbadhasQuranProgressCardsIcon
+          color={Colors.light.white}
+          size={ms(20)}
+        />
       );
     case "FASTING":
       return (
-        <IbadhasFastingProgressCardsIcon color={Colors.light.white} size={20} />
+        <IbadhasFastingProgressCardsIcon
+          color={Colors.light.white}
+          size={ms(20)}
+        />
       );
     case "SADAQAH":
-      return <DashBoardHandHeartIcon color={Colors.light.white} size={18} />;
+      return <FlowCardHandHeartIcon color={Colors.light.white} size={ms(20)} />;
     case "PRAYER":
     default:
       return (
-        <IbadhasPrayerProgressCardsIcon color={Colors.light.white} size={20} />
+        <IbadhasPrayerProgressCardsIcon
+          color={Colors.light.white}
+          size={ms(20)}
+        />
       );
   }
 }
 
 export const DailyProgressBottomSheet = ({
   onClose,
+  isOpen = false,
   resumeTarget,
   onResumeConsumed,
 }: Props) => {
   const router = useRouter();
   const { t, i18n } = useTypedTranslation();
   const { height: windowHeight } = useWindowDimensions();
-  /** Fill most of the visible sheet so the loader can sit in the vertical center. */
-  const loadingMinHeight = Math.max(280, Math.round(windowHeight * 0.42));
+  /** Fill the sheet’s visible body (exclude header + bottom tab) so the loader centers. */
+  const loadingMinHeight = Math.max(
+    ms(280),
+    Math.round(windowHeight * 0.94 - ms(200)),
+  );
   const [currentView, setCurrentView] = useState<ViewType>("main");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const [selectedDetailCard, setSelectedDetailCard] = useState<string | null>(
     null,
   );
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (!wasOpen || isOpen) return;
+    setCurrentView("main");
+    setSelectedCategory(null);
+    setSelectedCard(null);
+    setSelectedDetailCard(null);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!resumeTarget?.category || resumeTarget.view !== "detail") return;
     setSelectedCategory(resumeTarget.category);
     setSelectedCard(resumeTarget.category);
-    setSelectedDetailCard(null);
+    setSelectedDetailCard(resumeTarget.goalId ?? null);
     setCurrentView("detail");
     onResumeConsumed?.();
   }, [resumeTarget, onResumeConsumed]);
@@ -140,7 +179,7 @@ export const DailyProgressBottomSheet = ({
         title: titleMap[uiCategory],
         subtitle: "---",
         icon: getCategoryCardIcon(uiCategory),
-        iconBgColor: Colors.light.calendarBg,
+        iconBgColor: Colors.light.ibadahIconCircleBg,
         percentage: "0%",
         progressColor: CATEGORY_ICON_COLOR[uiCategory],
         loading: true,
@@ -160,7 +199,7 @@ export const DailyProgressBottomSheet = ({
           title: titleMap[uiCategory],
           subtitle: `${total} ${total === 1 ? "goal" : "goals"}`,
           icon: getCategoryCardIcon(uiCategory),
-          iconBgColor: Colors.light.calendarBg,
+          iconBgColor: Colors.light.ibadahIconCircleBg,
           percentage: `${Math.round(item.completedPct ?? 0)}%`,
           progressColor: CATEGORY_ICON_COLOR[uiCategory],
           loading: false,
@@ -183,10 +222,10 @@ export const DailyProgressBottomSheet = ({
       return Array.from({ length: selectedCategoryTotalGoals }, (_, index) => ({
         goalId: `loading-${index}` as GoalId,
         title: "---",
-        completed: 0,
-        target: 0,
-        unit: "",
+        subtitleCount: "---",
+        subtitleLabel: "",
         percentage: "0%",
+        titleFontSize: undefined as number | undefined,
         loading: true,
       }));
     }
@@ -197,14 +236,21 @@ export const DailyProgressBottomSheet = ({
       const goalId = goalTypeToGoalId(categorySlug, goal.goalType);
       const target = goal.target ?? 0;
       if (!goalId || target <= 0) return [];
+
+      // Title is owned by the backend: render `displayName` as-is (no local
+      // overrides / translations), same as the My Dashboard widget `name`.
+      const title = goal.displayName?.trim() ?? "";
+      const { subtitleCount, subtitleLabel } =
+        formatDailyProgressGoalSubtitle(goal);
+
       return [
         {
           goalId,
-          title: formatDailyProgressGoalTitle(goalId, goal.displayName),
-          completed: goal.completed ?? 0,
-          target: goal.target ?? 0,
-          unit: goal.unit ?? "",
+          title,
+          subtitleCount,
+          subtitleLabel,
           percentage: `${Math.round(goal.completedPct ?? 0)}%`,
+          titleFontSize: getGoalById(goalId)?.titleFontSize,
           loading: false,
         },
       ];
@@ -215,10 +261,6 @@ export const DailyProgressBottomSheet = ({
     selectedCategory,
     selectedCategoryTotalGoals,
   ]);
-  console.log(
-    "detailGoalsdetailGoalsdetailGoals",
-    JSON.stringify(detailGoals, null, 2),
-  );
   const selectedUiCategory = selectedCategory
     ? toUiIbadahCategory(selectedCategory)
     : null;
@@ -254,6 +296,9 @@ export const DailyProgressBottomSheet = ({
   };
 
   const handleGoalPress = (goalId: GoalId) => {
+    // Keep selection + sheet open under the push so the green border stays
+    // and home does not flash. Back restores via fromDailyProgress return.
+    setSelectedDetailCard(goalId);
     router.push({
       pathname: "/goalprogressloggingscreen/[goalId]" as any,
       params: {
@@ -264,7 +309,6 @@ export const DailyProgressBottomSheet = ({
           : {}),
       },
     });
-    onClose?.();
   };
 
   const getTitle = (): string => {
@@ -284,7 +328,7 @@ export const DailyProgressBottomSheet = ({
             onPress={handleBack}
             activeOpacity={0.7}
           >
-            <Ionicons name="close" size={20} color={Colors.light.white} />
+            <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
@@ -294,7 +338,7 @@ export const DailyProgressBottomSheet = ({
           >
             <Ionicons
               name={i18n.language === "ar" ? "chevron-forward" : "chevron-back"}
-              size={22}
+              size={ms(22)}
               color={Colors.light.white}
             />
           </TouchableOpacity>
@@ -312,15 +356,21 @@ export const DailyProgressBottomSheet = ({
           >
             <View style={styles.mainCardLeft}>
               <View style={styles.gridIconWrapper}>
-                <Ionicons name="grid" size={18} color={Colors.light.white} />
+                <Ionicons
+                  name="grid"
+                  size={ms(18)}
+                  color={Colors.light.white}
+                />
               </View>
               <Text style={styles.mainCardTitle}>
-                {t("homeScreen.selectCategory")}
+                {prepareFigmaForcedSmallCapsText(
+                  t("homeScreen.selectCategory"),
+                )}
               </Text>
             </View>
             <Ionicons
               name={i18n.language === "ar" ? "chevron-back" : "chevron-forward"}
-              size={20}
+              size={ms(20)}
               color={Colors.light.white}
             />
           </TouchableOpacity>
@@ -333,7 +383,7 @@ export const DailyProgressBottomSheet = ({
             <View
               style={[styles.loadingContainer, { minHeight: loadingMinHeight }]}
             >
-              <LoadingComponent size="medium" style={styles.loadingSpinner} />
+              <LoadingComponent size="large" style={styles.loadingSpinner} />
             </View>
           ) : (
             categories.map((category) => (
@@ -364,15 +414,21 @@ export const DailyProgressBottomSheet = ({
             <View
               style={[styles.loadingContainer, { minHeight: loadingMinHeight }]}
             >
-              <LoadingComponent size="medium" style={styles.loadingSpinner} />
+              <LoadingComponent size="large" style={styles.loadingSpinner} />
             </View>
           ) : (
             detailGoals.map((goal) => (
               <DetailedIbadahsProgressCard
                 key={goal.goalId}
+                category={selectedUiCategory}
                 title={goal.title}
-                subtitleCount={String(goal.completed)}
-                subtitleLabel={`/${goal.target} ${goal.unit}`.trim()}
+                subtitleCount={goal.subtitleCount}
+                subtitleLabel={goal.subtitleLabel}
+                titleFontSize={goal.titleFontSize}
+                centerIconOnMultiLine={
+                  selectedUiCategory === "QURAN" ||
+                  goal.goalId?.startsWith("quran-")
+                }
                 icon={
                   goal.loading
                     ? getCategoryGoalIcon(
@@ -380,14 +436,16 @@ export const DailyProgressBottomSheet = ({
                         CATEGORY_ICON_COLOR[selectedUiCategory],
                       )
                     : selectedUiCategory === "PRAYER" ||
-                        selectedUiCategory === "QURAN"
+                        selectedUiCategory === "QURAN" ||
+                        selectedUiCategory === "FASTING" ||
+                        selectedUiCategory === "SADAQAH"
                       ? getDetailedIbadahIcon(goal.goalId, Colors.light.white)
                       : getCategoryGoalIcon(
                           selectedUiCategory,
                           CATEGORY_ICON_COLOR[selectedUiCategory],
                         )
                 }
-                iconBgColor={Colors.light.calendarBg}
+                iconBgColor={Colors.light.ibadahIconCircleBg}
                 percentage={goal.percentage}
                 progressColor={CATEGORY_ICON_COLOR[selectedUiCategory]}
                 isSelected={selectedDetailCard === goal.goalId}
@@ -411,76 +469,78 @@ export const DailyProgressBottomSheet = ({
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 8,
+    paddingVertical: ms(8),
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 28,
+    marginBottom: ms(28),
   },
-  headerSpacer: { width: 36 },
+  headerSpacer: { width: ms(36) },
   headerBackButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(36),
+    height: ms(36),
+    borderRadius: ms(18),
     backgroundColor: Colors.light.buttonBackground,
     justifyContent: "center",
     alignItems: "center",
   },
   closeButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(36),
+    height: ms(36),
+    borderRadius: ms(18),
     backgroundColor: Colors.light.buttonBackground,
     justifyContent: "center",
     alignItems: "center",
   },
   sheetTitle: {
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     textAlign: "center",
     flex: 1,
     letterSpacing: 0.5,
   },
-  mainViewContainer: { paddingBottom: 20 },
+  mainViewContainer: { paddingBottom: ms(20) },
   mainCard: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     backgroundColor: Colors.light.greybuttonBackground,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 18,
+    borderRadius: ms(12),
+    paddingHorizontal: ms(16),
+    paddingVertical: ms(18),
   },
   mainCardLeft: { flexDirection: "row", alignItems: "center" },
   gridIconWrapper: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: ms(30),
+    height: ms(30),
+    borderRadius: ms(15),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
   },
   mainCardTitle: {
-    color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 15,
-    lineHeight: 18,
-    marginLeft: 14,
+    marginLeft: ms(14),
+    // Prior style: fontSize 15 / lineHeight 18.
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(15),
+      lineHeight: ms(18),
+      letterSpacing: 0,
+      color: Colors.light.white,
+    }),
   },
-  listContainer: { paddingBottom: 20 },
+  listContainer: { paddingBottom: ms(20) },
   loadingContainer: {
     width: "100%",
     alignItems: "center",
-    justifyContent: "flex-start",
+    justifyContent: "center",
   },
-  /** Override LoadingComponent's flex:1 so marginTop actually moves the ring. */
+  /** Override LoadingComponent's flex:1 so it centers in the sheet body. */
   loadingSpinner: {
     flex: 0,
-    marginTop: 260,
+    alignSelf: "center",
   },
 });

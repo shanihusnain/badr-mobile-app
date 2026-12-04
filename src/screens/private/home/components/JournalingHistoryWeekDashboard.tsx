@@ -1,22 +1,28 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import AntDesign from "@expo/vector-icons/AntDesign";
 import { useTranslation } from "react-i18next";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import type { JournalingDayProgress } from "../journalingHistory";
-import { TopSpace } from "@/components/atoms/TopSpace";
+import { Forwardchevron, JournalBulbIcon } from "@/assets/icons";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
 
 export type JournalingHistoryWeekDashboardProps = {
   weekDays: JournalingDayProgress[];
+  /** Dashboard `journalCard.title` — falls back to i18n when omitted. */
+  title?: string;
+  /** Dashboard `journalCard.button` — falls back to insights i18n when omitted. */
+  buttonLabel?: string;
   onDayPress?: (index: number) => void;
   onPressHeader?: () => void;
   onBehaviorInsightsPress?: () => void;
 };
 
-const RING_SIZE = 20;
-const TODAY_BOX_PADDING = 16;
+const RING_SIZE = 22;
 
 const DAY_TRANSLATION_KEYS: Record<string, string> = {
   Sun: "homeScreen.weeklyProgress_daySun",
@@ -41,7 +47,7 @@ function JournalingDayRing({ logged }: JournalingDayRingProps) {
   if (logged) {
     return (
       <View style={styles.ringLogged}>
-        <AntDesign name="check" size={11} color={Colors.light.white} />
+        <AntDesign name="check" size={12} color={Colors.light.white} />
       </View>
     );
   }
@@ -56,6 +62,8 @@ export function JournalingHistoryWeekDashboard({
   onBehaviorInsightsPress,
 }: JournalingHistoryWeekDashboardProps) {
   const { t } = useTranslation();
+  const headerTitle = t("homeScreen.journalWeeklyTitle");
+  const ctaLabel = t("homeScreen.journalBehaviorInsights");
 
   return (
     <View style={styles.card}>
@@ -65,10 +73,8 @@ export function JournalingHistoryWeekDashboard({
         activeOpacity={onPressHeader ? 0.7 : 1}
         disabled={!onPressHeader}
       >
-        <Text style={styles.titleText}>
-          {t("homeScreen.journalWeeklyTitle")}
-        </Text>
-        <AntDesign name="right" size={14} color={Colors.light.white} />
+        <Text style={styles.titleText}>{headerTitle}</Text>
+        <Forwardchevron size={26} opacity={0.65} />
       </TouchableOpacity>
 
       <View style={styles.daysRow}>
@@ -77,19 +83,26 @@ export function JournalingHistoryWeekDashboard({
             (DAY_TRANSLATION_KEYS[day.day] ??
               "homeScreen.weeklyProgress_daySun") as never,
           );
-          const dateNumber = getDayOfMonth(day.date);
+          const dateNumber =
+            typeof day.dayNumber === "number" &&
+            Number.isFinite(day.dayNumber)
+              ? day.dayNumber
+              : getDayOfMonth(day.date);
           const labelText =
             dateNumber > 0 ? `${dayLabel} ${dateNumber}` : dayLabel;
+          const canPress = Boolean(onDayPress) && !day.isFuture;
 
           return (
             <TouchableOpacity
               key={day.id}
-              style={styles.dayColumn}
+              style={[styles.dayColumn, day.isFuture && styles.dayColumnFuture]}
               onPress={() => onDayPress?.(index)}
-              activeOpacity={onDayPress ? 0.75 : 1}
-              disabled={!onDayPress}
+              activeOpacity={canPress ? 0.75 : 1}
+              disabled={!canPress}
             >
-              <View style={styles.dayItem}>
+              <View
+                style={[styles.dayItem, day.isToday && styles.dayItemToday]}
+              >
                 {day.isToday ? (
                   <View style={styles.dayItemTodayBackground} />
                 ) : null}
@@ -105,20 +118,18 @@ export function JournalingHistoryWeekDashboard({
           );
         })}
       </View>
-      <TopSpace top={16} />
+
       <TouchableOpacity
         style={styles.insightsButton}
         onPress={onBehaviorInsightsPress}
         activeOpacity={onBehaviorInsightsPress ? 0.8 : 1}
         disabled={!onBehaviorInsightsPress}
       >
-        <MaterialCommunityIcons
-          name="lightbulb-on-outline"
-          size={18}
-          color={Colors.light.green}
-        />
+        <View style={styles.insightsIcon}>
+          <JournalBulbIcon />
+        </View>
         <Text style={styles.insightsText}>
-          {t("homeScreen.journalBehaviorInsights")}
+          {prepareFigmaForcedSmallCapsText(ctaLabel)}
         </Text>
       </TouchableOpacity>
     </View>
@@ -130,8 +141,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: Colors.light.greybuttonBackground,
     paddingHorizontal: 16,
-    paddingVertical: 20,
-    gap: 16,
+    paddingTop: 16,
+    paddingBottom: 16,
+    gap: 20,
   },
   titleRow: {
     flexDirection: "row",
@@ -140,9 +152,11 @@ const styles = StyleSheet.create({
   },
   titleText: {
     color: Colors.light.white,
-    fontSize: 16,
-    fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    fontSize: 16,
+    lineHeight: 19,
+    letterSpacing: 0,
     textTransform: "uppercase",
   },
   daysRow: {
@@ -155,19 +169,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minWidth: 0,
   },
+  dayColumnFuture: {
+    opacity: 0.45,
+  },
   dayItem: {
     alignItems: "center",
     gap: 8,
     position: "relative",
   },
+  /** Extra gap drops the day label lower inside the today highlight. */
+  dayItemToday: {
+    gap: 14,
+  },
   dayItemTodayBackground: {
     position: "absolute",
-    top: -TODAY_BOX_PADDING,
-    right: -TODAY_BOX_PADDING,
-    bottom: -TODAY_BOX_PADDING,
-    left: -TODAY_BOX_PADDING,
+    top: -7,
+    right: -8,
+    bottom: -10,
+    left: -8,
     backgroundColor: Colors.light.dayProgressCardBg,
-    borderRadius: 12,
+    borderRadius: 8,
   },
   ringLogged: {
     width: RING_SIZE,
@@ -181,20 +202,25 @@ const styles = StyleSheet.create({
     width: RING_SIZE,
     height: RING_SIZE,
     borderRadius: RING_SIZE / 2,
-    backgroundColor: Colors.light.selectcategory,
+    borderWidth: 1,
+    borderColor: Colors.light.grey,
+    backgroundColor: Colors.light.greybuttonBackground,
   },
   dayLabel: {
     color: Colors.light.grey,
     fontSize: 11,
-    lineHeight: 13,
-    fontWeight: "600",
+    lineHeight: 11,
+    fontWeight: "700",
     fontFamily: fonts.primary.semiBold,
+  
     textAlign: "center",
   },
   dayLabelToday: {
     color: Colors.light.white,
-    fontWeight: "700",
+    // Nudge label down inside the today highlight without resizing it.
+    transform: [{ translateY: 3 }],
     fontFamily: fonts.primary.bold,
+    fontWeight: "700",
   },
   insightsButton: {
     flexDirection: "row",
@@ -206,12 +232,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: Colors.light.lightgreen,
   },
+  insightsIcon: {
+    transform: [{ translateY: -3 }],
+  },
   insightsText: {
-    color: Colors.light.green,
-    fontSize: 13,
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: 16,
+      lineHeight: 20,
+      color: Colors.light.green,
+    }),
+    fontWeight: "500",
+    textAlignVertical: "center",
   },
 });

@@ -33,6 +33,20 @@ import {
 } from "@/src/utils/pastAchievementNoData";
 import { InsightCard } from "../InsightCard";
 import { SADAQAH_INSIGHT_CARDS } from "./insightCardsData";
+import { useGetSadaqahGoalAchievements } from "@/src/api/queries/useGetSadaqahGoalAchievements";
+import { resolveSadaqahTypeFromGoalId } from "@/src/utils/sadaqahGoalMap";
+import {
+  createEmptySadaqahPastAchievement,
+  mapSadaqahApiKeyInsightsToCards,
+  mapSadaqahGoalAchievementsToUi,
+  shiftSadaqahAchievementsPeriodStart,
+} from "@/src/utils/sadaqahGoalAchievementsMap";
+import { ms } from "@/src/utils/responsive";
+import {
+  PROGRESS_DATE_NAV_ARROW_SIZE,
+  progressDateRangeText,
+  progressSectionHeadingText,
+} from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 type Props = {
   goalId: GoalId;
@@ -63,7 +77,14 @@ const VOLUNTEERING_TABS = [
   "Distributing Food",
   "Shaping Futures",
   "Offering Compassion",
-  "Building Shelters",
+];
+
+/** Past-achievement graph filter chips (design + API `filter` codes). */
+const VOLUNTEERING_FILTER_CHIPS: { code: string; label: string }[] = [
+  { code: "ALL", label: "All" },
+  { code: "DISTRIBUTING_FOOD", label: "Distributing Food" },
+  { code: "SHAPING_FUTURES", label: "Shaping Futures" },
+  { code: "OFFERING_COMPASSION", label: "Offering Compassion" },
 ];
 const SADAQAH_JARIYAH_TABS = [
   "All",
@@ -117,23 +138,38 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const router = useRouter();
-const [selectedTab, setSelectedTab] = useState<string>("All");
+  const [selectedTab, setSelectedTab] = useState<string>("All");
   const [period, setPeriod] = useState<PastAchievementPeriod>("monthly");
+  const [apiPeriodStart, setApiPeriodStart] = useState<string | null>(null);
 
   const isVolunteering = goalId === "sadaqah-volunteering";
   const isFidya = goalId === "sadaqah-fidya";
   const isKaffarah = goalId === "sadaqah-kafarah";
   const isZakat = goalId === "sadaqah-zakat";
+  const isLillah = goalId === "sadaqah-Lillah";
+  const isJariyah = goalId === "sadaqah-jariyah";
   // For Fidya and Kaffarah: values are plain counts (meals / items), not dollars
   const isCountGoal = isFidya || isKaffarah;
+  const sadaqahType = resolveSadaqahTypeFromGoalId(goalId);
+  /** Missed Zakat + Kaffarah + Fidya + Lillah + Jariyah + Volunteering past achievements + key insights are API-backed. */
+  const useAchievementsApi =
+    (isZakat ||
+      isKaffarah ||
+      isFidya ||
+      isLillah ||
+      isJariyah ||
+      isVolunteering) &&
+    !!sadaqahType;
 
   const [analyticsView, setAnalyticsView] = useState<SadaqahAnalyticsView>(
     "completedVsIncomplete"
   );
   const [selectedBarIndex, setSelectedBarIndex] = useState<number | null>(null);
   const [hintDismissed, setHintDismissed] = useState(false);
-  // Kaffarah sub-type filter: All / Meals / Clothing Items
-  const [kaffarahSubType, setKaffarahSubType] = useState<string>("All");
+  /** KAFFARAH API filter code: ALL | MEALS | CLOTHING_ITEMS */
+  const [kaffarahFilter, setKaffarahFilter] = useState("ALL");
+  /** VOLUNTEERING API filter code: ALL | DISTRIBUTING_FOOD | … */
+  const [volunteeringFilter, setVolunteeringFilter] = useState("ALL");
   const goalData = getGoalById(goalId);
   const cleanGoalLabel = goalData?.title || "";
 
@@ -141,18 +177,143 @@ const [selectedTab, setSelectedTab] = useState<string>("All");
 
   useEffect(() => {
     setSelectedTab("All");
+    setKaffarahFilter("ALL");
+    setVolunteeringFilter("ALL");
   }, [goalId]);
 
-  const studyMaterial = useMemo(() => getGoalById(goalId)?.studyMaterial ?? [], [goalId]);
-const baseAchievementRaw = useMemo(
-    () => getSadaqahPastAchievement(goalId, period, isVolunteering, isKaffarah ? kaffarahSubType : undefined),
-    [goalId, period, isVolunteering, isKaffarah, kaffarahSubType]
+  useEffect(() => {
+    setApiPeriodStart(null);
+    setKaffarahFilter("ALL");
+    setVolunteeringFilter("ALL");
+  }, [period, goalId]);
+
+  const achievementsFilter = isKaffarah
+    ? kaffarahFilter
+    : isVolunteering
+      ? volunteeringFilter
+      : undefined;
+
+  const {
+    data: achievementsApiData,
+    isLoading: isAchievementsLoading,
+    isFetching: isAchievementsFetching,
+    isError: isAchievementsError,
+  } = useGetSadaqahGoalAchievements(sadaqahType, {
+    period,
+    periodStart: apiPeriodStart,
+    filter: achievementsFilter,
+    enabled: useAchievementsApi,
+  });
+
+  /** Match prayer: never show mock/previous bars while the API is loading. */
+  const showPlaceholders =
+    useAchievementsApi &&
+    (isAchievementsLoading ||
+      isAchievementsFetching ||
+      (!achievementsApiData && !isAchievementsError));
+
+  const mappedApi = useMemo(() => {
+    if (!useAchievementsApi || !achievementsApiData) return null;
+    return mapSadaqahGoalAchievementsToUi(achievementsApiData, period);
+  }, [achievementsApiData, period, useAchievementsApi]);
+
+  const currencyCode = mappedApi?.currencyCode ?? null;
+  const emptyAchievement = useMemo(
+    () => createEmptySadaqahPastAchievement(period),
+    [period],
   );
+
+  const kaffarahFilters = useMemo(() => {
+    const fromApi = achievementsApiData?.filters;
+    if (Array.isArray(fromApi) && fromApi.length > 0) {
+      return fromApi.map((item) => ({
+        code: String(item.code ?? "")
+          .trim()
+          .toUpperCase(),
+        label: String(item.label ?? item.code ?? "").trim() || "All",
+      }));
+    }
+    return [
+      { code: "ALL", label: "All" },
+      { code: "MEALS", label: "Meals" },
+      { code: "CLOTHING_ITEMS", label: "Clothing Items" },
+    ];
+  }, [achievementsApiData?.filters]);
+
+  const volunteeringFilters = useMemo(() => {
+    const fromApi = achievementsApiData?.filters;
+    if (
+      isVolunteering &&
+      Array.isArray(fromApi) &&
+      fromApi.length > 0
+    ) {
+      return fromApi.map((item) => ({
+        code: String(item.code ?? "")
+          .trim()
+          .toUpperCase(),
+        label: String(item.label ?? item.code ?? "").trim() || "All",
+      }));
+    }
+    return VOLUNTEERING_FILTER_CHIPS;
+  }, [achievementsApiData?.filters, isVolunteering]);
+
+  const analyticsTabs = useMemo(() => {
+    const fromApi = achievementsApiData?.tabs;
+    if (Array.isArray(fromApi) && fromApi.length > 0) {
+      return fromApi
+        .map((tab) => {
+          const key = String(tab.key ?? "")
+            .trim()
+            .toUpperCase();
+          const view: SadaqahAnalyticsView = key.includes("TIME")
+            ? "completedVsTimeSpent"
+            : "completedVsIncomplete";
+          return {
+            view,
+            label: String(tab.label ?? "").trim() || tab.key,
+          };
+        })
+        .filter(
+          (tab, index, list) =>
+            list.findIndex((item) => item.view === tab.view) === index,
+        );
+    }
+    return [
+      { view: "completedVsIncomplete" as const, label: "Completed vs. Incomplete" },
+      { view: "completedVsTimeSpent" as const, label: "Completed vs. Time Spent" },
+    ];
+  }, [achievementsApiData?.tabs]);
+
+  const studyMaterial = useMemo(() => getGoalById(goalId)?.studyMaterial ?? [], [goalId]);
+  const mockKaffarahSubType =
+    kaffarahFilter === "MEALS"
+      ? "Meals"
+      : kaffarahFilter === "CLOTHING_ITEMS"
+        ? "Clothing Items"
+        : "All";
+  const mockAchievementRaw = useMemo(
+    () =>
+      getSadaqahPastAchievement(
+        goalId,
+        period,
+        isVolunteering,
+        isKaffarah ? mockKaffarahSubType : undefined,
+      ),
+    [goalId, period, isVolunteering, isKaffarah, mockKaffarahSubType],
+  );
+
+  // API goals: empty shell while loading — never fall back to mock dummy bars.
+  const baseAchievementRaw = useAchievementsApi
+    ? showPlaceholders
+      ? emptyAchievement
+      : (mappedApi?.achievement ?? emptyAchievement)
+    : mockAchievementRaw;
 
   const baseAchievement = useMemo(() => {
     let data = { ...baseAchievementRaw };
 
-    if (selectedTab !== "All") {
+    // Category tabs are mock-only until the achievements API supports filters.
+    if (!useAchievementsApi && selectedTab !== "All") {
       const multiplier = 0.35 + (selectedTab.length % 5) * 0.1;
       data = {
         ...data,
@@ -175,7 +336,7 @@ const baseAchievementRaw = useMemo(
       };
     }
     return data;
-  }, [baseAchievementRaw, selectedTab]);
+  }, [baseAchievementRaw, selectedTab, useAchievementsApi]);
 
   const achievement = useMemo(
     () => applySadaqahAnalyticsView(baseAchievement, analyticsView, isVolunteering),
@@ -185,12 +346,43 @@ const baseAchievementRaw = useMemo(
   useEffect(() => {
     setSelectedBarIndex(null);
     setHintDismissed(false);
-  }, [period, goalId, analyticsView]);
+  }, [period, goalId, analyticsView, apiPeriodStart, kaffarahFilter]);
 
   const handleBarPress = useCallback((index: number | null) => {
     setHintDismissed(true);
     setSelectedBarIndex((prev) => (prev === index ? null : index));
   }, []);
+
+  const canNavigateBack =
+    useAchievementsApi &&
+    Boolean(mappedApi?.canNavigateBack) &&
+    !isAchievementsLoading &&
+    !isAchievementsFetching;
+  const canNavigateForward =
+    useAchievementsApi &&
+    Boolean(mappedApi?.canNavigateForward) &&
+    !isAchievementsLoading &&
+    !isAchievementsFetching;
+
+  const handleNavigateBack = useCallback(() => {
+    if (!canNavigateBack || !mappedApi) return;
+    const next = shiftSadaqahAchievementsPeriodStart(
+      mappedApi.periodStart,
+      mappedApi.periodEnd,
+      -1,
+    );
+    if (next) setApiPeriodStart(next);
+  }, [canNavigateBack, mappedApi]);
+
+  const handleNavigateForward = useCallback(() => {
+    if (!canNavigateForward || !mappedApi) return;
+    const next = shiftSadaqahAchievementsPeriodStart(
+      mappedApi.periodStart,
+      mappedApi.periodEnd,
+      1,
+    );
+    if (next) setApiPeriodStart(next);
+  }, [canNavigateForward, mappedApi]);
 
   const selectedBaseWeek =
     selectedBarIndex !== null
@@ -204,26 +396,75 @@ const baseAchievementRaw = useMemo(
   const displayTimeSpentMinutes =
     selectedBaseWeek?.timeSpentMinutes ?? baseAchievement.totalTimeSpentMinutes;
 
-  const showNoDataDash = isPastAchievementBarEmpty(
-    displayBaseCompleted,
-    displayBaseIncomplete,
-  );
+  const hasLogs = useMemo(() => {
+    if (showPlaceholders || !baseAchievement) return false;
+    if (
+      !isPastAchievementBarEmpty(
+        baseAchievement.completedAmount,
+        baseAchievement.incompleteAmount,
+      )
+    ) {
+      return true;
+    }
+    return (baseAchievement.chartData ?? []).some(
+      (item: any) =>
+        !isPastAchievementBarEmpty(
+          item.completedAmount ?? 0,
+          item.incompleteAmount ?? 0,
+        ),
+    );
+  }, [baseAchievement, showPlaceholders]);
+
+  const showNoDataDash =
+    showPlaceholders ||
+    !hasLogs ||
+    (useAchievementsApi &&
+      (Boolean(mappedApi?.locked) ||
+        (isAchievementsError && !mappedApi))) ||
+    isPastAchievementBarEmpty(displayBaseCompleted, displayBaseIncomplete);
+
+  const showDetailedStatsChevron = !isDetailed && hasLogs && !showNoDataDash;
+
+  const apiInsightCards = useMemo(() => {
+    if (!useAchievementsApi) return [];
+    return mapSadaqahApiKeyInsightsToCards(achievementsApiData, {
+      period,
+      noDataLabel: t("progressLogging.insightNoData"),
+      isLoading: showPlaceholders,
+    });
+  }, [
+    achievementsApiData,
+    period,
+    showPlaceholders,
+    t,
+    useAchievementsApi,
+  ]);
 
   const renderInsights = () => {
-    const cards = SADAQAH_INSIGHT_CARDS[goalId]?.[period as "monthly" | "threeMonths" | "sixMonths"];
-    if (!cards || !isDetailed) return null;
+    if (!isDetailed) return null;
+
+    const cards = useAchievementsApi
+      ? apiInsightCards
+      : SADAQAH_INSIGHT_CARDS[goalId]?.[
+          period as "monthly" | "threeMonths" | "sixMonths"
+        ];
+    if (!cards || cards.length === 0) return null;
+
+    const vsLabel =
+      mappedApi?.keyInsightsHeader?.trim() ||
+      (period === "monthly"
+        ? "VS. LAST MONTH"
+        : period === "threeMonths"
+          ? "VS. LAST 3 MONTHS"
+          : "VS. LAST 6 MONTHS");
 
     return (
       <View style={styles.insightsSection}>
         <View style={styles.insightsHeader}>
-          <Text style={styles.insightsTitleLabel}>KEY INSIGHTS</Text>
-          <Text style={styles.insightsSubtitleLabel}>
-            {period === "monthly"
-              ? "VS. LAST MONTH"
-              : period === "threeMonths"
-                ? "VS. LAST 3 MONTHS"
-                : "VS. LAST 6 MONTHS"}
+          <Text style={styles.insightsTitleLabel}>
+            {t("progressLogging.keyInsights")}
           </Text>
+          <Text style={styles.insightsSubtitleLabel}>{vsLabel}</Text>
         </View>
         <ScrollView
           horizontal
@@ -237,6 +478,14 @@ const baseAchievementRaw = useMemo(
       </View>
     );
   };
+
+  const formatAmount = useCallback(
+    (amount: number) =>
+      isCountGoal
+        ? `${Math.round(amount)}`
+        : formatSadaqahAmountLabel(amount, isVolunteering, currencyCode),
+    [currencyCode, isCountGoal, isVolunteering],
+  );
 
   const showChartHint = !hintDismissed && selectedBarIndex === null;
   const deltaIsPositive = baseAchievement.previousPeriodDeltaPercent > 0;
@@ -262,7 +511,7 @@ const baseAchievementRaw = useMemo(
 
   // Summary sentence
   const renderSummaryText = () => {
-    if (!isDetailed) return null;
+    if (!isDetailed || showPlaceholders || showNoDataDash) return null;
 
     if (analyticsView === "completedByCategory") {
       return (
@@ -280,10 +529,13 @@ const baseAchievementRaw = useMemo(
       );
     }
 
-    // Kaffarah-specific summary (mentions sub-type)
+    // Kaffarah-specific summary (mentions API filter)
     const kaffarahSubLabel =
-      kaffarahSubType === "Meals" ? "meal " :
-        kaffarahSubType === "Clothing Items" ? "clothing " : "";
+      kaffarahFilter === "MEALS"
+        ? "meal "
+        : kaffarahFilter === "CLOTHING_ITEMS"
+          ? "clothing "
+          : "";
 
     if (isTimeSpentView) {
       const timeStr = formatTotalTime(baseAchievement.totalTimeSpentMinutes / 60);
@@ -292,7 +544,7 @@ const baseAchievementRaw = useMemo(
         : `— ${deltaAbs}% ${deltaIsPositive ? "more" : "less"} time than the previous ${periodLabel}.`;
 
       let kaffarahGoalText = <Text style={styles.summaryBold}>{kaffarahSubLabel}Kaffarah goal</Text>;
-      if (isKaffarah && kaffarahSubType === "Meals") {
+      if (isKaffarah && kaffarahFilter === "MEALS") {
         kaffarahGoalText = <Text style={styles.summaryBold}>meal kaffarah goal not on your goal of donating meals as kaffarah</Text>;
       }
 
@@ -347,19 +599,19 @@ const baseAchievementRaw = useMemo(
         <Text style={styles.statValueIncomplete}>
           {showNoDataDash
             ? PAST_ACHIEVEMENT_NO_DATA
-            : isCountGoal
-              ? `${Math.round(displayBaseIncomplete)}`
-              : formatSadaqahAmountLabel(displayBaseIncomplete, isVolunteering)}
+            : formatAmount(displayBaseIncomplete)}
         </Text>
       </View>
     );
   };
 
-  // Kaffarah GOAL row unit
+  // Kaffarah GOAL row unit (from selected API filter)
   const kaffarahGoalUnit =
-    kaffarahSubType === "Meals" ? "meals" :
-      kaffarahSubType === "Clothing Items" ? "clothing items" :
-        "meals / clothing items";
+    kaffarahFilter === "MEALS"
+      ? "meals"
+      : kaffarahFilter === "CLOTHING_ITEMS"
+        ? "clothing items"
+        : "meals / clothing items";
 
   return (
     <>
@@ -371,7 +623,7 @@ const baseAchievementRaw = useMemo(
           <Text style={styles.sectionTitle}>
             {t("progressLogging.pastGoalAchievements")}
           </Text>
-          {!isDetailed && (
+          {showDetailedStatsChevron ? (
             <TouchableOpacity
               onPress={() =>
                 router.push({
@@ -379,91 +631,136 @@ const baseAchievementRaw = useMemo(
                   params: { goalId },
                 })
               }
-              style={{ marginLeft: "auto", padding: 4 }}
+              style={{ marginLeft: "auto", padding: ms(4) }}
             >
-              <Ionicons name="chevron-forward" size={20} color={Colors.light.white} />
+              <Ionicons name="chevron-forward" size={ms(20)} color={Colors.light.white} />
             </TouchableOpacity>
-          )}
+          ) : null}
         </View>
 
-        {/* ── Top: metric + period toggles ── */}
-        <View style={styles.topRow}>
-          {/* Left: label + big % + delta badge */}
+        {/* ── Top: metric + period toggles (match prayer past achievements) ── */}
+        <View style={styles.achievementPeriodRow}>
           <View style={styles.achievementBlock}>
             <Text style={styles.achievementCaption}>{topMetricLabel}</Text>
-            <Text style={styles.achievementPercent}>
-              {showNoDataDash
-                ? PAST_ACHIEVEMENT_NO_DATA
-                : formatNumber(topMetricValue)}
+            <View style={styles.achievementPercentRow}>
+              <Text style={styles.achievementPercent}>
+                {showNoDataDash
+                  ? PAST_ACHIEVEMENT_NO_DATA
+                  : formatNumber(topMetricValue)}
+              </Text>
               <Text style={styles.achievementPercentSymbol}>%</Text>
-            </Text>
-            {deltaIsZero ? (
-              // Neutral dot badge for 0%
-              <View style={[styles.deltaBadge, styles.deltaBadgeNeutral]}>
-                <Text style={styles.deltaText}>
-                  ● 0% previous month
-                </Text>
-              </View>
-            ) : (
-              <View
-                style={[
-                  styles.deltaBadge,
-                  !deltaIsPositive && styles.deltaBadgeNegative,
-                ]}
-              >
-                <Ionicons
-                  name={deltaIsPositive ? "arrow-up" : "arrow-down"}
-                  size={10}
-                  color={deltaIsPositive ? Colors.light.green : Colors.light.subtext}
-                />
-                <Text
+            </View>
+          </View>
+
+          <View style={styles.periodToggle}>
+            {PERIODS.map((item) => {
+              const isActive = period === item;
+              return (
+                <Pressable
+                  key={item}
+                  onPress={() => setPeriod(item)}
                   style={[
-                    styles.deltaText,
-                    !deltaIsPositive && styles.deltaTextNegative,
+                    styles.periodButton,
+                    isActive
+                      ? styles.periodButtonActive
+                      : styles.periodButtonInactive,
                   ]}
                 >
-                  {deltaAbs}% previous month
-                </Text>
-              </View>
+                  <Text
+                    style={[
+                      styles.periodButtonText,
+                      isActive && styles.periodButtonTextActive,
+                    ]}
+                  >
+                    {t(PERIOD_LABEL_KEYS[item])}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.deltaDateRow}>
+          <View style={styles.deltaSlot}>
+            {!showPlaceholders && !showNoDataDash ? (
+              deltaIsZero ? (
+                <View style={[styles.deltaBadge, styles.deltaBadgeNeutral]}>
+                  <Text style={styles.deltaText}>● 0% previous month</Text>
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.deltaBadge,
+                    !deltaIsPositive && styles.deltaBadgeNegative,
+                  ]}
+                >
+                  <Ionicons
+                    name={deltaIsPositive ? "arrow-up" : "arrow-down"}
+                    size={ms(11)}
+                    color={
+                      deltaIsPositive
+                        ? Colors.light.green
+                        : Colors.light.subtext
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.deltaText,
+                      !deltaIsPositive && styles.deltaTextNegative,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {deltaAbs}% previous month
+                  </Text>
+                </View>
+              )
+            ) : (
+              <View style={styles.deltaBadgePlaceholder} />
             )}
           </View>
 
-          {/* Right: period toggle + date nav */}
-          <View style={{ alignItems: "flex-end", gap: 8 }}>
-            <View style={styles.periodToggle}>
-              {PERIODS.map((item) => {
-                const isActive = period === item;
-                return (
-                  <Pressable
-                    key={item}
-                    onPress={() => setPeriod(item)}
-                    style={[
-                      styles.periodButton,
-                      isActive ? styles.periodButtonActive : styles.periodButtonInactive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.periodButtonText,
-                        isActive && styles.periodButtonTextActive,
-                      ]}
-                    >
-                      {t(PERIOD_LABEL_KEYS[item])}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
+          <View style={styles.periodNavRow}>
             <View style={styles.dateNavRow}>
-              <TouchableOpacity activeOpacity={0.7} style={styles.navBtn}>
-                <Ionicons name="chevron-back" size={20} color={Colors.light.white} />
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={styles.navBtn}
+                onPress={handleNavigateBack}
+                disabled={!canNavigateBack}
+              >
+                <Ionicons
+                  name="chevron-back"
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
+                  color={
+                    canNavigateBack
+                      ? Colors.light.dullWhite
+                      : Colors.light.subtext
+                  }
+                />
               </TouchableOpacity>
-              <Text style={styles.dateRange} numberOfLines={1}>
-                {achievement.dateRangeLabel}
+              <Text
+                style={styles.dateRange}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {showPlaceholders
+                  ? PAST_ACHIEVEMENT_NO_DATA
+                  : achievement.dateRangeLabel}
               </Text>
-              <TouchableOpacity activeOpacity={0.7} style={styles.navBtn}>
-                <Ionicons name="chevron-forward" size={20} color={Colors.light.white} />
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={styles.navBtn}
+                onPress={handleNavigateForward}
+                disabled={!canNavigateForward}
+              >
+                <Ionicons
+                  name="chevron-forward"
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
+                  color={
+                    canNavigateForward
+                      ? Colors.light.dullWhite
+                      : Colors.light.subtext
+                  }
+                />
               </TouchableOpacity>
             </View>
           </View>
@@ -472,31 +769,37 @@ const baseAchievementRaw = useMemo(
         {/* ── Summary sentence ── */}
         {renderSummaryText()}
 
-        {/* ── Kaffarah Sub-Type Tabs ── */}
+        {/* ── Kaffarah filters from API (ALL / MEALS / CLOTHING_ITEMS) ── */}
         {isKaffarah && (
-          <View style={{ marginBottom: 12, flexDirection: "row", gap: 10 }}>
-            {["All", "Meals", "Clothing Items"].map((tab) => {
-              const isActive = kaffarahSubType === tab;
+          <View style={{ marginBottom: ms(12), flexDirection: "row", gap: ms(8) }}>
+            {kaffarahFilters.map((tab) => {
+              const isActive = kaffarahFilter === tab.code;
               return (
                 <TouchableOpacity
-                  key={tab}
-                  onPress={() => setKaffarahSubType(tab)}
+                  key={tab.code}
+                  onPress={() => setKaffarahFilter(tab.code)}
                   style={[
                     styles.categoryTab,
-                    isActive ? styles.categoryTabActive : styles.categoryTabInactive,
-                    { flexGrow: 1, paddingVertical: 6, paddingHorizontal: 4 }
+                    isActive
+                      ? styles.categoryTabActive
+                      : styles.categoryTabInactive,
+                    {
+                      paddingVertical: ms(8),
+                      paddingHorizontal: ms(31),
+                    },
                   ]}
                 >
                   <Text
                     numberOfLines={1}
-                    adjustsFontSizeToFit
                     style={[
                       styles.categoryTabText,
-                      isActive ? styles.categoryTabTextActive : styles.categoryTabTextInactive,
-                      { textAlign: "center", fontSize: 12 }
+                      isActive
+                        ? styles.categoryTabTextActive
+                        : styles.categoryTabTextInactive,
+                      { textAlign: "center", fontSize: ms(14) },
                     ]}
                   >
-                    {tab}
+                    {tab.label}
                   </Text>
                 </TouchableOpacity>
               );
@@ -504,8 +807,54 @@ const baseAchievementRaw = useMemo(
           </View>
         )}
 
+        {/* ── Volunteering category chips (All / Distributing Food / …) ── */}
+        {isVolunteering && (
+          <View style={[styles.categoryTabsWrapper, { marginBottom: ms(6) }]}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryTabsContainer}
+            >
+              {volunteeringFilters.map((tab) => {
+                const isActive = volunteeringFilter === tab.code;
+                return (
+                  <TouchableOpacity
+                    key={tab.code}
+                    onPress={() => setVolunteeringFilter(tab.code)}
+                    style={[
+                      styles.categoryTab,
+                      isActive
+                        ? styles.categoryTabActive
+                        : styles.categoryTabInactive,
+                      { paddingVertical: ms(4), paddingHorizontal: ms(12) },
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.categoryTabText,
+                        isActive
+                          ? styles.categoryTabTextActive
+                          : styles.categoryTabTextInactive,
+                      ]}
+                    >
+                      {tab.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
+
         {/* ── GOAL row – full-width dark box ── */}
-        <View style={styles.goalHeader}>
+        <View
+          style={[
+            styles.goalHeader,
+            // Pull GOAL closer to volunteering category chips.
+            isVolunteering && { marginTop: ms(-3) },
+          ]}
+        >
           <Text style={styles.goalLabel}>{t("progressLogging.goal")}</Text>
           <View style={styles.goalValueRow}>
             <Text style={styles.goalValue}>
@@ -513,9 +862,7 @@ const baseAchievementRaw = useMemo(
                 ? PAST_ACHIEVEMENT_NO_DATA
                 : isVolunteering
                   ? `${baseAchievement.goalAmount} hours`
-                  : isCountGoal
-                    ? `${baseAchievement.goalAmount}`
-                    : formatSadaqahAmountLabel(baseAchievement.goalAmount, false)}
+                  : formatAmount(baseAchievement.goalAmount)}
             </Text>
             {(isFidya || isKaffarah) && (
               <View style={styles.goalUnitPill}>
@@ -527,30 +874,38 @@ const baseAchievementRaw = useMemo(
           </View>
         </View>
 
-        {/* ── Analytics view toggle ── */}
+        {/* ── Analytics view toggle (API `tabs` when present) ── */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          nestedScrollEnabled
+          style={styles.analyticsToggleScroll}
           contentContainerStyle={styles.analyticsToggle}
         >
-          <Pressable
-            onPress={() => setAnalyticsView("completedVsIncomplete")}
-            style={[
-              styles.analyticsButton,
-              analyticsView === "completedVsIncomplete"
-                ? styles.analyticsButtonActive
-                : styles.analyticsButtonInactive,
-            ]}
-          >
-            <Text
-              style={[
-                styles.analyticsButtonText,
-                analyticsView === "completedVsIncomplete" && styles.analyticsButtonTextActive,
-              ]}
-            >
-              Completed vs. Incomplete
-            </Text>
-          </Pressable>
+          {analyticsTabs.map((tab) => {
+            const isActive = analyticsView === tab.view;
+            return (
+              <Pressable
+                key={tab.view}
+                onPress={() => setAnalyticsView(tab.view)}
+                style={[
+                  styles.analyticsButton,
+                  isActive
+                    ? styles.analyticsButtonActive
+                    : styles.analyticsButtonInactive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.analyticsButtonText,
+                    isActive && styles.analyticsButtonTextActive,
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
 
           {/* "Completed by Category" — hidden for Fidya, Kaffarah, and Zakat */}
           {!isFidya && !isKaffarah && !isZakat && (
@@ -576,25 +931,6 @@ const baseAchievementRaw = useMemo(
               </Text>
             </Pressable>
           )}
-
-          <Pressable
-            onPress={() => setAnalyticsView("completedVsTimeSpent")}
-            style={[
-              styles.analyticsButton,
-              analyticsView === "completedVsTimeSpent"
-                ? styles.analyticsButtonActive
-                : styles.analyticsButtonInactive,
-            ]}
-          >
-            <Text
-              style={[
-                styles.analyticsButtonText,
-                analyticsView === "completedVsTimeSpent" && styles.analyticsButtonTextActive,
-              ]}
-            >
-              Completed vs. Time Spent
-            </Text>
-          </Pressable>
         </ScrollView>
 
         {/* ── Category tabs (only when Completed by Category) ── */}
@@ -638,9 +974,7 @@ const baseAchievementRaw = useMemo(
             <Text style={styles.statValueCompleted}>
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
-                : isCountGoal
-                  ? `${Math.round(displayBaseCompleted)}`
-                  : formatSadaqahAmountLabel(displayBaseCompleted, isVolunteering)}
+                : formatAmount(displayBaseCompleted)}
             </Text>
           </View>
           {renderSecondStat()}
@@ -652,13 +986,38 @@ const baseAchievementRaw = useMemo(
           onMoveShouldSetResponder={() => false}
         >
           <QuranHoursPastAchievementChartBlock
-            chartData={achievement.chartData}
-            selectedBarIndex={isDetailed ? selectedBarIndex : null}
-            onBarPress={isDetailed ? handleBarPress : () => { }}
-            chartKey={`${goalId}-${period}-${analyticsView}-${selectedTab}`}
-            yMax={achievement.yMax}
-            yTicks={achievement.yTicks}
-            showHint={isDetailed ? showChartHint : false}
+            chartData={
+              showPlaceholders || showNoDataDash
+                ? emptyAchievement.chartData
+                : achievement.chartData
+            }
+            selectedBarIndex={
+              isDetailed && !showPlaceholders && !showNoDataDash
+                ? selectedBarIndex
+                : null
+            }
+            onBarPress={
+              isDetailed && !showPlaceholders && !showNoDataDash
+                ? handleBarPress
+                : () => {}
+            }
+            chartKey={`${goalId}-${period}-${analyticsView}-${selectedTab}-${kaffarahFilter}-${showPlaceholders ? "loading" : showNoDataDash ? "empty" : "ready"}`}
+            yMax={
+              showPlaceholders || showNoDataDash
+                ? emptyAchievement.yMax
+                : achievement.yMax
+            }
+            yTicks={
+              showPlaceholders || showNoDataDash
+                ? emptyAchievement.yTicks
+                : achievement.yTicks
+            }
+            showHint={
+              isDetailed &&
+              !showPlaceholders &&
+              !showNoDataDash &&
+              showChartHint
+            }
             onDismissHint={() => {
               setHintDismissed(true);
               if (achievement.chartData.length > 0) {
@@ -667,15 +1026,23 @@ const baseAchievementRaw = useMemo(
             }}
             hintText={t("progressLogging.chartTapHint")}
             hintActionText={t("progressLogging.okGotIt")}
-            pageCount={achievement.pageCount}
-            activePageIndex={selectedBarIndex ?? achievement.activePageIndex}
+            pageCount={
+              showPlaceholders || showNoDataDash
+                ? emptyAchievement.pageCount
+                : achievement.pageCount
+            }
+            activePageIndex={
+              selectedBarIndex ?? achievement.activePageIndex
+            }
             formatBarValue={(val) =>
               isTimeSpentView
                 ? formatTotalTime(val / 60)
-                : formatSadaqahAmountLabel(val, isVolunteering)
+                : formatAmount(val)
             }
             isPrayerGoal={true}
-            showPagination={isDetailed}
+            showPagination={
+              isDetailed && !showPlaceholders && !showNoDataDash
+            }
             showBarLine={false}
           />
         </View>
@@ -690,64 +1057,81 @@ const baseAchievementRaw = useMemo(
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: 20,
+    marginTop: ms(20),
   },
   card: {
-    borderRadius: 14,
+    borderRadius: ms(14),
     backgroundColor: Colors.light.greybuttonBackground,
-    paddingHorizontal: 14,
-    paddingTop: 16,
-    paddingBottom: 16,
-    gap: 12,
+    paddingHorizontal: ms(14),
+    paddingTop: ms(16),
+    paddingBottom: ms(16),
+    gap: ms(12),
   },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   sectionTitle: {
-    color: Colors.light.white,
-    fontSize: 13,
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
+    ...progressSectionHeadingText,
     letterSpacing: 0.4,
     textTransform: "uppercase",
     flexShrink: 1,
   },
-  topRow: {
+  achievementPeriodRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  deltaDateRow: {
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
   },
   achievementBlock: {
     alignItems: "flex-start",
-    gap: 4,
+    marginTop: ms(11),
   },
   achievementCaption: {
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.heavy,
     fontWeight: "800",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
+  achievementPercentRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    marginBottom: ms(6),
   },
   achievementPercent: {
     color: Colors.light.white,
-    fontSize: 28,
+    fontSize: ms(28),
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
-    lineHeight: 28,
+    lineHeight: ms(28),
     letterSpacing: 0,
+    textTransform: "uppercase",
   },
   achievementPercentSymbol: {
-    fontSize: 16,
+    color: Colors.light.white,
+    fontSize: ms(16),
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
+    lineHeight: ms(16),
+    marginBottom: ms(1),
+    marginLeft: ms(2),
   },
   deltaBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    backgroundColor: Colors.light.lightgreen,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    gap: ms(4),
+    backgroundColor: Colors.light.calendarBg,
+    borderRadius: ms(2),
+    paddingHorizontal: ms(2),
+    paddingVertical: ms(4),
+    height: ms(24),
   },
   deltaBadgeNegative: {
     backgroundColor: Colors.light.calendarBg,
@@ -755,27 +1139,48 @@ const styles = StyleSheet.create({
   deltaBadgeNeutral: {
     backgroundColor: Colors.light.calendarBg,
   },
+  deltaBadgePlaceholder: {
+    height: ms(24),
+  },
   deltaText: {
-    color: Colors.light.green,
-    fontSize: 11,
+    color: Colors.light.white,
+    fontSize: ms(11),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
   deltaTextNegative: {
     color: Colors.light.subtext,
   },
+  deltaSlot: {
+    minWidth: 0,
+    marginRight: ms(8),
+    justifyContent: "center",
+    height: ms(24),
+  },
+  periodNavRow: {
+    width: ms(185),
+    height: ms(24),
+    justifyContent: "center",
+    alignItems: "stretch",
+    flexShrink: 0,
+    marginTop: ms(-26),
+  },
   periodToggle: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    padding: 3,
+    padding: ms(2),
     backgroundColor: Colors.light.blackBackground,
-    borderRadius: 6,
+    borderRadius: ms(6),
+    maxWidth: "70%",
   },
   periodButton: {
-    borderRadius: 5,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    flex: 1,
+    borderRadius: ms(5),
+    paddingHorizontal: 0,
+    paddingVertical: ms(8),
     alignItems: "center",
+    justifyContent: "center",
   },
   periodButtonActive: {
     backgroundColor: Colors.light.greybuttonBackground,
@@ -785,7 +1190,7 @@ const styles = StyleSheet.create({
   },
   periodButtonText: {
     color: Colors.light.grey,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
@@ -797,31 +1202,32 @@ const styles = StyleSheet.create({
   dateNavRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
+    width: "100%",
   },
   navBtn: {
-    padding: 2,
+    width: PROGRESS_DATE_NAV_ARROW_SIZE,
+    height: PROGRESS_DATE_NAV_ARROW_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
   },
   dateRange: {
-    color: Colors.light.white,
-    fontSize: 13,
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    textAlign: "center",
+    ...progressDateRangeText,
+    flex: 1,
+    minWidth: 0,
   },
   summaryText: {
     color: Colors.light.grey,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
   summaryBold: {
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
   // Full-width dark GOAL row
   goalHeader: {
@@ -829,52 +1235,57 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     backgroundColor: Colors.light.blackBackground,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingHorizontal: ms(14),
+    paddingVertical: ms(12),
+    borderRadius: ms(10),
   },
   goalLabel: {
     color: Colors.light.subtext,
-    fontSize: 12,
-    fontFamily: fonts.primary.semiBold,
+    fontSize: ms(14),
+    fontFamily: fonts.primary.bold,
     fontWeight: "600",
-    letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   goalValue: {
     color: Colors.light.white,
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
-    fontSize: 22,
+    fontSize: ms(22),
   },
   goalValueRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: ms(8),
   },
   goalUnitPill: {
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
   },
   goalUnitPillText: {
-    color: Colors.light.subtext,
-    fontSize: 12,
+    color: Colors.light.white,
+    fontSize: ms(11),
     fontFamily: fonts.primary.medium,
-    fontWeight: "500",
+    fontWeight: "400",
   },
-  // Analytics toggle
+  // Analytics toggle — bleed to card edges like prayer past achievements
+  analyticsToggleScroll: {
+    marginHorizontal: ms(-14),
+  },
   analyticsToggle: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: ms(8),
+    paddingHorizontal: ms(14),
   },
   analyticsButton: {
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(6),
     alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
   analyticsButtonActive: {
     backgroundColor: Colors.light.green,
@@ -883,8 +1294,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.blackBackground,
   },
   analyticsButtonText: {
-    color: Colors.light.grey,
-    fontSize: 13,
+    color: Colors.light.dullWhite,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
@@ -895,16 +1306,16 @@ const styles = StyleSheet.create({
   },
   // Category chips
   categoryTabsWrapper: {
-    marginHorizontal: -14,
+    marginHorizontal: ms(-14),
   },
   categoryTabsContainer: {
-    paddingHorizontal: 14,
-    gap: 8,
+    paddingHorizontal: ms(14),
+    gap: ms(8),
   },
   categoryTab: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
+    paddingVertical: ms(6),
+    paddingHorizontal: ms(12),
+    borderRadius: ms(6),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -915,7 +1326,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.blackBackground,
   },
   categoryTabText: {
-    fontSize: 12,
+    fontSize: ms(14),
+    lineHeight: ms(18),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
@@ -925,7 +1337,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.semiBold,
   },
   categoryTabTextInactive: {
-    color: Colors.light.grey,
+    color: Colors.light.white,
   },
   // Stats row
   statsRow: {
@@ -933,11 +1345,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   statColumn: {
-    gap: 4,
+    gap: ms(4),
   },
   statLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.4,
@@ -945,46 +1357,47 @@ const styles = StyleSheet.create({
   },
   statValueCompleted: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueIncomplete: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   insightsSection: {
-    marginTop: 8,
+    marginTop: ms(8),
   },
   insightsHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: ms(12),
   },
   insightsTitleLabel: {
     color: Colors.light.white,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
   },
   insightsSubtitleLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
   },
   insightsScrollContent: {
     flexDirection: "row",
-    gap: 10,
-    paddingRight: 20,
+    gap: ms(10),
+    paddingRight: ms(20),
   },
+  /** Match PrayerPastAchievements insight card width. */
   insightCardFixed: {
-    width: 140,
+    width: ms(176),
     flex: 0,
     minWidth: "auto",
   },
@@ -992,11 +1405,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 16,
+    marginTop: ms(16),
   },
   learnMoreSeeAll: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
   },
 });

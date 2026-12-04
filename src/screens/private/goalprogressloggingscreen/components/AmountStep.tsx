@@ -2,14 +2,20 @@ import React from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   amount: string;
   setAmount: (value: string) => void;
+  /** Backend ISO currency code from the goal frame (`AED`, `USD`, …). */
   currencySymbol?: string;
 };
 
-export function AmountStep({ amount, setAmount, currencySymbol = "$" }: Props) {
+export function AmountStep({
+  amount,
+  setAmount,
+  currencySymbol = "USD",
+}: Props) {
   const handleChange = (text: string) => {
     // Only allow numbers
     const formatted = text.replace(/[^0-9]/g, "");
@@ -19,7 +25,7 @@ export function AmountStep({ amount, setAmount, currencySymbol = "$" }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.inputWrapper}>
-        <Text style={styles.currencySymbol}>{currencySymbol} </Text>
+        <Text style={styles.currencySymbol}>{currencySymbol === "USD" ? "$" : currencySymbol} </Text>
         <TextInput
           style={styles.input}
           value={amount}
@@ -45,23 +51,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1.5,
     borderColor: Colors.light.dullWhiteOpacity,
-    borderRadius: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-    minWidth: 70,
-    height: 34,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(16),
+    paddingVertical: ms(4),
+    minWidth: ms(70),
+    height: ms(34),
     justifyContent: "center",
   },
   currencySymbol: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 16,
+    fontSize: ms(16),
   },
   input: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 16,
-    minWidth: 40,
+    fontSize: ms(16),
+    minWidth: ms(40),
     textAlign: "center",
     padding: 0,
   },

@@ -1,11 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import {
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import moment from "moment-hijri";
@@ -13,8 +7,13 @@ import { Colors } from "@/constants/theme";
 import { GoalData } from "../../home/components/goalsData";
 import { DateStep } from "../components/DateStep";
 import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
-import { PrayerQuantityInputStep } from "../components/PrayerQuantityInputStep";
-import { StartTimeStep, DurationStep, getCurrentStartTimeParts, isDurationEntered } from "../components/TimePickerSteps";
+import {
+  StartTimeStep,
+  DurationStep,
+  getCurrentStartTimeParts,
+  isDurationEntered,
+} from "../components/TimePickerSteps";
+import { isValidStartTime } from "../quranRecitationTarget";
 import { FlowCard } from "../components/FlowCard";
 import {
   styles as commonStyles,
@@ -26,7 +25,6 @@ import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
-  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { useLogIstikharaPrayerGoal } from "@/src/api/mutations/useLogIstikharaPrayerGoal";
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
@@ -36,22 +34,16 @@ import {
   AddLoggingFlowIcon,
   CalendarFlippingIcon,
   WhiteClockIcon,
-  WhitePrayerMatIcon,
   WhiteTimerIcon,
 } from "@/assets/icons";
 import { IstikharaPrayerDetailedIcon } from "@/assets/icons/IstikharaPrayerDetailedIcon";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
-type IstikharaPrayerStepId =
-  | "date"
-  | "prayers-quantity"
-  | "start-time"
-  | "time-spent";
-const STEPS: IstikharaPrayerStepId[] = [
-  "date",
-  "prayers-quantity",
-  "start-time",
-  "time-spent",
-];
+type IstikharaPrayerStepId = "date" | "start-time" | "time-spent";
+const STEPS: IstikharaPrayerStepId[] = ["date", "start-time", "time-spent"];
+/** Istikhara logs one 2-rak'ah prayer per entry (quantity step removed). */
+const ISTIKHARA_PRAYER_COUNT = 1;
 
 type Props = {
   goalData: GoalData;
@@ -71,12 +63,12 @@ export default function IstikharaPrayerLoggingFlow({
   onLogComplete,
 }: Props) {
   const { t } = useTranslation();
-  const { mutateAsync: logIstikhara, isPending: isLogging } = useLogIstikharaPrayerGoal();
+  const { mutateAsync: logIstikhara, isPending: isLogging } =
+    useLogIstikharaPrayerGoal();
 
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
-  const [prayersCount, setPrayersCount] = useState("1");
   const [startHour, setStartHour] = useState(
     () => getCurrentStartTimeParts().hour,
   );
@@ -98,10 +90,18 @@ export default function IstikharaPrayerLoggingFlow({
 
   const applyDayDetailPrefill = useCallback(
     (prefill: SinglePrayerDayDetailPrefill) => {
-      setPrayersCount(prefill.count);
-      setStartHour(prefill.startHour);
-      setStartMinute(prefill.startMinute);
-      setStartPeriod(prefill.startPeriod);
+      // Always keep a visible default clock time — never leave hour/minute blank.
+      const now = getCurrentStartTimeParts();
+      const hour = prefill.startHour?.trim() || now.hour;
+      const minute = prefill.startMinute?.trim() || now.minute;
+      const period = prefill.startPeriod || now.period;
+      setStartHour(isValidStartTime(hour, minute, period) ? hour : now.hour);
+      setStartMinute(
+        isValidStartTime(hour, minute, period) ? minute : now.minute,
+      );
+      setStartPeriod(
+        isValidStartTime(hour, minute, period) ? period : now.period,
+      );
       setDurationHours(prefill.durationHours);
       setDurationMinutes(prefill.durationMinutes);
     },
@@ -134,9 +134,8 @@ export default function IstikharaPrayerLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
-  const quantityValue = parseInt(prayersCount || "0", 10) || 0;
 
   const todayString = toDateString(new Date());
   const maxSelectableDate = cycleEndHijri
@@ -160,6 +159,11 @@ export default function IstikharaPrayerLoggingFlow({
 
   const currentStep = STEPS[stepIndex];
   const isLastStep = stepIndex === STEPS.length - 1;
+  const hasValidStartTime = isValidStartTime(
+    startHour,
+    startMinute,
+    startPeriod,
+  );
 
   const dateLabel = formatProgressLoggingDateLabel(
     selectedDate,
@@ -201,7 +205,6 @@ export default function IstikharaPrayerLoggingFlow({
     setFlowMode("collapsed");
     setStepIndex(0);
     setSelectedDate(toDateString(new Date()));
-    setPrayersCount("1");
     setStartHour(now.hour);
     setStartMinute(now.minute);
     setStartPeriod(now.period);
@@ -211,12 +214,14 @@ export default function IstikharaPrayerLoggingFlow({
   }, []);
 
   const handleConfirm = () => {
-    if (isLogging || dayDetailLoadingState || quantityValue < 1) return;
+    if (isLogging || dayDetailLoadingState) return;
+    if (!hasValidStartTime) return;
+    if (!isDurationEntered(durationHours, durationMinutes)) return;
 
     const run = async () => {
       const payload = {
         date: selectedDate,
-        count: quantityValue,
+        count: ISTIKHARA_PRAYER_COUNT,
         startTime: formatStartTimeForApi(),
         durationMinutes: buildDurationMinutesForApi(),
       };
@@ -229,7 +234,7 @@ export default function IstikharaPrayerLoggingFlow({
           type: "istikhara-prayer",
           goalId: goalData.id,
           date: selectedDate,
-          prayersCount,
+          prayersCount: String(ISTIKHARA_PRAYER_COUNT),
           startTime: payload.startTime,
           durationMinutes: payload.durationMinutes,
         } as any);
@@ -252,12 +257,17 @@ export default function IstikharaPrayerLoggingFlow({
 
   const handleForward = () => {
     if (dayDetailLoadingState) return;
-    if (currentStep === "prayers-quantity" && quantityValue < 1) return;
+    if (currentStep === "start-time" && !hasValidStartTime) return;
     if (!isLastStep) setStepIndex((index) => index + 1);
   };
 
   const handleOpenFlow = useCallback(() => {
     if (frameLoading || isFullyAchieved) return;
+    const now = getCurrentStartTimeParts();
+    setStartHour(now.hour);
+    setStartMinute(now.minute);
+    setStartPeriod(now.period);
+    setIsPeriodDropdownOpen(false);
     setFlowMode("active");
   }, [frameLoading, isFullyAchieved]);
 
@@ -265,22 +275,17 @@ export default function IstikharaPrayerLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: "Which day are you logging for?",
-        };
-      case "prayers-quantity":
-        return {
-          icon: <WhitePrayerMatIcon size={26} />,
-          label: "How many 2-rak'ah prayers did you pray?",
         };
       case "start-time":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: "Enter start time.",
         };
       case "time-spent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: "Enter time spent.",
         };
     }
@@ -297,14 +302,6 @@ export default function IstikharaPrayerLoggingFlow({
             minSelectableDate={cycleStartHijri}
             maxSelectableDate={maxSelectableDate}
             onShiftDate={shiftDate}
-            styles={commonStyles}
-          />
-        );
-      case "prayers-quantity":
-        return (
-          <PrayerQuantityInputStep
-            quantity={prayersCount}
-            setQuantity={setPrayersCount}
             styles={commonStyles}
           />
         );
@@ -339,16 +336,14 @@ export default function IstikharaPrayerLoggingFlow({
 
   return (
     <>
-      {flowMode === "active" && (
-        <Pressable style={commonStyles.backdrop} />
-      )}
+      {flowMode === "active" && <LoggingBackdrop />}
       {flowMode === "active" && (
         <TouchableOpacity
           style={commonStyles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -361,38 +356,38 @@ export default function IstikharaPrayerLoggingFlow({
           {flowMode === "collapsed" ? (
             <View style={localStyles.summaryCard}>
               <View style={localStyles.summaryBody}>
-                <View style={localStyles.summaryIconCircle}>
-                  <View style={localStyles.summaryIconGraphic}>
-                    <IstikharaPrayerDetailedIcon
-                      color={Colors.light.white}
-                      size={26}
-                    />
-                  </View>
-                </View>
-                <View style={localStyles.summaryTextBlock}>
-                  <View
+                <View
+                  style={[
+                    localStyles.badge,
+                    badgeStatus.type === "completed"
+                      ? localStyles.badgeCompleted
+                      : badgeStatus.type === "not-started"
+                        ? localStyles.badgeNotStarted
+                        : localStyles.badgeInProgress,
+                    { alignSelf: "flex-start" },
+                  ]}
+                >
+                  <Text
                     style={[
-                      localStyles.badge,
+                      localStyles.badgeText,
                       badgeStatus.type === "completed"
-                        ? localStyles.badgeCompleted
+                        ? localStyles.badgeTextCompleted
                         : badgeStatus.type === "not-started"
-                          ? localStyles.badgeNotStarted
-                          : localStyles.badgeInProgress,
-                      { alignSelf: "flex-start" },
+                          ? localStyles.badgeTextNotStarted
+                          : localStyles.badgeTextInProgress,
                     ]}
                   >
-                    <Text
-                      style={[
-                        localStyles.badgeText,
-                        badgeStatus.type === "completed"
-                          ? localStyles.badgeTextCompleted
-                          : badgeStatus.type === "not-started"
-                            ? localStyles.badgeTextNotStarted
-                            : localStyles.badgeTextInProgress,
-                      ]}
-                    >
-                      {badgeStatus.text}
-                    </Text>
+                    {badgeStatus.text}
+                  </Text>
+                </View>
+                <View style={localStyles.summaryTitleRow}>
+                  <View style={localStyles.summaryIconCircle}>
+                    <View style={localStyles.summaryIconGraphic}>
+                      <IstikharaPrayerDetailedIcon
+                        color={Colors.light.white}
+                        size={ms(22)}
+                      />
+                    </View>
                   </View>
                   <Text
                     style={[
@@ -416,7 +411,7 @@ export default function IstikharaPrayerLoggingFlow({
                     <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -433,7 +428,7 @@ export default function IstikharaPrayerLoggingFlow({
                 activeOpacity={0.8}
                 disabled={frameLoading || isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -447,16 +442,17 @@ export default function IstikharaPrayerLoggingFlow({
                 canGoForward={
                   !dayDetailLoadingState &&
                   !isLastStep &&
-                  !(currentStep === "prayers-quantity" && quantityValue < 1)
+                  !(currentStep === "start-time" && !hasValidStartTime)
                 }
                 canGoBack={stepIndex > 0}
                 canConfirm={
                   isLastStep &&
                   !dayDetailLoadingState &&
                   !isLogging &&
-                  quantityValue >= 1 &&
+                  hasValidStartTime &&
                   isDurationEntered(durationHours, durationMinutes)
                 }
+                isConfirmLoading={isLogging}
                 styles={commonStyles}
                 style={commonStyles.inPlaceFlowCard}
               >
@@ -473,19 +469,21 @@ export default function IstikharaPrayerLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
+    // Align with title text (icon 38 + row gap 6).
+    marginLeft: ms(44),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -498,9 +496,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -512,32 +510,32 @@ const localStyles = StyleSheet.create({
     color: Colors.light.notStartedTextColor,
   },
   summaryBody: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 6,
+    gap: ms(9),
   },
-  summaryTextBlock: {
-    flex: 1,
-    gap: 9,
+  summaryTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ms(6),
   },
   summaryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(38),
+    height: ms(38),
+    borderRadius: ms(19),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
   },
+  /** Dua-hands artwork sits high in its viewBox — nudge down for optical center. */
   summaryIconGraphic: {
-    transform: [{ translateX: 0.5 }, { translateY: 1.5 }],
+    transform: [{ translateY: ms(2.5) }],
   },
   summaryTitle: {
+    flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
   },
   loadingPlaceholderText: {
@@ -546,24 +544,24 @@ const localStyles = StyleSheet.create({
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },

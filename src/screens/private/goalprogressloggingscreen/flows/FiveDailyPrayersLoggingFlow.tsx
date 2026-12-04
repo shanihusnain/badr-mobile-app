@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
@@ -28,6 +28,10 @@ import {
   DurationStep,
   getCurrentStartTimeParts,
   isDurationEntered,
+  parseFlexibleTimeToStartTimeParts,
+  getPrayerWindowFromTimeline,
+  isStartTimeWithinPrayerWindow,
+  type StartTimeParts,
 } from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
 import {
@@ -38,6 +42,7 @@ import { fonts } from "@/assets/fonts";
 import type { ProgressLogEntry } from "../types";
 import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import { useGetPrayerGoalFrame } from "@/src/api/queries/useGetPrayerGoalFrame";
+import { useGetDashboardDataForDate } from "@/src/api/queries/useGetDashboardDataForDate";
 import {
   isFiveDailyDayDetail,
   isFiveDailySlotSelectable,
@@ -48,7 +53,6 @@ import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
-  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { getApiErrorMessage } from "@/src/config/toastConfig";
 import {
@@ -65,6 +69,8 @@ import { FiveDailyPrayerIDetailedIbadhasIcon } from "@/assets/icons/FiveDailyPra
 import { useLogFiveDailyPrayersGoal } from "@/src/api/mutations/useLogFiveDailyPrayersGoal";
 import type { FiveDailyPrayerSlot } from "@/src/api/mutations/useLogFiveDailyPrayersGoal";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 const STEPS_WITH_CONGREGATION: LogStepId[] = [
   "date",
@@ -134,32 +140,11 @@ function isFiveDailyStartTimeOutsideWindowError(error: unknown): boolean {
   );
 }
 
-/** Parse day-detail `prayerStartTime` like "5:47 PM" into picker parts. */
+/** Parse day-detail / dashboard start times (`5:47 PM` or `17:47`). */
 function parsePrayerStartTimeParts(
   value: string | null | undefined,
-): { hour: string; minute: string; period: "am" | "pm" } | null {
-  if (!value) return null;
-  const match = String(value)
-    .trim()
-    .match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-  if (!match) return null;
-  const hourNum = Number.parseInt(match[1], 10);
-  const minuteNum = Number.parseInt(match[2], 10);
-  if (
-    !Number.isFinite(hourNum) ||
-    !Number.isFinite(minuteNum) ||
-    hourNum < 1 ||
-    hourNum > 12 ||
-    minuteNum < 0 ||
-    minuteNum > 59
-  ) {
-    return null;
-  }
-  return {
-    hour: String(hourNum).padStart(2, "0"),
-    minute: String(minuteNum).padStart(2, "0"),
-    period: match[3].toLowerCase() === "pm" ? "pm" : "am",
-  };
+): StartTimeParts | null {
+  return parseFlexibleTimeToStartTimeParts(value);
 }
 
 function durationPartsFromMinutes(totalMinutes: number | null | undefined): {
@@ -208,6 +193,44 @@ export default function FiveDailyPrayersLoggingFlow({
     setStartTimeInvalid(false);
   }, []);
 
+  const applyStartTimeParts = useCallback((parts: StartTimeParts) => {
+    setStartHour(parts.hour);
+    setStartMinute(parts.minute);
+    setStartPeriod(parts.period);
+  }, []);
+
+  /** Prevents Adhan re-seed from overwriting user edits for the same date/prayer. */
+  const lastOnTimeAdhanSeedKeyRef = useRef<string | null>(null);
+
+  const { data: dashboardForDate } = useGetDashboardDataForDate(
+    flowMode === "active" ? selectedDate : "",
+  );
+
+  const onTimePrayerWindow = useMemo(() => {
+    if (!selectedPrayer) return null;
+    return getPrayerWindowFromTimeline(
+      dashboardForDate?.prayerTimesCard?.timeline,
+      selectedPrayer,
+    );
+  }, [dashboardForDate?.prayerTimesCard?.timeline, selectedPrayer]);
+
+  const applyOnTimeWindowStart = useCallback(
+    (prayer: PrayerName) => {
+      const window = getPrayerWindowFromTimeline(
+        dashboardForDate?.prayerTimesCard?.timeline,
+        prayer,
+      );
+      if (window) {
+        applyStartTimeParts(window.startParts);
+        setStartTimeInvalid(false);
+        return;
+      }
+      const now = getCurrentStartTimeParts();
+      applyStartTimeParts(now);
+    },
+    [applyStartTimeParts, dashboardForDate?.prayerTimesCard?.timeline],
+  );
+
   const handleSetStartHour = useCallback(
     (h: string) => {
       clearStartTimeInvalid();
@@ -228,6 +251,21 @@ export default function FiveDailyPrayersLoggingFlow({
       setStartPeriod(p);
     },
     [clearStartTimeInvalid],
+  );
+
+  const handleSelectTiming = useCallback(
+    (nextTiming: TimingOption) => {
+      setTiming(nextTiming);
+      setStartTimeInvalid(false);
+      if (nextTiming === "onTime" && selectedPrayer) {
+        lastOnTimeAdhanSeedKeyRef.current = null;
+        applyOnTimeWindowStart(selectedPrayer);
+      } else if (nextTiming === "qadha") {
+        const now = getCurrentStartTimeParts();
+        applyStartTimeParts(now);
+      }
+    },
+    [applyOnTimeWindowStart, applyStartTimeParts, selectedPrayer],
   );
 
   const allowedStartPeriods = useMemo(
@@ -385,13 +423,16 @@ export default function FiveDailyPrayersLoggingFlow({
 
   const goalLabel = formatPrayerGoalFlowCardLabel(frame?.goal.label ?? "---");
   const goalLabelParts = useMemo(() => {
-    const match = goalLabel.match(/^(.*?)\s*(\(total\s+\d+\s+prayers?\))\s*$/i);
+    const match = goalLabel.match(/^(.*?)\s*\(total\s+(\d+)\s+prayers?\)\s*$/i);
     if (!match) {
-      return { title: goalLabel, totalSuffix: null as string | null };
+      return {
+        title: goalLabel,
+        totalCount: null as string | null,
+      };
     }
     return {
       title: match[1].trim(),
-      totalSuffix: match[2],
+      totalCount: match[2],
     };
   }, [goalLabel]);
 
@@ -405,7 +446,7 @@ export default function FiveDailyPrayersLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
 
   // Clamp `selectedDate` into the valid cycle range when the cycle bounds
@@ -443,47 +484,79 @@ export default function FiveDailyPrayersLoggingFlow({
     (prayer: PrayerName) => {
       const slot = dayDetail?.slots?.[PRAYER_TO_SLOT[prayer]];
       const now = getCurrentStartTimeParts();
+      const window = getPrayerWindowFromTimeline(
+        dashboardForDate?.prayerTimesCard?.timeline,
+        prayer,
+      );
+      lastOnTimeAdhanSeedKeyRef.current = null;
       setStartTimeInvalid(false);
 
       if (!slot) {
         setTiming("onTime");
         setCongregation("yes");
-        setStartHour(now.hour);
-        setStartMinute(now.minute);
-        setStartPeriod(now.period);
+        applyStartTimeParts(window?.startParts ?? now);
         setDurationHours("0");
         setDurationMinutes("0");
         return;
       }
 
       const forceQadha = slot.isQadhaOnly === true || slot.isAutoQadha === true;
+      let nextTiming: TimingOption = "onTime";
       if (forceQadha || slot.wasQadha === true || slot.prayedOnTime === false) {
-        setTiming("qadha");
+        nextTiming = "qadha";
       } else if (slot.prayedOnTime === true) {
-        setTiming("onTime");
-      } else {
-        setTiming("onTime");
+        nextTiming = "onTime";
       }
+      setTiming(nextTiming);
 
       setCongregation(slot.wasCongregational === true ? "yes" : "no");
 
-      const startParts = parsePrayerStartTimeParts(slot.prayerStartTime);
-      if (startParts) {
-        setStartHour(startParts.hour);
-        setStartMinute(startParts.minute);
-        setStartPeriod(startParts.period);
+      const loggedStart = parsePrayerStartTimeParts(slot.prayerStartTime);
+      if (loggedStart) {
+        applyStartTimeParts(loggedStart);
+      } else if (nextTiming === "onTime") {
+        applyStartTimeParts(window?.startParts ?? now);
       } else {
-        setStartHour(now.hour);
-        setStartMinute(now.minute);
-        setStartPeriod(now.period);
+        applyStartTimeParts(now);
       }
 
       const durationParts = durationPartsFromMinutes(slot.durationMinutes);
       setDurationHours(durationParts.hours);
       setDurationMinutes(durationParts.minutes);
     },
-    [dayDetail],
+    [
+      applyStartTimeParts,
+      dashboardForDate?.prayerTimesCard?.timeline,
+      dayDetail,
+    ],
   );
+
+  // Timeline may load after prayer select — seed Adhan once per date/prayer/on-time.
+  useEffect(() => {
+    if (flowMode !== "active") {
+      lastOnTimeAdhanSeedKeyRef.current = null;
+      return;
+    }
+    if (timing !== "onTime" || !selectedPrayer) return;
+    if (!onTimePrayerWindow) return;
+    const loggedStart = parsePrayerStartTimeParts(
+      dayDetail?.slots?.[PRAYER_TO_SLOT[selectedPrayer]]?.prayerStartTime,
+    );
+    if (loggedStart) return;
+    const key = `${selectedDate}:${selectedPrayer}:onTime`;
+    if (lastOnTimeAdhanSeedKeyRef.current === key) return;
+    lastOnTimeAdhanSeedKeyRef.current = key;
+    applyStartTimeParts(onTimePrayerWindow.startParts);
+    setStartTimeInvalid(false);
+  }, [
+    applyStartTimeParts,
+    dayDetail,
+    flowMode,
+    onTimePrayerWindow,
+    selectedDate,
+    selectedPrayer,
+    timing,
+  ]);
 
   const handleSelectPrayer = useCallback(
     (prayer: PrayerName | null) => {
@@ -524,6 +597,7 @@ export default function FiveDailyPrayersLoggingFlow({
     setSelectedPrayer(null);
     setTiming("onTime");
     setCongregation("yes");
+    lastOnTimeAdhanSeedKeyRef.current = null;
     setStartHour(now.hour);
     setStartMinute(now.minute);
     setStartPeriod(now.period);
@@ -542,17 +616,24 @@ export default function FiveDailyPrayersLoggingFlow({
     setIsPeriodDropdownOpen(false);
   }, [steps]);
 
-  const formatStartTimeForApi = () => {
-    const hourNum = parseInt(startHour || "0", 10) || 0;
-    const minuteNum = parseInt(startMinute || "0", 10) || 0;
+  const formatStartTimePartsForApi = (parts: StartTimeParts) => {
+    const hourNum = parseInt(parts.hour || "0", 10) || 0;
+    const minuteNum = parseInt(parts.minute || "0", 10) || 0;
 
     let hour24 = hourNum % 12;
-    if (startPeriod === "pm") hour24 += 12;
+    if (parts.period === "pm") hour24 += 12;
 
     const hh = String(Math.max(0, hour24)).padStart(2, "0");
     const mm = String(Math.max(0, minuteNum)).padStart(2, "0");
     return `${hh}:${mm}`;
   };
+
+  const formatStartTimeForApi = () =>
+    formatStartTimePartsForApi({
+      hour: startHour,
+      minute: startMinute,
+      period: startPeriod,
+    });
 
   const buildDurationMinutesForApi = () => {
     const h = parseInt(durationHours || "0", 10) || 0;
@@ -564,6 +645,21 @@ export default function FiveDailyPrayersLoggingFlow({
     if (isLogging) return;
     if (!selectedPrayer) return;
 
+    const confirmStartParts: StartTimeParts = {
+      hour: startHour,
+      minute: startMinute,
+      period: startPeriod,
+    };
+    if (timing === "onTime") {
+      if (
+        onTimePrayerWindow &&
+        !isStartTimeWithinPrayerWindow(confirmStartParts, onTimePrayerWindow)
+      ) {
+        setStartTimeInvalid(true);
+        return;
+      }
+    }
+
     const run = async () => {
       const prayedOnTime = timing === "onTime";
       const includeCongregation = isCongregationalTracked && prayedOnTime;
@@ -573,7 +669,7 @@ export default function FiveDailyPrayersLoggingFlow({
         prayedOnTime,
         wasQadha: !prayedOnTime,
         wasCongregational: includeCongregation ? congregation === "yes" : false,
-        startTime: formatStartTimeForApi(),
+        startTime: formatStartTimePartsForApi(confirmStartParts),
         durationMinutes: buildDurationMinutesForApi(),
       };
 
@@ -625,6 +721,19 @@ export default function FiveDailyPrayersLoggingFlow({
       if (!selectedPrayer) return;
       if (lockedPrayersForSelectedDate.includes(selectedPrayer)) return;
     }
+    if (currentStep === "startTime" && timing === "onTime") {
+      if (
+        onTimePrayerWindow &&
+        !isStartTimeWithinPrayerWindow(
+          { hour: startHour, minute: startMinute, period: startPeriod },
+          onTimePrayerWindow,
+        )
+      ) {
+        setStartTimeInvalid(true);
+        return;
+      }
+      setStartTimeInvalid(false);
+    }
     if (!isLastStep) setStepIndex((index) => index + 1);
   };
 
@@ -652,7 +761,7 @@ export default function FiveDailyPrayersLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "prayerSelect":
@@ -665,7 +774,7 @@ export default function FiveDailyPrayersLoggingFlow({
           icon: (
             <MaterialCommunityIcons
               name="clock-check-outline"
-              size={24}
+              size={ms(24)}
               color={Colors.light.white}
             />
           ),
@@ -678,12 +787,12 @@ export default function FiveDailyPrayersLoggingFlow({
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "duration":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
       default:
@@ -724,7 +833,7 @@ export default function FiveDailyPrayersLoggingFlow({
           <OptionSelectStep<TimingOption>
             options={["onTime", "qadha"]}
             selectedValue={timing}
-            onSelectValue={setTiming}
+            onSelectValue={handleSelectTiming}
             getLabel={getTimingLabel}
             radioInnerColor={Colors.light.white}
             styles={commonStyles}
@@ -776,16 +885,14 @@ export default function FiveDailyPrayersLoggingFlow({
 
   return (
     <>
-      {flowMode === "active" && (
-        <Pressable style={commonStyles.backdrop} />
-      )}
+      {flowMode === "active" && <LoggingBackdrop />}
       {flowMode === "active" && (
         <TouchableOpacity
           style={commonStyles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
       <View style={commonStyles.section}>
@@ -798,12 +905,10 @@ export default function FiveDailyPrayersLoggingFlow({
             <View style={localStyles.summaryCard}>
               <View style={localStyles.summaryBody}>
                 <View style={localStyles.summaryIconCircle}>
-                  <View style={localStyles.summaryIconGraphic}>
-                    <FiveDailyPrayerIDetailedIbadhasIcon
-                      color={Colors.light.white}
-                      size={26}
-                    />
-                  </View>
+                  <FiveDailyPrayerIDetailedIbadhasIcon
+                    color={Colors.light.white}
+                    size={ms(22)}
+                  />
                 </View>
                 <View style={localStyles.summaryTextBlock}>
                   <View
@@ -840,7 +945,7 @@ export default function FiveDailyPrayersLoggingFlow({
                     >
                       {goalLabelParts.title}
                     </Text>
-                    {goalLabelParts.totalSuffix ? (
+                    {goalLabelParts.totalCount ? (
                       <Text
                         style={[
                           localStyles.summaryTotalLine,
@@ -848,20 +953,16 @@ export default function FiveDailyPrayersLoggingFlow({
                         ]}
                         numberOfLines={1}
                       >
-                        {goalLabelParts.totalSuffix
-                          .split(/(\d+)/)
-                          .map((part, index) =>
-                            /^\d+$/.test(part) ? (
-                              <Text
-                                key={`${part}-${index}`}
-                                style={localStyles.summaryTotalCount}
-                              >
-                                {part}
-                              </Text>
-                            ) : (
-                              part
-                            ),
-                          )}
+                        <Text style={localStyles.summaryTotalPlain}>
+                          (total{" "}
+                        </Text>
+                        <Text style={localStyles.summaryTotalCount}>
+                          {goalLabelParts.totalCount}
+                        </Text>
+                        <Text style={localStyles.summaryTotalPlain}>
+                          {" "}
+                          Prayers)
+                        </Text>
                       </Text>
                     ) : null}
                   </View>
@@ -878,7 +979,7 @@ export default function FiveDailyPrayersLoggingFlow({
                     <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -895,7 +996,7 @@ export default function FiveDailyPrayersLoggingFlow({
                 activeOpacity={0.8}
                 disabled={frameLoading || isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -925,6 +1026,7 @@ export default function FiveDailyPrayersLoggingFlow({
                   !isFullyAchieved &&
                   isDurationEntered(durationHours, durationMinutes)
                 }
+                isConfirmLoading={isLogging}
                 styles={commonStyles}
                 style={commonStyles.inPlaceFlowCard}
               >
@@ -941,19 +1043,19 @@ export default function FiveDailyPrayersLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -966,9 +1068,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -982,48 +1084,53 @@ const localStyles = StyleSheet.create({
   summaryBody: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 6,
+    gap: ms(6),
   },
   summaryTextBlock: {
     flex: 1,
-    gap: 9,
+    gap: ms(9),
   },
   summaryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(38),
+    height: ms(38),
+    borderRadius: ms(19),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
-  },
-  summaryIconGraphic: {
-    transform: [{ translateX: 0.5 }, { translateY: 1.5 }],
+    marginTop: ms(33),
   },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
   },
   summaryTitleBlock: {
-    gap: 2,
+    gap: ms(2),
   },
   summaryTotalLine: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "400",
-    lineHeight: 14,
+    lineHeight: ms(14),
+  },
+  /** Explicit plain weight so nested count bold doesn't leak onto "Prayers". */
+  summaryTotalPlain: {
+    color: Colors.light.white,
+    fontFamily: fonts.primary.regular,
+    fontSize: ms(12),
+    fontWeight: "400" as const,
+    lineHeight: ms(14),
   },
   summaryTotalCount: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 14,
+    fontFamily: fonts.primary.bold,
+    fontSize: ms(12),
+    fontWeight: "700" as const,
+    lineHeight: ms(14),
   },
   loadingPlaceholderText: {
     opacity: 0.35,
@@ -1031,24 +1138,24 @@ const localStyles = StyleSheet.create({
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },

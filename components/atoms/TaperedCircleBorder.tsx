@@ -11,11 +11,11 @@ import Svg, {
 import {
   Blur,
   Canvas,
-  Circle as SkiaCircle,
   Path as SkiaPath,
   Skia,
 } from "@shopify/react-native-skia";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 import { fonts } from "@/assets/fonts";
 import { GoldenTickIcon } from "@/assets/icons/GoldenTickIcon";
 import {
@@ -43,6 +43,30 @@ interface TaperedCircleBorderProps {
   variant?: "default" | "golden" | "illuminated";
   /** When set with `illuminated`, bloom tint stays this color (e.g. loading = golden). */
   glowColorOverride?: string;
+  /**
+   * When false, 100% illuminated rings stay a closed circle (no tick at the join).
+   * Default true preserves goal progress rings.
+   */
+  showCompleteCheckIcon?: boolean;
+  /** Replaces GoldenTickIcon at 100% (e.g. streak bolt / thumbs badges). */
+  completeIcon?: React.ReactNode;
+  /**
+   * When true with `completeIcon`, show the badge on compact rings (size < 80)
+   * where the default tick is normally suppressed.
+   */
+  allowCompactCompleteIcon?: boolean;
+  /**
+   * Always-visible 12 o'clock badge (streak bolt / thumbs). Receives the
+   * same glow color as the illuminated ring. Overlays the arc start — does
+   * not open a tick gap (track + taper stay continuous under the badge).
+   */
+  ringBadge?: (ctx: {
+    size: number;
+    glowColor: string;
+    percent: number;
+  }) => React.ReactNode;
+  /** Overrides default center % label size (when no `children`). */
+  percentageFontSize?: number;
   style?: ViewStyle;
 }
 
@@ -60,7 +84,6 @@ const ILLUMINATED_CORE_WIDTH = 0.9;
 
 const FIGMA_GOLDEN = Colors.light.golden;
 const GLOW_PAD = 16;
-const ILLUMINATED_TRACK_WIDTH = 0.75;
 const ILLUMINATED_GLOW_PAD = 36;
 
 /** Soft, generous colored bloom (blurred) — Figma neon look. */
@@ -72,23 +95,17 @@ const GLOW_LAYERS = [
 const GLOW_BLUR_STD = 2;
 
 /**
- * Figma taper, measured pixel-by-pixel from the design:
- * the arc starts near-invisible at 12 o'clock and thickens linearly with
- * the ABSOLUTE angle traveled, reaching full width after ~130°. From there
- * it stays at full width all the way to the head, which ends in a short
- * narrowing (~9°) plus a rounded cap. Short arcs (< 130°) therefore stay
- * thin along their whole length, exactly as in Figma.
+ * Figma taper, measured from the Saving/Saved design:
+ * the arc starts as a ~1px line at 12 o'clock (~20% of max width) and
+ * thickens linearly with the ABSOLUTE angle traveled, reaching full width
+ * around 3 o'clock. It then holds full width to the head, which ends in a
+ * plain rounded cap. Short arcs therefore stay thin along their length.
+ *
+ * A full ring mirrors the same ramp on both sides of 12 o'clock: thin at
+ * the top on either side, full width across the bottom.
  */
-const ILLUMINATED_RAMP_DEG = 130;
-/**
- * Width at the very start of the tail. The exported Figma arc shows a
- * visible ~1px line from degree 0 (~30% of max width), not an invisible tip.
- */
-const ILLUMINATED_MIN_SCALE = 0.3;
-/** Angular length of the narrowing right before the rounded tip. */
-const ILLUMINATED_TIP_DEG = 9;
-/** Width scale the head narrows to before the cap rounds it off. */
-const ILLUMINATED_TIP_SCALE = 0.7;
+const ILLUMINATED_RAMP_DEG = 95;
+const ILLUMINATED_MIN_SCALE = 0.2;
 /** Outline samples along the ribbon (per edge). */
 const RIBBON_SAMPLES = 64;
 /** Samples for the rounded head cap. */
@@ -126,29 +143,21 @@ function arcPath(r: number, startDeg: number, sweepDeg: number): string {
 }
 
 /**
- * Stroke width along the arc (t in 0..1) — measured Figma profile:
- * comet shape. Width ramps linearly with the absolute angle traveled
- * (full width after ILLUMINATED_RAMP_DEG), holds full width to the head,
- * then narrows slightly over the last few degrees into the rounded cap.
+ * Stroke width at `angleDeg` (clockwise from 12 o'clock). Comet arcs ramp
+ * with the angle traveled; full rings ramp with the distance from 12 o'clock
+ * so both sides of the top mirror each other.
  */
 function illuminatedWidthAt(
-  t: number,
-  sweepDeg: number,
+  angleDeg: number,
   maxWidth: number,
-  minScale = ILLUMINATED_MIN_SCALE,
+  minScale: number,
+  fullRing: boolean,
 ): number {
-  const deg = t * sweepDeg;
-  const ramp = Math.min(1, deg / ILLUMINATED_RAMP_DEG);
-  const grow = minScale + (1 - minScale) * ramp;
-
-  const tipDeg = Math.min(ILLUMINATED_TIP_DEG, sweepDeg * 0.25);
-  const fromEnd = sweepDeg - deg;
-  const tip =
-    fromEnd < tipDeg
-      ? ILLUMINATED_TIP_SCALE + (1 - ILLUMINATED_TIP_SCALE) * (fromEnd / tipDeg)
-      : 1;
-
-  return maxWidth * grow * tip;
+  const fromTop = fullRing
+    ? Math.min(angleDeg, 360 - angleDeg)
+    : angleDeg;
+  const ramp = Math.min(1, Math.max(0, fromTop) / ILLUMINATED_RAMP_DEG);
+  return maxWidth * (minScale + (1 - minScale) * ramp);
 }
 
 /**
@@ -161,11 +170,16 @@ function taperedRibbonPath(
   maxWidth: number,
   startDeg = 0,
   capTail = false,
+  fullRing = false,
 ): string {
   const sweep = Math.min(Math.max(sweepDeg, 0.01), 359.99);
   const n = Math.max(24, Math.min(RIBBON_SAMPLES, Math.ceil(sweep / 3) + 8));
   const toRad = Math.PI / 180;
-  const minScale = capTail ? 0.75 : ILLUMINATED_MIN_SCALE;
+  // Short badge arcs keep a thicker tail so they stay visible past the badge.
+  const minScale =
+    capTail && !fullRing ? 0.75 : ILLUMINATED_MIN_SCALE;
+  const widthAt = (angleDeg: number) =>
+    illuminatedWidthAt(angleDeg, maxWidth, minScale, fullRing);
 
   // Angle measured clockwise from 12 o'clock.
   const point = (angleDeg: number, radialOffset: number) => {
@@ -179,7 +193,7 @@ function taperedRibbonPath(
   for (let i = 0; i <= n; i += 1) {
     const t = i / n;
     const angle = startDeg + t * sweep;
-    const half = illuminatedWidthAt(t, sweep, maxWidth, minScale) / 2;
+    const half = widthAt(angle) / 2;
     outer.push(point(angle, half));
     inner.push(point(angle, -half));
   }
@@ -191,7 +205,7 @@ function taperedRibbonPath(
   const head = { x: CX + RADIUS * sinH, y: CY - RADIUS * cosH };
   const headRadial = { x: sinH, y: -cosH };
   const headTangent = { x: cosH, y: sinH };
-  const capHalf = illuminatedWidthAt(1, sweep, maxWidth, minScale) / 2;
+  const capHalf = widthAt(headAngle) / 2;
   const headCap: { x: number; y: number }[] = [];
   for (let i = 1; i < CAP_SAMPLES; i += 1) {
     const a = (i / CAP_SAMPLES) * Math.PI;
@@ -213,7 +227,7 @@ function taperedRibbonPath(
     const tail = { x: CX + RADIUS * sinS, y: CY - RADIUS * cosS };
     const tailRadial = { x: sinS, y: -cosS };
     const tailTangent = { x: cosS, y: sinS };
-    const tailHalf = illuminatedWidthAt(0, sweep, maxWidth, minScale) / 2;
+    const tailHalf = widthAt(startDeg) / 2;
     for (let i = 1; i < CAP_SAMPLES; i += 1) {
       const a = (i / CAP_SAMPLES) * Math.PI;
       // Inner → counter-clockwise → outer, to close the ribbon.
@@ -244,11 +258,13 @@ function useScaledPath(d: string | undefined, scale: number, translate = 0) {
     if (!d) return null;
     const path = Skia.Path.MakeFromSVGString(d);
     if (!path) return null;
-    path.transform(Skia.Matrix().scale(scale, scale));
+    const builder = Skia.PathBuilder.MakeFromPath(path).transform(
+      Skia.Matrix().scale(scale, scale),
+    );
     if (translate) {
-      path.offset(translate, translate);
+      builder.offset(translate, translate);
     }
-    return path;
+    return builder.build();
   }, [d, scale, translate]);
 }
 
@@ -276,51 +292,6 @@ function NeonFill({
   );
 }
 
-function NeonStrokeCircle({
-  cx,
-  cy,
-  r,
-  strokeWidth,
-  color,
-  opacity,
-  blur,
-}: {
-  cx: number;
-  cy: number;
-  r: number;
-  strokeWidth: number;
-  color: string;
-  opacity?: number;
-  blur?: number;
-}) {
-  if (blur) {
-    return (
-      <SkiaCircle
-        cx={cx}
-        cy={cy}
-        r={r}
-        color={color}
-        style="stroke"
-        strokeWidth={strokeWidth}
-        opacity={opacity ?? 1}
-      >
-        <Blur blur={blur} mode="decal" />
-      </SkiaCircle>
-    );
-  }
-  return (
-    <SkiaCircle
-      cx={cx}
-      cy={cy}
-      r={r}
-      color={color}
-      style="stroke"
-      strokeWidth={strokeWidth}
-      opacity={opacity ?? 1}
-    />
-  );
-}
-
 /** Same 3-blur + white core stack as GoalProgressCard, on the Figma comet path. */
 function IlluminatedProgressGlow({
   sweep,
@@ -331,6 +302,7 @@ function IlluminatedProgressGlow({
   openAtTop = false,
   topGapDeg = 0,
   blurScale = 1,
+  coreWidthScale = 1,
   glowColorOverride,
 }: {
   sweep: number;
@@ -341,6 +313,8 @@ function IlluminatedProgressGlow({
   openAtTop?: boolean;
   topGapDeg?: number;
   blurScale?: number;
+  /** Thickens the illuminated ribbon (useful for short streak arcs). */
+  coreWidthScale?: number;
   glowColorOverride?: string;
 }) {
   const gapDeg = openAtTop ? Math.max(8, topGapDeg) : 0;
@@ -348,38 +322,31 @@ function IlluminatedProgressGlow({
   const arcSweep = openAtTop
     ? Math.min(Math.max(sweep - gapDeg, 0.01), 360 - gapDeg)
     : sweep;
-  const isClosedRing = !openAtTop && sweep >= 359.5;
+  const fullRing = sweep >= 359.5;
   const ringSize = contentSize ?? canvasSize;
   const origin = (canvasSize - ringSize) / 2;
   const scale = ringSize / 80;
   const progressGlow = getProgressGlow(percent);
   const glow = glowColorOverride ?? progressGlow.glow;
   const radius = progressGlow.radius;
+  const coreWidth = ILLUMINATED_CORE_WIDTH * coreWidthScale;
+  const capTail = openAtTop || fullRing;
   const glowD =
-    isClosedRing || arcSweep <= 0
+    arcSweep <= 0
       ? undefined
       : taperedRibbonPath(
           arcSweep,
-          ILLUMINATED_CORE_WIDTH * 3.4,
+          coreWidth * 3.4,
           startDeg,
-          openAtTop,
+          capTail,
+          fullRing,
         );
   const coreD =
-    isClosedRing || arcSweep <= 0
+    arcSweep <= 0
       ? undefined
-      : taperedRibbonPath(
-          arcSweep,
-          ILLUMINATED_CORE_WIDTH,
-          startDeg,
-          openAtTop,
-        );
+      : taperedRibbonPath(arcSweep, coreWidth, startDeg, capTail, fullRing);
   const glowPath = useScaledPath(glowD, scale, origin);
   const corePath = useScaledPath(coreD, scale, origin);
-  const cx = CX * scale + origin;
-  const cy = CY * scale + origin;
-  const r = RADIUS * scale;
-  const stroke = ILLUMINATED_CORE_WIDTH * scale;
-  const glowStroke = stroke * 3.4;
   const blur = (mul: number) => radius * mul * blurScale;
 
   return (
@@ -397,42 +364,16 @@ function IlluminatedProgressGlow({
         },
       ]}
     >
-      {isClosedRing ? (
-        <>
-          {PROGRESS_GLOW_LAYERS.map((layer) => (
-            <NeonStrokeCircle
-              key={`glow-ring-${layer.blurMul}`}
-              cx={cx}
-              cy={cy}
-              r={r}
-              strokeWidth={glowStroke}
-              color={glow}
-              opacity={layer.opacity}
-              blur={blur(layer.blurMul)}
-            />
-          ))}
-          <NeonStrokeCircle
-            cx={cx}
-            cy={cy}
-            r={r}
-            strokeWidth={stroke}
-            color={Colors.light.white}
-          />
-        </>
-      ) : (
-        <>
-          {PROGRESS_GLOW_LAYERS.map((layer) => (
-            <NeonFill
-              key={`glow-arc-${layer.blurMul}`}
-              path={glowPath}
-              color={glow}
-              opacity={layer.opacity}
-              blur={blur(layer.blurMul)}
-            />
-          ))}
-          <NeonFill path={corePath} color={Colors.light.white} />
-        </>
-      )}
+      {PROGRESS_GLOW_LAYERS.map((layer) => (
+        <NeonFill
+          key={`glow-arc-${layer.blurMul}`}
+          path={glowPath}
+          color={glow}
+          opacity={layer.opacity}
+          blur={blur(layer.blurMul)}
+        />
+      ))}
+      <NeonFill path={corePath} color={Colors.light.white} />
     </Canvas>
   );
 }
@@ -545,6 +486,11 @@ export const TaperedCircleBorder: React.FC<TaperedCircleBorderProps> = ({
   children,
   variant = "default",
   glowColorOverride,
+  showCompleteCheckIcon = true,
+  completeIcon,
+  allowCompactCompleteIcon = false,
+  ringBadge,
+  percentageFontSize,
   style,
 }) => {
   const isGolden = variant === "golden";
@@ -573,9 +519,12 @@ export const TaperedCircleBorder: React.FC<TaperedCircleBorderProps> = ({
   const uid = useId().replace(/:/g, "");
   const blurId = `glowBlur-${uid}`;
 
-  // Compact rings get the same Skia neon, with a smaller pad so the
-  // canvas stays inside the card instead of size + 72.
-  const compactIlluminated = isIlluminated && size < 80;
+  // Compact rings get softer Skia neon + smaller glow pad.
+  // Home category rings scale with screen width (~70 on SE, ~82 on Pro Max);
+  // keep the cutoff above Pro Max home size so they don't suddenly switch to
+  // full hero bloom (blurScale 1 / pad 36), which looks overblown on device.
+  // Hero rings (logging 110+, overview 160+) stay on the full illuminated path.
+  const compactIlluminated = isIlluminated && size < 100;
   const glowPad = isIlluminated
     ? compactIlluminated
       ? Math.max(10, Math.round(size * 0.32))
@@ -590,33 +539,37 @@ export const TaperedCircleBorder: React.FC<TaperedCircleBorderProps> = ({
   const arcD = arcPath(RADIUS, 0, sweep);
   const segmentArcs =
     useSegments && segments ? buildSegmentArcs(segments, segmentTotal) : [];
+  const showRingBadge = typeof ringBadge === "function";
   // Check + top gap: 100% illuminated rings only. Never at 99% or below.
+  const allowCompactBadge = allowCompactCompleteIcon && completeIcon != null;
   const showCompleteCheck =
-    isIlluminated && !compactIlluminated && percent === 100;
-  const checkSize = Math.max(28, Math.round(size * (34 / 174)));
+    !showRingBadge &&
+    showCompleteCheckIcon &&
+    isIlluminated &&
+    (!compactIlluminated || allowCompactBadge) &&
+    percent === 100;
+  // Leave a gap at 12 o'clock so ring ends meet the streak badge edges.
+  const openAtTop = showCompleteCheck || showRingBadge;
+  // Keep badge small enough that short (1/7) tapers remain visible past it.
+  const checkSize = showRingBadge
+    ? Math.max(24, Math.round(size * 0.34))
+    : Math.max(28, Math.round(size * (34 / 174)));
   const visualTickPx = checkSize * TICK_PATH_INSET;
   // Arc gap slightly smaller than the glyph so both ends tuck into the icon.
   const checkGapDeg = ((visualTickPx * 1.2) / (2 * Math.PI * radiusPx)) * 360;
   const checkTop = size / 2 - radiusPx - checkSize / 2;
+  const badgeGlowColor = glowColor ?? Colors.light.white;
+  const showTrack = !isGolden && !useSegments && !showCompleteCheck;
 
   return (
     <View style={[styles.wrapper, { width: size, height: size }, style]}>
       {isGolden && <GoldenNativeGlow size={size} />}
 
-      {showCompleteCheck ? (
-        <View
-          style={[styles.completeCheck, { top: checkTop }]}
-          pointerEvents="none"
-        >
-          <GoldenTickIcon size={checkSize} />
-        </View>
-      ) : null}
-
       <Svg
         width={trackSize}
         height={trackSize}
         viewBox="0 0 80 80"
-        style={[styles.svg, { top: trackOffset, left: trackOffset }]}
+        style={[styles.svg, { top: trackOffset, left: trackOffset, zIndex: 0 }]}
       >
         {useSvgGlowFilter ? (
           <Defs>
@@ -626,15 +579,35 @@ export const TaperedCircleBorder: React.FC<TaperedCircleBorderProps> = ({
           </Defs>
         ) : null}
 
-        {!isGolden && !useSegments && !showCompleteCheck ? (
-          <Circle
-            cx={CX}
-            cy={CY}
-            r={RADIUS}
-            stroke={borderColor}
-            strokeWidth={isIlluminated ? ILLUMINATED_TRACK_WIDTH : TRACK_WIDTH}
-            fill="none"
-          />
+        {showTrack ? (
+          isIlluminated ? (
+            <Path
+              d={taperedRibbonPath(
+                showRingBadge ? 360 - checkGapDeg : 359.99,
+                ILLUMINATED_CORE_WIDTH * (showRingBadge ? 2.2 : 1),
+                showRingBadge ? checkGapDeg / 2 : 0,
+                true,
+                true,
+              )}
+              fill={borderColor}
+            />
+          ) : showRingBadge ? (
+            <Path
+              d={arcPath(RADIUS, checkGapDeg / 2, 360 - checkGapDeg)}
+              stroke={borderColor}
+              strokeWidth={TRACK_WIDTH}
+              fill="none"
+            />
+          ) : (
+            <Circle
+              cx={CX}
+              cy={CY}
+              r={RADIUS}
+              stroke={borderColor}
+              strokeWidth={TRACK_WIDTH}
+              fill="none"
+            />
+          )
         ) : null}
 
         {useSegments
@@ -697,11 +670,34 @@ export const TaperedCircleBorder: React.FC<TaperedCircleBorderProps> = ({
           canvasSize={svgSize}
           canvasOffset={svgOffset}
           contentSize={compactIlluminated ? size : svgSize}
-          openAtTop={showCompleteCheck}
+          openAtTop={openAtTop}
           topGapDeg={checkGapDeg}
-          blurScale={compactIlluminated ? 0.5 : 1}
-          glowColorOverride={glowColorOverride}
+          blurScale={
+            showRingBadge ? 0.9 : compactIlluminated ? 0.5 : 1
+          }
+          coreWidthScale={showRingBadge ? 2.2 : 1}
+          glowColorOverride={glowColorOverride ?? badgeGlowColor}
         />
+      ) : null}
+
+      {showRingBadge ? (
+        <View
+          style={[styles.completeCheck, { top: checkTop }]}
+          pointerEvents="none"
+        >
+          {ringBadge({
+            size: checkSize,
+            glowColor: badgeGlowColor,
+            percent,
+          })}
+        </View>
+      ) : showCompleteCheck ? (
+        <View
+          style={[styles.completeCheck, { top: checkTop }]}
+          pointerEvents="none"
+        >
+          {completeIcon ?? <GoldenTickIcon size={checkSize} />}
+        </View>
       ) : null}
 
       <View
@@ -711,7 +707,26 @@ export const TaperedCircleBorder: React.FC<TaperedCircleBorderProps> = ({
         {children ? (
           children
         ) : (
-          <Text style={styles.percentageText}>{percent}%</Text>
+          <View style={styles.percentageRow}>
+            <Text
+              style={[
+                styles.percentageText,
+                percentageFontSize != null && { fontSize: percentageFontSize },
+              ]}
+            >
+              {percent}
+            </Text>
+            <Text
+              style={[
+                styles.percentageSymbol,
+                percentageFontSize != null && {
+                  fontSize: Math.max(8, Math.round(percentageFontSize * 0.55)),
+                },
+              ]}
+            >
+              %
+            </Text>
+          </View>
         )}
       </View>
     </View>
@@ -747,9 +762,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     zIndex: 2,
   },
+  percentageRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "center",
+  },
   percentageText: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontFamily: fonts.primary.bold,
+  },
+  percentageSymbol: {
+    color: Colors.light.white,
+    fontSize: ms(9),
+    fontFamily: fonts.primary.bold,
+    marginLeft: 0.5,
   },
 });

@@ -10,7 +10,6 @@ import {
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import {
   quranFrameCycleEnded,
-  quranFrameShowsInsights,
 } from "@/src/utils/quranGoalFrameMap";
 import { stripEnglishParenthetical } from "@/src/utils/quranGoalMap";
 import { GoalData } from "../../home/components/goalsData";
@@ -24,6 +23,7 @@ import type { QuranRecitationLogEntry } from "../types";
 import { FLOW_CARD_HEIGHT, styles } from "./DailyProgressLogging.styles";
 import { resolveQuranGoalCardStatusLabel } from "./resolveQuranGoalCardStatusLabel";
 import { surahGoalStyles } from "./SurahRecitationGoals.styles";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goal: SurahRecitationGoal;
@@ -49,9 +49,7 @@ export function SurahRecitationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const showInsights = quranFrame?.frame
-    ? quranFrameShowsInsights(quranFrame.frame)
-    : false;
+  const showInsights = false;
   const isFullyAchieved =
     (quranFrame?.frame?.goal.achievementPct ?? 0) >= 100 ||
     goal.completed === true ||
@@ -76,6 +74,7 @@ export function SurahRecitationGoalCard({
       goal.completed,
       goal.pillLabel,
       goal.status,
+      isInView,
       quranFrame?.frame,
       t,
     ],
@@ -126,7 +125,7 @@ export function SurahRecitationGoalCard({
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
                 <QuranRecitationBySurahFlowCardImage
-                  size={26}
+                  size={ms(26)}
                   color={Colors.light.white}
                 />
               </View>
@@ -135,6 +134,7 @@ export function SurahRecitationGoalCard({
                 <View
                   style={[
                     surahGoalStyles.statusChip,
+                    statusChip.isNotStarted && surahGoalStyles.statusChipNotStarted,
                     statusChip.showPercent &&
                       surahGoalStyles.statusChipAchieved,
                   ]}
@@ -142,6 +142,7 @@ export function SurahRecitationGoalCard({
                   <Text
                     style={[
                       surahGoalStyles.statusChipText,
+                      statusChip.isNotStarted && surahGoalStyles.statusChipTextNotStarted,
                       statusChip.showPercent &&
                         surahGoalStyles.statusChipTextAchieved,
                     ]}
@@ -182,7 +183,7 @@ export function SurahRecitationGoalCard({
                         )}
                       </Text>
                       <Text style={surahGoalStyles.metaRegular}>
-                        {`(total `}
+                        {`(`}
                         <Text style={surahGoalStyles.metaBold}>
                           {cycleTotalLabel}
                         </Text>
@@ -206,7 +207,7 @@ export function SurahRecitationGoalCard({
                   </Text>
                   <Ionicons
                     name="chevron-forward"
-                    size={22}
+                    size={ms(22)}
                     color={Colors.light.white}
                   />
                 </TouchableOpacity>
@@ -223,7 +224,7 @@ export function SurahRecitationGoalCard({
                 activeOpacity={0.8}
                 disabled={isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             ) : null}
           </View>

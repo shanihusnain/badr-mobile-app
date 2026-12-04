@@ -5,6 +5,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import type { HizbMemorisationGoal } from "../quranMemorisationHizbGoals";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goals: HizbMemorisationGoal[];
@@ -24,7 +25,7 @@ export function MemorisationHizbSelectionStep({
   const availableGoals = goals.filter((goal) => !goal.completed);
 
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: ms(10) }}>
       <Text style={styles.recitationMaxLabel}>
         {t("progressLogging.memorisationSelectHizb")}
       </Text>
@@ -39,24 +40,24 @@ export function MemorisationHizbSelectionStep({
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "space-between",
-              borderRadius: 12,
+              borderRadius: ms(12),
               borderWidth: 1,
               borderColor: isSelected ? Colors.light.green : Colors.light.white,
-              paddingHorizontal: 14,
-              paddingVertical: 12,
+              paddingHorizontal: ms(14),
+              paddingVertical: ms(12),
               backgroundColor: isSelected
                 ? "rgba(46, 204, 113, 0.12)"
                 : "transparent",
             }}
           >
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ color: Colors.light.white, fontSize: 15 }}>
+            <View style={{ flex: 1, gap: ms(4) }}>
+              <Text style={{ color: Colors.light.white, fontSize: ms(15) }}>
                 {goal.hizbName}
               </Text>
-              <Text style={{ color: Colors.light.grey, fontSize: 12 }}>
+              <Text style={{ color: Colors.light.grey, fontSize: ms(12) }}>
                 {goal.rangeLabel}
               </Text>
-              <Text style={{ color: Colors.light.grey, fontSize: 12 }}>
+              <Text style={{ color: Colors.light.grey, fontSize: ms(12) }}>
                 {t("progressLogging.memorisationProgressLabel", {
                   memorized: formatNumber(goal.memorizedAyahs),
                   total: formatNumber(goal.totalAyahs),
@@ -66,7 +67,7 @@ export function MemorisationHizbSelectionStep({
             {isSelected ? (
               <Ionicons
                 name="checkmark-circle"
-                size={22}
+                size={ms(22)}
                 color={Colors.light.green}
               />
             ) : null}

@@ -9,6 +9,7 @@ import { HeaderWithCrossTitleDynamicIcon } from "@/components/atoms/HeaderWithCr
 import { ProtectedRoute } from "@/provider/ProtectedRoute";
 import { CrossHeader } from "@/components/atoms/CrossHeader";
 import { JournalFillingHeader } from "@/components/atoms/JournalFillingHeader";
+import { ms } from "@/src/utils/responsive";
 
 export default function PrivateLayout() {
   const { t } = useTranslation();
@@ -34,7 +35,37 @@ export default function PrivateLayout() {
           name="monthlygoalplanner"
           options={{
             headerShown: true,
-            header: () => <Header title={t("monthlyGoalPlanner.title")} />,
+            header: () => (
+              <Header
+                title={t("monthlyGoalPlanner.title")}
+                fontSize={ms(14)}
+                lineHeight={ms(18)}
+                extraTopPadding={ms(12)}
+                horizontalPadding={ms(16)}
+                topPadding={ms(10)}
+                sideSlotWidth={ms(40)}
+                titleHorizontalMargin={ms(8)}
+              />
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="goalplanner"
+          options={{
+            headerShown: true,
+            header: () => (
+              <Header
+                title={t("monthlyGoalPlanner.title")}
+                fontSize={ms(14)}
+                lineHeight={ms(18)}
+                extraTopPadding={ms(12)}
+                extraBottomPadding={ms(12)}
+                horizontalPadding={ms(16)}
+                topPadding={ms(10)}
+                sideSlotWidth={ms(40)}
+                titleHorizontalMargin={ms(8)}
+              />
+            ),
           }}
         />
         <Stack.Screen
@@ -42,9 +73,10 @@ export default function PrivateLayout() {
           options={{ headerShown: true, title: "" }}
         />
         <Stack.Screen
-          name="streakcounter"
+          name="streakcounter/[date]"
           options={{
             headerShown: true,
+            headerTransparent: true,
             header: () => (
               <HeaderWithInfoIcon title={t("streakCounter.title")} />
             ),
@@ -201,6 +233,65 @@ export default function PrivateLayout() {
             header: ({ navigation }) => (
               <HeaderWithCrossTitleDynamicIcon
                 title="ABOUT"
+                navigation={navigation}
+                iconName="chevron-left"
+              />
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="aboutdocument"
+          options={({ route }) => {
+            const document =
+              (route.params as { document?: string } | undefined)?.document ??
+              "privacy";
+            const title =
+              document === "terms" ? "TERMS OF USE" : "PRIVACY POLICY";
+            return {
+              headerShown: true,
+              header: ({ navigation }) => (
+                <HeaderWithCrossTitleDynamicIcon
+                  title={title}
+                  navigation={navigation}
+                  iconName="chevron-left"
+                />
+              ),
+            };
+          }}
+        />
+        <Stack.Screen
+          name="tutorials"
+          options={{
+            headerShown: true,
+            header: ({ navigation }) => (
+              <HeaderWithCrossTitleDynamicIcon
+                title="GETTING STARTED"
+                navigation={navigation}
+                iconName="chevron-left"
+              />
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="opensourcelicenses/index"
+          options={{
+            headerShown: true,
+            header: ({ navigation }) => (
+              <HeaderWithCrossTitleDynamicIcon
+                title="OPEN SOURCE LICENSES"
+                navigation={navigation}
+                iconName="chevron-left"
+              />
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="opensourcelicenses/[index]"
+          options={{
+            headerShown: true,
+            header: ({ navigation }) => (
+              <HeaderWithCrossTitleDynamicIcon
+                title=""
                 navigation={navigation}
                 iconName="chevron-left"
               />
@@ -469,9 +560,19 @@ export default function PrivateLayout() {
             title: "GOAL PROGRESS",
             headerBackTitle: "Back",
             header: ({ route, navigation }) => {
-              const goalData = getGoalById((route?.params as any)?.goalId);
-
-              const title = goalData?.title?.toUpperCase() ?? "";
+              const goalId = (route?.params as any)?.goalId as
+                | string
+                | undefined;
+              const goalData =
+                goalId != null
+                  ? getGoalById(goalId as Parameters<typeof getGoalById>[0])
+                  : null;
+              const title =
+                goalId === "fasting-whiteDays"
+                  ? "THE WHITE DAYS"
+                  : goalId === "fasting-mondayThursday"
+                    ? "MONDAYS & THURSDAYS"
+                    : (goalData?.title?.toUpperCase() ?? "");
               return (
                 <HeaderWithCrossTitleDynamicIcon
                   title={title}

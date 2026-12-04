@@ -6,6 +6,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   Pressable,
+  ActivityIndicator,
 } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
@@ -24,12 +25,29 @@ import {
 
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { PrayerWeeklyDashboardBody } from "@/components/molecules/PrayerWeeklyDashboardBody";
+import { ms } from "@/src/utils/responsive";
 
-/** "139-150" → "139-\n150" so narrow day columns show the full range (design). */
+/** Keep short ayah ranges inline; only split long ranges for narrow day columns. */
 function formatDayDurationLabel(label: string): string {
   const match = label.trim().match(/^(\d+)\s*[-–—]\s*(\d+)$/);
-  if (match) return `${match[1]}-\n${match[2]}`;
-  return label;
+  if (!match) return label;
+
+  const start = Number(match[1]);
+  const end = Number(match[2]);
+  const rangeText = `${start}-${end}`;
+  const inlineThreshold = match[1].length + match[2].length;
+
+  if (inlineThreshold > 4) {
+    return `${start}-\n${end}`;
+  }
+
+  return rangeText;
+}
+
+/** `$10`, `USD 10`, `AED 5.5` — money captions under day rings. */
+function isCurrencyDurationLabel(label: string): boolean {
+  const trimmed = label.trim();
+  return /^\$\s*\d/.test(trimmed) || /^[A-Z]{3}\s+\d/.test(trimmed);
 }
 
 export type {
@@ -44,6 +62,7 @@ export function SinglePrayerWeeklyProgressDashboard({
   weekFraction = "1/4",
   totalPrayersThisWeek = 0,
   streakDays = 0,
+  streakLabelText = null,
   vsLastWeek = null,
   vsLastWeekDisplay = null,
   motivationalQuote = "",
@@ -61,7 +80,11 @@ export function SinglePrayerWeeklyProgressDashboard({
   isDeletingLog: isDeletingLogProp,
   comparisonVariant = "prayers",
   greenActivityCaptions = false,
+  boldStatDigitsOnly = false,
   activityCaptionsMatchDayLabel = false,
+  recitationCountFontSize = 9,
+  compactWeekOneQuote = false,
+  showTodayChip = true,
 }: SinglePrayerWeeklyProgressDashboardProps) {
   const { width: screenWidth } = useWindowDimensions();
   const prayerFrame = useOptionalPrayerGoalFrameContext();
@@ -70,7 +93,6 @@ export function SinglePrayerWeeklyProgressDashboard({
   const isDeletingLog = isDeletingLogProp ?? isDeletingPrayerLog;
   const [selectForDeletion, setSelectForDeletion] = useState("");
   const displayWeekDays = weekDays;
-  console.log("displayWeekDays", JSON.stringify(displayWeekDays, null, 2));
   const [activeDayIndex, setActiveDayIndex] = useState(selectedDayIndex);
 
   useEffect(() => {
@@ -85,7 +107,12 @@ export function SinglePrayerWeeklyProgressDashboard({
   );
 
   return (
-    <View style={styles.card}>
+    <Pressable
+      style={styles.card}
+      onPress={() => {
+        if (selectForDeletion) setSelectForDeletion("");
+      }}
+    >
       <PrayerWeeklyProgressHeader
         weekFraction={weekFraction}
         weekRangeLabel={weekRangeLabel}
@@ -116,32 +143,25 @@ export function SinglePrayerWeeklyProgressDashboard({
                   !!day.date && selectForDeletion === day.date;
                 const isBestDayVisible =
                   !!day.isBestDay && !isInactiveOutline && !loading;
+                const isRatioCountLabel =
+                  comparisonVariant === "quranRecitations" &&
+                  typeof day.durationLabel === "string" &&
+                  day.durationLabel.includes("/");
+                const isCurrencyLabel =
+                  typeof day.durationLabel === "string" &&
+                  isCurrencyDurationLabel(day.durationLabel);
+                const durationDisplay =
+                  day.durationLabel == null
+                    ? null
+                    : isBestDayVisible
+                      ? day.durationLabel
+                      : formatDayDurationLabel(day.durationLabel);
                 // Best-day label is clipped/scaled to the column; deletion chrome
                 // stays on the inner wrapper for best day, column for other days.
-                // Today beside BEST DAY: keep delete chrome on the shrunk wrapper
-                // (same 84% width as the selected chip) so it doesn't overlap.
-                const isNeighborBestDayVisible = (
-                  neighbor: (typeof displayWeekDays)[number] | undefined,
-                ) =>
-                  !!neighbor?.isBestDay &&
-                  !loading &&
-                  !neighbor.isFuture &&
-                  !neighbor.isMenstruation;
-                const bestDayOnLeft = isNeighborBestDayVisible(
-                  displayWeekDays[index - 1],
-                );
-                const bestDayOnRight = isNeighborBestDayVisible(
-                  displayWeekDays[index + 1],
-                );
-                const shrinkTodayBesideBestDay =
-                  isSelected && (bestDayOnLeft || bestDayOnRight);
                 const showColumnDeletion =
-                  isMarkedForDeletion &&
-                  !isBestDayVisible &&
-                  !shrinkTodayBesideBestDay;
+                  isMarkedForDeletion && !isBestDayVisible;
                 const showWrapperDeletion =
-                  isMarkedForDeletion &&
-                  (isBestDayVisible || shrinkTodayBesideBestDay);
+                  isMarkedForDeletion && isBestDayVisible;
 
                 const deleteButton = isMarkedForDeletion ? (
                   <Pressable
@@ -150,7 +170,8 @@ export function SinglePrayerWeeklyProgressDashboard({
                       isDeletingLog ||
                       (!onDeleteLog && !prayerFrame?.frame?.prayerType)
                     }
-                    onPress={() => {
+                    onPress={(event) => {
+                      event.stopPropagation();
                       if (!day.date || isDeletingLog) return;
 
                       if (onDeleteLog) {
@@ -159,7 +180,7 @@ export function SinglePrayerWeeklyProgressDashboard({
                             await Promise.resolve(onDeleteLog(day.date!));
                             setSelectForDeletion("");
                           } catch {
-                            // Mutation onError already shows toast.
+                            // Keep delete chrome open on failure so user can retry.
                           }
                         })();
                         return;
@@ -177,7 +198,15 @@ export function SinglePrayerWeeklyProgressDashboard({
                       );
                     }}
                   >
-                    <BinIcon />
+                    {isDeletingLog ? (
+                      <ActivityIndicator
+                        size="small"
+                        color={Colors.light.white}
+                        style={styles.deleteLoading}
+                      />
+                    ) : (
+                      <BinIcon />
+                    )}
                   </Pressable>
                 ) : null;
 
@@ -218,14 +247,19 @@ export function SinglePrayerWeeklyProgressDashboard({
                     <View
                       style={[
                         styles.dayItemWrapper,
-                        isSelected &&
+                        showTodayChip &&
+                          isSelected &&
                           !isMarkedForDeletion &&
                           styles.dayItemSelected,
-                        shrinkTodayBesideBestDay &&
-                          styles.dayItemSelectedBesideBestDay,
-                        shrinkTodayBesideBestDay && {
-                          alignSelf: bestDayOnLeft ? "flex-end" : "flex-start",
-                        },
+                        showTodayChip &&
+                        isSelected &&
+                        !isMarkedForDeletion &&
+                        day.todayChipBorderColor
+                          ? {
+                              borderWidth: 1.5,
+                              borderColor: day.todayChipBorderColor,
+                            }
+                          : null,
                         isBestDayVisible && styles.dayItemBestDay,
                         showWrapperDeletion && styles.deletingBestDay,
                       ]}
@@ -253,7 +287,7 @@ export function SinglePrayerWeeklyProgressDashboard({
                         />
                       )}
                       {/* Slightly less gap on best day so label aligns with other days */}
-                      <TopSpace top={isBestDayVisible ? 6 : 10} />
+                      <TopSpace top={isBestDayVisible ? 6.5 : 10} />
                       <Text
                         style={[
                           isBestDayVisible
@@ -307,23 +341,45 @@ export function SinglePrayerWeeklyProgressDashboard({
                                         ? Colors.light.white
                                         : Colors.light.subtext
                                       : greenActivityCaptions && hasLog
-                                        ? Colors.light.white
+                                        ? isSelected
+                                          ? Colors.light.white
+                                          : Colors.light.dashboardAmountMuted
                                         : isSelected
                                           ? Colors.light.white
                                           : Colors.light.grey,
+                              ...(isCurrencyLabel
+                                ? {}
+                                : {
+                                    fontFamily: isSelected
+                                      ? fonts.primary.bold
+                                      : fonts.primary.medium,
+                                    fontWeight: isSelected ? "700" : "500",
+                                  }),
                             },
                             styles.durationText,
+                            // Currency: same type metrics as BEST DAY! (not color).
+                            isCurrencyLabel && styles.currencyDurationText,
+                            isRatioCountLabel && {
+                              fontSize: recitationCountFontSize,
+                              lineHeight: recitationCountFontSize + 1,
+                              fontFamily: fonts.primary.semiBold,
+                              fontWeight: "600",
+                            },
                           ]}
-                          numberOfLines={2}
+                          numberOfLines={isCurrencyLabel ? 1 : 2}
+                          {...(isCurrencyLabel
+                            ? {
+                                adjustsFontSizeToFit: true,
+                                minimumFontScale: 0.8,
+                              }
+                            : {})}
                         >
                           {loading
                             ? "---"
                             : isInactiveOutline
                               ? ""
-                              : day.durationLabel != null
-                                ? isBestDayVisible
-                                  ? day.durationLabel
-                                  : formatDayDurationLabel(day.durationLabel)
+                              : durationDisplay != null
+                                ? durationDisplay
                                 : day.prayersLogged > 0
                                   ? day.prayersLogged.toString()
                                   : ""}
@@ -352,7 +408,7 @@ export function SinglePrayerWeeklyProgressDashboard({
                       {loading
                         ? ""
                         : totalPrayersThisWeek === 1
-                          ? " prayer this week"
+                          ? " total prayer this week"
                           : " total prayers this week"}
                     </Text>
                   </View>
@@ -361,26 +417,29 @@ export function SinglePrayerWeeklyProgressDashboard({
               footerProps={{
                 loading: false,
                 streakDays,
+                streakLabelText,
                 motivationalQuote,
                 defaultMotivationalQuote,
                 comparisonVariant,
+                compactWeekOneQuote,
+                boldStatDigitsOnly,
               }}
             />
           </>
         ) : null}
       </PrayerWeeklyDashboardBody>
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 14,
+    borderRadius: ms(14),
     backgroundColor: Colors.light.greybuttonBackground,
-    paddingHorizontal: 8,
-    paddingVertical: 16,
+    paddingHorizontal: ms(4),
+    paddingVertical: ms(16),
     // Keep day→stats gap tight; daysRow paddingBottom reserves delete bin space.
-    gap: 4,
+    gap: ms(4),
     zIndex: 150,
   },
   daysRow: {
@@ -388,8 +447,9 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     overflow: "visible",
     // Always reserve space for the delete bin so long-press doesn't push stats down.
-    paddingBottom: 1,
-    paddingTop: 8,
+    paddingBottom: ms(1),
+    paddingTop: ms(24),
+    paddingHorizontal: ms(4),
   },
   dayColumn: {
     flex: 1,
@@ -398,8 +458,8 @@ const styles = StyleSheet.create({
     // Match deletion chrome border width so toggling red doesn't grow the column.
     borderWidth: 1,
     borderColor: "transparent",
-    borderRadius: 6,
-    paddingBottom: 4,
+    borderRadius: ms(6),
+    paddingBottom: ms(4),
   },
   dayColumnMarkedForDeletion: {
     borderColor: Colors.light.red,
@@ -407,96 +467,103 @@ const styles = StyleSheet.create({
     zIndex: 99999,
   },
   deleteButton: {
-    height: 20,
-    width: 24,
+    height: ms(20),
+    width: ms(24),
     backgroundColor: Colors.light.red,
-    borderRadius: 5,
+    borderRadius: ms(5),
     zIndex: 1000,
     alignSelf: "center",
     justifyContent: "center",
     alignItems: "center",
     position: "absolute",
     // Sit in the reserved daysRow padding — never extend layout further.
-    bottom: -10,
+    bottom: ms(-10),
+  },
+  deleteLoading: {
+    transform: [{ scale: 0.65 }],
   },
   dayItemWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: 4,
-    paddingTop: 3,
+    paddingHorizontal: ms(4),
+    paddingTop: ms(3),
     // Shorter selected grey chrome under multi-line captions (C2 / j26-30).
-    paddingBottom: 8,
-    borderRadius: 8,
+    paddingBottom: ms(8),
+    borderRadius: ms(8),
     width: "100%",
     overflow: "visible",
   },
   dayItemSelected: {
     backgroundColor: Colors.light.dayProgressCardBg,
-    borderRadius: 6,
+    borderRadius: ms(6),
   },
-  /** Today only, and only when BEST DAY is an immediate neighbor (incl. delete chrome). */
-  dayItemSelectedBesideBestDay: {
-    width: "84%",
-  },
-
   dayItemBestDay: {
     width: "118%",
-    paddingTop: 3,
-    paddingBottom: 8,
+    paddingTop: ms(3),
+    paddingBottom: ms(8),
     // Reserve border box so delete chrome doesn't reflow / shrink the label.
     borderWidth: 1,
     borderColor: "transparent",
   },
   deletingBestDay: {
     borderColor: Colors.light.red,
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.dullRed,
     zIndex: 99999,
   },
   bestDayLabel: {
     color: Colors.light.green,
-    fontSize: 10.5,
+    fontSize: ms(11.5),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
-    marginTop: 7.7,
+    marginTop: ms(5.5),
     letterSpacing: -0.3,
     width: "100%",
   },
   dayLabel: {
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(10.5),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    marginTop: 3,
+    marginTop: ms(2),
     textAlign: "center",
   },
   durationSlot: {
-    minHeight: 18,
-    height: 28,
+    minHeight: ms(18),
+    height: ms(28),
     justifyContent: "flex-start",
     alignItems: "center",
     width: "100%",
-    marginTop: 2,
+    marginTop: ms(6),
   },
   durationText: {
-    fontSize: 11,
+    fontSize: ms(11),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
-    lineHeight: 13,
+    lineHeight: ms(11),
+  },
+  /** Match `bestDayLabel` font metrics for money captions (`AED 10`, `$5`). */
+  currencyDurationText: {
+    fontSize: ms(10),
+    fontWeight: "700",
+    fontFamily: fonts.primary.bold,
+    letterSpacing: -0.3,
+    lineHeight: ms(13),
+    textAlign: "center",
+    width: "100%",
   },
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
-    paddingLeft: 7,
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -505,8 +572,8 @@ const styles = StyleSheet.create({
   statsCount: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 20,
-    fontFamily: fonts.primary.bold,
-    letterSpacing: 0.1,
+    fontSize: ms(20),
+    fontFamily: fonts.primary.semiBold,
+    letterSpacing: 0.12,
   },
 });

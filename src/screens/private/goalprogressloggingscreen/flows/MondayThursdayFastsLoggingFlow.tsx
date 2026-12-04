@@ -1,17 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Colors } from "@/constants/theme";
 import { FastingFlowCardMondayFasts } from "@/assets/icons/FastingFlowCardMondayFasts";
-import { FastingDashboardIcon } from "@/assets/icons/FastingDashboardIcon";
 import {
   AddLoggingFlowIcon,
   FlowCardCallender,
@@ -19,13 +11,8 @@ import {
 } from "@/assets/icons";
 import { GoalData } from "../../home/components/goalsData";
 import { FlowCard } from "../components/FlowCard";
-import { FlowDropdownSelect } from "../components/FlowDropdownSelect";
-import {
-  StartTimeStep,
-  getCurrentStartTimeParts,
-} from "../components/TimePickerSteps";
 import { WhiteDaysFastDateStep } from "../components/WhiteDaysFastDateStep";
-import { MondayThursdayFastsInsightsModal } from "../components/MondayThursdayFastsInsightsModal";
+import { StartTimeStep } from "../components/TimePickerSteps";
 import {
   FLOW_CARD_HEIGHT,
   styles as commonStyles,
@@ -34,52 +21,84 @@ import { fonts } from "@/assets/fonts";
 import { isValidStartTime } from "../quranRecitationTarget";
 import {
   formatMondayThursdayFastDateLabel,
-  formatMondayThursdayFastTimeLabel,
-  getActualEarlyMondayThursdayFastDateOptions,
   getMondayThursdayFastGoalTarget,
-  getMondayThursdayFastInsights,
-  getMissedMondayThursdayFastOptions,
   getTodayDateString,
-  getMondayThursdayFastDateOptionsForLogType,
-  hasMondayThursdayFastLoggingAvailable,
-  isActualDateBeforePlannedDate,
   isMondayThursdayFastEndTimeAfterStartTime,
-  isMondayThursdayFastGoalCompleted,
   isMondayThursdaySelectedGoalFast,
-  submitMondayThursdayFastBranchLog,
   type MondayThursdayFastDateOption,
-  type MondayThursdayFastLogType,
 } from "../mondayThursdayFastsData";
 import type { MondayThursdayFastsLogEntry } from "../types";
+import { useOptionalFastingGoalFrameContext } from "../fastingGoalFrameContext";
+import {
+  useGetFastingLoggableDates,
+  type FastingLoggableDateEntry,
+} from "@/src/api/queries/useGetFastingLoggableDates";
+import { useLogFastingGoal } from "@/src/api/mutations/useLogFastingGoal";
+import { usePrefillFastingTimesFromApi } from "../hooks/usePrefillFastingTimesFromApi";
+import {
+  getFastingFrameAchievementLabel,
+  getFastingFrameAchievementPct,
+} from "@/src/utils/fastingGoalFrameMap";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
-type MondayThursdayFastsStepId =
-  | "logType"
-  | "selectPlannedFast"
-  | "selectActualDate"
-  | "selectMissedDate"
-  | "startTime"
-  | "endTime";
-
-function getStepsForLogType(
-  logType: MondayThursdayFastLogType | null,
-): MondayThursdayFastsStepId[] {
-  switch (logType) {
-    case "completed_early":
-      return [
-        "logType",
-        "selectPlannedFast",
-        "selectActualDate",
-        "startTime",
-        "endTime",
-      ];
-    case "made_up_skipped":
-      return ["logType", "selectMissedDate", "startTime", "endTime"];
-    case "completed_planned":
-      return ["logType", "selectPlannedFast", "startTime", "endTime"];
-    default:
-      return ["logType"];
-  }
+function toDateOptionsFromEntries(
+  entries: FastingLoggableDateEntry[],
+): MondayThursdayFastDateOption[] {
+  return entries.map((entry) => ({
+    id: entry.date,
+    date: entry.date,
+    enabled: entry.enabled,
+    isBookedForAnotherGoal: entry.isBookedForAnotherGoal,
+    alreadyLoggedFastingGoal: entry.alreadyLoggedFastingGoal,
+    description: entry.description,
+  }));
 }
+
+/** Prefer today, else nearest enabled date — matches weekly dashboard "current" day. */
+function pickDefaultDateOption(
+  options: MondayThursdayFastDateOption[],
+  today: string,
+): MondayThursdayFastDateOption | null {
+  if (options.length === 0) return null;
+
+  const todayOption = options.find((option) => option.date === today);
+  if (todayOption) return todayOption;
+
+  const todayMs = new Date(`${today}T12:00:00`).getTime();
+  const distance = (option: MondayThursdayFastDateOption) =>
+    Math.abs(new Date(`${option.date}T12:00:00`).getTime() - todayMs);
+
+  const enabled = options.filter((option) => option.enabled !== false);
+  const pool = enabled.length > 0 ? enabled : options;
+  return (
+    [...pool].sort(
+      (a, b) => distance(a) - distance(b) || a.date.localeCompare(b.date),
+    )[0] ?? null
+  );
+}
+
+function formatTimeForApi(
+  hour: string,
+  minute: string,
+  period: "am" | "pm",
+): string {
+  const hourNum = Number.parseInt(hour || "0", 10) || 0;
+  const minuteNum = Number.parseInt(minute || "0", 10) || 0;
+  let hour24 = hourNum % 12;
+  if (period === "pm") hour24 += 12;
+  return `${String(Math.max(0, hour24)).padStart(2, "0")}:${String(
+    Math.max(0, minuteNum),
+  ).padStart(2, "0")}`;
+}
+
+type MondayThursdayFastsStepId = "selectDate" | "startTime" | "endTime";
+
+const STEPS: MondayThursdayFastsStepId[] = [
+  "selectDate",
+  "startTime",
+  "endTime",
+];
 
 type Props = {
   goalData: GoalData;
@@ -89,74 +108,101 @@ type Props = {
 
 type FlowMode = "collapsed" | "active";
 
-const MONDAY_THURSDAY_LOG_TYPE_OPTIONS: MondayThursdayFastLogType[] = [
-  "completed_early",
-  "made_up_skipped",
-  "completed_planned",
-];
-
 export default function MondayThursdayFastsLoggingFlow({
   goalData,
   onLogComplete,
   onDropdownOpenChange,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const fastingFrame = useOptionalFastingGoalFrameContext();
+  const frame = fastingFrame?.frame;
+  const frameItem = frame?.items?.[0];
+  const { mutateAsync: logFast, isPending: isLogging } = useLogFastingGoal();
+
+  const { data: loggableDatesData, refetch: refetchLoggableDates } =
+    useGetFastingLoggableDates("MONDAY_THURSDAY");
+
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [insightsVisible, setInsightsVisible] = useState(false);
-  const [logType, setLogType] = useState<MondayThursdayFastLogType | null>(
-    null,
-  );
-  const [selectedPlannedFastId, setSelectedPlannedFastId] = useState<
-    string | null
-  >(null);
-  const [selectedActualDateId, setSelectedActualDateId] = useState<
-    string | null
-  >(null);
-  const [selectedMissedDateId, setSelectedMissedDateId] = useState<
-    string | null
-  >(null);
-  const [isLogTypeDropdownOpen, setIsLogTypeDropdownOpen] = useState(false);
-  const [startHour, setStartHour] = useState(
-    () => getCurrentStartTimeParts().hour,
-  );
-  const [startMinute, setStartMinute] = useState(
-    () => getCurrentStartTimeParts().minute,
-  );
-  const [startPeriod, setStartPeriod] = useState<"am" | "pm">(
-    () => getCurrentStartTimeParts().period,
-  );
+  const [selectedDateId, setSelectedDateId] = useState<string | null>(null);
+  const [startHour, setStartHour] = useState("5");
+  const [startMinute, setStartMinute] = useState("00");
+  const [startPeriod, setStartPeriod] = useState<"am" | "pm">("am");
   const [isStartPeriodDropdownOpen, setIsStartPeriodDropdownOpen] =
     useState(false);
-  const [endHour, setEndHour] = useState(
-    () => getCurrentStartTimeParts().hour,
-  );
-  const [endMinute, setEndMinute] = useState(
-    () => getCurrentStartTimeParts().minute,
-  );
-  const [endPeriod, setEndPeriod] = useState<"am" | "pm">(
-    () => getCurrentStartTimeParts().period,
-  );
+  const [endHour, setEndHour] = useState("5");
+  const [endMinute, setEndMinute] = useState("30");
+  const [endPeriod, setEndPeriod] = useState<"am" | "pm">("pm");
   const [isEndPeriodDropdownOpen, setIsEndPeriodDropdownOpen] = useState(false);
 
-  const steps = useMemo(() => getStepsForLogType(logType), [logType]);
-  const currentStep = steps[stepIndex] ?? "logType";
-  const isLastStep = stepIndex === steps.length - 1;
+  const currentStep = STEPS[stepIndex] ?? "selectDate";
+  const isLastStep = stepIndex === STEPS.length - 1;
+  const today = getTodayDateString();
 
-  const handleLogTypeDropdownOpenChange = useCallback((open: boolean) => {
-    setIsLogTypeDropdownOpen(open);
-  }, []);
+  const dateOptions = useMemo(
+    () => toDateOptionsFromEntries(loggableDatesData?.dates ?? []),
+    [loggableDatesData?.dates],
+  );
+
+  const selectedDateOption = useMemo(
+    () =>
+      dateOptions.find((option) => option.id === selectedDateId) ?? null,
+    [dateOptions, selectedDateId],
+  );
+
+  usePrefillFastingTimesFromApi(
+    "MONDAY_THURSDAY",
+    selectedDateOption?.date ?? null,
+    {
+      setStartHour,
+      setStartMinute,
+      setStartPeriod,
+      setEndHour,
+      setEndMinute,
+      setEndPeriod,
+    },
+    {
+      enabled:
+        flowMode === "active" && Boolean(selectedDateOption?.date),
+    },
+  );
+
+  const goalTarget =
+    Number(
+      frame?.goal?.target ??
+        goalData.target ??
+        getMondayThursdayFastGoalTarget(),
+    ) || getMondayThursdayFastGoalTarget();
+  const goalCompleted =
+    getFastingFrameAchievementPct(frame) >= 100 ||
+    String(frame?.goal?.status ?? "").toUpperCase() === "COMPLETED";
+
+  const showInsights = false;
+  const canLog =
+    Boolean(frameItem?.canLog) && dateOptions.length > 0;
+
+  const summaryTitle =
+    frameItem?.title?.trim() ||
+    t("progressLogging.mondayThursdayCardSubtitle", {
+      count: goalTarget,
+    });
+
+  const badgeStatus = useMemo(() => {
+    if (!frame) {
+      return {
+        text: t("progressLogging.notStarted"),
+        type: "not-started" as const,
+      };
+    }
+    return getFastingFrameAchievementLabel(frame, t);
+  }, [frame, t]);
 
   useEffect(() => {
     onDropdownOpenChange?.(
-      isLogTypeDropdownOpen ||
-      isStartPeriodDropdownOpen ||
-      isEndPeriodDropdownOpen,
+      isStartPeriodDropdownOpen || isEndPeriodDropdownOpen,
     );
   }, [
     isEndPeriodDropdownOpen,
-    isLogTypeDropdownOpen,
     isStartPeriodDropdownOpen,
     onDropdownOpenChange,
   ]);
@@ -168,163 +214,14 @@ export default function MondayThursdayFastsLoggingFlow({
     [onDropdownOpenChange],
   );
 
-  const today = getTodayDateString();
-
-  const futurePlannedOptions = useMemo(
-    () => getMondayThursdayFastDateOptionsForLogType("completed_early"),
-    [refreshKey, flowMode],
-  );
-
-  const pendingPlannedOptions = useMemo(
-    () => getMondayThursdayFastDateOptionsForLogType("completed_planned"),
-    [refreshKey, flowMode],
-  );
-
-  const plannedFastOptions = useMemo(() => {
-    if (!logType || logType === "made_up_skipped") return [];
-    return logType === "completed_early"
-      ? futurePlannedOptions
-      : pendingPlannedOptions;
-  }, [futurePlannedOptions, logType, pendingPlannedOptions]);
-
-  const missedOptions = useMemo(
-    () => getMissedMondayThursdayFastOptions(),
-    [refreshKey, flowMode],
-  );
-
-  const selectedPlannedFast = useMemo(() => {
-    const options =
-      logType === "completed_early"
-        ? futurePlannedOptions
-        : pendingPlannedOptions;
-    return (
-      options.find((option) => option.id === selectedPlannedFastId) ?? null
-    );
-  }, [
-    futurePlannedOptions,
-    logType,
-    pendingPlannedOptions,
-    selectedPlannedFastId,
-  ]);
-
-  const actualDateOptions = useMemo(
-    () =>
-      selectedPlannedFast
-        ? getActualEarlyMondayThursdayFastDateOptions(selectedPlannedFast.date)
-        : [],
-    [selectedPlannedFast, refreshKey, flowMode],
-  );
-
-  const selectedActualDate = useMemo(
-    () =>
-      actualDateOptions.find((option) => option.id === selectedActualDateId) ??
-      null,
-    [actualDateOptions, selectedActualDateId],
-  );
-
-  const selectedMissedDate = useMemo(
-    () =>
-      missedOptions.find((option) => option.id === selectedMissedDateId) ??
-      null,
-    [selectedMissedDateId, missedOptions],
-  );
-
-  const goalTarget = getMondayThursdayFastGoalTarget();
-  const goalCompleted = isMondayThursdayFastGoalCompleted();
-  const insights = useMemo(
-    () => getMondayThursdayFastInsights(),
-    [refreshKey, goalCompleted],
-  );
-
-  const summaryTitle = t("progressLogging.mondayThursdayCardSubtitle", {
-    count: goalTarget,
-  });
-
-  const badgeStatus = useMemo(() => {
-    if (goalCompleted) {
-      return {
-        text: t("progressLogging.fullyAchieved"),
-        type: "completed" as const,
-      };
-    }
-    return {
-      text: t("progressLogging.inProgress"),
-      type: "in-progress" as const,
-    };
-  }, [goalCompleted, t, refreshKey]);
-
-  const logTypeDropdownOptions = useMemo(
-    () =>
-      MONDAY_THURSDAY_LOG_TYPE_OPTIONS.map((value) => ({
-        value,
-        label: t(`progressLogging.mondayThursdayLogType_${value}`),
-      })),
-    [t],
-  );
-
-  const toDateLabel = useCallback(
-    (option: MondayThursdayFastDateOption | null | undefined) => {
-      if (!option) return "";
-      if (option.date === today) return t("progressLogging.today");
-      const raw = formatMondayThursdayFastDateLabel(option.date, today);
-      if (raw === "Yesterday") return t("progressLogging.yesterday");
-      return raw;
-    },
-    [t, today],
-  );
-
-  const shiftOptionId = useCallback(
-    (
-      options: MondayThursdayFastDateOption[],
-      selectedId: string | null,
-      direction: -1 | 1,
-      onSelect: (id: string) => void,
-    ) => {
-      if (options.length === 0) return;
-      const currentIndex = Math.max(
-        0,
-        options.findIndex((option) => option.id === selectedId),
-      );
-      const nextIndex = currentIndex + direction;
-      if (nextIndex < 0 || nextIndex >= options.length) return;
-      onSelect(options[nextIndex].id);
-    },
-    [],
-  );
-
-  const renderDateStep = (
-    options: MondayThursdayFastDateOption[],
-    selectedId: string | null,
-    onSelect: (id: string) => void,
-  ) => {
-    if (options.length === 0) {
-      return (
-        <View style={commonStyles.flowContent}>
-          <Text style={commonStyles.flowHeaderText}>
-            {t("progressLogging.mondayThursdayNoFastOptions")}
-          </Text>
-        </View>
-      );
-    }
-
-    const selectedIndex = options.findIndex(
-      (option) => option.id === selectedId,
-    );
-    const selectedOption =
-      (selectedIndex >= 0 ? options[selectedIndex] : options[0]) ?? null;
-
-    return (
-      <WhiteDaysFastDateStep
-        dateLabel={toDateLabel(selectedOption)}
-        canGoPrev={selectedIndex > 0}
-        canGoNext={selectedIndex >= 0 && selectedIndex < options.length - 1}
-        onShiftDate={(direction) =>
-          shiftOptionId(options, selectedId, direction, onSelect)
-        }
-        styles={commonStyles}
-      />
-    );
-  };
+  useEffect(() => {
+    if (flowMode !== "active") return;
+    const selectionValid =
+      Boolean(selectedDateId) &&
+      dateOptions.some((option) => option.id === selectedDateId);
+    if (selectionValid) return;
+    setSelectedDateId(pickDefaultDateOption(dateOptions, today)?.id ?? null);
+  }, [dateOptions, flowMode, selectedDateId, today]);
 
   const isStartTimeValid = isValidStartTime(
     startHour,
@@ -341,329 +238,205 @@ export default function MondayThursdayFastsLoggingFlow({
     endPeriod,
   );
 
-  const applyCurrentTimeDefaults = useCallback(() => {
-    const now = getCurrentStartTimeParts();
-    setStartHour(now.hour);
-    setStartMinute(now.minute);
-    setStartPeriod(now.period);
-    setEndHour(now.hour);
-    setEndMinute(now.minute);
-    setEndPeriod(now.period);
+  const applyFastTimeDefaults = useCallback(() => {
+    setStartHour("5");
+    setStartMinute("00");
+    setStartPeriod("am");
+    setEndHour("5");
+    setEndMinute("30");
+    setEndPeriod("pm");
   }, []);
+
+  /** Keep end strictly after start so the end-time confirm can enable. */
+  const ensureEndAfterStart = useCallback(() => {
+    if (
+      isMondayThursdayFastEndTimeAfterStartTime(
+        startHour,
+        startMinute,
+        startPeriod,
+        endHour,
+        endMinute,
+        endPeriod,
+      )
+    ) {
+      return;
+    }
+    if (
+      isMondayThursdayFastEndTimeAfterStartTime(
+        startHour,
+        startMinute,
+        startPeriod,
+        "5",
+        "30",
+        "pm",
+      )
+    ) {
+      setEndHour("5");
+      setEndMinute("30");
+      setEndPeriod("pm");
+      return;
+    }
+    if (
+      startPeriod === "am" &&
+      isMondayThursdayFastEndTimeAfterStartTime(
+        startHour,
+        startMinute,
+        startPeriod,
+        startHour,
+        startMinute,
+        "pm",
+      )
+    ) {
+      setEndHour(startHour);
+      setEndMinute(startMinute);
+      setEndPeriod("pm");
+      return;
+    }
+    setEndHour("11");
+    setEndMinute("59");
+    setEndPeriod("pm");
+  }, [
+    endHour,
+    endMinute,
+    endPeriod,
+    startHour,
+    startMinute,
+    startPeriod,
+  ]);
 
   const resetFlow = useCallback(() => {
     setFlowMode("collapsed");
     setStepIndex(0);
-    setLogType(null);
-    setSelectedPlannedFastId(null);
-    setSelectedActualDateId(null);
-    setSelectedMissedDateId(null);
-    applyCurrentTimeDefaults();
-    setIsLogTypeDropdownOpen(false);
+    setSelectedDateId(null);
+    applyFastTimeDefaults();
     setIsStartPeriodDropdownOpen(false);
     setIsEndPeriodDropdownOpen(false);
     onDropdownOpenChange?.(false);
-  }, [applyCurrentTimeDefaults, onDropdownOpenChange]);
+  }, [applyFastTimeDefaults, onDropdownOpenChange]);
 
-  const handleLogTypeChange = useCallback(
-    (value: MondayThursdayFastLogType) => {
-      setLogType(value);
-      setSelectedPlannedFastId(null);
-      setSelectedActualDateId(null);
-      setSelectedMissedDateId(null);
-      setStepIndex(0);
-    },
-    [],
-  );
-
-  useEffect(() => {
-    if (flowMode !== "active" || !logType) return;
-
-    if (currentStep === "selectPlannedFast" && !selectedPlannedFastId) {
-      const options =
-        logType === "completed_early"
-          ? futurePlannedOptions
-          : pendingPlannedOptions;
-      if (options[0]) {
-        setSelectedPlannedFastId(options[0].id);
-      }
-      return;
-    }
-
-    if (currentStep === "selectMissedDate" && !selectedMissedDateId) {
-      if (missedOptions[0]) {
-        setSelectedMissedDateId(missedOptions[0].id);
-      }
-      return;
-    }
-
+  const handleConfirm = useCallback(() => {
     if (
-      currentStep === "selectActualDate" &&
-      !selectedActualDateId &&
-      selectedPlannedFast
+      !selectedDateOption ||
+      selectedDateOption.enabled === false ||
+      !isStartTimeValid ||
+      !isEndTimeValid ||
+      !isEndAfterStart ||
+      isLogging
     ) {
-      const options = getActualEarlyMondayThursdayFastDateOptions(
-        selectedPlannedFast.date,
-      );
-      if (options[0]) {
-        setSelectedActualDateId(options[0].id);
-      }
-    }
-  }, [
-    currentStep,
-    flowMode,
-    futurePlannedOptions,
-    logType,
-    pendingPlannedOptions,
-    plannedFastOptions,
-    selectedActualDateId,
-    selectedPlannedFast,
-    selectedPlannedFastId,
-    selectedMissedDateId,
-    missedOptions,
-  ]);
-
-  const resolvePlannedFastSelection = useCallback(() => {
-    if (!selectedPlannedFastId) return null;
-    const options =
-      logType === "completed_early"
-        ? futurePlannedOptions
-        : pendingPlannedOptions;
-    return (
-      options.find((option) => option.id === selectedPlannedFastId) ?? null
-    );
-  }, [
-    futurePlannedOptions,
-    logType,
-    pendingPlannedOptions,
-    selectedPlannedFastId,
-  ]);
-
-  const resolveMissedDateSelection = useCallback(() => {
-    if (!selectedMissedDateId) return null;
-    return (
-      missedOptions.find((option) => option.id === selectedMissedDateId) ?? null
-    );
-  }, [selectedMissedDateId, missedOptions]);
-
-  const resolveActualDateSelection = useCallback(() => {
-    if (!selectedActualDateId) return null;
-    return (
-      actualDateOptions.find((option) => option.id === selectedActualDateId) ??
-      null
-    );
-  }, [actualDateOptions, selectedActualDateId]);
-
-  const handleConfirm = () => {
-    if (!logType || !isStartTimeValid || !isEndTimeValid || !isEndAfterStart) {
       return;
     }
 
-    const plannedFast = resolvePlannedFastSelection();
-    const missedDate = resolveMissedDateSelection();
-    const actualDate = resolveActualDateSelection();
+    const startTime = formatTimeForApi(startHour, startMinute, startPeriod);
+    const endTime = formatTimeForApi(endHour, endMinute, endPeriod);
 
-    const startTime = formatMondayThursdayFastTimeLabel(
-      startHour,
-      startMinute,
-      startPeriod,
-    );
-    const endTime = formatMondayThursdayFastTimeLabel(
-      endHour,
-      endMinute,
-      endPeriod,
-    );
+    const run = async () => {
+      try {
+        const result = await logFast({
+          fastingType: "MONDAY_THURSDAY",
+          date: selectedDateOption.date,
+          startTime,
+          endTime,
+        });
 
-    let result = null;
+        await Promise.all([
+          fastingFrame?.refetch(),
+          refetchLoggableDates(),
+        ]);
 
-    if (logType === "completed_early") {
-      if (!plannedFast || !actualDate) return;
-      if (!isActualDateBeforePlannedDate(actualDate.date, plannedFast.date)) {
-        return;
+        const loggedDate = result.date ?? selectedDateOption.date;
+        const completedCount = Number(result.goal?.completed ?? 0) || 0;
+        const target = Number(result.goal?.target ?? goalTarget) || goalTarget;
+        const remainingCount =
+          result.goal?.remaining != null
+            ? Number(result.goal.remaining)
+            : Math.max(0, target - completedCount);
+
+        onLogComplete?.({
+          type: "monday-thursday-fasts",
+          goalId: "fasting-mondayThursday",
+          logType: "completed_planned",
+          date: loggedDate,
+          completed: true,
+          startTime: result.startTime ?? startTime,
+          endTime: result.endTime ?? endTime,
+          plannedFastDate: loggedDate,
+          plannedDate: result.plannedDate,
+          goalTarget: target,
+          completedCount,
+          remainingCount,
+          goalCompleted:
+            Boolean(result.goal?.justCompleted) ||
+            Number(result.goal?.achievementPct ?? 0) >= 100 ||
+            String(result.goal?.status ?? "").toUpperCase() === "COMPLETED",
+          wasSelected: isMondayThursdaySelectedGoalFast(loggedDate),
+        });
+
+        resetFlow();
+      } catch {
+        // Toast handled in mutation onError.
       }
+    };
 
-      result = submitMondayThursdayFastBranchLog({
-        logType,
-        plannedFastDate: plannedFast.date,
-        actualCompletedDate: actualDate.date,
-        startTime,
-        endTime,
-      });
-    } else if (logType === "made_up_skipped") {
-      if (!missedDate) return;
+    void run();
+  }, [
+    endHour,
+    endMinute,
+    endPeriod,
+    fastingFrame,
+    goalTarget,
+    isEndAfterStart,
+    isEndTimeValid,
+    isLogging,
+    isStartTimeValid,
+    logFast,
+    onLogComplete,
+    refetchLoggableDates,
+    resetFlow,
+    selectedDateOption,
+    startHour,
+    startMinute,
+    startPeriod,
+  ]);
 
-      result = submitMondayThursdayFastBranchLog({
-        logType,
-        missedFastDate: missedDate.date,
-        startTime,
-        endTime,
-      });
-    } else if (logType === "completed_planned") {
-      if (!plannedFast) return;
-
-      result = submitMondayThursdayFastBranchLog({
-        logType,
-        plannedFastDate: plannedFast.date,
-        startTime,
-        endTime,
-      });
-    }
-
-    if (!result) return;
-
-    setRefreshKey((current) => current + 1);
-
-    const loggedDate = result.date;
-
-    onLogComplete?.({
-      type: "monday-thursday-fasts",
-      goalId: "fasting-mondayThursday",
-      logType,
-      date: loggedDate,
-      completed: result.completed,
-      startTime,
-      endTime,
-      plannedFastDate:
-        logType === "completed_early"
-          ? plannedFast?.date
-          : logType === "completed_planned"
-            ? plannedFast?.date
-            : undefined,
-      actualCompletedDate:
-        logType === "completed_early" ? actualDate?.date : undefined,
-      missedFastDate:
-        logType === "made_up_skipped" ? missedDate?.date : undefined,
-      plannedDate: result.plannedDate,
-      reconciledFromPlannedDate: result.reconciledFromPlannedDate,
-      goalTarget,
-      completedCount: result.completedCount,
-      remainingCount: result.remainingCount,
-      goalCompleted: result.goalCompleted,
-      wasSelected: isMondayThursdaySelectedGoalFast(loggedDate),
-    });
-
-    resetFlow();
-  };
-
-  const handleBack = () => {
+  const handleBack = useCallback(() => {
     if (stepIndex === 0) {
       resetFlow();
       return;
     }
-    setIsLogTypeDropdownOpen(false);
     setIsStartPeriodDropdownOpen(false);
     setIsEndPeriodDropdownOpen(false);
     setStepIndex((index) => index - 1);
-  };
+  }, [resetFlow, stepIndex]);
 
-  const getDateOptionsForStep = (
-    step: MondayThursdayFastsStepId,
-  ): MondayThursdayFastDateOption[] => {
-    switch (step) {
-      case "selectPlannedFast":
-        return logType === "completed_early"
-          ? futurePlannedOptions
-          : pendingPlannedOptions;
-      case "selectActualDate":
-        return actualDateOptions;
-      case "selectMissedDate":
-        return missedOptions;
-      default:
-        return [];
-    }
-  };
-
-  const handleForward = () => {
+  const handleForward = useCallback(() => {
     if (isLastStep) return;
-
-    setIsLogTypeDropdownOpen(false);
     setIsStartPeriodDropdownOpen(false);
     setIsEndPeriodDropdownOpen(false);
-
-    const nextStep = steps[stepIndex + 1];
-    if (!nextStep) return;
-
-    if (currentStep === "logType" && logType) {
-      const nextOptions = getDateOptionsForStep(nextStep);
-      if (nextStep === "selectPlannedFast") {
-        setSelectedPlannedFastId(nextOptions[0]?.id ?? null);
-      } else if (nextStep === "selectMissedDate") {
-        setSelectedMissedDateId(nextOptions[0]?.id ?? null);
-      }
-      setStepIndex((index) => index + 1);
-      return;
+    if (currentStep === "startTime") {
+      ensureEndAfterStart();
     }
-
-    if (currentStep === "selectPlannedFast") {
-      if (!selectedPlannedFast) return;
-      if (nextStep === "selectActualDate") {
-        const nextActualOptions = getActualEarlyMondayThursdayFastDateOptions(
-          selectedPlannedFast.date,
-        );
-        setSelectedActualDateId(nextActualOptions[0]?.id ?? null);
-      }
-      setStepIndex((index) => index + 1);
-      return;
-    }
-
-    if (currentStep === "selectActualDate" && selectedActualDate) {
-      setStepIndex((index) => index + 1);
-      return;
-    }
-
-    if (currentStep === "selectMissedDate" && selectedMissedDate) {
-      setStepIndex((index) => index + 1);
-      return;
-    }
-
-    if (currentStep === "startTime" && isStartTimeValid) {
-      setStepIndex((index) => index + 1);
-    }
-  };
+    setStepIndex((index) => index + 1);
+  }, [currentStep, ensureEndAfterStart, isLastStep]);
 
   const handleOpenFlow = useCallback(() => {
-    if (goalCompleted || !hasMondayThursdayFastLoggingAvailable()) return;
-    applyCurrentTimeDefaults();
-    setLogType(null);
-    setSelectedPlannedFastId(null);
-    setSelectedActualDateId(null);
-    setSelectedMissedDateId(null);
+    if (!canLog || goalCompleted) return;
+    applyFastTimeDefaults();
+    setSelectedDateId(pickDefaultDateOption(dateOptions, today)?.id ?? null);
     setStepIndex(0);
     setFlowMode("active");
-  }, [applyCurrentTimeDefaults, goalCompleted]);
+  }, [applyFastTimeDefaults, canLog, dateOptions, goalCompleted, today]);
 
   const getStepHeader = (step: MondayThursdayFastsStepId) => {
     const calendarIcon = (
-      <FlowCardCallender size={18} color={Colors.light.white} />
+      <FlowCardCallender size={ms(18)} color={Colors.light.white} />
     );
-    const timeIcon = <TimeSpentIcon size={19} color={Colors.light.white} />;
-    const helpIcon = (
-      <FastingDashboardIcon size={22} color={Colors.light.white} />
-    );
+    const timeIcon = <TimeSpentIcon size={ms(19)} color={Colors.light.white} />;
 
     switch (step) {
-      case "logType":
-        return {
-          icon: helpIcon,
-          label: t("progressLogging.mondayThursdayWhatAreYouLogging"),
-        };
-      case "selectPlannedFast":
+      case "selectDate":
         return {
           icon: calendarIcon,
-          label:
-            logType === "completed_early"
-              ? t("progressLogging.mondayThursdaySelectPlannedFastEarly")
-              : t("progressLogging.mondayThursdaySelectPlannedFastCompleted"),
-        };
-      case "selectActualDate":
-        return {
-          icon: calendarIcon,
-          label: t("progressLogging.mondayThursdayWhichDayDidYouFast"),
-        };
-      case "selectMissedDate":
-        return {
-          icon: calendarIcon,
-          label: t("progressLogging.mondayThursdayMakeupSkippedDateLabel"),
+          label: t("progressLogging.whichDay"),
         };
       case "startTime":
         return {
@@ -678,97 +451,154 @@ export default function MondayThursdayFastsLoggingFlow({
     }
   };
 
+  const shiftDateOptionId = useCallback(
+    (direction: -1 | 1) => {
+      if (dateOptions.length === 0) return;
+      const currentIndex = Math.max(
+        0,
+        dateOptions.findIndex((option) => option.id === selectedDateId),
+      );
+      const nextIndex = currentIndex + direction;
+      if (nextIndex < 0 || nextIndex >= dateOptions.length) return;
+      setSelectedDateId(dateOptions[nextIndex].id);
+    },
+    [dateOptions, selectedDateId],
+  );
+
+  const toDateLabel = useCallback(
+    (option: MondayThursdayFastDateOption | null | undefined) => {
+      if (!option) return "";
+      const date = String(option.date ?? "").slice(0, 10);
+      if (date === today) return t("progressLogging.today");
+      const raw = formatMondayThursdayFastDateLabel(date, today);
+      if (raw === "Today") return t("progressLogging.today");
+      if (raw === "Yesterday") return t("progressLogging.yesterday");
+      return raw;
+    },
+    [t, today],
+  );
+
+  const renderTimeStep = (
+    sectionLabel: string,
+    picker: React.ReactNode,
+    nav: { canGoPrev: boolean; canGoNext: boolean },
+  ) => (
+    <View style={localStyles.timeStepWrap}>
+      <Text style={localStyles.timeSectionLabel}>{sectionLabel}</Text>
+      <View style={commonStyles.dateRow}>
+        <TouchableOpacity
+          onPress={handleBack}
+          disabled={!nav.canGoPrev}
+          hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
+        >
+          <Ionicons
+            name={i18n.language === "ar" ? "chevron-forward" : "chevron-back"}
+            size={ms(32)}
+            color={Colors.light.white}
+            style={!nav.canGoPrev ? localStyles.chevronDisabled : undefined}
+          />
+        </TouchableOpacity>
+
+        <View style={localStyles.timePickerCenter}>{picker}</View>
+
+        <TouchableOpacity
+          onPress={handleForward}
+          disabled={!nav.canGoNext}
+          hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
+        >
+          <Ionicons
+            name={i18n.language === "ar" ? "chevron-back" : "chevron-forward"}
+            size={ms(32)}
+            color={Colors.light.white}
+            style={!nav.canGoNext ? localStyles.chevronDisabled : undefined}
+          />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
   const renderStepContent = (step: MondayThursdayFastsStepId) => {
     switch (step) {
-      case "logType":
+      case "selectDate": {
+        if (dateOptions.length === 0) {
+          return (
+            <View style={commonStyles.flowContent}>
+              <Text style={commonStyles.flowHeaderText}>
+                {t("progressLogging.mondayThursdayNoFastOptions")}
+              </Text>
+            </View>
+          );
+        }
+
+        const selectedIndex = dateOptions.findIndex(
+          (option) => option.id === selectedDateId,
+        );
+        const selectedOption =
+          (selectedIndex >= 0
+            ? dateOptions[selectedIndex]
+            : dateOptions[0]) ?? null;
+
         return (
-          <FlowDropdownSelect
-            options={logTypeDropdownOptions}
-            selectedValue={logType}
-            onSelectValue={handleLogTypeChange}
-            placeholder={t("progressLogging.mondayThursdaySelectLogType")}
-            isOpen={isLogTypeDropdownOpen}
-            setIsOpen={setIsLogTypeDropdownOpen}
-            onOpenChange={handleLogTypeDropdownOpenChange}
+          <WhiteDaysFastDateStep
+            dateLabel={toDateLabel(selectedOption)}
+            canGoPrev={selectedIndex > 0}
+            canGoNext={
+              selectedIndex >= 0 && selectedIndex < dateOptions.length - 1
+            }
+            onShiftDate={shiftDateOptionId}
             styles={commonStyles}
+            enabled={selectedOption?.enabled !== false}
+            description={selectedOption?.description ?? null}
           />
         );
-      case "selectPlannedFast":
-        return renderDateStep(
-          plannedFastOptions,
-          selectedPlannedFastId,
-          setSelectedPlannedFastId,
-        );
-      case "selectActualDate":
-        return renderDateStep(
-          actualDateOptions,
-          selectedActualDateId,
-          setSelectedActualDateId,
-        );
-      case "selectMissedDate":
-        return renderDateStep(
-          missedOptions,
-          selectedMissedDateId,
-          setSelectedMissedDateId,
-        );
+      }
       case "startTime":
-        return (
-          <View style={localStyles.timeStepWrap}>
-            <Text style={localStyles.timeSectionLabel}>
-              {t("progressLogging.mondayThursdayStartTimeLabel")}
-            </Text>
-            <StartTimeStep
-              startHour={startHour}
-              setStartHour={setStartHour}
-              startMinute={startMinute}
-              setStartMinute={setStartMinute}
-              startPeriod={startPeriod}
-              setStartPeriod={setStartPeriod}
-              isPeriodDropdownOpen={isStartPeriodDropdownOpen}
-              setIsPeriodDropdownOpen={setIsStartPeriodDropdownOpen}
-              styles={commonStyles}
-            />
-          </View>
+        return renderTimeStep(
+          t("progressLogging.mondayThursdayStartTimeLabel"),
+          <StartTimeStep
+            startHour={startHour}
+            setStartHour={setStartHour}
+            startMinute={startMinute}
+            setStartMinute={setStartMinute}
+            startPeriod={startPeriod}
+            setStartPeriod={setStartPeriod}
+            isPeriodDropdownOpen={isStartPeriodDropdownOpen}
+            setIsPeriodDropdownOpen={setIsStartPeriodDropdownOpen}
+            styles={commonStyles}
+          />,
+          {
+            canGoPrev: false,
+            canGoNext: isStartTimeValid,
+          },
         );
       case "endTime":
-        return (
-          <View style={localStyles.timeStepWrap}>
-            <Text style={localStyles.timeSectionLabel}>
-              {t("progressLogging.mondayThursdayEndTimeLabel")}
-            </Text>
-            <StartTimeStep
-              startHour={endHour}
-              setStartHour={setEndHour}
-              startMinute={endMinute}
-              setStartMinute={setEndMinute}
-              startPeriod={endPeriod}
-              setStartPeriod={setEndPeriod}
-              isPeriodDropdownOpen={isEndPeriodDropdownOpen}
-              setIsPeriodDropdownOpen={setIsEndPeriodDropdownOpen}
-              styles={commonStyles}
-            />
-          </View>
+        return renderTimeStep(
+          t("progressLogging.mondayThursdayEndTimeLabel"),
+          <StartTimeStep
+            startHour={endHour}
+            setStartHour={setEndHour}
+            startMinute={endMinute}
+            setStartMinute={setEndMinute}
+            startPeriod={endPeriod}
+            setStartPeriod={setEndPeriod}
+            isPeriodDropdownOpen={isEndPeriodDropdownOpen}
+            setIsPeriodDropdownOpen={setIsEndPeriodDropdownOpen}
+            styles={commonStyles}
+          />,
+          {
+            canGoPrev: true,
+            canGoNext: false,
+          },
         );
     }
   };
 
+  const isSelectedDateEnabled = selectedDateOption?.enabled !== false;
+
   const canProceed = (() => {
     switch (currentStep) {
-      case "logType":
-        return Boolean(logType);
-      case "selectPlannedFast":
-        return Boolean(selectedPlannedFast);
-      case "selectActualDate":
-        return (
-          Boolean(selectedActualDate) &&
-          Boolean(selectedPlannedFast) &&
-          isActualDateBeforePlannedDate(
-            selectedActualDate!.date,
-            selectedPlannedFast!.date,
-          )
-        );
-      case "selectMissedDate":
-        return Boolean(selectedMissedDate);
+      case "selectDate":
+        return Boolean(selectedDateOption) && isSelectedDateEnabled;
       case "startTime":
         return isStartTimeValid;
       case "endTime":
@@ -778,53 +608,29 @@ export default function MondayThursdayFastsLoggingFlow({
     }
   })();
 
-  const isBranchDataValid = (() => {
-    if (!logType) return false;
-
-    switch (logType) {
-      case "completed_early": {
-        const plannedFast = resolvePlannedFastSelection();
-        const actualDate = resolveActualDateSelection();
-        return (
-          Boolean(plannedFast) &&
-          Boolean(actualDate) &&
-          isActualDateBeforePlannedDate(actualDate!.date, plannedFast!.date)
-        );
-      }
-      case "made_up_skipped":
-        return Boolean(resolveMissedDateSelection());
-      case "completed_planned":
-        return Boolean(resolvePlannedFastSelection());
-      default:
-        return false;
-    }
-  })();
-
   const canConfirm =
     isLastStep &&
+    !isLogging &&
+    Boolean(selectedDateOption) &&
+    isSelectedDateEnabled &&
     isStartTimeValid &&
     isEndTimeValid &&
-    isEndAfterStart &&
-    isBranchDataValid;
+    isEndAfterStart;
 
   const stepHeader = getStepHeader(currentStep);
-  const isDropdownOpen =
-    isLogTypeDropdownOpen ||
-    isStartPeriodDropdownOpen ||
-    isEndPeriodDropdownOpen;
+  const isPeriodDropdownOpen =
+    isStartPeriodDropdownOpen || isEndPeriodDropdownOpen;
 
   return (
     <>
-      {flowMode === "active" && (
-        <Pressable style={commonStyles.backdrop} />
-      )}
+      {flowMode === "active" && <LoggingBackdrop />}
       {flowMode === "active" && (
         <TouchableOpacity
           style={commonStyles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -841,7 +647,11 @@ export default function MondayThursdayFastsLoggingFlow({
         <View
           style={[
             commonStyles.cardAnchor,
-            isDropdownOpen && commonStyles.flowCardLayerDropdownOpen,
+            isPeriodDropdownOpen && {
+              zIndex: 220,
+              elevation: 24,
+              overflow: "visible" as const,
+            },
           ]}
         >
           {flowMode === "collapsed" ? (
@@ -849,7 +659,7 @@ export default function MondayThursdayFastsLoggingFlow({
               <View style={localStyles.summaryBody}>
                 <View style={localStyles.summaryIconCircle}>
                   <FastingFlowCardMondayFasts
-                    size={18}
+                    size={ms(18)}
                     color={Colors.light.white}
                   />
                 </View>
@@ -859,7 +669,9 @@ export default function MondayThursdayFastsLoggingFlow({
                       localStyles.badge,
                       badgeStatus.type === "completed"
                         ? localStyles.badgeCompleted
-                        : localStyles.badgeInProgress,
+                        : badgeStatus.type === "not-started"
+                          ? localStyles.badgeNotStarted
+                          : localStyles.badgeInProgress,
                     ]}
                   >
                     <Text
@@ -867,7 +679,9 @@ export default function MondayThursdayFastsLoggingFlow({
                         localStyles.badgeText,
                         badgeStatus.type === "completed"
                           ? localStyles.badgeTextCompleted
-                          : localStyles.badgeTextInProgress,
+                          : badgeStatus.type === "not-started"
+                            ? localStyles.badgeTextNotStarted
+                            : localStyles.badgeTextInProgress,
                       ]}
                     >
                       {badgeStatus.text}
@@ -880,10 +694,10 @@ export default function MondayThursdayFastsLoggingFlow({
               </View>
 
               <View style={localStyles.footerRow}>
-                {goalCompleted ? (
+                {showInsights ? (
                   <TouchableOpacity
                     style={localStyles.insightsBtn}
-                    onPress={() => setInsightsVisible(true)}
+                    onPress={() => fastingFrame?.openInsights?.()}
                     activeOpacity={0.8}
                   >
                     <Text style={localStyles.insightsText}>
@@ -891,25 +705,20 @@ export default function MondayThursdayFastsLoggingFlow({
                     </Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
                 ) : null}
               </View>
 
-              {!goalCompleted ? (
+              {canLog && !goalCompleted ? (
                 <TouchableOpacity
-                  style={[
-                    localStyles.addButton,
-                    !hasMondayThursdayFastLoggingAvailable() &&
-                      localStyles.addButtonDisabled,
-                  ]}
+                  style={localStyles.addButton}
                   onPress={handleOpenFlow}
                   activeOpacity={0.8}
-                  disabled={!hasMondayThursdayFastLoggingAvailable()}
                 >
-                  <AddLoggingFlowIcon size={32} />
+                  <AddLoggingFlowIcon size={ms(31)} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -917,7 +726,11 @@ export default function MondayThursdayFastsLoggingFlow({
             <View
               style={[
                 commonStyles.flowCardLayer,
-                isDropdownOpen && commonStyles.flowCardLayerDropdownOpen,
+                isPeriodDropdownOpen && {
+                  zIndex: 200,
+                  elevation: 20,
+                  overflow: "visible" as const,
+                },
               ]}
             >
               <FlowCard
@@ -926,16 +739,23 @@ export default function MondayThursdayFastsLoggingFlow({
                 onBack={handleBack}
                 onForward={handleForward}
                 onConfirm={handleConfirm}
-                canGoForward={!isLastStep && canProceed}
+                canGoForward={
+                  !isLastStep && canProceed && currentStep !== "startTime"
+                }
                 canGoBack={stepIndex > 0}
                 canConfirm={canConfirm}
+                isConfirmLoading={isLogging}
+                showConfirmButton
+                headerSingleLine={
+                  currentStep === "startTime" || currentStep === "endTime"
+                }
                 styles={commonStyles}
                 style={[
                   commonStyles.inPlaceFlowCard,
-                  isDropdownOpen && commonStyles.flowCardDropdownOpen,
+                  isPeriodDropdownOpen && commonStyles.flowCardDropdownOpen,
                 ]}
                 contentStyle={
-                  isDropdownOpen
+                  isPeriodDropdownOpen
                     ? commonStyles.flowContentDropdownOpen
                     : undefined
                 }
@@ -945,12 +765,6 @@ export default function MondayThursdayFastsLoggingFlow({
             </View>
           )}
         </View>
-
-        <MondayThursdayFastsInsightsModal
-          visible={insightsVisible}
-          insights={insights}
-          onClose={() => setInsightsVisible(false)}
-        />
       </View>
     </>
   );
@@ -959,20 +773,23 @@ export default function MondayThursdayFastsLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
     alignSelf: "flex-start",
+  },
+  badgeNotStarted: {
+    backgroundColor: Colors.light.paginationInactiveDot,
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -982,9 +799,12 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
+  },
+  badgeTextNotStarted: {
+    color: Colors.light.notStartedTextColor,
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -995,70 +815,84 @@ const localStyles = StyleSheet.create({
   summaryBody: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   summaryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(36),
+    height: ms(36),
+    borderRadius: ms(18),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
+    marginTop: ms(33),
   },
   titleContainer: {
     flex: 1,
     flexDirection: "column",
-    gap: 9,
+    gap: ms(9),
   },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
-  },
-  addButtonDisabled: {
-    opacity: 0.35,
   },
   timeStepWrap: {
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
-    gap: 6,
+    position: "relative",
   },
+  // Absolute so the time row centers like the date step (label doesn't push it down).
   timeSectionLabel: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: "100%",
+    marginBottom: ms(2),
     color: Colors.light.white,
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    fontSize: 10,
-    lineHeight: 13,
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
+    fontSize: ms(10),
+    lineHeight: ms(10),
     textAlign: "center",
     opacity: 0.95,
+  },
+  timePickerCenter: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 0,
+    transform: [{ translateX: ms(4) }],
+  },
+  chevronDisabled: {
+    opacity: 0.35,
+    transform: [{ scaleX: 0.82 }],
   },
 });

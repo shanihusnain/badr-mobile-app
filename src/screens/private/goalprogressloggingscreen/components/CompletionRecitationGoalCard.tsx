@@ -18,6 +18,7 @@ import {
 import type { QuranCompletionLogEntry } from "../types";
 import { styles } from "./DailyProgressLogging.styles";
 import { surahGoalStyles } from "./SurahRecitationGoals.styles";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalData: GoalData;
@@ -63,6 +64,10 @@ export function CompletionRecitationGoalCard({
     String(frame?.goal?.status ?? "").toUpperCase() === "COMPLETED" ||
     isCompletionGoalComplete(progress);
 
+  const isNotStarted =
+    !isComplete &&
+    progress.completedCompletions <= 0 &&
+    progress.achievementPct <= 0;
   const statusLabel = isComplete
     ? t("progressLogging.completionStatusComplete")
     : progress.completedCompletions > 0 || progress.achievementPct > 0
@@ -88,7 +93,7 @@ export function CompletionRecitationGoalCard({
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
                 <QuranRecitationBySurahFlowCardImage
-                  size={25}
+                  size={ms(25)}
                   color={Colors.light.white}
                 />
               </View>
@@ -97,12 +102,14 @@ export function CompletionRecitationGoalCard({
                 <View
                   style={[
                     surahGoalStyles.statusChip,
+                    isNotStarted && surahGoalStyles.statusChipNotStarted,
                     isComplete && surahGoalStyles.statusChipAchieved,
                   ]}
                 >
                   <Text
                     style={[
                       surahGoalStyles.statusChipText,
+                      isNotStarted && surahGoalStyles.statusChipTextNotStarted,
                       isComplete && surahGoalStyles.statusChipTextAchieved,
                     ]}
                   >
@@ -117,13 +124,6 @@ export function CompletionRecitationGoalCard({
                         target: targetLabel,
                       })}
                   </Text>
-                  {!frameTitle || !/\(\s*total\b/i.test(frameTitle) ? (
-                    <Text style={surahGoalStyles.metaRegular}>
-                      {`(total `}
-                      <Text style={surahGoalStyles.metaBold}>{targetLabel}</Text>
-                      {` ${t("progressLogging.unitCompletions")})`}
-                    </Text>
-                  ) : null}
                 </View>
               </View>
             </View>
@@ -136,7 +136,7 @@ export function CompletionRecitationGoalCard({
                 onPress={onStartFlow}
                 activeOpacity={0.8}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             ) : null}
           </View>

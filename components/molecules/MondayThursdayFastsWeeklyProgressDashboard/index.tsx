@@ -1,28 +1,21 @@
-import React, { useEffect, useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  useWindowDimensions,
-} from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import React, { useCallback, useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { FastingDashboardIcon } from "@/assets/icons/FastingDashboardIcon";
-import { FlashIcon } from "@/assets/icons/FlashIcon";
-import { ShootIcon } from "@/assets/icons/ShootIcon";
-import type { MondayThursdayFastWeekSummary } from "@/src/screens/private/goalprogressloggingscreen/mondayThursdayFastsWeeklyData";
-import { getMondayThursdayFastTodayIndexInWeek } from "@/src/screens/private/goalprogressloggingscreen/mondayThursdayFastsWeeklyData";
-import { MondayThursdayFastDayRing } from "./MondayThursdayFastDayRing";
 import {
-  getDayLabelTextStyle,
-  mondayThursdayDayLabelStyles,
-  shouldShowTodayLabelBackground,
-} from "./mondayThursdayFastDayStyles";
-import { DashBoardCalenderIcon } from "@/assets/icons";
+  SinglePrayerWeeklyProgressDashboard,
+  type SinglePrayerDayProgress,
+  type SinglePrayerDayRingRenderArgs,
+} from "@/components/molecules/SinglePrayerWeeklyProgressDashboard";
+import type {
+  MondayThursdayFastDayProgress,
+  MondayThursdayFastWeekSummary,
+} from "@/src/screens/private/goalprogressloggingscreen/mondayThursdayFastsWeeklyData";
+import { MondayThursdayFastDayRing } from "./MondayThursdayFastDayRing";
+import { useDeleteFastingLog } from "@/src/api/mutations/useDeleteFastingLog";
+import { ms } from "@/src/utils/responsive";
 
 export type MondayThursdayFastsWeeklyProgressDashboardProps = {
   weekSummary: MondayThursdayFastWeekSummary;
@@ -30,21 +23,35 @@ export type MondayThursdayFastsWeeklyProgressDashboardProps = {
   onDayPress?: (index: number) => void;
   onPrevWeek?: () => void;
   onNextWeek?: () => void;
+  /** Frame / week fetch in progress */
+  loading?: boolean;
+  /** Called after a completed log is deleted so the parent can refresh. */
+  onDeleted?: () => void;
 };
 
-const CARD_HORIZONTAL_PADDING = 16;
-const WRAPPER_WIDTH_RATIO = 0.92;
-const RING_SIZE_MAX = 34;
+function mapMondayThursdayDayToSinglePrayerDay(
+  day: MondayThursdayFastDayProgress,
+): SinglePrayerDayProgress {
+  const isCompleted = day.state === "completed";
 
-const DAY_TRANSLATION_KEYS: Record<string, string> = {
-  Sun: "homeScreen.weeklyProgress_daySun",
-  Mon: "homeScreen.weeklyProgress_dayMon",
-  Tue: "homeScreen.weeklyProgress_dayTue",
-  Wed: "homeScreen.weeklyProgress_dayWed",
-  Thu: "homeScreen.weeklyProgress_dayThu",
-  Fri: "homeScreen.weeklyProgress_dayFri",
-  Sat: "homeScreen.weeklyProgress_daySat",
-};
+  return {
+    day: day.day,
+    date: day.date,
+    // Fasting rings show no count under the day label (Figma).
+    prayersLogged: 0,
+    isLogged: isCompleted,
+    isBestDay: false,
+    isToday: day.isToday,
+    isMenstruation: Boolean(day.isMenstruating),
+    // Keep planned / today / missed days pressable; rings own the visuals.
+    isFuture:
+      day.state === "future" ||
+      day.state === "goalAchieved" ||
+      day.state === "disabledPast" ||
+      day.state === "todayDisabled",
+    canDelete: day.canDelete,
+  };
+}
 
 export function MondayThursdayFastsWeeklyProgressDashboard({
   weekSummary,
@@ -52,318 +59,140 @@ export function MondayThursdayFastsWeeklyProgressDashboard({
   onDayPress,
   onPrevWeek,
   onNextWeek,
+  loading = false,
+  onDeleted,
 }: MondayThursdayFastsWeeklyProgressDashboardProps) {
-  const { t, i18n } = useTranslation();
-  const { width: screenWidth } = useWindowDimensions();
+  const { t } = useTranslation();
+  const { mutateAsync: deleteFastLog, isPending: isDeletingLog } =
+    useDeleteFastingLog();
 
-  const todayIndexInWeek = useMemo(
-    () => getMondayThursdayFastTodayIndexInWeek(weekSummary.weekDays),
+  const mappedWeekDays = useMemo(
+    () => weekSummary.weekDays.map(mapMondayThursdayDayToSinglePrayerDay),
     [weekSummary.weekDays],
   );
 
-  const resolvedSelectedIndex =
-    selectedDayIndex !== undefined ? selectedDayIndex : todayIndexInWeek;
+  const defaultSelectedIndex =
+    selectedDayIndex ??
+    Math.max(
+      mappedWeekDays.findIndex((day) => day.isToday),
+      0,
+    );
 
-  const [activeDayIndex, setActiveDayIndex] = useState<number | null>(
-    resolvedSelectedIndex,
-  );
-
-  useEffect(() => {
-    setActiveDayIndex(resolvedSelectedIndex);
-  }, [weekSummary.weekIndex, resolvedSelectedIndex]);
-
-  const availableWidth =
-    screenWidth * WRAPPER_WIDTH_RATIO - CARD_HORIZONTAL_PADDING;
-  const ringSize = Math.min(
-    RING_SIZE_MAX,
-    Math.floor((availableWidth / 7) * 0.62),
-  );
-
-  const handleDayPress = (index: number) => () => {
-    setActiveDayIndex(index);
-    onDayPress?.(index);
-  };
-
-  const currentDayIndex =
-    selectedDayIndex !== undefined ? selectedDayIndex : activeDayIndex;
-
-  const weekOverWeekMagnitude = Math.abs(weekSummary.weekOverWeekDelta);
-  const weekOverWeekImproved = weekSummary.weekOverWeekDelta > 0;
+  const vsLastWeek =
+    weekSummary.vsLastWeek !== undefined
+      ? weekSummary.vsLastWeek
+      : weekSummary.showPreviousWeekStat
+        ? weekSummary.weekOverWeekDelta
+        : null;
 
   const motivationalQuote = useMemo(() => {
-    switch (weekSummary.motivationalQuoteKey) {
-      case "weekOneProgress":
-        return t("progressLogging.mondayThursdayWeekOneMotivation", {
-          week: weekSummary.motivationalQuoteParams?.week ?? 1,
-          percent: weekSummary.motivationalQuoteParams?.percent ?? 0,
-        });
-      case "buildingMomentum":
-        return t("progressLogging.mondayThursdayBuildingMomentum", {
-          count: weekSummary.motivationalQuoteParams?.count ?? 0,
-        });
-      case "tabarakAllah":
-        return t("progressLogging.mondayThursdayTabarakAllahMotivation");
-      case "stayConsistent":
-        return t("progressLogging.mondayThursdayStayConsistentMotivation", {
-          percent: weekSummary.motivationalQuoteParams?.percent ?? 0,
-        });
-      case "planNext":
-      default:
-        return t("progressLogging.mondayThursdayPlanNextMotivation");
-    }
-  }, [
-    t,
-    weekSummary.motivationalQuoteKey,
-    weekSummary.motivationalQuoteParams,
-  ]);
+    if (loading) return "---";
+    // API week.motivation.message only — no client-side copy.
+    return weekSummary.motivationalQuote?.trim() ?? "";
+  }, [loading, weekSummary.motivationalQuote]);
+
+  const streakLabelText = useMemo(
+    () =>
+      loading
+        ? "---"
+        : t("progressLogging.mondayThursdayWeeklyStreak", {
+            count: weekSummary.streakWeeks,
+          }),
+    [loading, t, weekSummary.streakWeeks],
+  );
+
+  const totalFastsSuffix =
+    weekSummary.completedFastsThisWeek === 1
+      ? t("progressLogging.mondayThursdayWeeklyTotalFastsSuffix_one")
+      : t("progressLogging.mondayThursdayWeeklyTotalFastsSuffix_other");
+
+  const renderDayRing = useCallback(
+    (args: SinglePrayerDayRingRenderArgs) => {
+      const mondayThursdayDay = weekSummary.weekDays[args.index];
+      if (!mondayThursdayDay) return null;
+
+      // Future booked maps to "future" (dashboard bg + grey ring). Past booked
+      // stays disabledPast solid grey. todayDisabled uses today UI.
+      return (
+        <MondayThursdayFastDayRing
+          size={args.size}
+          state={mondayThursdayDay.state}
+          isMenstruating={Boolean(mondayThursdayDay.isMenstruating)}
+          isPlanned={Boolean(mondayThursdayDay.isSelected)}
+          isToday={mondayThursdayDay.isToday}
+        />
+      );
+    },
+    [weekSummary.weekDays],
+  );
+
+  const handleDeleteLog = useCallback(
+    async (date: string) => {
+      // Keep delete chrome + spinner until the API finishes.
+      await deleteFastLog({ fastingType: "MONDAY_THURSDAY", date });
+      onDeleted?.();
+    },
+    [deleteFastLog, onDeleted],
+  );
 
   return (
-    <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <View style={styles.headerLeft}>
-          <DashBoardCalenderIcon
-            size={20}
-            color={Colors.light.subtext}
-          />
-          <Text style={styles.weekFractionText} numberOfLines={1}>
-            {weekSummary.weekFraction} {t("homeScreen.weeklyProgress_weeks")}
-          </Text>
-        </View>
-
-        <View style={styles.headerNav}>
-          <TouchableOpacity
-            onPress={onPrevWeek}
-            activeOpacity={0.7}
-            style={styles.navBtn}
-          >
-            <Ionicons
-              name={i18n.language === "ar" ? "chevron-forward" : "chevron-back"}
-              size={14}
-              color={Colors.light.dullWhite}
-            />
-          </TouchableOpacity>
-          <Text style={styles.weekRangeText} numberOfLines={1}>
-            {weekSummary.weekRangeLabel}
-          </Text>
-          <TouchableOpacity
-            onPress={onNextWeek}
-            activeOpacity={0.7}
-            style={styles.navBtn}
-          >
-            <Ionicons
-              name={i18n.language === "ar" ? "chevron-back" : "chevron-forward"}
-              size={14}
-              color={Colors.light.dullWhite}
-            />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <View style={styles.daysRow}>
-        {weekSummary.weekDays.map((day, index) => {
-          const isSelected =
-            currentDayIndex !== null && index === currentDayIndex;
-
-          return (
-            <TouchableOpacity
-              key={`${day.day}-${day.date}`}
-              style={styles.dayColumn}
-              onPress={handleDayPress(index)}
-              activeOpacity={0.75}
-            >
-              <View style={styles.dayItemWrapper}>
-                <MondayThursdayFastDayRing size={ringSize} state={day.state} />
-                <View
-                  style={[
-                    mondayThursdayDayLabelStyles.dayLabelWrapper,
-                    shouldShowTodayLabelBackground(day) &&
-                    mondayThursdayDayLabelStyles.dayLabelTodayBackground,
-                  ]}
-                >
-                  <Text
-                    style={getDayLabelTextStyle(day, isSelected)}
-                    numberOfLines={1}
-                  >
-                    {t(
-                      (DAY_TRANSLATION_KEYS[day.day] ??
-                        "homeScreen.weeklyProgress_daySun") as never,
-                    )}
-                  </Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      <View style={styles.statsRow}>
-        <FastingDashboardIcon
-          size={22}
-          color={Colors.light.seagreen}
-        />
-        <Text style={styles.statsText} numberOfLines={1}>
-          <Text style={styles.statsCount}>
-            {weekSummary.completedFastsThisWeek}
-          </Text>
-          {t("progressLogging.mondayThursdayWeeklyTotalFasts")}
-        </Text>
-      </View>
-
-      <View style={styles.footerRow}>
-        <View style={styles.streakBadge}>
-          <FlashIcon size={13} color={Colors.light.green} />
-          <Text style={styles.streakText}>
-            {t("progressLogging.mondayThursdayWeeklyStreak", {
-              count: weekSummary.streakWeeks,
-            })}
-          </Text>
-        </View>
-
-        {weekSummary.showPreviousWeekStat && weekOverWeekMagnitude > 0 ? (
-          <View style={styles.streakBadge}>
-            <Ionicons
-              name={weekOverWeekImproved ? "caret-up" : "caret-down"}
-              size={13}
-              color={
-                weekOverWeekImproved ? Colors.light.green : Colors.light.grey
-              }
-            />
-            <Text style={styles.previousWeekText}>
-              {t("progressLogging.mondayThursdayWeekOverWeekDelta", {
-                count: weekOverWeekMagnitude,
-              })}
+    <SinglePrayerWeeklyProgressDashboard
+      weekDays={mappedWeekDays}
+      weekRangeLabel={weekSummary.weekRangeLabel}
+      weekFraction={weekSummary.weekFraction}
+      streakDays={weekSummary.streakWeeks}
+      streakLabelText={streakLabelText}
+      vsLastWeek={vsLastWeek}
+      vsLastWeekDisplay={weekSummary.vsLastWeekDisplay}
+      motivationalQuote={motivationalQuote}
+      selectedDayIndex={defaultSelectedIndex}
+      onDayPress={onDayPress}
+      onPrevWeek={onPrevWeek}
+      onNextWeek={onNextWeek}
+      loading={loading}
+      allowLogDeletion
+      onDeleteLog={handleDeleteLog}
+      isDeletingLog={isDeletingLog}
+      renderDayRing={renderDayRing}
+      comparisonVariant="fasts"
+      showTodayChip
+      statsRow={
+        <View style={styles.statsRow}>
+          <FastingDashboardIcon size={ms(28)} color={Colors.light.seagreen} />
+          <Text style={styles.statsText} numberOfLines={1}>
+            <Text style={styles.statsCount}>
+              {loading ? "---" : weekSummary.completedFastsThisWeek}
             </Text>
-          </View>
-        ) : null}
-
-        <View style={styles.quoteBlock}>
-          <ShootIcon
-            size={14}
-            Color={Colors.light.seagreen}
-          />
-          <Text style={styles.quoteText}>{motivationalQuote}</Text>
+            {loading ? "" : totalFastsSuffix}
+          </Text>
         </View>
-      </View>
-    </View>
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 14,
-    backgroundColor: Colors.light.greybuttonBackground,
-    paddingHorizontal: 8,
-    paddingVertical: 20,
-    gap: 16,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  headerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    flexShrink: 2,
-  },
-
-  weekFractionText: {
-    color: Colors.light.white,
-    fontSize: 13,
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
-  },
-  headerNav: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    flexShrink: 0,
-  },
-  navBtn: {
-    padding: 2,
-  },
-  weekRangeText: {
-    color: Colors.light.white,
-    fontSize: 14,
-    fontWeight: "500",
-    fontFamily: fonts.primary.medium,
-    textAlign: "center",
-  },
-  daysRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  dayColumn: {
-    flex: 1,
-    alignItems: "center",
-    minWidth: 0,
-  },
-  dayItemWrapper: {
-    alignItems: "center",
-    paddingVertical: 2,
-    paddingHorizontal: 1,
-    minWidth: 0,
-  },
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: ms(8),
     flexWrap: "nowrap",
-    marginTop: 6,
+    transform: [{ translateX: ms(-12) }],
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
+    letterSpacing: 0.1,
   },
   statsCount: {
     color: Colors.light.white,
-    fontWeight: "700",
-    fontSize: 22,
-    fontFamily: fonts.primary.bold,
-  },
-  footerRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    flexWrap: "wrap",
-  },
-  streakBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    flexShrink: 0,
-  },
-  streakText: {
-    color: Colors.light.green,
-    fontSize: 13,
-    fontWeight: "500",
-    fontFamily: fonts.primary.medium,
-  },
-  previousWeekText: {
-    color: Colors.light.white,
-    fontSize: 13,
-    fontWeight: "500",
-    fontFamily: fonts.primary.medium,
-  },
-  quoteBlock: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 4,
-    minWidth: 120,
-  },
-  quoteText: {
-    flex: 1,
-    color: Colors.light.subtext,
-    fontSize: 13,
-    lineHeight: 16,
-    fontFamily: fonts.primary.regular,
-    fontWeight: "400",
+    fontWeight: "600",
+    fontSize: ms(20),
+    fontFamily: fonts.primary.semiBold,
+    letterSpacing: 0.12,
   },
 });

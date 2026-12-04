@@ -13,10 +13,11 @@ import {
   PRAYER_CYCLE_DAYS,
 } from "@/src/utils/prayerCycleUtils";
 import { FASTING_TYPE_TO_UI_ID } from "@/src/utils/fastingGoalMap";
-import { SADAQAH_TYPE_TO_UI_ID, formatReviewCurrencyAmount } from "@/src/utils/sadaqahGoalMap";
+import { SADAQAH_TYPE_TO_UI_ID } from "@/src/utils/sadaqahGoalMap";
 import type {
   QuranHizbOption,
   QuranJuzOption,
+  QuranSurahOption,
 } from "@/src/utils/quranGoalMap";
 import { resolveQuranSurahFrequency } from "@/src/storage/quranSurahFrequencyStorage";
 
@@ -30,6 +31,7 @@ export type ReviewSelectedGoal = {
 export type ReviewQuranReference = {
   juz?: QuranJuzOption[];
   hizb?: QuranHizbOption[];
+  surah?: QuranSurahOption[];
 };
 
 export type ReviewFastingReference = {
@@ -41,7 +43,8 @@ export type ReviewAppliedGoal = {
   id: number | string;
   title: string;
   label: string;
-  totalValue: number;
+  /** Numeric total, or a display string (e.g. Qiyam flexible "60*"). */
+  totalValue: number | string;
   selectedGoals?: ReviewSelectedGoal[];
   /** Backend enums for save handlers */
   prayerType?: string;
@@ -75,14 +78,15 @@ export const PRAYER_TYPE_TO_REVIEW_TITLE: Record<string, string> = {
   QIYAM_AL_LAYL: "qiyal-al-lail-prayer",
 };
 
+/** Order matches planner metric lists (Surah → Juz → Completion / Surah → Hizb → Juz). */
 export const QURAN_TYPE_TO_REVIEW_TITLE: Record<string, string> = {
   LISTENING: "quran-listening",
   RECITATION_SURAH: "quran-recitation-by-surah",
-  RECITATION_COMPLETION: "quran-recitation-by-completion",
   RECITATION_JUZ: "quran-recitation-by-juz",
-  MEMORIZATION_JUZ: "quran-memorization-by-juz",
-  MEMORIZATION_HIZB: "quran-memorization-by-hizb",
+  RECITATION_COMPLETION: "quran-recitation-by-completion",
   MEMORIZATION_SURAH: "quran-memorization-by-surah",
+  MEMORIZATION_HIZB: "quran-memorization-by-hizb",
+  MEMORIZATION_JUZ: "quran-memorization-by-juz",
   TAJWEED: "quran-tajweed",
 };
 
@@ -166,6 +170,7 @@ const SUNNAH_REVIEW_SLOT_KEY: Record<string, string> = {
   "before-fajr": "monthlyGoalPlanner.reviewLabels.sunnahSlotBeforeFajr",
   "before-dhuhr": "monthlyGoalPlanner.reviewLabels.sunnahSlotBeforeDhuhr",
   "after-dhuhr": "monthlyGoalPlanner.reviewLabels.sunnahSlotAfterDhuhr",
+  "before-asr": "monthlyGoalPlanner.reviewLabels.sunnahSlotBeforeAsr",
   "after-maghrib": "monthlyGoalPlanner.reviewLabels.sunnahSlotAfterMaghrib",
   "after-isha": "monthlyGoalPlanner.reviewLabels.sunnahSlotAfterIsha",
 };
@@ -181,6 +186,8 @@ function getSunnahRawatibRakahCount(
       return 4;
     case "after-dhuhr":
       return cfg.afterDhuhrRakahOption === 1 ? 2 : 4;
+    case "before-asr":
+      return cfg.beforeAsrRakahOption === 1 ? 2 : 4;
     case "after-maghrib":
       return 2;
     case "after-isha":
@@ -232,7 +239,7 @@ function mapPrayerGoal(
   const labelKey = PRAYER_REVIEW_LABEL_KEY[goal.prayerType];
   const label = labelKey ? t(labelKey) : goal.prayerType;
   const selectedGoals: ReviewSelectedGoal[] = [];
-  let totalValue = goal.targetCount ?? 0;
+  let totalValue: number | string = goal.targetCount ?? 0;
 
   if (goal.prayerType === "FIVE_DAILY_PRAYERS") {
     // Locked cycle targets: 28 × 5 = 140. Jum'ah row only when congregation
@@ -272,6 +279,7 @@ function mapPrayerGoal(
       dhuhr = cfg.dhuhrTarget;
     }
 
+    // Same order as DailyPrayerGoalSelection: Jum'ah right after Dhuhr when enabled.
     const rows: Array<[string, string, number]> = [
       ["fajr", t("prayerGoals.fajr"), fajr],
       ["dhuhr", t("prayerGoals.dhuhr"), dhuhr],
@@ -296,13 +304,19 @@ function mapPrayerGoal(
     totalValue = rows.reduce((sum, [, , v]) => sum + v, 0);
   } else if (goal.prayerType === "SUNNAH_RAWATIB" && goal.sunnahRawatibConfig) {
     const cfg = goal.sunnahRawatibConfig;
+    // Same order as SunnahRawatibGoalSelection (Before Asr between After Dhuhr / After Maghrib).
     const rows: Array<[string, number | undefined]> = [
       ["before-fajr", cfg.beforeFajrTarget],
       ["before-dhuhr", cfg.beforeDhuhrTarget],
       ["after-dhuhr", cfg.afterDhuhrTarget],
+    ];
+    if (cfg.beforeAsrEnabled !== false && (cfg.beforeAsrTarget ?? 0) > 0) {
+      rows.push(["before-asr", cfg.beforeAsrTarget]);
+    }
+    rows.push(
       ["after-maghrib", cfg.afterMaghribTarget],
       ["after-isha", cfg.afterIshaTarget],
-    ];
+    );
     rows.forEach(([name, value], i) => {
       selectedGoals.push({
         id: i + 1,
@@ -313,10 +327,42 @@ function mapPrayerGoal(
     });
     totalValue = rows.reduce((sum, [, v]) => sum + (v ?? 0), 0);
   } else if (goal.prayerType === "QIYAM_AL_LAYL" && goal.qiyamConfig) {
-    // Header total only — same pattern as Quran listening / tajweed
-    totalValue = goal.qiyamConfig.unitTarget ?? goal.targetCount ?? 0;
+    // trackTahajjud true → total = unitTarget+28, Witr row = 28.
+    // trackTahajjud false → total = "unitTarget*", Witr row = "TBD*".
+    const unitTarget = Number(
+      goal.qiyamConfig.unitTarget ?? goal.targetCount ?? 0,
+    );
+    const trackTahajjud =
+      goal.qiyamConfig.trackTahajjud === true ||
+      (goal as { trackTahajjud?: boolean }).trackTahajjud === true;
+    const witrValue = trackTahajjud
+      ? PRAYER_CYCLE_DAYS
+      : t("monthlyGoalPlanner.reviewLabels.qiyamWitrTbd");
+    selectedGoals.push(
+      {
+        id: 1,
+        name: "two-rakah",
+        label: t("monthlyGoalPlanner.reviewLabels.qiyamTwoRakahPrayers"),
+        value: unitTarget,
+      },
+      {
+        id: 2,
+        name: "witr",
+        label: t("monthlyGoalPlanner.reviewLabels.qiyamWitrEachNight"),
+        value: witrValue,
+      },
+    );
+    totalValue = trackTahajjud
+      ? unitTarget + PRAYER_CYCLE_DAYS
+      : `${unitTarget}*`;
   } else if (goal.prayerType === "MISSED_PAST_PRAYERS") {
-    totalValue = goal.targetDays ?? goal.targetCount ?? 0;
+    // Slider stores days; each day = 5 prayers. Review shows prayer count.
+    totalValue =
+      typeof goal.targetCount === "number" && goal.targetCount > 0
+        ? goal.targetCount
+        : typeof goal.targetDays === "number"
+          ? goal.targetDays * 5
+          : 0;
   }
 
   return {
@@ -349,28 +395,82 @@ function isWeeklySurahFrequency(frequency: string | null | undefined): boolean {
   return normalized === "weekly" || normalized === "week";
 }
 
-/** e.g. "Surah Al-Baqarah (2 times daily)" / "Surah Al-Imran (3 days per week)" */
+/** Same multipliers as Surah goal-setting formula (daily × 28 / weekly × 4). */
+export function surahRecitationMonthlyTotal(
+  times: number,
+  frequency: string | null | undefined,
+): number {
+  const count = Number.isFinite(times) && times > 0 ? times : 0;
+  const multiplier = isWeeklySurahFrequency(frequency) ? 4 : 28;
+  return count * multiplier;
+}
+
+/** Sum monthly recitations across selected surahs (live metric snapshot). */
+export function computeSurahRecitationReviewTotal(surah: {
+  selectedSurahs?: number[];
+  surahSettings?: Record<number, { frequency?: string; times?: number }>;
+}): number {
+  const selected = Array.isArray(surah.selectedSurahs)
+    ? surah.selectedSurahs
+    : [];
+  const settings = surah.surahSettings ?? {};
+  return selected.reduce((sum, id) => {
+    const times = Number(settings[id]?.times ?? 0) || 0;
+    const frequency = resolveQuranSurahFrequency({
+      surahId: id,
+      times,
+      itemFrequency: settings[id]?.frequency,
+    });
+    return sum + surahRecitationMonthlyTotal(times, frequency);
+  }, 0);
+}
+
+/** Right-side cadence chip for Review/Confirm, e.g. "(1 time daily)" / "(3 times weekly)". */
+export function formatSurahRecitationReviewCadence(
+  times: number,
+  frequency: string | null | undefined,
+  t: TFunction,
+): string {
+  const count = Number.isFinite(times) && times > 0 ? times : 1;
+
+  if (isWeeklySurahFrequency(frequency)) {
+    return count === 1
+      ? t("progressLogging.recitationSurahCadenceWeeklyOnce")
+      : t("progressLogging.recitationSurahCadenceWeeklyTimes", { count });
+  }
+
+  return count === 1
+    ? t("progressLogging.recitationSurahCadenceDailyOnce")
+    : t("progressLogging.recitationSurahCadenceDailyTimes", { count });
+}
+
+/** Label + right-side value for review rows (name left, cadence right). */
+export function formatSurahRecitationReviewParts(
+  surahName: string,
+  times: number,
+  frequency: string | null | undefined,
+  t: TFunction,
+): { label: string; value: string } {
+  return {
+    label: ensureSurahPrefix(stripEnglishParenthetical(surahName)),
+    value: formatSurahRecitationReviewCadence(times, frequency, t),
+  };
+}
+
+/** @deprecated Prefer formatSurahRecitationReviewParts for split layout. */
 export function formatSurahRecitationReviewLabel(
   surahName: string,
   times: number,
   frequency: string | null | undefined,
   t: TFunction,
 ): string {
-  const surah = ensureSurahPrefix(surahName);
-  const count = Number.isFinite(times) && times > 0 ? times : 1;
-
-  if (isWeeklySurahFrequency(frequency)) {
-    return count === 1
-      ? t("progressLogging.recitationSurahMetaWeeklyOnce", { surah })
-      : t("progressLogging.recitationSurahMetaWeeklyTimes", {
-          surah,
-          count,
-        });
-  }
-
-  return count === 1
-    ? t("progressLogging.recitationSurahMetaDailyOnce", { surah })
-    : t("progressLogging.recitationSurahMetaDailyTimes", { surah, count });
+  const { label, value } = formatSurahRecitationReviewParts(
+    surahName,
+    times,
+    frequency,
+    t,
+  );
+  return value ? `${label} ${value}` : label;
 }
 
 /** Build review rows from live surah metric state (per-surah frequency). */
@@ -398,16 +498,17 @@ export function buildSurahRecitationReviewSelectedGoals(
       times,
       itemFrequency: settings[id]?.frequency,
     });
+    const parts = formatSurahRecitationReviewParts(
+      String(names[id] ?? `Surah ${id}`),
+      times,
+      frequency,
+      t,
+    );
     return {
       id: i + 1,
       name: `SURAH-${id}`,
-      label: formatSurahRecitationReviewLabel(
-        String(names[id] ?? `Surah ${id}`),
-        times,
-        frequency,
-        t,
-      ),
-      value: "",
+      label: parts.label,
+      value: parts.value,
     };
   });
 }
@@ -529,25 +630,44 @@ function mapQuranGoal(
         itemFrequency: item.frequency,
         goalFrequency: goal.frequency,
       });
+      const parts = formatSurahRecitationReviewParts(
+        surahName,
+        times,
+        frequency,
+        t,
+      );
       return {
         id: i + 1,
         name: `${item.itemType}-${item.itemNumber}`,
-        label: formatSurahRecitationReviewLabel(
-          surahName,
-          times,
-          frequency,
-          t,
-        ),
-        value: "",
+        label: parts.label,
+        value: parts.value,
       };
     }
 
     if (isSurahMemorization) {
+      const bareName = stripEnglishParenthetical(String(surahName));
+      const prefixed = ensureSurahPrefix(bareName);
+      const opt =
+        Number.isFinite(itemNumber) && itemNumber > 0
+          ? quranReference?.surah?.find((s) => s.id === itemNumber)
+          : undefined;
+      const verseCountFromRange =
+        item.verseStart != null &&
+        item.verseEnd != null &&
+        item.verseEnd >= item.verseStart
+          ? item.verseEnd - item.verseStart + 1
+          : null;
+      const verses =
+        opt?.verses ??
+        (verseCountFromRange != null
+          ? `(${verseCountFromRange} verses)`
+          : "");
+      // Match Hizb/Juz: name on the left, verse count on the right.
       return {
         id: i + 1,
         name: `${item.itemType}-${item.itemNumber}`,
-        label: surahName,
-        value: "",
+        label: prefixed,
+        value: verses,
       };
     }
 
@@ -582,12 +702,16 @@ function mapQuranGoal(
     typeof goal.targetValue === "number"
       ? goal.targetValue
       : Number(goal.targetValue);
+  // Figma chip for recitation-by-surah is "N surahs" (selected count), not
+  // monthly recitation total.
   const totalValue =
     isJuzRecitation && juzRange
       ? countJuzInRange(juzRange.from, juzRange.to)
-      : Number.isFinite(parsedTarget)
-        ? parsedTarget
-        : items.reduce((sum, item) => sum + (item.targetCount ?? 0), 0);
+      : isSurahRecitation
+        ? items.length
+        : Number.isFinite(parsedTarget)
+          ? parsedTarget
+          : items.reduce((sum, item) => sum + (item.targetCount ?? 0), 0);
 
   // Hide unselected recitation/memorization metrics (e.g. "0 juz", "0 completions")
   // so Review & Confirm only lists goals the user actually configured.
@@ -681,22 +805,19 @@ function mapSadaqahGoal(
       },
     );
   } else if (goal.sadaqahType === "VOLUNTEERING") {
-    // Backend stores minutes — header chip only (no sub-row)
-    totalValue = Math.max(0, Math.round((goal.targetAmount ?? 0) / 60));
-  } else if (goal.sadaqahType === "MISSED_ZAKAT") {
-    const currency = goal.currencyCode ?? "SAR";
-    selectedGoals.push({
-      id: 1,
-      name: "amount",
-      label: t("monthlyGoalPlanner.amount"),
-      value: formatReviewCurrencyAmount(currency, goal.targetAmount ?? 0),
-    });
-    totalValue = goal.targetAmount ?? 0;
+    // API stores hours (`targetUnit: "HOURS"`). Legacy minutes → hours.
+    const amount = goal.targetAmount ?? 0;
+    const unit = (goal.targetUnit ?? "HOURS").toUpperCase();
+    totalValue = Math.max(
+      0,
+      Math.round(unit === "MINUTES" ? amount / 60 : amount),
+    );
   } else if (
+    goal.sadaqahType === "MISSED_ZAKAT" ||
     goal.sadaqahType === "LILLAH" ||
     goal.sadaqahType === "SADAQAH_JARIYAH"
   ) {
-    // Header amount only (no sub-row) — same pattern as Quran listening
+    // Header amount only (no "Amount" sub-row) — same as Lilah / Jariyah
     totalValue = goal.targetAmount ?? 0;
   } else if (goal.sadaqahType === "FIDYA") {
     // Header meals chip only (no sub-row)
@@ -739,7 +860,7 @@ export function mapReviewFromGoalCycle(
     sections.push({
       id: 1,
       name: "prayerGoals",
-      label: t("monthlyGoalPlanner.tabPrayer"),
+      label: t("monthlyGoalPlanner.reviewSectionPrayer"),
       appliedGoals: prayerGoals,
     });
   }
@@ -755,7 +876,7 @@ export function mapReviewFromGoalCycle(
     sections.push({
       id: 2,
       name: "quranGoals",
-      label: t("monthlyGoalPlanner.tabQuran"),
+      label: t("monthlyGoalPlanner.reviewSectionQuran"),
       appliedGoals: quranGoals,
     });
   }
@@ -771,7 +892,7 @@ export function mapReviewFromGoalCycle(
     sections.push({
       id: 3,
       name: "fastingGoals",
-      label: t("monthlyGoalPlanner.tabFasting"),
+      label: t("monthlyGoalPlanner.reviewSectionFasting"),
       appliedGoals: fastingGoals,
     });
   }
@@ -787,7 +908,7 @@ export function mapReviewFromGoalCycle(
     sections.push({
       id: 4,
       name: "sadaqahGoals",
-      label: t("monthlyGoalPlanner.tabSadaqah"),
+      label: t("monthlyGoalPlanner.reviewSectionSadaqah"),
       appliedGoals: sadaqahGoals,
     });
   }

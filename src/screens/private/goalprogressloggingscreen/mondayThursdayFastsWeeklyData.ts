@@ -11,13 +11,29 @@ import {
   normalizeDateString,
 } from "./mondayThursdayFastsData";
 
+/**
+ * Day ring states aligned to Mon & Thu Fasts Figma (backend plan/log/menstruation).
+ */
 export type MondayThursdayFastDayState =
-  | "inactive"
+  /** #1 Future unplanned — grey outline */
+  | "future"
+  /** #2 Today, not a planned Mon/Thu — grey outline + today chip */
   | "today"
+  /** #3 Today, logging disabled — dimmed grey outline + today chip */
   | "todayDisabled"
+  /** #4 Past disabled (booked / unavailable) — faint grey outline */
+  | "disabledPast"
+  /** #14 Past, no activity — small solid grey (“Grey day”) */
+  | "pastNeutral"
+  /** #5 Future planned Mon/Thu — seagreen outline */
   | "planned"
+  /** #6 Today’s planned Mon/Thu not logged — seagreen outline + today chip */
+  | "plannedToday"
+  /** #7 / #8 Logged completed fast — solid seagreen + check */
   | "completed"
+  /** #9 User skipped planned fast — yellow warning in outline */
   | "missed"
+  /** #15 After 100% goal — faded / blur outline */
   | "goalAchieved";
 
 export type MondayThursdayFastDayProgress = {
@@ -25,8 +41,34 @@ export type MondayThursdayFastDayProgress = {
   date: string;
   state: MondayThursdayFastDayState;
   isToday: boolean;
+  /** Planned Mon or Thu for this goal */
   isSelected: boolean;
+  isMenstruating: boolean;
+  /** Completed kept-day that can be undone */
+  canDelete: boolean;
+  /** Other fasting goal holding this date (`WHITE_DAYS`, …). */
+  bookedFor?: string | null;
+  /** Status of that other goal’s booking (`PLANNED`, `MISSED`, …). */
+  bookedStatus?: string | null;
 };
+
+/**
+ * Menstruating dates for the Mon & Thu dashboard.
+ * Replace / hydrate from backend when menstruation periods are integrated.
+ */
+let mondayThursdayMenstruatingDates: string[] = [];
+
+export function setMondayThursdayMenstruatingDates(dates: string[]): void {
+  mondayThursdayMenstruatingDates = dates.map(normalizeDateString);
+}
+
+export function getMondayThursdayMenstruatingDates(): string[] {
+  return [...mondayThursdayMenstruatingDates];
+}
+
+export function isMondayThursdayMenstruatingDate(date: string): boolean {
+  return mondayThursdayMenstruatingDates.includes(normalizeDateString(date));
+}
 
 export type MondayThursdayFastWeekSummary = {
   weekDays: MondayThursdayFastDayProgress[];
@@ -47,7 +89,13 @@ export type MondayThursdayFastWeekSummary = {
     | "stayConsistent"
     | "planNext";
   motivationalQuoteParams?: Record<string, number>;
+  /** When set (frame API), overrides key-based copy. */
+  motivationalQuote?: string;
   showPreviousWeekStat: boolean;
+  /** Frame `comparison` signed delta; `null` = week 1 / no comparison. */
+  vsLastWeek: number | null;
+  /** Frame `comparison.label` for the footer badge. */
+  vsLastWeekDisplay: string | null;
 };
 
 export type MondayThursdayFastCycleSummary = {
@@ -143,7 +191,7 @@ function resolveDayState(
 
   if (!isSelected) {
     if (normalizedDate > normalizedToday) {
-      return "inactive";
+      return "future";
     }
     if (normalizedDate === normalizedToday) {
       if (isMondayThursdayFastLoggingDisabledToday()) {
@@ -151,14 +199,18 @@ function resolveDayState(
       }
       return "today";
     }
-    return "inactive";
+    return "pastNeutral";
   }
 
+  // Planned date already covered by an early log elsewhere — treat as inactive past/future.
   if (isMondayThursdayFastCompletedEarlyOnSelectedDate(normalizedDate)) {
     if (normalizedDate > normalizedToday) {
       return "planned";
     }
-    return "inactive";
+    if (normalizedDate === normalizedToday) {
+      return "plannedToday";
+    }
+    return "pastNeutral";
   }
 
   const status = getMondayThursdayFastStatus(normalizedDate);
@@ -178,7 +230,7 @@ function resolveDayState(
     if (status === "missed") {
       return "missed";
     }
-    return "planned";
+    return "plannedToday";
   }
 
   if (status === "missed") {
@@ -299,17 +351,25 @@ function buildWeekDays(
     ),
   );
 
+  const normalizedToday = normalizeDateString(today);
+
   return Array.from({ length: 7 }, (_, index) => {
     const date = addDays(weekStart, index);
     const normalizedDate = normalizeDateString(date);
     const isSelected = selectedInWeek.has(normalizedDate);
+    const state = resolveDayState(normalizedDate, today, isSelected);
 
     return {
       day: getDayLabel(normalizedDate),
       date: normalizedDate,
-      state: resolveDayState(normalizedDate, today, isSelected),
-      isToday: normalizedDate === normalizeDateString(today),
+      state,
+      isToday: normalizedDate === normalizedToday,
       isSelected,
+      isMenstruating: isMondayThursdayMenstruatingDate(normalizedDate),
+      canDelete:
+        state === "completed" &&
+        isMondayThursdayFastLogCompletedOnDate(normalizedDate) &&
+        normalizedDate <= normalizedToday,
     };
   });
 }
@@ -387,6 +447,11 @@ function buildWeekSummary(
       previousWeekCompletedCount,
     ),
     showPreviousWeekStat: weekIndex > 0,
+    vsLastWeek:
+      weekIndex > 0
+        ? completedFastsThisWeek - previousWeekCompletedCount
+        : null,
+    vsLastWeekDisplay: null,
   };
 }
 

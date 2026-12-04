@@ -9,10 +9,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
-import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTranslation } from "react-i18next";
@@ -29,13 +29,14 @@ import {
   TickIconWithGreenBg,
 } from "@/assets/icons";
 import WarningModal from "@/components/atoms/WarningModal";
+import { ms } from "@/src/utils/responsive";
 
 const EMPTY_SURAHS: QuranSurahOption[] = [];
 const EMPTY_HIZBS: QuranHizbOption[] = [];
 const EMPTY_JUZS: QuranJuzOption[] = [];
 /** Fixed height viewport so nested FlatList scrolls inside the bottom sheet. */
 const METRIC_LIST_HEIGHT = Math.min(
-  320,
+  ms(320),
   Math.round(Dimensions.get("window").height * 0.4),
 );
 
@@ -101,6 +102,8 @@ export const MetricSelectionComponent = ({
   onDeleteSavedItem?: (args: {
     itemType: "SURAH" | "JUZ" | "HIZB" | "COMPLETION";
     itemNumber: number;
+    /** Resulting metric value after this delete (keeps parent snapshots in sync). */
+    nextMetricValue?: any;
   }) => Promise<void>;
   isDeletingItem?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
@@ -112,7 +115,7 @@ export const MetricSelectionComponent = ({
   /** True when this metric has been successfully saved (persists after collapsing). */
   isSaved?: boolean;
   /** Scroll parent list so this input stays visible above the keyboard. */
-  onInputFocus?: () => void;
+  onInputFocus?: (layout?: { windowY: number; inputHeight: number }) => void;
 }) => {
   const { t } = useTranslation();
   const isMemorizationSurah =
@@ -206,8 +209,9 @@ export const MetricSelectionComponent = ({
     }
 
     toggleSurah(id);
-    if (!isChecked && !isMemorizationSurah) {
-      ensureSetting(id);
+    // Select or unselect → same first-open defaults (daily + times 0).
+    if (!isMemorizationSurah) {
+      resetSurahSettingToDefault(id);
     }
   };
 
@@ -279,21 +283,182 @@ export const MetricSelectionComponent = ({
   };
 
   /** Instantly clear a default "0" before React re-renders on focus. */
-  const metricInputRefs = useRef<
-    Record<string, { setNativeProps?: (p: object) => void } | null | undefined>
+  const metricInputRefs = useRef<Record<string, TextInput | null>>({});
+  /** First key after select-all: append (native would replace); backspace clears. */
+  const appendOnNextInputRef = useRef<Record<string, boolean>>({});
+  const prevValueOnFocusRef = useRef<Record<string, string>>({});
+  /** Keep-visible scroll blurs briefly — delay clearing append so the first key still appends. */
+  const appendBlurClearTimersRef = useRef<
+    Record<string, ReturnType<typeof setTimeout>>
   >({});
-  const clearZeroOnTouch = (key: string, isZero: boolean) => {
+  /** Report layout once for parent keep-visible — no late remeasure (avoids overscroll). */
+  const reportInputFocusLayout = useCallback(
+    (key: string) => {
+      const node = metricInputRefs.current[key];
+      if (!node?.measureInWindow) {
+        onInputFocus?.();
+        return;
+      }
+      node.measureInWindow((_x, y, _w, h) => {
+        onInputFocus?.({ windowY: y, inputHeight: Math.max(h, 1) });
+      });
+    },
+    [onInputFocus],
+  );
+  const notifyInputFocused = useCallback(
+    (key: string) => {
+      onNestedScrollActiveChange?.(false);
+      // Mark goal focused immediately so keyboard-show can arm a single scroll.
+      onInputFocus?.();
+      requestAnimationFrame(() => reportInputFocusLayout(key));
+    },
+    [onInputFocus, onNestedScrollActiveChange, reportInputFocusLayout],
+  );
+  const cancelAppendBlurClear = useCallback((key: string) => {
+    const timer = appendBlurClearTimersRef.current[key];
+    if (timer) {
+      clearTimeout(timer);
+      delete appendBlurClearTimersRef.current[key];
+    }
+  }, []);
+  /** Empty / zero display → clear so "0" is gone on focus. */
+  const clearZeroOnFocus = useCallback((key: string, isZero: boolean) => {
     if (!isZero) return;
+    cancelAppendBlurClear(key);
+    appendOnNextInputRef.current[key] = false;
+    prevValueOnFocusRef.current[key] = "";
     metricInputRefs.current[key]?.setNativeProps?.({
       text: "",
       placeholder: "",
     });
     setInputFocused(key, true);
+  }, [cancelAppendBlurClear]);
+  /**
+   * Non-zero digits → select all so backspace clears; typing appends then drops
+   * selection (see resolveAppendDigits).
+   */
+  const selectAllOnFocus = useCallback(
+    (key: string, text: string) => {
+      const textLength = text.length;
+      if (textLength <= 0) return;
+      cancelAppendBlurClear(key);
+      appendOnNextInputRef.current[key] = true;
+      prevValueOnFocusRef.current[key] = text;
+      requestAnimationFrame(() => {
+        metricInputRefs.current[key]?.setNativeProps?.({
+          selection: { start: 0, end: textLength },
+        });
+        // Android keep-visible / selectTextOnFocus can drop selection — re-apply.
+        setTimeout(() => {
+          if (!appendOnNextInputRef.current[key]) return;
+          metricInputRefs.current[key]?.setNativeProps?.({
+            selection: { start: 0, end: textLength },
+          });
+        }, 80);
+      });
+    },
+    [cancelAppendBlurClear],
+  );
+  /** Cancel delayed end-caret so blur doesn't leave the field scrolled/clipped. */
+  const caretTokenRef = useRef<Record<string, number>>({});
+  const cancelCaretPlacement = useCallback((key: string) => {
+    caretTokenRef.current[key] = (caretTokenRef.current[key] ?? 0) + 1;
+  }, []);
+  /** Pin caret at end after append so the next digit continues at the end. */
+  const placeCaretAtEnd = useCallback((key: string, len: number) => {
+    const token = (caretTokenRef.current[key] =
+      (caretTokenRef.current[key] ?? 0) + 1);
+    const apply = () => {
+      if (caretTokenRef.current[key] !== token) return;
+      metricInputRefs.current[key]?.setNativeProps?.({
+        selection: { start: len, end: len },
+      });
+    };
+    requestAnimationFrame(() => {
+      apply();
+      requestAnimationFrame(apply);
+      setTimeout(apply, 50);
+    });
+  }, []);
+  /** On blur: cancel pending end-caret and reset scroll so digits aren't clipped. */
+  const resetSelectionOnBlur = useCallback(
+    (key: string) => {
+      cancelCaretPlacement(key);
+      metricInputRefs.current[key]?.setNativeProps?.({
+        selection: { start: 0, end: 0 },
+      });
+    },
+    [cancelCaretPlacement],
+  );
+  /**
+   * While select-all is active, native replace → force append; backspace → "".
+   * Clears the append flag and drops selection after the first change.
+   */
+  const resolveAppendDigits = useCallback(
+    (key: string, text: string) => {
+      const digitsOnly = text.replace(/[^0-9]/g, "");
+      const prev = (prevValueOnFocusRef.current[key] ?? "").replace(
+        /[^0-9]/g,
+        "",
+      );
+      const pending = !!appendOnNextInputRef.current[key];
+
+      if (!pending) {
+        return digitsOnly;
+      }
+
+      appendOnNextInputRef.current[key] = false;
+      let next = digitsOnly;
+      if (digitsOnly === "") {
+        next = "";
+      } else if (
+        prev.length > 0 &&
+        !digitsOnly.startsWith(prev) &&
+        digitsOnly !== prev
+      ) {
+        next = prev + digitsOnly;
+      }
+      prevValueOnFocusRef.current[key] = next;
+      placeCaretAtEnd(key, next.length);
+      return next;
+    },
+    [placeCaretAtEnd],
+  );
+  /**
+   * Delay clearing the append flag — parent keep-visible scroll often blurs
+   * then refocuses before the user types.
+   */
+  const scheduleAppendFlagClearOnBlur = useCallback(
+    (key: string) => {
+      cancelAppendBlurClear(key);
+      appendBlurClearTimersRef.current[key] = setTimeout(() => {
+        appendOnNextInputRef.current[key] = false;
+        delete appendBlurClearTimersRef.current[key];
+      }, 350);
+    },
+    [cancelAppendBlurClear],
+  );
+  const clearZeroOnTouch = (key: string, isZero: boolean) => {
+    clearZeroOnFocus(key, isZero);
   };
 
-  // Hydrate from backend detail once per goal-type load
+  // Hydrate from backend detail (or parent snapshot) once per goal-type load.
+  // Do not wait on loading when we already have selections to show — otherwise
+  // expanding a just-saved metric flashes empty until the detail refetch ends.
   useEffect(() => {
-    if (!isActiveMetric || isLoadingOptions) return;
+    if (!isActiveMetric) return;
+
+    const hasSeedSelections =
+      (initialSelectedSurahs?.length ?? 0) > 0 ||
+      (initialSelectedHizbs?.length ?? 0) > 0 ||
+      (initialSelectedJuzs?.length ?? 0) > 0 ||
+      (initialJuzRange != null &&
+        (initialJuzRange.start > 0 || initialJuzRange.end > 0)) ||
+      (initialCompletion != null && initialCompletion > 0) ||
+      (initialSurahSettings != null &&
+        Object.keys(initialSurahSettings).length > 0);
+
+    if (isLoadingOptions && !hasSeedSelections) return;
 
     const hydrateKey = [
       item.name,
@@ -324,7 +489,7 @@ export const MetricSelectionComponent = ({
       setJuzStart(initialJuzRange.start);
       setJuzEnd(initialJuzRange.end);
       setJuzEndText(String(initialJuzRange.end));
-    } else if (isRecitationJuz) {
+    } else if (isRecitationJuz && !hasSeedSelections) {
       resetRecitationJuzInputs();
     }
     if (initialSelectedJuzs?.length) {
@@ -493,6 +658,14 @@ export const MetricSelectionComponent = ({
     });
   };
 
+  /** Same defaults as first open: daily + times 0 (visible "0" placeholder). */
+  const resetSurahSettingToDefault = (id: number) => {
+    setSurahSettings((prev) => ({
+      ...prev,
+      [id]: { frequency: "daily", times: 0 },
+    }));
+  };
+
   const updateSurahSetting = (
     id: number,
     changes: Partial<{
@@ -528,17 +701,21 @@ export const MetricSelectionComponent = ({
   };
 
   const deleteHizb = async (id: number) => {
+    const nextHizbs = selectedHizbs.filter((x) => x !== id);
     const wasSaved = isHizbSavedOnBackend(id);
     if (wasSaved && onDeleteSavedItem) {
       try {
-        await onDeleteSavedItem({ itemType: "HIZB", itemNumber: id });
+        await onDeleteSavedItem({
+          itemType: "HIZB",
+          itemNumber: id,
+          nextMetricValue: { selectedHizbs: nextHizbs },
+        });
       } catch {
         return;
       }
       setDeletedSavedHizbIds((prev) => [...prev, id]);
     }
 
-    const nextHizbs = selectedHizbs.filter((x) => x !== id);
     setSelectedHizbs(nextHizbs);
 
     cleanBaselineRef.current = buildDirtySnapshot(
@@ -554,19 +731,29 @@ export const MetricSelectionComponent = ({
   };
 
   const deleteJuz = async (id: number) => {
+    const nextJuzs = selectedJuzs.filter((x) => x !== id);
+    const nextStart = nextJuzs.length > 0 ? Math.min(...nextJuzs) : 0;
+    const nextEnd = nextJuzs.length > 0 ? Math.max(...nextJuzs) : 0;
     const wasSaved =
       getSavedJuzIdsOnBackend().includes(id) &&
       !deletedSavedJuzIds.includes(id);
     if (wasSaved && onDeleteSavedItem) {
       try {
-        await onDeleteSavedItem({ itemType: "JUZ", itemNumber: id });
+        await onDeleteSavedItem({
+          itemType: "JUZ",
+          itemNumber: id,
+          nextMetricValue: {
+            selectedJuzs: nextJuzs,
+            start: nextStart,
+            end: nextEnd,
+          },
+        });
       } catch {
         return;
       }
       setDeletedSavedJuzIds((prev) => [...prev, id]);
     }
 
-    const nextJuzs = selectedJuzs.filter((x) => x !== id);
     setSelectedJuzs(nextJuzs);
 
     cleanBaselineRef.current = buildDirtySnapshot(
@@ -582,19 +769,25 @@ export const MetricSelectionComponent = ({
   };
 
   const deleteSurah = async (id: number) => {
+    const nextSurahs = selectedSurahs.filter((x) => x !== id);
+    const nextSettings = { ...surahSettings };
+    delete nextSettings[id];
     const wasSaved = isSurahSavedOnBackend(id);
     if (wasSaved && onDeleteSavedItem) {
       try {
-        await onDeleteSavedItem({ itemType: "SURAH", itemNumber: id });
+        await onDeleteSavedItem({
+          itemType: "SURAH",
+          itemNumber: id,
+          nextMetricValue: {
+            selectedSurahs: nextSurahs,
+            surahSettings: nextSettings,
+          },
+        });
       } catch {
         return;
       }
       setDeletedSavedSurahIds((prev) => [...prev, id]);
     }
-
-    const nextSurahs = selectedSurahs.filter((x) => x !== id);
-    const nextSettings = { ...surahSettings };
-    delete nextSettings[id];
 
     setSelectedSurahs(nextSurahs);
     setSurahSettings(nextSettings);
@@ -626,8 +819,18 @@ export const MetricSelectionComponent = ({
           })();
       if (onDeleteSavedItem && saved.length > 0) {
         try {
-          for (const n of saved) {
-            await onDeleteSavedItem({ itemType: "JUZ", itemNumber: n });
+          for (let i = 0; i < saved.length; i += 1) {
+            const n = saved[i];
+            const remaining = saved.slice(i + 1);
+            await onDeleteSavedItem({
+              itemType: "JUZ",
+              itemNumber: n,
+              nextMetricValue: {
+                selectedJuzs: remaining,
+                start: remaining.length > 0 ? Math.min(...remaining) : 0,
+                end: remaining.length > 0 ? Math.max(...remaining) : 0,
+              },
+            });
           }
         } catch {
           return;
@@ -640,8 +843,22 @@ export const MetricSelectionComponent = ({
     const savedEnd = initialJuzRange?.end ?? savedStart;
     if (onDeleteSavedItem && savedStart > 0 && savedEnd > 0) {
       try {
-        for (let n = savedStart; n <= savedEnd; n += 1) {
-          await onDeleteSavedItem({ itemType: "JUZ", itemNumber: n });
+        const rangeIds = Array.from(
+          { length: Math.max(0, savedEnd - savedStart + 1) },
+          (_, i) => savedStart + i,
+        );
+        for (let i = 0; i < rangeIds.length; i += 1) {
+          const n = rangeIds[i];
+          const remaining = rangeIds.slice(i + 1);
+          await onDeleteSavedItem({
+            itemType: "JUZ",
+            itemNumber: n,
+            nextMetricValue: {
+              selectedJuzs: remaining,
+              start: remaining.length > 0 ? Math.min(...remaining) : 0,
+              end: remaining.length > 0 ? Math.max(...remaining) : 0,
+            },
+          });
         }
       } catch {
         return;
@@ -658,6 +875,7 @@ export const MetricSelectionComponent = ({
         await onDeleteSavedItem({
           itemType: "COMPLETION",
           itemNumber: initialCompletion || quranCompletion || 1,
+          nextMetricValue: 0,
         });
       } catch {
         return;
@@ -765,7 +983,12 @@ export const MetricSelectionComponent = ({
   };
 
   const handleJuzStartChange = (v: string) => {
-    const digits = normalizeJuzDigitDraft(v);
+    const appended = resolveAppendDigits("juz-start", v);
+    // Keep full append result for clamp (avoid slice(0,2) dropping the new digit).
+    const digits =
+      appended.length > 2
+        ? appended.replace(/^0+/, "") || "0"
+        : normalizeJuzDigitDraft(appended);
     if (digits === "" || digits === "0") {
       setJuzStart(0);
       return;
@@ -781,7 +1004,11 @@ export const MetricSelectionComponent = ({
   };
 
   const handleJuzEndChange = (v: string) => {
-    const digits = normalizeJuzDigitDraft(v);
+    const appended = resolveAppendDigits("juz-end", v);
+    const digits =
+      appended.length > 2
+        ? appended.replace(/^0+/, "") || "0"
+        : normalizeJuzDigitDraft(appended);
     if (digits === "") {
       setJuzEndText("");
       setJuzEnd(0);
@@ -868,7 +1095,9 @@ export const MetricSelectionComponent = ({
             : displayJuzEnd && displayJuzEnd > 0
               ? 1
               : 0;
-        const end = displayJuzEnd && displayJuzEnd > 0 ? displayJuzEnd : start;
+        // Keep end unset while the user is still filling "from" only —
+        // matching end to start here caused the To field to auto-fill.
+        const end = displayJuzEnd && displayJuzEnd > 0 ? displayJuzEnd : 0;
         payload = {
           metric: "juz",
           value: { start, end },
@@ -914,13 +1143,13 @@ export const MetricSelectionComponent = ({
       >
         <Pressable
           onPress={handleMetricPress}
-          style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+          style={{ flexDirection: "row", alignItems: "center", gap: ms(8) }}
         >
           <Text style={styles.metrixName}>{item.title}</Text>
           {item.name === selectedMetric ? (
-            <ChevronUpIcon />
+            <ChevronUpIcon width={ms(10)} height={ms(6)} />
           ) : isSaved ? (
-            <ChevronDownIcon />
+            <ChevronDownIcon width={ms(10)} height={ms(6)} />
           ) : null}
         </Pressable>
 
@@ -930,21 +1159,21 @@ export const MetricSelectionComponent = ({
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: Colors.light.green,
-              borderRadius: 30,
-              height: 24,
-              width: 24,
+              borderRadius: ms(30),
+              height: ms(24),
+              width: ms(24),
             }}
           >
-            <TickIconWithGreenBg />
+            <TickIconWithGreenBg width={ms(12)} height={ms(9)} />
           </View>
         ) : (
-          <AntDesign name="plus-circle" color={Colors.light.white} size={20} />
+          <AntDesign name="plus-circle" color={Colors.light.white} size={ms(20)} />
         )}
       </Pressable>
-      <TopSpace top={20} />
+      <TopSpace top={ms(20)} />
 
       {selectedMetric === item.name && isLoadingOptions && (
-        <View style={{ paddingVertical: 16, alignItems: "center" }}>
+        <View style={{ paddingVertical: ms(16), alignItems: "center" }}>
           <ActivityIndicator color={Colors.light.green} />
         </View>
       )}
@@ -1012,20 +1241,20 @@ export const MetricSelectionComponent = ({
                                 ? Colors.light.green
                                 : "transparent",
                               borderWidth: checked ? 0 : 1,
-                              marginTop: 2,
+                              marginTop: ms(2),
                             },
                           ]}
                         >
-                          {checked && <CheckBoxTickIcon />}
+                          {checked && <CheckBoxTickIcon width={ms(9)} height={ms(6)} />}
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text
                             style={{
                               color: Colors.light.white,
-                              fontSize: 14,
+                              fontSize: ms(14),
                               fontFamily: fonts.primary.regular,
                               letterSpacing: 0.1,
-                              lineHeight: 20,
+                              lineHeight: ms(20),
                             }}
                           >
                             {s.surahTitle}
@@ -1039,7 +1268,7 @@ export const MetricSelectionComponent = ({
                       </View>
                       {checked && !isMemorizationSurah ? (
                         <View style={styles.surahTrailingIconSlot}>
-                          <ChevronUpIcon />
+                          <ChevronUpIcon width={ms(10)} height={ms(6)} />
                         </View>
                       ) : null}
                     </Pressable>
@@ -1090,7 +1319,7 @@ export const MetricSelectionComponent = ({
                           </View>
                         </View>
 
-                        <TopSpace top={12} />
+                        <TopSpace top={ms(12)} />
                         <View style={styles.surahEnterTimesRow}>
                           <View style={styles.surahTrailingIconSlot} />
                           <Text style={styles.surahEnterTimesLabel}>
@@ -1108,10 +1337,14 @@ export const MetricSelectionComponent = ({
                           <View style={styles.surahTrailingIconSlot}>
                             <Pressable
                               onPress={() => {
-                                openDeleteConfirm({
-                                  kind: "SURAH",
-                                  itemNumber: s.id,
-                                });
+                                if (isSurahSavedOnBackend(s.id)) {
+                                  openDeleteConfirm({
+                                    kind: "SURAH",
+                                    itemNumber: s.id,
+                                  });
+                                  return;
+                                }
+                                void deleteSurah(s.id);
                               }}
                               disabled={isDeletingItem}
                               style={{
@@ -1119,24 +1352,29 @@ export const MetricSelectionComponent = ({
                               }}
                               hitSlop={8}
                             >
-                              <BinIcon />
+                              <BinIcon width={ms(13)} height={ms(14)} />
                             </Pressable>
                           </View>
                         </View>
 
-                        <TopSpace top={8} />
+                        <TopSpace top={ms(8)} />
                         <View style={styles.surahTimesInputRow}>
-                          <BottomSheetTextInput
+                          <TextInput
                             ref={(r) => {
                               metricInputRefs.current[`surah-${s.id}`] = r;
                             }}
+                            // Unfocused: always show "0" when empty (first-open look).
+                            // Focused: clear to "" so typing isn't stuck behind a 0.
                             value={
-                              timesValue > 0
-                                ? String(timesValue)
-                                : ""
+                              focusedInputs[`surah-${s.id}`]
+                                ? timesValue > 0
+                                  ? String(timesValue)
+                                  : ""
+                                : String(timesValue || 0)
                             }
                             onChangeText={(v) => {
-                              const digits = v.replace(/[^0-9]/g, "");
+                              const key = `surah-${s.id}`;
+                              const digits = resolveAppendDigits(key, v);
                               if (digits === "") {
                                 updateSurahSetting(s.id, { times: 0 });
                                 return;
@@ -1148,6 +1386,8 @@ export const MetricSelectionComponent = ({
                               updateSurahSetting(s.id, { times: clamped });
                             }}
                             keyboardType="numeric"
+                            // Use selectAllOnFocus + append guard (native selectTextOnFocus races).
+                            selectTextOnFocus={false}
                             onTouchStart={() =>
                               clearZeroOnTouch(
                                 `surah-${s.id}`,
@@ -1155,17 +1395,22 @@ export const MetricSelectionComponent = ({
                               )
                             }
                             onFocus={() => {
-                              setInputFocused(`surah-${s.id}`, true);
-                              // Parent sheet scroll is disabled while touching this
-                              // nested list — turn it back on, then scroll both lists.
-                              onNestedScrollActiveChange?.(false);
-                              onInputFocus?.();
-                              requestAnimationFrame(() => {
+                              const key = `surah-${s.id}`;
+                              const isZero = !(timesValue > 0);
+                              setInputFocused(key, true);
+                              clearZeroOnFocus(key, isZero);
+                              if (!isZero) {
+                                selectAllOnFocus(key, String(timesValue));
+                              }
+                              // Parent FlatList clears the keyboard. Defer nested
+                              // scroll so it does not stack with keep-visible.
+                              notifyInputFocused(key);
+                              setTimeout(() => {
                                 try {
                                   surahListRef.current?.scrollToIndex({
                                     index: surahIndex,
                                     animated: true,
-                                    viewPosition: 0.15,
+                                    viewPosition: 0.35,
                                   });
                                 } catch {
                                   surahListRef.current?.scrollToOffset({
@@ -1173,19 +1418,20 @@ export const MetricSelectionComponent = ({
                                     animated: true,
                                   });
                                 }
-                              });
+                              }, 360);
                             }}
-                            onBlur={() =>
-                              setInputFocused(`surah-${s.id}`, false)
-                            }
+                            onBlur={() => {
+                              const key = `surah-${s.id}`;
+                              resetSelectionOnBlur(key);
+                              scheduleAppendFlagClearOnBlur(key);
+                              setInputFocused(key, false);
+                            }}
                             textAlignVertical="center"
                             style={[
                               styles.timesInput,
                               timesValue > 0 && styles.timesInputFilled,
                             ]}
-                            placeholder={
-                              focusedInputs[`surah-${s.id}`] ? "" : "0"
-                            }
+                            placeholder=""
                             placeholderTextColor={Colors.light.white}
                           />
                           <Text style={styles.surahTimesFrequencyLabel}>
@@ -1201,7 +1447,7 @@ export const MetricSelectionComponent = ({
                           </Text>
                         </View>
 
-                        <TopSpace top={12} />
+                        <TopSpace top={ms(12)} />
                         <View style={styles.surahFormulaBlock}>
                           <Text style={[styles.surahFormulaPrimary]}>
                             ({" "}
@@ -1211,7 +1457,7 @@ export const MetricSelectionComponent = ({
                             )}
                             )*
                           </Text>
-                          <TopSpace top={4} />
+                          <TopSpace top={ms(4)} />
                           <Text style={styles.surahFormulaSecondary}>
                             *
                             {t(
@@ -1283,20 +1529,20 @@ export const MetricSelectionComponent = ({
                               ? Colors.light.green
                               : "transparent",
                             borderWidth: checked ? 0 : 1,
-                            marginTop: 2,
+                            marginTop: ms(2),
                           },
                         ]}
                       >
-                        {checked && <CheckBoxTickIcon />}
+                        {checked && <CheckBoxTickIcon width={ms(9)} height={ms(6)} />}
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text
                           style={{
                             color: Colors.light.white,
-                            fontSize: 14,
+                            fontSize: ms(14),
                             fontFamily: fonts.primary.regular,
                             letterSpacing: 0.1,
-                            lineHeight: 20,
+                            lineHeight: ms(20),
                           }}
                         >
                           {juz.juzName}
@@ -1324,8 +1570,8 @@ export const MetricSelectionComponent = ({
                 flexDirection: "row",
                 // alignItems: "center",
                 justifyContent: "space-between",
-                paddingRight: 4,
-                paddingTop: 10,
+                paddingRight: ms(4),
+                paddingTop: ms(10),
               }}
             >
               <Text
@@ -1334,9 +1580,9 @@ export const MetricSelectionComponent = ({
                   color: Colors.light.white,
                   fontFamily: fonts.primary.regular,
                   fontWeight: "400",
-                  fontSize: 12,
+                  fontSize: ms(12),
                   opacity: 0.7,
-                  lineHeight: 20,
+                  lineHeight: ms(20),
                   letterSpacing: 0.1,
                 }}
               >
@@ -1344,28 +1590,35 @@ export const MetricSelectionComponent = ({
               </Text>
               <Pressable
                 onPress={() => {
-                  openDeleteConfirm({ kind: "JUZ" });
+                  const savedIds = getSavedJuzIdsOnBackend().filter(
+                    (id) => !deletedSavedJuzIds.includes(id),
+                  );
+                  if (savedIds.length > 0) {
+                    openDeleteConfirm({ kind: "JUZ" });
+                    return;
+                  }
+                  void clearJuzSelection();
                 }}
                 disabled={isDeletingItem}
                 style={{ opacity: isDeletingItem ? 0.5 : 1 }}
                 hitSlop={8}
               >
-                <BinIcon />
+                <BinIcon width={ms(13)} height={ms(14)} />
               </Pressable>
             </View>
             <View
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 8,
-                marginTop: 12,
+                gap: ms(8),
+                marginTop: ms(12),
                 alignSelf: "center",
               }}
             >
               <Text
                 style={{
                   fontWeight: "400",
-                  fontSize: 14,
+                  fontSize: ms(14),
                   fontFamily: fonts.primary.regular,
                   color: Colors.light.white,
                 }}
@@ -1373,7 +1626,7 @@ export const MetricSelectionComponent = ({
                 {t("monthlyGoalPlanner.quranMetrics.fromJuz")}
               </Text>
               <View style={styles.juzRangeInputWrap}>
-                <BottomSheetTextInput
+                <TextInput
                   ref={(r) => {
                     metricInputRefs.current["juz-start"] = r;
                   }}
@@ -1385,16 +1638,22 @@ export const MetricSelectionComponent = ({
                   onChangeText={handleJuzStartChange}
                   keyboardType="numeric"
                   maxLength={2}
-                  selectTextOnFocus
+                  selectTextOnFocus={false}
                   onTouchStart={() =>
                     clearZeroOnTouch("juz-start", juzStart === 0)
                   }
                   onFocus={() => {
+                    const isZero = juzStart === 0;
                     setInputFocused("juz-start", true);
-                    onNestedScrollActiveChange?.(false);
-                    onInputFocus?.();
+                    clearZeroOnFocus("juz-start", isZero);
+                    if (!isZero) {
+                      selectAllOnFocus("juz-start", String(juzStart));
+                    }
+                    notifyInputFocused("juz-start");
                   }}
                   onBlur={() => {
+                    resetSelectionOnBlur("juz-start");
+                    scheduleAppendFlagClearOnBlur("juz-start");
                     setInputFocused("juz-start", false);
                     enforceJuzStart(String(juzStart));
                   }}
@@ -1418,7 +1677,7 @@ export const MetricSelectionComponent = ({
               <Text
                 style={{
                   fontWeight: "400",
-                  fontSize: 14,
+                  fontSize: ms(14),
                   fontFamily: fonts.primary.regular,
                   color: Colors.light.white,
                 }}
@@ -1426,7 +1685,7 @@ export const MetricSelectionComponent = ({
                 {t("monthlyGoalPlanner.quranMetrics.toJuz")}
               </Text>
               <View style={styles.juzRangeInputWrap}>
-                <BottomSheetTextInput
+                <TextInput
                   ref={(r) => {
                     metricInputRefs.current["juz-end"] = r;
                   }}
@@ -1440,17 +1699,27 @@ export const MetricSelectionComponent = ({
                   onChangeText={handleJuzEndChange}
                   keyboardType="numeric"
                   maxLength={2}
-                  selectTextOnFocus
+                  selectTextOnFocus={false}
                   onTouchStart={() =>
-                    clearZeroOnTouch("juz-end", juzEndText === "0" || !juzEndText)
+                    clearZeroOnTouch(
+                      "juz-end",
+                      juzEndText === "0" || !juzEndText,
+                    )
                   }
                   onFocus={() => {
+                    const isZero = juzEndText === "0" || !juzEndText;
                     setInputFocused("juz-end", true);
-                    if (juzEndText === "0") setJuzEndText("");
-                    onNestedScrollActiveChange?.(false);
-                    onInputFocus?.();
+                    if (isZero) {
+                      setJuzEndText("");
+                      clearZeroOnFocus("juz-end", true);
+                    } else {
+                      selectAllOnFocus("juz-end", juzEndText);
+                    }
+                    notifyInputFocused("juz-end");
                   }}
                   onBlur={() => {
+                    resetSelectionOnBlur("juz-end");
+                    scheduleAppendFlagClearOnBlur("juz-end");
                     setInputFocused("juz-end", false);
                     enforceJuzEnd();
                   }}
@@ -1475,14 +1744,14 @@ export const MetricSelectionComponent = ({
                 ) : null}
               </View>
             </View>
-            <TopSpace top={14} />
+            <TopSpace top={ms(14)} />
             <Text
               style={{
                 color: Colors.light.white,
                 alignSelf: "center",
                 opacity: 0.8,
                 fontFamily: fonts.primary.regular,
-                fontSize: 12,
+                fontSize: ms(12),
               }}
             >
               {(() => {
@@ -1499,7 +1768,7 @@ export const MetricSelectionComponent = ({
                 });
               })()}
             </Text>
-            <TopSpace top={16} />
+            <TopSpace top={ms(16)} />
           </View>
         )}
 
@@ -1511,10 +1780,10 @@ export const MetricSelectionComponent = ({
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 12,
+                gap: ms(12),
                 justifyContent: "space-between",
-                marginTop: 10,
-                marginRight: 5,
+                marginTop: ms(10),
+                marginRight: ms(5),
               }}
             >
               <Text
@@ -1523,9 +1792,9 @@ export const MetricSelectionComponent = ({
                   color: Colors.light.white,
                   fontFamily: fonts.primary.regular,
                   fontWeight: "400",
-                  fontSize: 12,
+                  fontSize: ms(12),
                   opacity: 0.7,
-                  lineHeight: 20,
+                  lineHeight: ms(20),
                   letterSpacing: 0.1,
                 }}
               >
@@ -1533,31 +1802,35 @@ export const MetricSelectionComponent = ({
               </Text>
               <Pressable
                 onPress={() => {
-                  openDeleteConfirm({ kind: "COMPLETION" });
+                  if ((initialCompletion ?? 0) > 0) {
+                    openDeleteConfirm({ kind: "COMPLETION" });
+                    return;
+                  }
+                  void clearCompletionSelection();
                 }}
                 disabled={isDeletingItem}
                 style={{ opacity: isDeletingItem ? 0.5 : 1 }}
                 hitSlop={8}
               >
-                <BinIcon />
+                <BinIcon width={ms(13)} height={ms(14)} />
               </Pressable>
             </View>
-            <TopSpace top={16} />
+            <TopSpace top={ms(16)} />
             <View
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 8,
+                gap: ms(8),
                 alignSelf: "center",
               }}
             >
-              <BottomSheetTextInput
+              <TextInput
                 ref={(r) => {
                   metricInputRefs.current.completion = r;
                 }}
                 value={quranCompletion > 0 ? String(quranCompletion) : ""}
                 onChangeText={(v) => {
-                  const digits = v.replace(/[^0-9]/g, "");
+                  const digits = resolveAppendDigits("completion", v);
                   if (digits === "") {
                     setQuranCompletion(0);
                     return;
@@ -1569,15 +1842,24 @@ export const MetricSelectionComponent = ({
                   setQuranCompletion(clamped);
                 }}
                 keyboardType="numeric"
+                selectTextOnFocus={false}
                 onTouchStart={() =>
                   clearZeroOnTouch("completion", !(quranCompletion > 0))
                 }
                 onFocus={() => {
-                  setInputFocused(`completion`, true);
-                  onNestedScrollActiveChange?.(false);
-                  onInputFocus?.();
+                  const isZero = !(quranCompletion > 0);
+                  setInputFocused("completion", true);
+                  clearZeroOnFocus("completion", isZero);
+                  if (!isZero) {
+                    selectAllOnFocus("completion", String(quranCompletion));
+                  }
+                  notifyInputFocused("completion");
                 }}
-                onBlur={() => setInputFocused(`completion`, false)}
+                onBlur={() => {
+                  resetSelectionOnBlur("completion");
+                  scheduleAppendFlagClearOnBlur("completion");
+                  setInputFocused("completion", false);
+                }}
                 textAlignVertical="center"
                 style={[
                   styles.timesInput,
@@ -1589,11 +1871,11 @@ export const MetricSelectionComponent = ({
               <Text
                 style={{
                   fontWeight: "400",
-                  fontSize: 14,
+                  fontSize: ms(14),
                   fontFamily: fonts.primary.regular,
                   color: Colors.light.white,
                   letterSpacing: 0.1,
-                  lineHeight: 20,
+                  lineHeight: ms(20),
                 }}
               >
                 {t("monthlyGoalPlanner.quranMetrics.fullCompletions", {
@@ -1601,7 +1883,7 @@ export const MetricSelectionComponent = ({
                 })}
               </Text>
             </View>
-            <TopSpace top={16} />
+            <TopSpace top={ms(16)} />
           </View>
         )}
       {item.name === "hizb" &&
@@ -1649,20 +1931,20 @@ export const MetricSelectionComponent = ({
                               ? Colors.light.green
                               : "transparent",
                             borderWidth: checked ? 0 : 1,
-                            marginTop: 2,
+                            marginTop: ms(2),
                           },
                         ]}
                       >
-                        {checked && <CheckBoxTickIcon />}
+                        {checked && <CheckBoxTickIcon width={ms(9)} height={ms(6)} />}
                       </View>
-                      <View style={{ flex: 1, gap: 4 }}>
+                      <View style={{ flex: 1, gap: ms(4) }}>
                         <Text
                           style={{
                             color: Colors.light.white,
-                            fontSize: 14,
+                            fontSize: ms(14),
                             fontFamily: fonts.primary.regular,
                             fontWeight: "400",
-                            lineHeight: 20,
+                            lineHeight: ms(20),
                             letterSpacing: 0.1,
                           }}
                         >
@@ -1706,11 +1988,11 @@ export const MetricSelectionComponent = ({
             <Text
               style={{
                 color: Colors.light.white,
-                fontSize: 14,
+                fontSize: ms(14),
                 fontWeight: "400",
                 fontFamily: fonts.primary.regular,
                 textAlign: "center",
-                lineHeight: 20,
+                lineHeight: ms(20),
               }}
             >
               {pendingDelete?.kind === "SURAH" && isMemorizationSurah
@@ -1783,9 +2065,9 @@ export const MetricSelectionComponent = ({
 };
 const styles = StyleSheet.create({
   checkbox: {
-    height: 16,
-    width: 16,
-    borderRadius: 3,
+    height: ms(16),
+    width: ms(16),
+    borderRadius: ms(3),
     borderWidth: 1,
     borderColor: Colors.light.white,
     alignItems: "center",
@@ -1795,9 +2077,9 @@ const styles = StyleSheet.create({
   metrixName: {
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
-    fontSize: 16,
+    fontSize: ms(16),
     color: Colors.light.white,
-    lineHeight: 22,
+    lineHeight: ms(22),
   },
   metrixWrapper: {
     flexDirection: "row",
@@ -1809,23 +2091,24 @@ const styles = StyleSheet.create({
   metricOptionsList: {
     height: METRIC_LIST_HEIGHT,
     width: "100%",
+    paddingBottom: ms(20),
   },
   metricOptionsListInner: {
     height: METRIC_LIST_HEIGHT,
   },
   metricOptionsListContent: {
-    paddingBottom: 8,
+    paddingBottom: ms(8),
   },
   surahItemContainer: {
-    paddingVertical: 6,
+    paddingVertical: ms(6),
   },
   surahItemWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: ms(12),
   },
   surahExpandedContent: {
-    paddingTop: 20,
+    paddingTop: ms(20),
     alignItems: "center",
     width: "100%",
   },
@@ -1833,17 +2116,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 40,
+    gap: ms(40),
   },
   surahRadioOption: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: ms(8),
     flexShrink: 0,
   },
   /** Shared right gutter for chevron-up and bin so they share one vertical column */
   surahTrailingIconSlot: {
-    width: 24,
+    width: ms(24),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1852,15 +2135,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     width: "100%",
     alignSelf: "stretch",
-    marginBottom: 6,
-    paddingLeft: 20,
+    marginBottom: ms(6),
+    paddingLeft: ms(20),
   },
   surahEnterTimesLabel: {
     flex: 1,
     color: Colors.light.white,
     opacity: 0.6,
     textAlign: "center",
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
   },
@@ -1868,11 +2151,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
   },
   surahTimesFrequencyLabel: {
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "400",
     fontFamily: fonts.primary.regular,
     opacity: 0.9,
@@ -1882,33 +2165,33 @@ const styles = StyleSheet.create({
   },
   surahFormulaPrimary: {
     color: Colors.light.white,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
     opacity: 0.6,
     textAlign: "center",
-    lineHeight: 16,
+    lineHeight: ms(16),
   },
   surahFormulaSecondary: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontWeight: "400",
     fontFamily: fonts.primary.regular,
     opacity: 0.7,
     textAlign: "center",
-    lineHeight: 14,
+    lineHeight: ms(14),
   },
   surahVerseCount: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "500",
-    marginTop: 2,
+    marginTop: ms(2),
   },
   radio: {
-    height: 14,
-    width: 14,
-    borderRadius: 7,
+    height: ms(14),
+    width: ms(14),
+    borderRadius: ms(7),
     borderWidth: 1,
     borderColor: Colors.light.grey,
     alignItems: "center",
@@ -1918,23 +2201,24 @@ const styles = StyleSheet.create({
     // borderColor: Colors.light.green,
   },
   radioInner: {
-    height: 8,
-    width: 8,
-    borderRadius: 4,
+    height: ms(8),
+    width: ms(8),
+    borderRadius: ms(4),
     backgroundColor: Colors.light.green,
   },
   radioLabel: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     opacity: 0.8,
     flexShrink: 0,
   },
   timesInput: {
-    width: 40,
-    height: 36,
-    paddingHorizontal: 0,
-    paddingVertical: 0,
+    // Room for multi-digit values without clip when unfocused.
+    width: ms(48),
+    height: ms(36),
+    paddingHorizontal: ms(0),
+    paddingVertical: ms(0),
     justifyContent: "center",
     alignItems: "center",
     textAlign: "center",
@@ -1942,10 +2226,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.light.white,
     backgroundColor: "transparent",
-    borderRadius: 4,
+    borderRadius: ms(4),
     color: Colors.light.white,
-    fontSize: 16,
-    lineHeight: 20,
+    fontSize: ms(16),
+    lineHeight: ms(20),
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
     includeFontPadding: false,
@@ -1953,16 +2237,16 @@ const styles = StyleSheet.create({
   },
   /** Wider box so 1–30 juz numbers are fully visible */
   juzRangeInputWrap: {
-    width: 44,
-    height: 36,
+    width: ms(44),
+    height: ms(36),
     justifyContent: "center",
     alignItems: "center",
   },
   juzRangeInput: {
     width: "100%",
     height: "100%",
-    paddingHorizontal: 0,
-    paddingVertical: 0,
+    paddingHorizontal: ms(0),
+    paddingVertical: ms(0),
     justifyContent: "center",
     alignItems: "center",
     textAlign: "center",
@@ -1970,10 +2254,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.light.white,
     backgroundColor: "transparent",
-    borderRadius: 4,
+    borderRadius: ms(4),
     color: Colors.light.white,
-    fontSize: 16,
-    lineHeight: 20,
+    fontSize: ms(16),
+    lineHeight: ms(20),
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
     includeFontPadding: false,
@@ -1981,9 +2265,9 @@ const styles = StyleSheet.create({
   },
   juzCenteredCaret: {
     position: "absolute",
-    width: 1.5,
-    height: 18,
-    borderRadius: 1,
+    width: ms(1.5),
+    height: ms(18),
+    borderRadius: ms(1),
     backgroundColor: Colors.light.white,
   },
   timesInputFilled: {
@@ -1994,13 +2278,13 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     opacity: 0.7,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
+    fontSize: ms(12),
     textAlign: "center",
-    paddingVertical: 8,
+    paddingVertical: ms(8),
   },
   deleteButton: {
-    padding: 8,
-    borderRadius: 6,
+    padding: ms(8),
+    borderRadius: ms(6),
     backgroundColor: "transparent",
   },
 });

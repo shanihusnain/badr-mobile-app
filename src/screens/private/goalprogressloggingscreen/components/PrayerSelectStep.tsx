@@ -2,26 +2,9 @@ import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Colors } from "@/constants/theme";
 import { PrayerName, PRAYER_OPTIONS } from "../progressLoggingConfig";
-import {
-  AsrIcon,
-  GreenTickIcon,
-  IshaIcon,
-  JummaIcon,
-  MaghribIcon,
-  SunIcon,
-  SunriseIcon,
-} from "@/assets/icons";
-
-const PRAYER_ICON_COMPONENTS: Record<
-  PrayerName,
-  React.ComponentType<{ color: string; size: number }>
-> = {
-  fajr: SunriseIcon,
-  dhuhr: SunIcon,
-  asr: AsrIcon,
-  maghrib: MaghribIcon,
-  isha: IshaIcon,
-};
+import { GreenTickIcon, JummaIcon } from "@/assets/icons";
+import { PRAYER_ICON_COMPONENTS } from "@/src/utils/prayerSlotIcons";
+import { ms } from "@/src/utils/responsive";
 
 interface PrayerSelectStepProps {
   selectedPrayer: PrayerName | null;
@@ -31,7 +14,7 @@ interface PrayerSelectStepProps {
   t: (key: string) => string;
   styles: any;
   /**
-   * When provided, already-logged prayers show a tick + green icon.
+   * When provided, already-logged prayers show a tick + green icon + white tab.
    * Logged prayers stay tappable so details can be edited.
    * Selection is only blocked for unlogged `lockedPrayers`
    * (`canLog === false`, excluding menstruation / auto-qadha slots).
@@ -83,14 +66,15 @@ const PrayerItem = React.memo(
     }, [isLocked, isSelected, onSelectPrayer, prayer]);
 
     const isDisabled = isLocked;
-    // Only an explicit selection (or logged tick) should stand out. Locked and
-    // unlocked idle slots share the same look so Fajr is never “pre-selected”.
-    const showSelectedBox = isSelected;
+    // Logged prayers keep the white tab + green icon when the user returns
+    // (same look as the currently selected prayer). Idle slots stay muted.
+    const showSelectedBox = isSelected || isLogged;
     const iconColor =
       isSelected || isLogged ? categoryColor : Colors.light.white;
     const showTick = tickOnlyWhenLogged ? isLogged : isSelected;
     const isJumuahSlot = showJumuahForDhuhr && prayer === "dhuhr";
     const Icon = isJumuahSlot ? JummaIcon : PRAYER_ICON_COMPONENTS[prayer];
+    const isAsrPrayer = prayer === "asr";
     const label = isJumuahSlot
       ? t("prayerGoals.jumuahShort")
       : t(`prayerGoals.${prayer}`);
@@ -130,11 +114,17 @@ const PrayerItem = React.memo(
             },
           ]}
         >
-          <Icon color={iconColor} size={14} />
+          <View
+            style={
+              isAsrPrayer ? { transform: [{ translateY: ms(-1) }] } : undefined
+            }
+          >
+            <Icon color={iconColor} size={ms(14)} />
+          </View>
         </View>
         {showTick ? (
           <View style={styles.prayerCheckBadge}>
-            <GreenTickIcon color={Colors.light.green} size={8} />
+            <GreenTickIcon color={Colors.light.green} size={ms(8)} />
           </View>
         ) : (
           <View style={[styles.prayerCheckBadge, { opacity: 0 }]} />
@@ -143,8 +133,8 @@ const PrayerItem = React.memo(
           <Text
             style={{
               color: Colors.light.subtext,
-              fontSize: 8,
-              marginTop: 2,
+              fontSize: ms(8),
+              marginTop: ms(2),
               textAlign: "center",
             }}
             numberOfLines={1}

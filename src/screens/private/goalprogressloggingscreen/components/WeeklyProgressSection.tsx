@@ -88,27 +88,62 @@ import {
   clampMissedRamadanFastWeekIndex,
   getMissedRamadanFastCycleSummary,
   getMissedRamadanFastTodayIndexInWeek,
+  type MissedRamadanFastWeekSummary,
 } from "../missedRamadanFastsWeeklyData";
 import {
   canNavigateMondayThursdayFastWeek,
   clampMondayThursdayFastWeekIndex,
   getMondayThursdayFastCycleSummary,
   getMondayThursdayFastTodayIndexInWeek,
+  type MondayThursdayFastWeekSummary,
 } from "../mondayThursdayFastsWeeklyData";
 import {
   canNavigateWhiteDaysFastWeek,
   clampWhiteDaysFastWeekIndex,
   getWhiteDaysFastCycleSummary,
   getWhiteDaysFastTodayIndexInWeek,
+  type WhiteDaysFastWeekSummary,
 } from "../whiteDaysFastsWeeklyData";
 import {
   canNavigateProphetDawoodFastWeek,
   clampProphetDawoodFastWeekIndex,
   getProphetDawoodFastCycleSummary,
   getProphetDawoodFastTodayIndexInWeek,
+  type ProphetDawoodFastWeekSummary,
 } from "../prophetDawoodFastsWeeklyData";
 import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
+import { useOptionalFastingGoalFrameContext } from "../fastingGoalFrameContext";
+import { useOptionalSadaqahGoalFrameContext } from "../sadaqahGoalFrameContext";
+import {
+  useOptionalWeeklyBrowseState,
+  useWeeklyBrowseDispatch,
+} from "../weeklyBrowseFrameContext";
+import {
+  canNavigateFastingFrameWeekNext,
+  getFastingFrameTodayIndex,
+  mapMissedRamadanFrameWeekSummary,
+  mapMondayThursdayFrameWeekSummary,
+  mapProphetDawoodFrameWeekSummary,
+  mapWhiteDaysFrameWeekSummary,
+} from "@/src/utils/fastingGoalFrameMap";
+import {
+  canNavigateSadaqahFrameWeekNext,
+  FIDYA_LOADING_WEEK_SUMMARY,
+  KAFFARAH_LOADING_WEEK_SUMMARY,
+  LILLAH_LOADING_WEEK_SUMMARY,
+  mapFidyaFrameWeekSummary,
+  mapKaffarahFrameWeekSummary,
+  mapLillahFrameWeekSummary,
+  mapMissedZakatFrameWeekSummary,
+  mapSadaqahJariyahFrameWeekSummary,
+  mapVolunteeringFrameWeekSummary,
+  MISSED_ZAKAT_LOADING_WEEK_SUMMARY,
+  SADAQAH_JARIYAH_LOADING_WEEK_SUMMARY,
+  VOLUNTEERING_LOADING_WEEK_SUMMARY,
+} from "@/src/utils/sadaqahGoalFrameMap";
+import type { FastingGoalFrameData } from "@/src/api/queries/useGetFastingGoalFrame";
+import type { SadaqahGoalFrameData } from "@/src/api/queries/useGetSadaqahGoalFrame";
 import {
   formatPrayerFrameWeekRange,
   getPrayerFrameTodayIndex,
@@ -144,6 +179,7 @@ import {
 import { useAuth } from "@/provider/useAuth";
 import type { PrayerGoalFrameData } from "@/src/api/queries/useGetPrayerGoalFrame";
 import type { QuranGoalFrameData } from "@/src/api/queries/useGetQuranGoalFrame";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalData: GoalData;
@@ -153,8 +189,17 @@ type Props = {
   onDeleted?: () => void;
 };
 
+type BrowseableFrameSource = {
+  weekNumber: number | null;
+  isLoading: boolean;
+  isFetching: boolean;
+  isPlaceholderData: boolean;
+  isError: boolean;
+  setWeekNumber: (weekNumber: number) => void;
+} | null;
+
 function isPrayerFrameDashboardLoading(
-  prayerFrame: ReturnType<typeof useOptionalPrayerGoalFrameContext>,
+  prayerFrame: BrowseableFrameSource,
   frame: unknown,
 ) {
   if (!prayerFrame) return true;
@@ -179,14 +224,14 @@ function isPrayerFrameDashboardLoading(
 }
 
 function getPrayerFrameActiveWeek(
-  prayerFrame: ReturnType<typeof useOptionalPrayerGoalFrameContext>,
+  prayerFrame: BrowseableFrameSource,
   frame: PrayerGoalFrameData,
 ) {
   return prayerFrame?.weekNumber ?? frame.cycle.weekNumber;
 }
 
 function shiftPrayerFrameWeek(
-  prayerFrame: ReturnType<typeof useOptionalPrayerGoalFrameContext>,
+  prayerFrame: BrowseableFrameSource,
   frame: PrayerGoalFrameData,
   direction: -1 | 1,
 ) {
@@ -197,7 +242,7 @@ function shiftPrayerFrameWeek(
 }
 
 function isQuranFrameDashboardLoading(
-  quranFrame: ReturnType<typeof useOptionalQuranGoalFrameContext>,
+  quranFrame: (BrowseableFrameSource & { itemNumber?: number | null }) | null,
   frame: unknown,
 ) {
   if (!quranFrame) return true;
@@ -234,14 +279,14 @@ function isQuranFrameDashboardLoading(
 }
 
 function getQuranFrameActiveWeek(
-  quranFrame: ReturnType<typeof useOptionalQuranGoalFrameContext>,
+  quranFrame: BrowseableFrameSource,
   frame: QuranGoalFrameData,
 ) {
   return quranFrame?.weekNumber ?? frame.week.weekNumber;
 }
 
 function shiftQuranFrameWeek(
-  quranFrame: ReturnType<typeof useOptionalQuranGoalFrameContext>,
+  quranFrame: BrowseableFrameSource,
   frame: QuranGoalFrameData,
   direction: -1 | 1,
 ) {
@@ -282,6 +327,160 @@ function getPrayerFrameMotivationalQuote(frame: PrayerGoalFrameData) {
   return frame.week.motivationalMessage?.trim() ?? "";
 }
 
+function isFastingFrameDashboardLoading(
+  fastingFrame: BrowseableFrameSource,
+  frame: unknown,
+) {
+  if (!fastingFrame) return true;
+  if (fastingFrame.isLoading) return true;
+  if (!frame && !fastingFrame.isError) return true;
+
+  const frameData = frame as FastingGoalFrameData | null | undefined;
+  const requestedWeek = fastingFrame.weekNumber;
+  const displayedWeek = frameData?.week?.weekNumber;
+
+  if (
+    requestedWeek != null &&
+    displayedWeek != null &&
+    requestedWeek !== displayedWeek &&
+    (fastingFrame.isFetching || fastingFrame.isPlaceholderData)
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+const WHITE_DAYS_LOADING_WEEK_SUMMARY: WhiteDaysFastWeekSummary = {
+  weekDays: [],
+  weekRangeLabel: "---",
+  weekFraction: "---",
+  weekIndex: 0,
+  completedFastsThisWeek: 0,
+  monthlyStreak: 0,
+  motivationalQuoteKey: "upcoming",
+  motivationalQuote: "---",
+  vsLastWeek: null,
+  vsLastWeekDisplay: null,
+};
+
+const MISSED_RAMADAN_LOADING_WEEK_SUMMARY: MissedRamadanFastWeekSummary = {
+  weekDays: [],
+  weekRangeLabel: "---",
+  weekFraction: "---",
+  weekIndex: 0,
+  completedFastsThisWeek: 0,
+  streakDays: 0,
+  previousWeekCompletedCount: 0,
+  upcomingPlannedThisWeek: 0,
+  motivationalQuote: "---",
+  showPreviousWeekStat: false,
+  vsLastWeek: null,
+  vsLastWeekDisplay: null,
+};
+
+const PROPHET_DAWOOD_LOADING_WEEK_SUMMARY: ProphetDawoodFastWeekSummary = {
+  weekDays: [],
+  weekRangeLabel: "---",
+  weekFraction: "---",
+  weekIndex: 0,
+  completedFastsThisWeek: 0,
+  streakDays: 0,
+  hasMissedDawoodFast: false,
+  motivationalQuoteKey: "inProgress",
+  vsLastWeek: null,
+  vsLastWeekDisplay: null,
+};
+
+const MONDAY_THURSDAY_LOADING_WEEK_SUMMARY: MondayThursdayFastWeekSummary = {
+  weekDays: [],
+  weekRangeLabel: "---",
+  weekFraction: "---",
+  weekIndex: 0,
+  completedFastsThisWeek: 0,
+  missedFastsThisWeek: 0,
+  plannedFastsThisWeek: 0,
+  streakWeeks: 0,
+  previousWeekCompletedCount: 0,
+  weekOverWeekDelta: 0,
+  cumulativeCompletionPercent: 0,
+  motivationalQuoteKey: "planNext",
+  motivationalQuote: "---",
+  showPreviousWeekStat: false,
+  vsLastWeek: null,
+  vsLastWeekDisplay: null,
+};
+
+function getFastingFrameActiveWeek(
+  fastingFrame: BrowseableFrameSource,
+  frame: FastingGoalFrameData,
+) {
+  return (
+    fastingFrame?.weekNumber ??
+    frame.week.weekNumber ??
+    frame.cycle.weekNumber ??
+    1
+  );
+}
+
+function shiftFastingFrameWeek(
+  fastingFrame: BrowseableFrameSource,
+  frame: FastingGoalFrameData,
+  direction: -1 | 1,
+) {
+  if (!fastingFrame) return;
+  if (direction > 0 && !canNavigateFastingFrameWeekNext(frame)) return;
+  const activeWeek = getFastingFrameActiveWeek(fastingFrame, frame);
+  fastingFrame.setWeekNumber(activeWeek + direction);
+}
+
+function isSadaqahFrameDashboardLoading(
+  sadaqahFrame: BrowseableFrameSource,
+  frame: unknown,
+) {
+  if (!sadaqahFrame) return true;
+  if (sadaqahFrame.isLoading) return true;
+  if (!frame && !sadaqahFrame.isError) return true;
+
+  const frameData = frame as SadaqahGoalFrameData | null | undefined;
+  const requestedWeek = sadaqahFrame.weekNumber;
+  const displayedWeek = frameData?.week?.weekNumber;
+
+  if (
+    requestedWeek != null &&
+    displayedWeek != null &&
+    requestedWeek !== displayedWeek &&
+    (sadaqahFrame.isFetching || sadaqahFrame.isPlaceholderData)
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function getSadaqahFrameActiveWeek(
+  sadaqahFrame: BrowseableFrameSource,
+  frame: SadaqahGoalFrameData,
+) {
+  return (
+    sadaqahFrame?.weekNumber ??
+    frame.week.weekNumber ??
+    frame.cycle.weekNumber ??
+    1
+  );
+}
+
+function shiftSadaqahFrameWeek(
+  sadaqahFrame: BrowseableFrameSource,
+  frame: SadaqahGoalFrameData,
+  direction: -1 | 1,
+) {
+  if (!sadaqahFrame) return;
+  if (direction > 0 && !canNavigateSadaqahFrameWeekNext(frame)) return;
+  const activeWeek = getSadaqahFrameActiveWeek(sadaqahFrame, frame);
+  sadaqahFrame.setWeekNumber(activeWeek + direction);
+}
+
 export function WeeklyProgressSection({
   goalData,
   refreshKey = 0,
@@ -290,8 +489,130 @@ export function WeeklyProgressSection({
 }: Props) {
   const { t } = useTranslation();
   const template = getLoggingFlowTemplate(goalData.id);
-  const prayerFrame = useOptionalPrayerGoalFrameContext();
-  const quranFrame = useOptionalQuranGoalFrameContext();
+  const screenPrayerFrame = useOptionalPrayerGoalFrameContext();
+  const screenQuranFrame = useOptionalQuranGoalFrameContext();
+  const screenFastingFrame = useOptionalFastingGoalFrameContext();
+  const screenSadaqahFrame = useOptionalSadaqahGoalFrameContext();
+  const browse = useOptionalWeeklyBrowseState();
+  const browseDispatch = useWeeklyBrowseDispatch();
+  const setBrowseWeekNumber =
+    browseDispatch?.setWeekNumber ??
+    ((_week: number) => {
+      /* no-op when browse provider is absent */
+    });
+
+  // Dashboard reads week-scoped browse frame; screen frame is current-cycle fallback.
+  const prayerFrame = useMemo(() => {
+    if (!screenPrayerFrame) return null;
+    const browseActive = browse?.kind === "prayer";
+    return {
+      ...screenPrayerFrame,
+      frame: browseActive
+        ? ((browse.frame as PrayerGoalFrameData | null | undefined) ??
+          screenPrayerFrame.frame)
+        : screenPrayerFrame.frame,
+      weekNumber: browseActive
+        ? (browse.weekNumber ?? screenPrayerFrame.weekNumber)
+        : screenPrayerFrame.weekNumber,
+      isLoading: browseActive
+        ? browse.isLoading ||
+          (browse.weekNumber == null && screenPrayerFrame.isLoading)
+        : screenPrayerFrame.isLoading,
+      isFetching: browseActive
+        ? browse.isFetching
+        : screenPrayerFrame.isFetching,
+      isPlaceholderData: browseActive
+        ? browse.isPlaceholderData
+        : screenPrayerFrame.isPlaceholderData,
+      isError: browseActive ? browse.isError : screenPrayerFrame.isError,
+      setWeekNumber: setBrowseWeekNumber,
+    };
+  }, [screenPrayerFrame, browse, setBrowseWeekNumber]);
+
+  const quranFrame = useMemo(() => {
+    if (!screenQuranFrame) return null;
+    const browseActive = browse?.kind === "quran";
+    return {
+      ...screenQuranFrame,
+      frame: browseActive
+        ? ((browse.frame as QuranGoalFrameData | null | undefined) ??
+          screenQuranFrame.frame)
+        : screenQuranFrame.frame,
+      weekNumber: browseActive
+        ? (browse.weekNumber ?? screenQuranFrame.weekNumber)
+        : screenQuranFrame.weekNumber,
+      isLoading: browseActive
+        ? browse.isLoading ||
+          (browse.weekNumber == null && screenQuranFrame.isLoading)
+        : screenQuranFrame.isLoading,
+      isFetching: browseActive
+        ? browse.isFetching
+        : screenQuranFrame.isFetching,
+      isPlaceholderData: browseActive
+        ? browse.isPlaceholderData
+        : screenQuranFrame.isPlaceholderData,
+      isError: browseActive ? browse.isError : screenQuranFrame.isError,
+      setWeekNumber: setBrowseWeekNumber,
+    };
+  }, [screenQuranFrame, browse, setBrowseWeekNumber]);
+  console.log("quran frame is loading", quranFrame);
+  const fastingFrame = useMemo(() => {
+    if (!screenFastingFrame) return null;
+    const browseActive = browse?.kind === "fasting";
+    return {
+      ...screenFastingFrame,
+      frame: browseActive
+        ? ((browse.frame as FastingGoalFrameData | null | undefined) ??
+          screenFastingFrame.frame)
+        : screenFastingFrame.frame,
+      weekNumber: browseActive
+        ? (browse.weekNumber ?? screenFastingFrame.weekNumber)
+        : screenFastingFrame.weekNumber,
+      isLoading: browseActive
+        ? browse.isLoading ||
+          (browse.weekNumber == null && screenFastingFrame.isLoading)
+        : screenFastingFrame.isLoading,
+      isFetching: browseActive
+        ? browse.isFetching
+        : screenFastingFrame.isFetching,
+      isPlaceholderData: browseActive
+        ? browse.isPlaceholderData
+        : screenFastingFrame.isPlaceholderData,
+      isError: browseActive ? browse.isError : screenFastingFrame.isError,
+      setWeekNumber: setBrowseWeekNumber,
+    };
+  }, [screenFastingFrame, browse, setBrowseWeekNumber]);
+
+  const sadaqahFrame = useMemo(() => {
+    if (!screenSadaqahFrame) return null;
+    const browseActive = browse?.kind === "sadaqah";
+    return {
+      ...screenSadaqahFrame,
+      frame: browseActive
+        ? ((browse.frame as SadaqahGoalFrameData | null | undefined) ??
+          screenSadaqahFrame.frame)
+        : screenSadaqahFrame.frame,
+      weekNumber: browseActive
+        ? (browse.weekNumber ?? screenSadaqahFrame.weekNumber)
+        : screenSadaqahFrame.weekNumber,
+      // Keep dashboard in loading until browse week is hydrated + fetched,
+      // otherwise cached screen frame paints instantly with no spinner.
+      isLoading: browseActive
+        ? browse.isLoading ||
+          browse.weekNumber == null ||
+          (browse.weekNumber == null && screenSadaqahFrame.isLoading)
+        : screenSadaqahFrame.isLoading,
+      isFetching: browseActive
+        ? browse.isFetching
+        : screenSadaqahFrame.isFetching,
+      isPlaceholderData: browseActive
+        ? browse.isPlaceholderData
+        : screenSadaqahFrame.isPlaceholderData,
+      isError: browseActive ? browse.isError : screenSadaqahFrame.isError,
+      setWeekNumber: setBrowseWeekNumber,
+    };
+  }, [screenSadaqahFrame, browse, setBrowseWeekNumber]);
+
   const { user } = useAuth();
   const qiyamGender: "male" | "female" =
     user?.gender === "FEMALE" ? "female" : "male";
@@ -705,7 +1026,7 @@ export function WeeklyProgressSection({
           progressPercent={juzMemorisationWeek.progressPercent}
           completed={juzMemorisationWeek.completed}
           streakDays={juzMemorisationWeek.streakDays}
-          motivationalQuote={t(juzMemorisationWeek.motivationalQuoteKey)}
+          motivationalQuote=""
           currentWeek={juzMemorisationWeek.currentWeek}
           loading={quranFrame ? frameLoading || !quranFrame.isError : false}
           quranGoalType="MEMORIZATION_JUZ"
@@ -944,7 +1265,7 @@ export function WeeklyProgressSection({
           weekFraction={quranWeek.weekFraction}
           totalMinutesThisWeek={quranWeek.totalMinutesThisWeek}
           streakDays={quranWeek.streakDays}
-          motivationalQuote={t(quranWeek.motivationalQuoteKey)}
+          motivationalQuote=""
           statsIcon={statsIcon}
         />
       );
@@ -1023,7 +1344,7 @@ export function WeeklyProgressSection({
           juzCompletedThisWeek={0}
           streakDays={0}
           vsLastWeek={null}
-          motivationalQuote={t(quranJuzWeek.motivationalQuoteKey)}
+          motivationalQuote=""
           loading={Boolean(quranFrame) && !quranFrame?.isError}
           quranGoalType="RECITATION_JUZ"
         />
@@ -1122,7 +1443,7 @@ export function WeeklyProgressSection({
           completionTarget={quranCompletionWeek.targetCompletions}
           completionsLoggedThisWeek={0}
           streakDays={0}
-          motivationalQuote={t(quranCompletionWeek.motivationalQuoteKey)}
+          motivationalQuote=""
           loading={Boolean(quranFrame) && !quranFrame?.isError}
           quranGoalType="RECITATION_COMPLETION"
         />
@@ -1203,7 +1524,7 @@ export function WeeklyProgressSection({
           lockSurahSelection
           streakDays={quranRecitationWeek.streakDays}
           vsLastWeek={quranRecitationWeek.vsLastWeek ?? null}
-          motivationalQuote={t(quranRecitationWeek.motivationalQuoteKey)}
+          motivationalQuote=""
           loading={quranFrame ? frameLoading || !quranFrame.isError : false}
           onPrevWeek={
             canNavigateRecitationWeek(weekIndex, recitationCycle, "prev")
@@ -1257,7 +1578,7 @@ export function WeeklyProgressSection({
         lockSurahSelection={isSurahRecitationGoalId(goalData.id)}
         streakDays={quranRecitationWeek.streakDays}
         vsLastWeek={quranRecitationWeek.vsLastWeek ?? null}
-        motivationalQuote={t(quranRecitationWeek.motivationalQuoteKey)}
+        motivationalQuote=""
         onPrevWeek={
           canNavigateRecitationWeek(weekIndex, recitationCycle, "prev")
             ? handlePrevWeek
@@ -1271,97 +1592,279 @@ export function WeeklyProgressSection({
       />
     );
   }
-  if (template === "missed-ramadan-fasts" && missedRamadanWeek) {
-    const missedRamadanTodayIndex = getMissedRamadanFastTodayIndexInWeek(
-      missedRamadanWeek.weekDays,
-    );
+  if (template === "missed-ramadan-fasts") {
+    const frame = fastingFrame?.frame;
+    if (fastingFrame) {
+      const frameLoading = isFastingFrameDashboardLoading(fastingFrame, frame);
 
-    return (
-      <MissedRamadanFastsWeeklyProgressDashboard
-        weekSummary={missedRamadanWeek}
-        selectedDayIndex={missedRamadanTodayIndex}
-        onPrevWeek={
-          canNavigateMissedRamadanFastWeek(weekIndex, "prev")
-            ? handleMissedRamadanPrevWeek
-            : undefined
-        }
-        onNextWeek={
-          canNavigateMissedRamadanFastWeek(weekIndex, "next")
-            ? handleMissedRamadanNextWeek
-            : undefined
-        }
-      />
-    );
+      if (frame) {
+        const missedRamadanWeekFromFrame =
+          mapMissedRamadanFrameWeekSummary(frame);
+        const canPrev =
+          frame.week.hasPrevious ??
+          getFastingFrameActiveWeek(fastingFrame, frame) > 1;
+        const canNext = canNavigateFastingFrameWeekNext(frame);
+
+        return (
+          <MissedRamadanFastsWeeklyProgressDashboard
+            weekSummary={missedRamadanWeekFromFrame}
+            selectedDayIndex={getFastingFrameTodayIndex(frame)}
+            onDeleted={onDeleted}
+            loading={frameLoading}
+            onPrevWeek={
+              canPrev
+                ? () => shiftFastingFrameWeek(fastingFrame, frame, -1)
+                : undefined
+            }
+            onNextWeek={
+              canNext
+                ? () => shiftFastingFrameWeek(fastingFrame, frame, 1)
+                : undefined
+            }
+          />
+        );
+      }
+
+      if (!fastingFrame.isError) {
+        return (
+          <MissedRamadanFastsWeeklyProgressDashboard
+            weekSummary={MISSED_RAMADAN_LOADING_WEEK_SUMMARY}
+            selectedDayIndex={0}
+            loading
+          />
+        );
+      }
+    }
+
+    if (missedRamadanWeek) {
+      const missedRamadanTodayIndex = getMissedRamadanFastTodayIndexInWeek(
+        missedRamadanWeek.weekDays,
+      );
+
+      return (
+        <MissedRamadanFastsWeeklyProgressDashboard
+          weekSummary={missedRamadanWeek}
+          selectedDayIndex={missedRamadanTodayIndex}
+          onDeleted={onDeleted}
+          onPrevWeek={
+            canNavigateMissedRamadanFastWeek(weekIndex, "prev")
+              ? handleMissedRamadanPrevWeek
+              : undefined
+          }
+          onNextWeek={
+            canNavigateMissedRamadanFastWeek(weekIndex, "next")
+              ? handleMissedRamadanNextWeek
+              : undefined
+          }
+        />
+      );
+    }
   }
 
-  if (template === "monday-thursday-fasts" && mondayThursdayWeek) {
-    const mondayThursdayTodayIndex = getMondayThursdayFastTodayIndexInWeek(
-      mondayThursdayWeek.weekDays,
-    );
+  if (template === "monday-thursday-fasts") {
+    const frame = fastingFrame?.frame;
+    if (fastingFrame) {
+      const frameLoading = isFastingFrameDashboardLoading(fastingFrame, frame);
 
-    return (
-      <MondayThursdayFastsWeeklyProgressDashboard
-        weekSummary={mondayThursdayWeek}
-        selectedDayIndex={mondayThursdayTodayIndex}
-        onPrevWeek={
-          canNavigateMondayThursdayFastWeek(weekIndex, "prev")
-            ? handleMondayThursdayPrevWeek
-            : undefined
-        }
-        onNextWeek={
-          canNavigateMondayThursdayFastWeek(weekIndex, "next")
-            ? handleMondayThursdayNextWeek
-            : undefined
-        }
-      />
-    );
+      if (frame) {
+        const mondayThursdayWeekFromFrame =
+          mapMondayThursdayFrameWeekSummary(frame);
+        const canPrev =
+          frame.week.hasPrevious ??
+          getFastingFrameActiveWeek(fastingFrame, frame) > 1;
+        const canNext = canNavigateFastingFrameWeekNext(frame);
+
+        return (
+          <MondayThursdayFastsWeeklyProgressDashboard
+            weekSummary={mondayThursdayWeekFromFrame}
+            selectedDayIndex={getFastingFrameTodayIndex(frame)}
+            onDeleted={onDeleted}
+            loading={frameLoading}
+            onPrevWeek={
+              canPrev
+                ? () => shiftFastingFrameWeek(fastingFrame, frame, -1)
+                : undefined
+            }
+            onNextWeek={
+              canNext
+                ? () => shiftFastingFrameWeek(fastingFrame, frame, 1)
+                : undefined
+            }
+          />
+        );
+      }
+
+      if (!fastingFrame.isError) {
+        return (
+          <MondayThursdayFastsWeeklyProgressDashboard
+            weekSummary={MONDAY_THURSDAY_LOADING_WEEK_SUMMARY}
+            selectedDayIndex={0}
+            loading
+          />
+        );
+      }
+    }
+
+    if (mondayThursdayWeek) {
+      const mondayThursdayTodayIndex = getMondayThursdayFastTodayIndexInWeek(
+        mondayThursdayWeek.weekDays,
+      );
+
+      return (
+        <MondayThursdayFastsWeeklyProgressDashboard
+          weekSummary={mondayThursdayWeek}
+          selectedDayIndex={mondayThursdayTodayIndex}
+          onDeleted={onDeleted}
+          onPrevWeek={
+            canNavigateMondayThursdayFastWeek(weekIndex, "prev")
+              ? handleMondayThursdayPrevWeek
+              : undefined
+          }
+          onNextWeek={
+            canNavigateMondayThursdayFastWeek(weekIndex, "next")
+              ? handleMondayThursdayNextWeek
+              : undefined
+          }
+        />
+      );
+    }
   }
 
-  if (template === "white-days-fasts" && whiteDaysWeek) {
-    const whiteDaysTodayIndex = getWhiteDaysFastTodayIndexInWeek(
-      whiteDaysWeek.weekDays,
-    );
+  if (template === "white-days-fasts") {
+    const frame = fastingFrame?.frame;
+    if (fastingFrame) {
+      const frameLoading = isFastingFrameDashboardLoading(fastingFrame, frame);
 
-    return (
-      <WhiteDaysFastsWeeklyProgressDashboard
-        weekSummary={whiteDaysWeek}
-        selectedDayIndex={whiteDaysTodayIndex}
-        onDeleted={onDeleted}
-        onPrevWeek={
-          canNavigateWhiteDaysFastWeek(weekIndex, "prev")
-            ? handleWhiteDaysPrevWeek
-            : undefined
-        }
-        onNextWeek={
-          canNavigateWhiteDaysFastWeek(weekIndex, "next")
-            ? handleWhiteDaysNextWeek
-            : undefined
-        }
-      />
-    );
+      if (frame) {
+        const whiteDaysWeekFromFrame = mapWhiteDaysFrameWeekSummary(frame);
+        const canPrev =
+          frame.week.hasPrevious ??
+          getFastingFrameActiveWeek(fastingFrame, frame) > 1;
+        const canNext = canNavigateFastingFrameWeekNext(frame);
+
+        return (
+          <WhiteDaysFastsWeeklyProgressDashboard
+            weekSummary={whiteDaysWeekFromFrame}
+            selectedDayIndex={getFastingFrameTodayIndex(frame)}
+            onDeleted={onDeleted}
+            loading={frameLoading}
+            onPrevWeek={
+              canPrev
+                ? () => shiftFastingFrameWeek(fastingFrame, frame, -1)
+                : undefined
+            }
+            onNextWeek={
+              canNext
+                ? () => shiftFastingFrameWeek(fastingFrame, frame, 1)
+                : undefined
+            }
+          />
+        );
+      }
+
+      if (!fastingFrame.isError) {
+        return (
+          <WhiteDaysFastsWeeklyProgressDashboard
+            weekSummary={WHITE_DAYS_LOADING_WEEK_SUMMARY}
+            selectedDayIndex={0}
+            loading
+          />
+        );
+      }
+    }
+
+    if (whiteDaysWeek) {
+      const whiteDaysTodayIndex = getWhiteDaysFastTodayIndexInWeek(
+        whiteDaysWeek.weekDays,
+      );
+
+      return (
+        <WhiteDaysFastsWeeklyProgressDashboard
+          weekSummary={whiteDaysWeek}
+          selectedDayIndex={whiteDaysTodayIndex}
+          onDeleted={onDeleted}
+          onPrevWeek={
+            canNavigateWhiteDaysFastWeek(weekIndex, "prev")
+              ? handleWhiteDaysPrevWeek
+              : undefined
+          }
+          onNextWeek={
+            canNavigateWhiteDaysFastWeek(weekIndex, "next")
+              ? handleWhiteDaysNextWeek
+              : undefined
+          }
+        />
+      );
+    }
   }
 
-  if (template === "prophet-dawood-fasts" && prophetDawoodWeek) {
-    const prophetDawoodTodayIndex = getProphetDawoodFastTodayIndexInWeek(
-      prophetDawoodWeek.weekDays,
-    );
+  if (template === "prophet-dawood-fasts") {
+    const frame = fastingFrame?.frame;
+    if (fastingFrame) {
+      const frameLoading = isFastingFrameDashboardLoading(fastingFrame, frame);
 
-    return (
-      <ProphetDawoodFastsWeeklyProgressDashboard
-        weekSummary={prophetDawoodWeek}
-        selectedDayIndex={prophetDawoodTodayIndex}
-        onPrevWeek={
-          canNavigateProphetDawoodFastWeek(weekIndex, "prev")
-            ? handleProphetDawoodPrevWeek
-            : undefined
-        }
-        onNextWeek={
-          canNavigateProphetDawoodFastWeek(weekIndex, "next")
-            ? handleProphetDawoodNextWeek
-            : undefined
-        }
-      />
-    );
+      if (frame) {
+        const prophetDawoodWeekFromFrame =
+          mapProphetDawoodFrameWeekSummary(frame);
+        const canPrev =
+          frame.week.hasPrevious ??
+          getFastingFrameActiveWeek(fastingFrame, frame) > 1;
+        const canNext = canNavigateFastingFrameWeekNext(frame);
+
+        return (
+          <ProphetDawoodFastsWeeklyProgressDashboard
+            weekSummary={prophetDawoodWeekFromFrame}
+            selectedDayIndex={getFastingFrameTodayIndex(frame)}
+            onDeleted={onDeleted}
+            loading={frameLoading}
+            onPrevWeek={
+              canPrev
+                ? () => shiftFastingFrameWeek(fastingFrame, frame, -1)
+                : undefined
+            }
+            onNextWeek={
+              canNext
+                ? () => shiftFastingFrameWeek(fastingFrame, frame, 1)
+                : undefined
+            }
+          />
+        );
+      }
+
+      if (!fastingFrame.isError) {
+        return (
+          <ProphetDawoodFastsWeeklyProgressDashboard
+            weekSummary={PROPHET_DAWOOD_LOADING_WEEK_SUMMARY}
+            selectedDayIndex={0}
+            loading
+          />
+        );
+      }
+    }
+
+    if (prophetDawoodWeek) {
+      const prophetDawoodTodayIndex = getProphetDawoodFastTodayIndexInWeek(
+        prophetDawoodWeek.weekDays,
+      );
+
+      return (
+        <ProphetDawoodFastsWeeklyProgressDashboard
+          weekSummary={prophetDawoodWeek}
+          selectedDayIndex={prophetDawoodTodayIndex}
+          onDeleted={onDeleted}
+          onPrevWeek={
+            canNavigateProphetDawoodFastWeek(weekIndex, "prev")
+              ? handleProphetDawoodPrevWeek
+              : undefined
+          }
+          onNextWeek={
+            canNavigateProphetDawoodFastWeek(weekIndex, "next")
+              ? handleProphetDawoodNextWeek
+              : undefined
+          }
+        />
+      );
+    }
   }
 
   if (template === "tahiyat-ul-wudhu") {
@@ -1510,7 +2013,7 @@ export function WeeklyProgressSection({
               isToday={day.isToday}
               isFuture={day.isFuture}
               size={size}
-              strokeWidth={2.5}
+              strokeWidth={ms(2.5)}
             />
           )}
         />
@@ -1540,7 +2043,7 @@ export function WeeklyProgressSection({
             isToday={day.isToday}
             isFuture={day.isFuture}
             size={size}
-            strokeWidth={2.5}
+            strokeWidth={ms(2.5)}
           />
         )}
       />
@@ -1948,6 +2451,66 @@ export function WeeklyProgressSection({
   }
 
   if (template === "missed-zakat") {
+    const frame = sadaqahFrame?.frame;
+    if (sadaqahFrame) {
+      const frameLoading = isSadaqahFrameDashboardLoading(sadaqahFrame, frame);
+
+      if (frame) {
+        const zakatWeekFromFrame = mapMissedZakatFrameWeekSummary(frame);
+        const canPrev =
+          frame.week.hasPrevious ??
+          getSadaqahFrameActiveWeek(sadaqahFrame, frame) > 1;
+        const canNext = canNavigateSadaqahFrameWeekNext(frame);
+
+        return (
+          <MissedZakatWeeklyProgressDashboard
+            weekDays={zakatWeekFromFrame.weekDays}
+            weekRangeLabel={zakatWeekFromFrame.weekRangeLabel}
+            weekFraction={zakatWeekFromFrame.weekFraction}
+            totalSpentThisWeek={zakatWeekFromFrame.totalSpentThisWeek}
+            streakDays={zakatWeekFromFrame.streakDays}
+            vsLastWeek={zakatWeekFromFrame.vsLastWeek}
+            vsLastWeekDisplay={zakatWeekFromFrame.vsLastWeekDisplay}
+            remainingAmount={zakatWeekFromFrame.remainingAmount}
+            selectedDayIndex={zakatWeekFromFrame.selectedDayIndex}
+            motivationalQuote={zakatWeekFromFrame.motivationalQuote}
+            loading={frameLoading}
+            onDeleted={onDeleted}
+            allowLogDeletion
+            sadaqahType="MISSED_ZAKAT"
+            currencyCode={frame.goal?.currencyCode ?? "USD"}
+            onPrevWeek={
+              canPrev
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)
+                : undefined
+            }
+            onNextWeek={
+              canNext
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, 1)
+                : undefined
+            }
+          />
+        );
+      }
+
+      if (!sadaqahFrame.isError) {
+        const loadingSummary = MISSED_ZAKAT_LOADING_WEEK_SUMMARY;
+        return (
+          <MissedZakatWeeklyProgressDashboard
+            weekDays={loadingSummary.weekDays}
+            weekRangeLabel={loadingSummary.weekRangeLabel}
+            weekFraction={loadingSummary.weekFraction}
+            totalSpentThisWeek={loadingSummary.totalSpentThisWeek}
+            streakDays={loadingSummary.streakDays}
+            remainingAmount={loadingSummary.remainingAmount}
+            selectedDayIndex={loadingSummary.selectedDayIndex}
+            loading
+          />
+        );
+      }
+    }
+
+    // Error / no provider: mock fallback
     const ZAKAT_WEEKS = [
       {
         weekRangeLabel: "Nov 29 — Dec 5",
@@ -2037,8 +2600,7 @@ export function WeeklyProgressSection({
       },
     ];
 
-    const [zakatWeekIndex, setZakatWeekIndex] = useState(0);
-    const zakatWeek = ZAKAT_WEEKS[zakatWeekIndex];
+    const zakatWeek = ZAKAT_WEEKS[0];
 
     return (
       <MissedZakatWeeklyProgressDashboard
@@ -2049,560 +2611,377 @@ export function WeeklyProgressSection({
         streakDays={zakatWeek.streakDays}
         remainingAmount={zakatWeek.remainingAmount}
         selectedDayIndex={zakatWeek.selectedDayIndex}
-        onPrevWeek={() => setZakatWeekIndex((i) => Math.max(0, i - 1))}
-        onNextWeek={() =>
-          setZakatWeekIndex((i) => Math.min(ZAKAT_WEEKS.length - 1, i + 1))
-        }
       />
     );
   }
 
   if (template === "kaffarah-fasts-oaths") {
-    const KAFFARAH_WEEKS = [
-      {
-        weekRangeLabel: "Nov 29 — Dec 5",
-        weekFraction: "1/4",
-        totalThisWeek: 5,
-        streakDays: 1,
-        selectedDayIndex: 6,
-        days: [
-          {
-            day: "Sun",
-            category: "clothes" as const,
-            count: 2,
-            isToday: false,
-          },
-          { day: "Mon", category: null, count: 0 },
-          { day: "Tue", category: null, count: 0 },
-          { day: "Wed", category: "meals" as const, count: 2, isToday: false },
-          { day: "Thu", category: null, count: 0 },
-          { day: "Fri", category: "meals" as const, count: 1, isToday: false },
-          { day: "Sat", category: null, count: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 6 — 12",
-        weekFraction: "2/4",
-        totalThisWeek: 8,
-        streakDays: 3,
-        selectedDayIndex: 3,
-        days: [
-          {
-            day: "Sun",
-            category: "clothes" as const,
-            count: 3,
-            isBestDay: true,
-          },
-          { day: "Mon", category: "meals" as const, count: 2 },
-          { day: "Tue", category: "meals" as const, count: 1 },
-          { day: "Wed", category: "clothes" as const, count: 2, isToday: true },
-          { day: "Thu", category: null, count: 0, isFuture: true },
-          { day: "Fri", category: null, count: 0, isFuture: true },
-          { day: "Sat", category: null, count: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 13 — 19",
-        weekFraction: "3/4",
-        totalThisWeek: 0,
-        streakDays: 0,
-        selectedDayIndex: 0,
-        days: [
-          { day: "Sun", category: null, count: 0 },
-          { day: "Mon", category: null, count: 0 },
-          { day: "Tue", category: null, count: 0 },
-          { day: "Wed", category: null, count: 0 },
-          { day: "Thu", category: null, count: 0, isFuture: true },
-          { day: "Fri", category: null, count: 0, isFuture: true },
-          { day: "Sat", category: null, count: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 20 — 26",
-        weekFraction: "4/4",
-        totalThisWeek: 10,
-        streakDays: 5,
-        selectedDayIndex: 4,
-        days: [
-          { day: "Sun", category: "meals" as const, count: 3, isBestDay: true },
-          { day: "Mon", category: "clothes" as const, count: 2 },
-          { day: "Tue", category: "meals" as const, count: 2 },
-          { day: "Wed", category: "clothes" as const, count: 1 },
-          { day: "Thu", category: "meals" as const, count: 2, isBlurDay: true },
-          { day: "Fri", category: null, count: 0, isBlurDay: true },
-          { day: "Sat", category: null, count: 0, isBlurDay: true },
-        ],
-      },
-    ];
+    const frame = sadaqahFrame?.frame;
+    if (sadaqahFrame) {
+      const frameLoading = isSadaqahFrameDashboardLoading(sadaqahFrame, frame);
 
-    const [kaffarahWeekIndex, setKaffarahWeekIndex] = useState(0);
-    const kaffarahWeek = KAFFARAH_WEEKS[kaffarahWeekIndex];
+      if (frame) {
+        const kaffarahWeekFromFrame = mapKaffarahFrameWeekSummary(frame);
+        const canPrev =
+          frame.week.hasPrevious ??
+          getSadaqahFrameActiveWeek(sadaqahFrame, frame) > 1;
+        const canNext = canNavigateSadaqahFrameWeekNext(frame);
 
+        return (
+          <KaffarahWeeklyProgressDashboard
+            weekDays={kaffarahWeekFromFrame.weekDays}
+            weekRangeLabel={kaffarahWeekFromFrame.weekRangeLabel}
+            weekFraction={kaffarahWeekFromFrame.weekFraction}
+            totalThisWeek={kaffarahWeekFromFrame.totalThisWeek}
+            streakDays={kaffarahWeekFromFrame.streakDays}
+            vsLastWeek={kaffarahWeekFromFrame.vsLastWeek}
+            vsLastWeekDisplay={kaffarahWeekFromFrame.vsLastWeekDisplay}
+            selectedDayIndex={kaffarahWeekFromFrame.selectedDayIndex}
+            loading={frameLoading}
+            onDeleted={onDeleted}
+            allowLogDeletion
+            sadaqahType="KAFFARAH"
+            motivationalQuote={kaffarahWeekFromFrame.motivationalQuote}
+            onPrevWeek={
+              canPrev && !frameLoading
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)
+                : undefined
+            }
+            onNextWeek={
+              canNext && !frameLoading
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, 1)
+                : undefined
+            }
+          />
+        );
+      }
+
+      if (!sadaqahFrame.isError) {
+        const loadingSummary = KAFFARAH_LOADING_WEEK_SUMMARY;
+        return (
+          <KaffarahWeeklyProgressDashboard
+            weekDays={loadingSummary.weekDays}
+            weekRangeLabel={loadingSummary.weekRangeLabel}
+            weekFraction={loadingSummary.weekFraction}
+            totalThisWeek={loadingSummary.totalThisWeek}
+            streakDays={loadingSummary.streakDays}
+            selectedDayIndex={loadingSummary.selectedDayIndex}
+            motivationalQuote="---"
+            loading
+          />
+        );
+      }
+    }
+
+    // No provider yet: keep loading shell (error path still uses empty shell).
+    const loadingSummary = KAFFARAH_LOADING_WEEK_SUMMARY;
     return (
       <KaffarahWeeklyProgressDashboard
-        weekDays={kaffarahWeek.days}
-        weekRangeLabel={kaffarahWeek.weekRangeLabel}
-        weekFraction={kaffarahWeek.weekFraction}
-        totalThisWeek={kaffarahWeek.totalThisWeek}
-        streakDays={kaffarahWeek.streakDays}
-        selectedDayIndex={kaffarahWeek.selectedDayIndex}
-        motivationalQuote="Kaffarah is a reminder of Allah's mercy—keep it up and stay inspired!"
-        onPrevWeek={() => setKaffarahWeekIndex((i) => Math.max(0, i - 1))}
-        onNextWeek={() =>
-          setKaffarahWeekIndex((i) =>
-            Math.min(KAFFARAH_WEEKS.length - 1, i + 1),
-          )
-        }
+        weekDays={loadingSummary.weekDays}
+        weekRangeLabel={loadingSummary.weekRangeLabel}
+        weekFraction={loadingSummary.weekFraction}
+        totalThisWeek={loadingSummary.totalThisWeek}
+        streakDays={loadingSummary.streakDays}
+        selectedDayIndex={loadingSummary.selectedDayIndex}
+        motivationalQuote="---"
+        loading={!sadaqahFrame}
       />
     );
   }
 
   if (template === "fidya") {
-    const FIDYA_WEEKS = [
-      {
-        weekRangeLabel: "Nov 29 — Dec 5",
-        weekFraction: "1/4",
-        totalThisWeek: 3,
-        streakDays: 1,
-        selectedDayIndex: 6,
-        days: [
-          { day: "Sun", count: 1, isToday: false },
-          { day: "Mon", count: 0 },
-          { day: "Tue", count: 0 },
-          { day: "Wed", count: 1, isToday: false },
-          { day: "Thu", count: 0 },
-          { day: "Fri", count: 1, isBestDay: true },
-          { day: "Sat", count: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 6 — 12",
-        weekFraction: "2/4",
-        totalThisWeek: 5,
-        streakDays: 3,
-        selectedDayIndex: 3,
-        days: [
-          { day: "Sun", count: 2, isBestDay: true },
-          { day: "Mon", count: 1 },
-          { day: "Tue", count: 1 },
-          { day: "Wed", count: 1, isToday: true },
-          { day: "Thu", count: 0, isFuture: true },
-          { day: "Fri", count: 0, isFuture: true },
-          { day: "Sat", count: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 13 — 19",
-        weekFraction: "3/4",
-        totalThisWeek: 0,
-        streakDays: 0,
-        selectedDayIndex: 0,
-        days: [
-          { day: "Sun", count: 0 },
-          { day: "Mon", count: 0 },
-          { day: "Tue", count: 0 },
-          { day: "Wed", count: 0 },
-          { day: "Thu", count: 0, isFuture: true },
-          { day: "Fri", count: 0, isFuture: true },
-          { day: "Sat", count: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 20 — 26",
-        weekFraction: "4/4",
-        totalThisWeek: 10,
-        streakDays: 5,
-        selectedDayIndex: 4,
-        days: [
-          { day: "Sun", count: 3, isBestDay: true },
-          { day: "Mon", count: 2 },
-          { day: "Tue", count: 2 },
-          { day: "Wed", count: 1 },
-          { day: "Thu", count: 2, isBlurDay: true },
-          { day: "Fri", count: 0, isBlurDay: true },
-          { day: "Sat", count: 0, isBlurDay: true },
-        ],
-      },
-    ];
+    const frame = sadaqahFrame?.frame;
+    if (sadaqahFrame) {
+      const frameLoading = isSadaqahFrameDashboardLoading(sadaqahFrame, frame);
 
-    const [fidyaWeekIndex, setFidyaWeekIndex] = useState(0);
-    const fidyaWeek = FIDYA_WEEKS[fidyaWeekIndex];
+      if (frame) {
+        const fidyaWeekFromFrame = mapFidyaFrameWeekSummary(frame);
+        const canPrev =
+          frame.week.hasPrevious ??
+          getSadaqahFrameActiveWeek(sadaqahFrame, frame) > 1;
+        const canNext = canNavigateSadaqahFrameWeekNext(frame);
 
+        return (
+          <FidyaWeeklyProgressDashboard
+            weekDays={fidyaWeekFromFrame.weekDays}
+            weekRangeLabel={fidyaWeekFromFrame.weekRangeLabel}
+            weekFraction={fidyaWeekFromFrame.weekFraction}
+            totalThisWeek={fidyaWeekFromFrame.totalThisWeek}
+            streakDays={fidyaWeekFromFrame.streakDays}
+            vsLastWeek={fidyaWeekFromFrame.vsLastWeek}
+            vsLastWeekDisplay={fidyaWeekFromFrame.vsLastWeekDisplay}
+            selectedDayIndex={fidyaWeekFromFrame.selectedDayIndex}
+            loading={frameLoading}
+            onDeleted={onDeleted}
+            allowLogDeletion
+            sadaqahType="FIDYA"
+            motivationalQuote={fidyaWeekFromFrame.motivationalQuote}
+            onPrevWeek={
+              canPrev && !frameLoading
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)
+                : undefined
+            }
+            onNextWeek={
+              canNext && !frameLoading
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, 1)
+                : undefined
+            }
+          />
+        );
+      }
+
+      if (!sadaqahFrame.isError) {
+        const loadingSummary = FIDYA_LOADING_WEEK_SUMMARY;
+        return (
+          <FidyaWeeklyProgressDashboard
+            weekDays={loadingSummary.weekDays}
+            weekRangeLabel={loadingSummary.weekRangeLabel}
+            weekFraction={loadingSummary.weekFraction}
+            totalThisWeek={loadingSummary.totalThisWeek}
+            streakDays={loadingSummary.streakDays}
+            selectedDayIndex={loadingSummary.selectedDayIndex}
+            motivationalQuote="---"
+            loading
+          />
+        );
+      }
+    }
+
+    const loadingSummary = FIDYA_LOADING_WEEK_SUMMARY;
     return (
       <FidyaWeeklyProgressDashboard
-        weekDays={fidyaWeek.days}
-        weekRangeLabel={fidyaWeek.weekRangeLabel}
-        weekFraction={fidyaWeek.weekFraction}
-        totalThisWeek={fidyaWeek.totalThisWeek}
-        streakDays={fidyaWeek.streakDays}
-        selectedDayIndex={fidyaWeek.selectedDayIndex}
-        onPrevWeek={() => setFidyaWeekIndex((i) => Math.max(0, i - 1))}
-        onNextWeek={() =>
-          setFidyaWeekIndex((i) => Math.min(FIDYA_WEEKS.length - 1, i + 1))
-        }
+        weekDays={loadingSummary.weekDays}
+        weekRangeLabel={loadingSummary.weekRangeLabel}
+        weekFraction={loadingSummary.weekFraction}
+        totalThisWeek={loadingSummary.totalThisWeek}
+        streakDays={loadingSummary.streakDays}
+        selectedDayIndex={loadingSummary.selectedDayIndex}
+        motivationalQuote="---"
+        loading={!sadaqahFrame}
       />
     );
   }
 
   if (template === "lillah") {
-    const LILLAH_WEEKS = [
-      {
-        weekRangeLabel: "Nov 29 — Dec 5",
-        weekFraction: "1/4",
-        totalThisWeek: 350,
-        streakDays: 1,
-        selectedDayIndex: 6,
-        days: [
-          { day: "Sun", category: "household-essentials" as const, amount: 50 },
-          { day: "Mon", category: null, amount: 0 },
-          {
-            day: "Tue",
-            category: "food-relief" as const,
-            amount: 140,
-            isBestDay: true,
-          },
-          { day: "Wed", category: "qurbani" as const, amount: 100 },
-          { day: "Thu", category: null, amount: 0 },
-          { day: "Fri", category: "food-relief" as const, amount: 60 },
-          { day: "Sat", category: null, amount: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 6 — 12",
-        weekFraction: "2/4",
-        totalThisWeek: 120,
-        streakDays: 3,
-        selectedDayIndex: 3,
-        days: [
-          {
-            day: "Sun",
-            category: "qard-hassan" as const,
-            amount: 60,
-            isBestDay: true,
-          },
-          { day: "Mon", category: "debt-assistance" as const, amount: 20 },
-          { day: "Tue", category: "food-relief" as const, amount: 20 },
-          {
-            day: "Wed",
-            category: "household-essentials" as const,
-            amount: 20,
-            isToday: true,
-          },
-          { day: "Thu", category: null, amount: 0, isFuture: true },
-          { day: "Fri", category: null, amount: 0, isFuture: true },
-          { day: "Sat", category: null, amount: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 13 — 19",
-        weekFraction: "3/4",
-        totalThisWeek: 0,
-        streakDays: 0,
-        selectedDayIndex: 0,
-        days: [
-          { day: "Sun", category: null, amount: 0 },
-          { day: "Mon", category: null, amount: 0 },
-          { day: "Tue", category: null, amount: 0 },
-          { day: "Wed", category: null, amount: 0 },
-          { day: "Thu", category: null, amount: 0, isFuture: true },
-          { day: "Fri", category: null, amount: 0, isFuture: true },
-          { day: "Sat", category: null, amount: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 20 — 26",
-        weekFraction: "4/4",
-        totalThisWeek: 100,
-        streakDays: 5,
-        selectedDayIndex: 4,
-        days: [
-          {
-            day: "Sun",
-            category: "qurbani" as const,
-            amount: 40,
-            isBestDay: true,
-          },
-          { day: "Mon", category: "household-essentials" as const, amount: 20 },
-          { day: "Tue", category: "food-relief" as const, amount: 20 },
-          { day: "Wed", category: "qard-hassan" as const, amount: 20 },
-          {
-            day: "Thu",
-            category: "debt-assistance" as const,
-            amount: 0,
-            isBlurDay: true,
-          },
-          { day: "Fri", category: null, amount: 0, isBlurDay: true },
-          { day: "Sat", category: null, amount: 0, isBlurDay: true },
-        ],
-      },
-    ];
+    const frame = sadaqahFrame?.frame;
+    if (sadaqahFrame) {
+      const frameLoading = isSadaqahFrameDashboardLoading(sadaqahFrame, frame);
 
-    const [lillahWeekIndex, setLillahWeekIndex] = useState(0);
-    const lillahWeek = LILLAH_WEEKS[lillahWeekIndex];
+      if (frame) {
+        const lillahWeekFromFrame = mapLillahFrameWeekSummary(frame);
+        const canPrev =
+          frame.week.hasPrevious ??
+          getSadaqahFrameActiveWeek(sadaqahFrame, frame) > 1;
+        const canNext = canNavigateSadaqahFrameWeekNext(frame);
 
+        return (
+          <LillahWeeklyProgressDashboard
+            weekDays={lillahWeekFromFrame.weekDays}
+            weekRangeLabel={lillahWeekFromFrame.weekRangeLabel}
+            weekFraction={lillahWeekFromFrame.weekFraction}
+            totalThisWeek={lillahWeekFromFrame.totalThisWeek}
+            streakDays={lillahWeekFromFrame.streakDays}
+            vsLastWeek={lillahWeekFromFrame.vsLastWeek}
+            vsLastWeekDisplay={lillahWeekFromFrame.vsLastWeekDisplay}
+            selectedDayIndex={lillahWeekFromFrame.selectedDayIndex}
+            loading={frameLoading}
+            onDeleted={onDeleted}
+            allowLogDeletion
+            sadaqahType="LILLAH"
+            currencyCode={frame.goal?.currencyCode ?? "USD"}
+            motivationalQuote={lillahWeekFromFrame.motivationalQuote}
+            onPrevWeek={
+              canPrev && !frameLoading
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)
+                : undefined
+            }
+            onNextWeek={
+              canNext && !frameLoading
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, 1)
+                : undefined
+            }
+          />
+        );
+      }
+
+      if (!sadaqahFrame.isError) {
+        const loadingSummary = LILLAH_LOADING_WEEK_SUMMARY;
+        return (
+          <LillahWeeklyProgressDashboard
+            weekDays={loadingSummary.weekDays}
+            weekRangeLabel={loadingSummary.weekRangeLabel}
+            weekFraction={loadingSummary.weekFraction}
+            totalThisWeek={loadingSummary.totalThisWeek}
+            streakDays={loadingSummary.streakDays}
+            selectedDayIndex={loadingSummary.selectedDayIndex}
+            motivationalQuote="---"
+            loading
+          />
+        );
+      }
+    }
+
+    const loadingSummary = LILLAH_LOADING_WEEK_SUMMARY;
     return (
       <LillahWeeklyProgressDashboard
-        weekDays={lillahWeek.days}
-        weekRangeLabel={lillahWeek.weekRangeLabel}
-        weekFraction={lillahWeek.weekFraction}
-        totalThisWeek={lillahWeek.totalThisWeek}
-        streakDays={lillahWeek.streakDays}
-        selectedDayIndex={lillahWeek.selectedDayIndex}
-        onPrevWeek={() => setLillahWeekIndex((i) => Math.max(0, i - 1))}
-        onNextWeek={() =>
-          setLillahWeekIndex((i) => Math.min(LILLAH_WEEKS.length - 1, i + 1))
-        }
+        weekDays={loadingSummary.weekDays}
+        weekRangeLabel={loadingSummary.weekRangeLabel}
+        weekFraction={loadingSummary.weekFraction}
+        totalThisWeek={loadingSummary.totalThisWeek}
+        streakDays={loadingSummary.streakDays}
+        selectedDayIndex={loadingSummary.selectedDayIndex}
+        motivationalQuote="---"
+        loading={!sadaqahFrame}
       />
     );
   }
 
   if (template === "sadaqah-jariyah") {
-    const SADAQAH_JARIYAH_WEEKS = [
-      {
-        weekRangeLabel: "Nov 29 — Dec 5",
-        weekFraction: "1/4",
-        totalThisWeek: 350,
-        streakDays: 1,
-        selectedDayIndex: 6,
-        days: [
-          { day: "Sun", category: "honoring-parents" as const, amount: 50 },
-          { day: "Mon", category: null, amount: 0 },
-          {
-            day: "Tue",
-            category: "sponsoring-orphans" as const,
-            amount: 140,
-            isBestDay: true,
-          },
-          { day: "Wed", category: "building-wells" as const, amount: 100 },
-          { day: "Thu", category: null, amount: 0 },
-          { day: "Fri", category: "sponsoring-orphans" as const, amount: 60 },
-          { day: "Sat", category: null, amount: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 6 — 12",
-        weekFraction: "2/4",
-        totalThisWeek: 120,
-        streakDays: 3,
-        selectedDayIndex: 3,
-        days: [
-          {
-            day: "Sun",
-            category: "teaching-quran" as const,
-            amount: 60,
-            isBestDay: true,
-          },
-          { day: "Mon", category: "planting-trees" as const, amount: 20 },
-          { day: "Tue", category: "providing-clothing" as const, amount: 20 },
-          {
-            day: "Wed",
-            category: "honoring-parents" as const,
-            amount: 20,
-            isToday: true,
-          },
-          { day: "Thu", category: null, amount: 0, isFuture: true },
-          { day: "Fri", category: null, amount: 0, isFuture: true },
-          { day: "Sat", category: null, amount: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 13 — 19",
-        weekFraction: "3/4",
-        totalThisWeek: 0,
-        streakDays: 0,
-        selectedDayIndex: 0,
-        days: [
-          { day: "Sun", category: null, amount: 0 },
-          { day: "Mon", category: null, amount: 0 },
-          { day: "Tue", category: null, amount: 0 },
-          { day: "Wed", category: null, amount: 0 },
-          { day: "Thu", category: null, amount: 0, isFuture: true },
-          { day: "Fri", category: null, amount: 0, isFuture: true },
-          { day: "Sat", category: null, amount: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 20 — 26",
-        weekFraction: "4/4",
-        totalThisWeek: 100,
-        streakDays: 5,
-        selectedDayIndex: 4,
-        days: [
-          {
-            day: "Sun",
-            category: "building-wells" as const,
-            amount: 40,
-            isBestDay: true,
-          },
-          { day: "Mon", category: "honoring-parents" as const, amount: 20 },
-          { day: "Tue", category: "sponsoring-orphans" as const, amount: 20 },
-          { day: "Wed", category: "teaching-quran" as const, amount: 20 },
-          {
-            day: "Thu",
-            category: "planting-trees" as const,
-            amount: 0,
-            isBlurDay: true,
-          },
-          { day: "Fri", category: null, amount: 0, isBlurDay: true },
-          { day: "Sat", category: null, amount: 0, isBlurDay: true },
-        ],
-      },
-    ];
+    const frame = sadaqahFrame?.frame;
+    if (sadaqahFrame) {
+      const frameLoading = isSadaqahFrameDashboardLoading(sadaqahFrame, frame);
 
-    const [sadaqahJariyahWeekIndex, setSadaqahJariyahWeekIndex] = useState(0);
-    const sjWeek = SADAQAH_JARIYAH_WEEKS[sadaqahJariyahWeekIndex];
+      if (frame) {
+        const jariyahWeekFromFrame = mapSadaqahJariyahFrameWeekSummary(frame);
+        const canPrev =
+          frame.week.hasPrevious ??
+          getSadaqahFrameActiveWeek(sadaqahFrame, frame) > 1;
+        const canNext = canNavigateSadaqahFrameWeekNext(frame);
 
+        return (
+          <SadaqahJariyahWeeklyProgressDashboard
+            weekDays={jariyahWeekFromFrame.weekDays}
+            weekRangeLabel={jariyahWeekFromFrame.weekRangeLabel}
+            weekFraction={jariyahWeekFromFrame.weekFraction}
+            totalThisWeek={jariyahWeekFromFrame.totalThisWeek}
+            streakDays={jariyahWeekFromFrame.streakDays}
+            vsLastWeek={jariyahWeekFromFrame.vsLastWeek}
+            vsLastWeekDisplay={jariyahWeekFromFrame.vsLastWeekDisplay}
+            selectedDayIndex={jariyahWeekFromFrame.selectedDayIndex}
+            loading={frameLoading}
+            onDeleted={onDeleted}
+            allowLogDeletion
+            sadaqahType="SADAQAH_JARIYAH"
+            currencyCode={frame.goal?.currencyCode ?? "USD"}
+            motivationalQuote={jariyahWeekFromFrame.motivationalQuote}
+            onPrevWeek={
+              canPrev && !frameLoading
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)
+                : undefined
+            }
+            onNextWeek={
+              canNext && !frameLoading
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, 1)
+                : undefined
+            }
+          />
+        );
+      }
+
+      if (!sadaqahFrame.isError) {
+        const loadingSummary = SADAQAH_JARIYAH_LOADING_WEEK_SUMMARY;
+        return (
+          <SadaqahJariyahWeeklyProgressDashboard
+            weekDays={loadingSummary.weekDays}
+            weekRangeLabel={loadingSummary.weekRangeLabel}
+            weekFraction={loadingSummary.weekFraction}
+            totalThisWeek={loadingSummary.totalThisWeek}
+            streakDays={loadingSummary.streakDays}
+            selectedDayIndex={loadingSummary.selectedDayIndex}
+            motivationalQuote="---"
+            loading
+          />
+        );
+      }
+    }
+
+    const loadingSummary = SADAQAH_JARIYAH_LOADING_WEEK_SUMMARY;
     return (
       <SadaqahJariyahWeeklyProgressDashboard
-        weekDays={sjWeek.days}
-        weekRangeLabel={sjWeek.weekRangeLabel}
-        weekFraction={sjWeek.weekFraction}
-        totalThisWeek={sjWeek.totalThisWeek}
-        streakDays={sjWeek.streakDays}
-        selectedDayIndex={sjWeek.selectedDayIndex}
-        onPrevWeek={() => setSadaqahJariyahWeekIndex((i) => Math.max(0, i - 1))}
-        onNextWeek={() =>
-          setSadaqahJariyahWeekIndex((i) =>
-            Math.min(SADAQAH_JARIYAH_WEEKS.length - 1, i + 1),
-          )
-        }
+        weekDays={loadingSummary.weekDays}
+        weekRangeLabel={loadingSummary.weekRangeLabel}
+        weekFraction={loadingSummary.weekFraction}
+        totalThisWeek={loadingSummary.totalThisWeek}
+        streakDays={loadingSummary.streakDays}
+        selectedDayIndex={loadingSummary.selectedDayIndex}
+        motivationalQuote="---"
+        loading={!sadaqahFrame}
       />
     );
   }
 
   if (template === "sadaqah-volunteering") {
-    const VOLUNTEERING_WEEKS = [
-      {
-        weekRangeLabel: "Nov 29 — Dec 5",
-        weekFraction: "1/4",
-        totalMinutesThisWeek: 150, // 2h 30m
-        streakDays: 0,
-        selectedDayIndex: 6,
-        days: [
-          {
-            day: "Sun",
-            category: "distributing-food" as const,
-            minutesLogged: 60,
-            isBestDay: true,
-          },
-          { day: "Mon", category: null, minutesLogged: 0 },
-          {
-            day: "Tue",
-            category: "shaping-futures" as const,
-            minutesLogged: 60,
-          },
-          {
-            day: "Wed",
-            category: "offering-compassion" as const,
-            minutesLogged: 30,
-          },
-          { day: "Thu", category: null, minutesLogged: 0 },
-          { day: "Fri", category: null, minutesLogged: 0 },
-          { day: "Sat", category: null, minutesLogged: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 6 — 12",
-        weekFraction: "2/4",
-        totalMinutesThisWeek: 60,
-        streakDays: 1,
-        selectedDayIndex: 3,
-        days: [
-          {
-            day: "Sun",
-            category: "distributing-food" as const,
-            minutesLogged: 30,
-            isBestDay: true,
-          },
-          {
-            day: "Mon",
-            category: "shaping-futures" as const,
-            minutesLogged: 15,
-          },
-          {
-            day: "Tue",
-            category: "offering-compassion" as const,
-            minutesLogged: 15,
-          },
-          { day: "Wed", category: null, minutesLogged: 0, isToday: true },
-          { day: "Thu", category: null, minutesLogged: 0, isFuture: true },
-          { day: "Fri", category: null, minutesLogged: 0, isFuture: true },
-          { day: "Sat", category: null, minutesLogged: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 13 — 19",
-        weekFraction: "3/4",
-        totalMinutesThisWeek: 0,
-        streakDays: 0,
-        selectedDayIndex: 0,
-        days: [
-          { day: "Sun", category: null, minutesLogged: 0 },
-          { day: "Mon", category: null, minutesLogged: 0 },
-          { day: "Tue", category: null, minutesLogged: 0 },
-          { day: "Wed", category: null, minutesLogged: 0 },
-          { day: "Thu", category: null, minutesLogged: 0, isFuture: true },
-          { day: "Fri", category: null, minutesLogged: 0, isFuture: true },
-          { day: "Sat", category: null, minutesLogged: 0, isFuture: true },
-        ],
-      },
-      {
-        weekRangeLabel: "Dec 20 — 26",
-        weekFraction: "4/4",
-        totalMinutesThisWeek: 210, // 3h 30m
-        streakDays: 5,
-        selectedDayIndex: 4,
-        days: [
-          {
-            day: "Sun",
-            category: "shaping-futures" as const,
-            minutesLogged: 60,
-            isBestDay: true,
-          },
-          {
-            day: "Mon",
-            category: "distributing-food" as const,
-            minutesLogged: 45,
-          },
-          {
-            day: "Tue",
-            category: "offering-compassion" as const,
-            minutesLogged: 45,
-          },
-          {
-            day: "Wed",
-            category: "shaping-futures" as const,
-            minutesLogged: 30,
-          },
-          {
-            day: "Thu",
-            category: "distributing-food" as const,
-            minutesLogged: 30,
-            isBlurDay: true,
-          },
-          { day: "Fri", category: null, minutesLogged: 0, isBlurDay: true },
-          { day: "Sat", category: null, minutesLogged: 0, isBlurDay: true },
-        ],
-      },
-    ];
+    const frame = sadaqahFrame?.frame;
+    if (sadaqahFrame) {
+      const frameLoading = isSadaqahFrameDashboardLoading(sadaqahFrame, frame);
 
-    const [volunteeringWeekIndex, setVolunteeringWeekIndex] = useState(0);
-    const volWeek = VOLUNTEERING_WEEKS[volunteeringWeekIndex];
+      if (frame) {
+        const volunteeringWeekFromFrame =
+          mapVolunteeringFrameWeekSummary(frame);
+        const canPrev =
+          frame.week.hasPrevious ??
+          getSadaqahFrameActiveWeek(sadaqahFrame, frame) > 1;
+        const canNext = canNavigateSadaqahFrameWeekNext(frame);
 
+        return (
+          <VolunteeringWeeklyProgressDashboard
+            weekDays={volunteeringWeekFromFrame.weekDays}
+            weekRangeLabel={volunteeringWeekFromFrame.weekRangeLabel}
+            weekFraction={volunteeringWeekFromFrame.weekFraction}
+            totalMinutesThisWeek={
+              volunteeringWeekFromFrame.totalMinutesThisWeek
+            }
+            streakDays={volunteeringWeekFromFrame.streakDays}
+            vsLastWeek={volunteeringWeekFromFrame.vsLastWeek}
+            vsLastWeekDisplay={volunteeringWeekFromFrame.vsLastWeekDisplay}
+            selectedDayIndex={volunteeringWeekFromFrame.selectedDayIndex}
+            loading={frameLoading}
+            onDeleted={onDeleted}
+            allowLogDeletion
+            sadaqahType="VOLUNTEERING"
+            motivationalQuote={volunteeringWeekFromFrame.motivationalQuote}
+            onPrevWeek={
+              canPrev && !frameLoading
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, -1)
+                : undefined
+            }
+            onNextWeek={
+              canNext && !frameLoading
+                ? () => shiftSadaqahFrameWeek(sadaqahFrame, frame, 1)
+                : undefined
+            }
+          />
+        );
+      }
+
+      if (!sadaqahFrame.isError) {
+        const loadingSummary = VOLUNTEERING_LOADING_WEEK_SUMMARY;
+        return (
+          <VolunteeringWeeklyProgressDashboard
+            weekDays={loadingSummary.weekDays}
+            weekRangeLabel={loadingSummary.weekRangeLabel}
+            weekFraction={loadingSummary.weekFraction}
+            totalMinutesThisWeek={loadingSummary.totalMinutesThisWeek}
+            streakDays={loadingSummary.streakDays}
+            selectedDayIndex={loadingSummary.selectedDayIndex}
+            motivationalQuote="---"
+            loading
+          />
+        );
+      }
+    }
+
+    const loadingSummary = VOLUNTEERING_LOADING_WEEK_SUMMARY;
     return (
       <VolunteeringWeeklyProgressDashboard
-        weekDays={volWeek.days}
-        weekRangeLabel={volWeek.weekRangeLabel}
-        weekFraction={volWeek.weekFraction}
-        totalMinutesThisWeek={volWeek.totalMinutesThisWeek}
-        streakDays={volWeek.streakDays}
-        selectedDayIndex={volWeek.selectedDayIndex}
-        onPrevWeek={() => setVolunteeringWeekIndex((i) => Math.max(0, i - 1))}
-        onNextWeek={() =>
-          setVolunteeringWeekIndex((i) =>
-            Math.min(VOLUNTEERING_WEEKS.length - 1, i + 1),
-          )
-        }
+        weekDays={loadingSummary.weekDays}
+        weekRangeLabel={loadingSummary.weekRangeLabel}
+        weekFraction={loadingSummary.weekFraction}
+        totalMinutesThisWeek={loadingSummary.totalMinutesThisWeek}
+        streakDays={loadingSummary.streakDays}
+        selectedDayIndex={loadingSummary.selectedDayIndex}
+        motivationalQuote="---"
+        loading={!sadaqahFrame}
       />
     );
   }
@@ -2616,7 +2995,7 @@ export function WeeklyProgressSection({
           isToday={day.isToday}
           isFuture={day.isFuture}
           size={size}
-          strokeWidth={2.5}
+          strokeWidth={ms(2.5)}
         />
       )}
     />

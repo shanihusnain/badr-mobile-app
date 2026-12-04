@@ -1,26 +1,28 @@
-import { Colors } from "@/constants/theme";
 import { globalStyles } from "@/src/globalstyles/globalstyles";
+import { ms } from "@/src/utils/responsive";
 import { LayoutAnimation, View } from "react-native";
 import { GoalSelectionOpenCloseButton } from "../GoalSelectionOpenCloseButton";
 import { Counter } from "../Counter";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { useGoalSelectionOpenState } from "@/hooks/useGoalSelectionOpenState";
+import { useDiscardUnsavedOnCollapse } from "@/hooks/useDiscardUnsavedOnCollapse";
 import GoalSelectionSaveButton from "@/components/molecules/GoalSelectionSaveButton";
 import { useTranslation } from "react-i18next";
+import { useCallback, useMemo } from "react";
+
+type KafarahDraft = { meals: number; cloths: number };
 
 export const KafarahForBreakingFastsOrOAthSelector = ({
   mealCount,
   setMealCount,
-  handleMealDecrease,
-  handleMealIncrease,
   clothCount,
   setClothCount,
-  handleClothDecrease,
-  handleClothIncrease,
   onSave,
   isSaving,
   openOnMount = false,
+  collapseSignal = 0,
   onInputFocus,
+  initiallySaved = false,
 }: {
   mealCount: number;
   setMealCount: (count: number) => void;
@@ -33,19 +35,60 @@ export const KafarahForBreakingFastsOrOAthSelector = ({
   onSave?: (onDone?: () => void, onFail?: () => void) => void;
   isSaving?: boolean;
   openOnMount?: boolean;
-  onInputFocus?: () => void;
+  collapseSignal?: number;
+  onInputFocus?: (layout?: { windowY: number; inputHeight: number }) => void;
+  initiallySaved?: boolean;
 }) => {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus);
+  // Do not pass onInputFocus as onOpened — panel open must not trigger
+  // keyboard keep-visible (only Counter TextInput focus should).
+  const [isOpen, setIsOpen] = useGoalSelectionOpenState(
+    openOnMount,
+    undefined,
+    collapseSignal,
+  );
+
+  const seed = useMemo<KafarahDraft>(
+    () => ({ meals: mealCount, cloths: clothCount }),
+    [mealCount, clothCount],
+  );
+
+  const onRevert = useCallback(
+    (saved: KafarahDraft) => {
+      setMealCount(saved.meals);
+      setClothCount(saved.cloths);
+    },
+    [setMealCount, setClothCount],
+  );
+
+  const [draft, setDraft, commitSaved] = useDiscardUnsavedOnCollapse(
+    isOpen,
+    seed,
+    onRevert,
+  );
+
   const toggleDropdown = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setIsOpen(!isOpen);
   };
+
+  const applyMeals = (meals: number) => {
+    const next = { ...draft, meals };
+    setDraft(next);
+    setMealCount(meals);
+  };
+
+  const applyCloths = (cloths: number) => {
+    const next = { ...draft, cloths };
+    setDraft(next);
+    setClothCount(cloths);
+  };
+
   return (
     <View
       style={[
         globalStyles.goalSelectionWrapper,
-        { paddingBottom: isOpen ? 16 : 14 },
+        { paddingBottom: isOpen ? ms(16) : ms(14) },
       ]}
     >
       <GoalSelectionOpenCloseButton
@@ -55,7 +98,7 @@ export const KafarahForBreakingFastsOrOAthSelector = ({
       />
       {isOpen && (
         <>
-          <TopSpace top={24} />
+          <TopSpace top={ms(24)} />
           <View
             style={{
               flexDirection: "row",
@@ -64,42 +107,43 @@ export const KafarahForBreakingFastsOrOAthSelector = ({
             }}
           >
             <Counter
-              count={mealCount}
-              setCount={setMealCount}
-              handleDecrease={handleMealDecrease}
-              handleIncrease={handleMealIncrease}
-              countTitle={t("monthlyGoalPlanner.meals", { count: mealCount })}
+              count={draft.meals}
+              setCount={applyMeals}
+              handleDecrease={() => applyMeals(Math.max(0, draft.meals - 1))}
+              handleIncrease={() => applyMeals(draft.meals + 1)}
+              countTitle={t("monthlyGoalPlanner.meals", { count: draft.meals })}
               width={"50%"}
               onInputFocus={onInputFocus}
             />
 
             <Counter
-              count={clothCount}
-              setCount={setClothCount}
-              handleDecrease={handleClothDecrease}
-              handleIncrease={handleClothIncrease}
-              countTitle={t("monthlyGoalPlanner.cloths", { count: clothCount })}
+              count={draft.cloths}
+              setCount={applyCloths}
+              handleDecrease={() => applyCloths(Math.max(0, draft.cloths - 1))}
+              handleIncrease={() => applyCloths(draft.cloths + 1)}
+              countTitle={t("monthlyGoalPlanner.cloths", {
+                count: draft.cloths,
+              })}
               width={"50%"}
               onInputFocus={onInputFocus}
             />
           </View>
           {onSave ? (
             <>
-              <TopSpace top={16} />
+              <TopSpace top={ms(16)} />
               <GoalSelectionSaveButton
                 text={t("monthlyGoalPlanner.save")}
                 onPress={(markSaved, markFailed) => {
-                  const handleSaved = () => {
-                    markSaved?.();
-                    setTimeout(() => {
-                      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                      setIsOpen(false);
-                    }, 2000);
-                  };
-                  onSave?.(handleSaved, markFailed);
+                  const toSave = draft;
+                  onSave?.(() => {
+                    commitSaved(toSave);
+                    markSaved();
+                  }, markFailed);
                 }}
                 isLoading={isSaving}
-                disabled={isSaving || (mealCount < 1 && clothCount < 1)}
+                disabled={isSaving || (draft.meals < 1 && draft.cloths < 1)}
+                initiallySaved={initiallySaved}
+                valueKey={`${draft.meals}-${draft.cloths}`}
               />
             </>
           ) : null}

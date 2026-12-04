@@ -1,11 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
@@ -24,18 +18,24 @@ import {
 import { fonts } from "@/assets/fonts";
 import { isValidStartTime } from "../quranRecitationTarget";
 import {
-  canLogProphetDawoodFastOnDate,
   formatProphetDawoodFastDateLabel,
-  formatProphetDawoodFastTimeLabel,
-  getCurrentLoggableProphetDawoodFast,
-  getProphetDawoodFastCompletedCount,
-  getProphetDawoodFastDateNavigationOptions,
   isProphetDawoodFastEndTimeAfterStartTime,
-  isProphetDawoodFastGoalCompleted,
-  submitProphetDawoodFastLog,
 } from "../prophetDawoodFastsData";
-import { getTodayDateString } from "../whiteDaysFastsData";
+import {
+  getTodayDateString,
+  normalizeDateString,
+} from "../whiteDaysFastsData";
 import type { ProphetDawoodFastsLogEntry } from "../types";
+import { usePrefillFastingTimesFromApi } from "../hooks/usePrefillFastingTimesFromApi";
+import { useOptionalFastingGoalFrameContext } from "../fastingGoalFrameContext";
+import { useLogFastingGoal } from "@/src/api/mutations/useLogFastingGoal";
+import { useGetFastingLoggableDates } from "@/src/api/queries/useGetFastingLoggableDates";
+import {
+  getFastingFrameAchievementLabel,
+  getFastingFrameAchievementPct,
+} from "@/src/utils/fastingGoalFrameMap";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type ProphetDawoodFastsStepId = "selectPlannedFast" | "startTime" | "endTime";
 const STEPS: ProphetDawoodFastsStepId[] = [
@@ -52,15 +52,34 @@ type Props = {
 
 type FlowMode = "collapsed" | "active";
 
+function formatTimeForApi(
+  hour: string,
+  minute: string,
+  period: "am" | "pm",
+): string {
+  const hourNum = parseInt(hour || "0", 10) || 0;
+  const minuteNum = parseInt(minute || "0", 10) || 0;
+  let hour24 = hourNum % 12;
+  if (period === "pm") hour24 += 12;
+  return `${String(Math.max(0, hour24)).padStart(2, "0")}:${String(
+    Math.max(0, minuteNum),
+  ).padStart(2, "0")}`;
+}
+
 export default function ProphetDawoodFastsLoggingFlow({
   goalData,
   onLogComplete,
   onDropdownOpenChange,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const fastingFrame = useOptionalFastingGoalFrameContext();
+  const frame = fastingFrame?.frame;
+  const { mutateAsync: logFast, isPending: isLogging } = useLogFastingGoal();
+  const { data: loggableDatesData, refetch: refetchLoggableDates } =
+    useGetFastingLoggableDates("PROPHET_DAWOOD");
+
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [selectedDate, setSelectedDate] = useState("");
   const [startHour, setStartHour] = useState("5");
   const [startMinute, setStartMinute] = useState("00");
@@ -72,37 +91,53 @@ export default function ProphetDawoodFastsLoggingFlow({
   const [endPeriod, setEndPeriod] = useState<"am" | "pm">("pm");
   const [isEndPeriodDropdownOpen, setIsEndPeriodDropdownOpen] = useState(false);
 
+  usePrefillFastingTimesFromApi(
+    "PROPHET_DAWOOD",
+    selectedDate || null,
+    {
+      setStartHour,
+      setStartMinute,
+      setStartPeriod,
+      setEndHour,
+      setEndMinute,
+      setEndPeriod,
+    },
+    { enabled: flowMode === "active" && Boolean(selectedDate) },
+  );
+
   const today = getTodayDateString();
   const currentStep = STEPS[stepIndex];
   const isLastStep = stepIndex === STEPS.length - 1;
 
-  const navigationOptions = useMemo(
-    () => getProphetDawoodFastDateNavigationOptions(),
-    [refreshKey, flowMode],
-  );
-
-  const completedCount = getProphetDawoodFastCompletedCount();
-  const goalCompleted = isProphetDawoodFastGoalCompleted();
-  const summaryTitle = t("progressLogging.dawoodCardSubtitle");
+  const navigationOptions = useMemo(() => {
+    return (loggableDatesData?.dates ?? []).map((entry) => ({
+      date: normalizeDateString(entry.date),
+      enabled: entry.enabled,
+      description: entry.description,
+    }));
+  }, [loggableDatesData?.dates]);
 
   const badgeStatus = useMemo(() => {
-    if (completedCount === 0) {
+    if (!frame) {
       return {
         text: t("progressLogging.notStarted"),
         type: "not-started" as const,
       };
     }
-    if (goalCompleted) {
-      return {
-        text: t("progressLogging.fullyAchieved"),
-        type: "completed" as const,
-      };
-    }
-    return {
-      text: t("progressLogging.inProgress"),
-      type: "in-progress" as const,
-    };
-  }, [completedCount, goalCompleted, t, refreshKey]);
+    return getFastingFrameAchievementLabel(frame, t);
+  }, [frame, t]);
+
+  const summaryCount = Math.max(1, Number(frame?.goal?.target ?? 14) || 14);
+  const summaryTitle = t("progressLogging.dawoodCardSubtitle", {
+    count: summaryCount,
+  });
+
+  const showInsights = false;
+  const canLog =
+    Boolean(frame?.items?.[0]?.canLog) && navigationOptions.length > 0;
+  const goalCompleted =
+    getFastingFrameAchievementPct(frame) >= 100 ||
+    String(frame?.goal?.status ?? "").toUpperCase() === "COMPLETED";
 
   useEffect(() => {
     onDropdownOpenChange?.(
@@ -123,22 +158,27 @@ export default function ProphetDawoodFastsLoggingFlow({
 
   useEffect(() => {
     if (flowMode !== "active") return;
-
-    const defaultDate =
-      getCurrentLoggableProphetDawoodFast() ??
-      navigationOptions.find((option) =>
-        canLogProphetDawoodFastOnDate(option.date),
-      )?.date ??
-      navigationOptions[0]?.date ??
-      "";
-
-    setSelectedDate(defaultDate);
-  }, [flowMode, navigationOptions]);
+    const selectionValid =
+      Boolean(selectedDate) &&
+      navigationOptions.some((option) => option.date === selectedDate);
+    // Only default when empty/invalid — do not reset on every arrow press.
+    if (selectionValid) return;
+    const preferred =
+      [...navigationOptions].reverse().find((option) => option.enabled) ??
+      navigationOptions[navigationOptions.length - 1];
+    setSelectedDate(preferred?.date ?? "");
+  }, [flowMode, navigationOptions, selectedDate]);
 
   const selectedOptionIndex = useMemo(
     () => navigationOptions.findIndex((option) => option.date === selectedDate),
     [navigationOptions, selectedDate],
   );
+
+  const selectedNavigationOption =
+    selectedOptionIndex >= 0
+      ? navigationOptions[selectedOptionIndex]
+      : null;
+  const isSelectedDateEnabled = selectedNavigationOption?.enabled !== false;
 
   const dateLabel = useMemo(() => {
     if (!selectedDate) return "";
@@ -154,12 +194,8 @@ export default function ProphetDawoodFastsLoggingFlow({
       const currentIndex =
         selectedOptionIndex >= 0
           ? selectedOptionIndex
-          : navigationOptions.findIndex(
-            (option) => option.date === getCurrentLoggableProphetDawoodFast(),
-          );
-      const resolvedIndex =
-        currentIndex >= 0 ? currentIndex : navigationOptions.length - 1;
-      const nextIndex = resolvedIndex + direction;
+          : navigationOptions.length - 1;
+      const nextIndex = currentIndex + direction;
       if (nextIndex < 0 || nextIndex >= navigationOptions.length) return;
       setSelectedDate(navigationOptions[nextIndex].date);
     },
@@ -186,67 +222,139 @@ export default function ProphetDawoodFastsLoggingFlow({
     endPeriod,
   );
 
-  const resetFlow = useCallback(() => {
-    setFlowMode("collapsed");
-    setStepIndex(0);
-    setSelectedDate("");
+  const applyFastTimeDefaults = useCallback(() => {
     setStartHour("5");
     setStartMinute("00");
     setStartPeriod("am");
     setEndHour("5");
     setEndMinute("30");
     setEndPeriod("pm");
-    setIsStartPeriodDropdownOpen(false);
-    setIsEndPeriodDropdownOpen(false);
-    onDropdownOpenChange?.(false);
-  }, [onDropdownOpenChange]);
+  }, []);
 
-  const handleConfirm = useCallback(() => {
-    if (!selectedDate) return;
-
-    const startTime = formatProphetDawoodFastTimeLabel(
-      startHour,
-      startMinute,
-      startPeriod,
-    );
-    const endTime = formatProphetDawoodFastTimeLabel(
-      endHour,
-      endMinute,
-      endPeriod,
-    );
-
-    const result = submitProphetDawoodFastLog({
-      plannedDate: selectedDate,
-      startTime,
-      endTime,
-    });
-
-    if (!result) return;
-
-    onLogComplete?.({
-      type: "prophet-dawood-fasts",
-      goalType: "prophet_dawood",
-      goalId: goalData.id as "fasting-Dawwod",
-      plannedDate: result.plannedDate,
-      date: result.plannedDate,
-      startTime: result.startTime,
-      endTime: result.endTime,
-      cycleDay: result.cycleDay,
-      completed: result.completed,
-      goalTarget: result.goalTarget,
-      completedCount: result.completedCount,
-      remainingCount: result.remainingCount,
-      goalCompleted: result.goalCompleted,
-    });
-
-    setRefreshKey((current) => current + 1);
-    resetFlow();
+  const ensureEndAfterStart = useCallback(() => {
+    if (
+      isProphetDawoodFastEndTimeAfterStartTime(
+        startHour,
+        startMinute,
+        startPeriod,
+        endHour,
+        endMinute,
+        endPeriod,
+      )
+    ) {
+      return;
+    }
+    if (
+      isProphetDawoodFastEndTimeAfterStartTime(
+        startHour,
+        startMinute,
+        startPeriod,
+        "5",
+        "30",
+        "pm",
+      )
+    ) {
+      setEndHour("5");
+      setEndMinute("30");
+      setEndPeriod("pm");
+      return;
+    }
+    if (
+      startPeriod === "am" &&
+      isProphetDawoodFastEndTimeAfterStartTime(
+        startHour,
+        startMinute,
+        startPeriod,
+        startHour,
+        startMinute,
+        "pm",
+      )
+    ) {
+      setEndHour(startHour);
+      setEndMinute(startMinute);
+      setEndPeriod("pm");
+      return;
+    }
+    setEndHour("11");
+    setEndMinute("59");
+    setEndPeriod("pm");
   }, [
     endHour,
     endMinute,
     endPeriod,
+    startHour,
+    startMinute,
+    startPeriod,
+  ]);
+
+  const resetFlow = useCallback(() => {
+    setFlowMode("collapsed");
+    setStepIndex(0);
+    setSelectedDate("");
+    applyFastTimeDefaults();
+    setIsStartPeriodDropdownOpen(false);
+    setIsEndPeriodDropdownOpen(false);
+    onDropdownOpenChange?.(false);
+  }, [applyFastTimeDefaults, onDropdownOpenChange]);
+
+  const handleConfirm = useCallback(() => {
+    if (!selectedDate || isLogging) return;
+
+    const startTime = formatTimeForApi(startHour, startMinute, startPeriod);
+    const endTime = formatTimeForApi(endHour, endMinute, endPeriod);
+
+    const run = async () => {
+      try {
+        const result = await logFast({
+          fastingType: "PROPHET_DAWOOD",
+          date: selectedDate,
+          startTime,
+          endTime,
+        });
+        await Promise.all([
+          fastingFrame?.refetch(),
+          refetchLoggableDates(),
+        ]);
+
+        const completedCount = result.goal?.completed ?? 0;
+        const target = result.goal?.target ?? frame?.goal?.target ?? 14;
+        const remainingCount =
+          result.goal?.remaining ?? Math.max(0, target - completedCount);
+
+        onLogComplete?.({
+          type: "prophet-dawood-fasts",
+          goalType: "prophet_dawood",
+          goalId: goalData.id as "fasting-Dawwod",
+          plannedDate: result.date ?? selectedDate,
+          date: result.date ?? selectedDate,
+          startTime: result.startTime ?? startTime,
+          endTime: result.endTime ?? endTime,
+          cycleDay: 0,
+          completed: true,
+          goalTarget: target,
+          completedCount,
+          remainingCount,
+          goalCompleted: (result.goal?.achievementPct ?? 0) >= 100,
+        });
+
+        resetFlow();
+      } catch {
+        // Toast handled in mutation onError.
+      }
+    };
+
+    void run();
+  }, [
+    endHour,
+    endMinute,
+    endPeriod,
+    fastingFrame,
+    frame?.goal?.target,
     goalData.id,
+    isLogging,
+    logFast,
     onLogComplete,
+    refetchLoggableDates,
     resetFlow,
     selectedDate,
     startHour,
@@ -263,24 +371,25 @@ export default function ProphetDawoodFastsLoggingFlow({
   }, [resetFlow, stepIndex]);
 
   const handleForward = useCallback(() => {
-    if (!isLastStep) {
-      setStepIndex((index) => index + 1);
+    if (isLastStep) return;
+    if (currentStep === "startTime") {
+      ensureEndAfterStart();
     }
-  }, [isLastStep]);
+    setStepIndex((index) => index + 1);
+  }, [currentStep, ensureEndAfterStart, isLastStep]);
 
   const handleOpenFlow = useCallback(() => {
-    if (goalCompleted) return;
+    if (!canLog || goalCompleted) return;
+    applyFastTimeDefaults();
     setStepIndex(0);
     setFlowMode("active");
-  }, [goalCompleted]);
+  }, [applyFastTimeDefaults, canLog, goalCompleted]);
 
   const getStepHeader = (step: ProphetDawoodFastsStepId) => {
     const calendarIcon = (
-      <FlowCardCallender size={18} color={Colors.light.white} />
+      <FlowCardCallender size={ms(18)} color={Colors.light.white} />
     );
-    const timeIcon = (
-      <TimeSpentIcon size={19} color={Colors.light.white} />
-    );
+    const timeIcon = <TimeSpentIcon size={ms(18)} color={Colors.light.white} />;
 
     switch (step) {
       case "selectPlannedFast":
@@ -301,6 +410,56 @@ export default function ProphetDawoodFastsLoggingFlow({
     }
   };
 
+  const toggleTimeStep = useCallback(() => {
+    if (currentStep === "startTime") {
+      ensureEndAfterStart();
+      setStepIndex(STEPS.indexOf("endTime"));
+    } else if (currentStep === "endTime") {
+      setStepIndex(STEPS.indexOf("startTime"));
+    }
+  }, [currentStep, ensureEndAfterStart]);
+
+  const renderTimeStep = (
+    sectionLabel: string,
+    picker: React.ReactNode,
+    nav: { canGoPrev: boolean; canGoNext: boolean },
+  ) => (
+    <View style={localStyles.timeStepWrap}>
+      <Text style={localStyles.timeSectionLabel}>{sectionLabel}</Text>
+      <View style={commonStyles.dateRow}>
+        <TouchableOpacity
+          onPress={toggleTimeStep}
+          disabled={!nav.canGoPrev}
+          hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
+          activeOpacity={0.7}
+        >
+          <Ionicons
+            name={i18n.language === "ar" ? "chevron-forward" : "chevron-back"}
+            size={ms(32)}
+            color={Colors.light.white}
+            style={!nav.canGoPrev ? localStyles.chevronDisabled : undefined}
+          />
+        </TouchableOpacity>
+
+        <View style={localStyles.timePickerCenter}>{picker}</View>
+
+        <TouchableOpacity
+          onPress={toggleTimeStep}
+          disabled={!nav.canGoNext}
+          hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
+          activeOpacity={0.7}
+        >
+          <Ionicons
+            name={i18n.language === "ar" ? "chevron-back" : "chevron-forward"}
+            size={ms(32)}
+            color={Colors.light.white}
+            style={!nav.canGoNext ? localStyles.chevronDisabled : undefined}
+          />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
   const renderStepContent = (step: ProphetDawoodFastsStepId) => {
     switch (step) {
       case "selectPlannedFast":
@@ -311,10 +470,13 @@ export default function ProphetDawoodFastsLoggingFlow({
             canGoNext={canGoNext}
             onShiftDate={shiftDate}
             styles={commonStyles}
+            enabled={selectedNavigationOption?.enabled !== false}
+            description={selectedNavigationOption?.description ?? null}
           />
         );
       case "startTime":
-        return (
+        return renderTimeStep(
+          t("progressLogging.dawoodStartTimeLabel", "Start Time"),
           <StartTimeStep
             startHour={startHour}
             setStartHour={setStartHour}
@@ -325,10 +487,12 @@ export default function ProphetDawoodFastsLoggingFlow({
             isPeriodDropdownOpen={isStartPeriodDropdownOpen}
             setIsPeriodDropdownOpen={setIsStartPeriodDropdownOpen}
             styles={commonStyles}
-          />
+          />,
+          { canGoPrev: false, canGoNext: true },
         );
       case "endTime":
-        return (
+        return renderTimeStep(
+          t("progressLogging.dawoodEndTimeLabel", "End Time"),
           <StartTimeStep
             startHour={endHour}
             setStartHour={setEndHour}
@@ -339,7 +503,8 @@ export default function ProphetDawoodFastsLoggingFlow({
             isPeriodDropdownOpen={isEndPeriodDropdownOpen}
             setIsPeriodDropdownOpen={setIsEndPeriodDropdownOpen}
             styles={commonStyles}
-          />
+          />,
+          { canGoPrev: true, canGoNext: false },
         );
     }
   };
@@ -347,9 +512,7 @@ export default function ProphetDawoodFastsLoggingFlow({
   const canProceed = (() => {
     switch (currentStep) {
       case "selectPlannedFast":
-        return (
-          Boolean(selectedDate) && canLogProphetDawoodFastOnDate(selectedDate)
-        );
+        return Boolean(selectedDate) && isSelectedDateEnabled;
       case "startTime":
         return isStartTimeValid;
       case "endTime":
@@ -361,8 +524,10 @@ export default function ProphetDawoodFastsLoggingFlow({
 
   const canConfirm =
     isLastStep &&
+    !isLogging &&
     Boolean(selectedDate) &&
-    canLogProphetDawoodFastOnDate(selectedDate) &&
+    isSelectedDateEnabled &&
+    navigationOptions.some((option) => option.date === selectedDate) &&
     isStartTimeValid &&
     isEndTimeValid &&
     isEndAfterStart;
@@ -372,16 +537,14 @@ export default function ProphetDawoodFastsLoggingFlow({
 
   return (
     <>
-      {flowMode === "active" && (
-        <Pressable style={commonStyles.backdrop} />
-      )}
+      {flowMode === "active" && <LoggingBackdrop />}
       {flowMode === "active" && (
         <TouchableOpacity
           style={commonStyles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -404,9 +567,9 @@ export default function ProphetDawoodFastsLoggingFlow({
           {flowMode === "collapsed" ? (
             <View style={localStyles.summaryCard}>
               <View style={localStyles.summaryBody}>
-                <View style={localStyles.dawoodIconCircle}>
+                <View style={localStyles.summaryIconCircle}>
                   <FastingFlowCardProphetDawoodCalender
-                    size={25}
+                    size={ms(21)}
                     color={Colors.light.white}
                   />
                 </View>
@@ -434,17 +597,38 @@ export default function ProphetDawoodFastsLoggingFlow({
                       {badgeStatus.text}
                     </Text>
                   </View>
-                  <Text style={localStyles.summaryTitle}>{summaryTitle}</Text>
+                  <Text style={localStyles.summaryTitle} numberOfLines={2}>
+                    {summaryTitle}
+                  </Text>
                 </View>
               </View>
 
-              {!goalCompleted ? (
+              <View style={localStyles.footerRow}>
+                {showInsights ? (
+                  <TouchableOpacity
+                    style={localStyles.insightsBtn}
+                    onPress={() => fastingFrame?.openInsights?.()}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={localStyles.insightsText}>
+                      {t("progressLogging.viewInsights")}
+                    </Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={ms(22)}
+                      color={Colors.light.white}
+                    />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+
+              {canLog && !goalCompleted ? (
                 <TouchableOpacity
                   style={localStyles.addButton}
                   onPress={handleOpenFlow}
                   activeOpacity={0.8}
                 >
-                  <AddLoggingFlowIcon size={32} />
+                  <AddLoggingFlowIcon size={ms(31)} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -461,9 +645,16 @@ export default function ProphetDawoodFastsLoggingFlow({
                 onBack={handleBack}
                 onForward={handleForward}
                 onConfirm={handleConfirm}
-                canGoForward={!isLastStep && canProceed}
+                canGoForward={
+                  !isLastStep && canProceed && currentStep !== "startTime"
+                }
                 canGoBack={stepIndex > 0}
                 canConfirm={canConfirm}
+                isConfirmLoading={isLogging}
+                showConfirmButton
+                headerSingleLine={
+                  currentStep === "startTime" || currentStep === "endTime"
+                }
                 styles={commonStyles}
                 style={[
                   commonStyles.inPlaceFlowCard,
@@ -488,19 +679,19 @@ export default function ProphetDawoodFastsLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
     alignSelf: "flex-start",
   },
   badgeNotStarted: {
@@ -514,9 +705,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextNotStarted: {
     color: Colors.light.notStartedTextColor,
@@ -530,35 +721,83 @@ const localStyles = StyleSheet.create({
   summaryBody: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
-  dawoodIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  summaryIconCircle: {
+    width: ms(36),
+    height: ms(36),
+    borderRadius: ms(18),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
+    marginTop: ms(33),
   },
   titleContainer: {
     flex: 1,
     flexDirection: "column",
-    gap: 9,
+    gap: ms(9),
   },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
+  },
+  footerRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    marginTop: ms(4),
+  },
+  insightsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ms(2),
+    paddingBottom: ms(2),
+  },
+  insightsText: {
+    color: Colors.light.white,
+    fontFamily: fonts.primary.bold,
+    fontSize: ms(14),
+    fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
+  },
+  timeStepWrap: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    position: "relative",
+  },
+  timeSectionLabel: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: "100%",
+    marginBottom: ms(2),
+    color: Colors.light.white,
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
+    fontSize: ms(10),
+    lineHeight: ms(10),
+    textAlign: "center",
+    opacity: 0.95,
+  },
+  timePickerCenter: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 0,
+    transform: [{ translateX: ms(4) }],
+  },
+  chevronDisabled: {
+    opacity: 0.35,
+    transform: [{ scaleX: 0.82 }],
   },
 });

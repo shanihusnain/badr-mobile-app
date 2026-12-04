@@ -1,5 +1,4 @@
 import { StyleSheet, View, type ViewStyle } from "react-native";
-import { styles } from "../styles";
 
 const DEFAULT_RING_SIZE = 10;
 
@@ -9,25 +8,40 @@ type FastingLegendRingProps = {
   size?: number;
 };
 
-function getRingSizeStyle(size: number, color: string): ViewStyle {
+/** Figma completed: solid disc + same-color outer stroke with a clear gap. */
+function getCompletedOuterStyle(size: number, color: string): ViewStyle {
   return {
     width: size,
     height: size,
-    minWidth: size,
-    minHeight: size,
-    maxWidth: size,
-    maxHeight: size,
     borderRadius: size / 2,
+    borderWidth: 1,
     borderColor: color,
+    backgroundColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
   };
 }
 
-function getDotSizeStyle(dotSize: number, color: string): ViewStyle {
+function getCompletedInnerStyle(size: number, color: string): ViewStyle {
+  // Match calendar COMPLETED_DOT / RING ratio (~18/24).
+  const inner = Math.max(4, Math.round(size * 0.7));
   return {
-    width: dotSize,
-    height: dotSize,
-    borderRadius: dotSize / 2,
+    width: inner,
+    height: inner,
+    borderRadius: inner / 2,
     backgroundColor: color,
+  };
+}
+
+/** Figma planned legend: solid hollow ring (not dashed). */
+function getPlannedRingStyle(size: number, color: string): ViewStyle {
+  return {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    backgroundColor: "transparent",
+    borderWidth: 1.25,
+    borderColor: color,
   };
 }
 
@@ -36,30 +50,29 @@ export function FastingLegendRing({
   completed = false,
   size = DEFAULT_RING_SIZE,
 }: FastingLegendRingProps) {
-  const dotSize = Math.max(size * 0.55, 6);
+  if (completed) {
+    return (
+      <View
+        style={[styles.ring, getCompletedOuterStyle(size, color)]}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      >
+        <View style={getCompletedInnerStyle(size, color)} />
+      </View>
+    );
+  }
 
   return (
     <View
-      style={[
-        styles.fastingLegendRing,
-        ringStyles.sized,
-        getRingSizeStyle(size, color),
-      ]}
-    >
-      {completed ? (
-        <View
-          style={[
-            styles.fastingLegendRingDot,
-            getDotSizeStyle(dotSize, color),
-          ]}
-        />
-      ) : null}
-    </View>
+      style={[styles.ring, getPlannedRingStyle(size, color)]}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    />
   );
 }
 
-const ringStyles = StyleSheet.create({
-  sized: {
+const styles = StyleSheet.create({
+  ring: {
     flexShrink: 0,
   },
 });

@@ -1,5 +1,6 @@
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 import { Feather } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -9,7 +10,8 @@ export const ReviewGoalBtn = ({
   handleReviewItemPress,
 }: {
   reviewItem: { id: string; name: string; label: string };
-  reviewExpanded: string | null;
+  /** True when this category section is expanded. */
+  reviewExpanded: boolean;
   handleReviewItemPress: (item: {
     id: string;
     name: string;
@@ -24,10 +26,8 @@ export const ReviewGoalBtn = ({
       >
         <Text style={styles.reviewHeaderText}>{reviewItem.label}</Text>
         <Feather
-          name={
-            reviewExpanded === reviewItem?.name ? "chevron-up" : "chevron-down"
-          }
-          size={24}
+          name={reviewExpanded ? "chevron-up" : "chevron-down"}
+          size={ms(24)}
           color={Colors.light.white}
         />
       </Pressable>
@@ -36,22 +36,22 @@ export const ReviewGoalBtn = ({
 };
 const styles = StyleSheet.create({
   reviewHeader: {
-    paddingHorizontal: 15,
-    paddingVertical: 8,
+    paddingHorizontal: ms(15),
+    paddingVertical: ms(8),
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 6,
+    borderRadius: ms(6),
   },
   reviewHeaderPressable: {
     flexDirection: "row",
     alignItems: "center",
   },
   reviewHeaderText: {
-    fontSize: 16,
+    fontSize: ms(16),
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     flex: 1,
     letterSpacing: 0.1,
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
 });

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -14,6 +14,7 @@ import {
 } from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
 import { MemorisationJuzAyahCountStep } from "../components/MemorisationJuzAyahCountStep";
+import { getDefaultEndAyat } from "../components/QuranAyatRangeSlider";
 import { MemorisationJuzSelectionStep } from "../components/MemorisationJuzSelectionStep";
 import { styles } from "../components/DailyProgressLogging.styles";
 import { QuranIconForSlider } from "@/assets/icons/QuranIconForSlider";
@@ -44,6 +45,8 @@ import { isValidStartTime, isValidTimeSpent } from "../quranRecitationTarget";
 import type { QuranMemorisationJuzLogEntry } from "../types";
 import { DateStep } from "../components/DateStep";
 import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type FlowMode = "collapsed" | "active";
 
@@ -165,7 +168,7 @@ export default function QuranMemorisationJuzLoggingFlow({
   const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
   const [startAyah, setStartAyah] = useState(minStartAyah);
   const [endAyah, setEndAyah] = useState(() =>
-    Math.max(minStartAyah, totalAyahs || minStartAyah),
+    getDefaultEndAyat(minStartAyah, totalAyahs || minStartAyah),
   );
   const [durationHours, setDurationHours] = useState("0");
   const [durationMinutes, setDurationMinutes] = useState("0");
@@ -191,7 +194,9 @@ export default function QuranMemorisationJuzLoggingFlow({
   useEffect(() => {
     const nextStartAyah = getNextJuzMemorisationAyah(juzId, memorizedAyahs);
     setStartAyah(nextStartAyah);
-    setEndAyah(Math.max(nextStartAyah, totalAyahs || nextStartAyah));
+    setEndAyah(
+      getDefaultEndAyat(nextStartAyah, totalAyahs || nextStartAyah),
+    );
   }, [juzId, memorizedAyahs, totalAyahs]);
 
   const resetFlow = useCallback(() => {
@@ -202,7 +207,10 @@ export default function QuranMemorisationJuzLoggingFlow({
       preselectedJuzId !== "all" ? preselectedJuzId : selectedJuzId,
       memorizedAyahs,
     );
-    const nextEndAyah = Math.max(nextStartAyah, totalAyahs || nextStartAyah);
+    const nextEndAyah = getDefaultEndAyat(
+      nextStartAyah,
+      totalAyahs || nextStartAyah,
+    );
     setStartAyah(nextStartAyah);
     setEndAyah(nextEndAyah);
     const now = getCurrentStartTimeParts();
@@ -380,7 +388,7 @@ export default function QuranMemorisationJuzLoggingFlow({
           icon: (
             <MaterialCommunityIcons
               name="book-open-page-variant"
-              size={24}
+              size={ms(24)}
               color={Colors.light.white}
             />
           ),
@@ -388,24 +396,24 @@ export default function QuranMemorisationJuzLoggingFlow({
         };
       case "date":
         return {
-          icon: <QuranIconForSlider size={24} Color={Colors.light.white} />,
+          icon: <QuranIconForSlider size={ms(24)} Color={Colors.light.white} />,
           label: t("progressLogging.whichDay"),
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "ayahCount":
         return {
           icon: (
-            <QuranIconForSlider size={24} Color={Colors.light.white} />
+            <QuranIconForSlider size={ms(24)} Color={Colors.light.white} />
           ),
           label: t("progressLogging.selectAyatRange"),
         };
       case "timeSpent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
     }
@@ -496,7 +504,8 @@ export default function QuranMemorisationJuzLoggingFlow({
         canGoForward={canGoForward}
         canGoBack={stepIndex > 0}
         canConfirm={isLastStep && steps.every((step) => isStepValid(step))}
-        styles={styles}
+        isConfirmLoading={isLogging}
+                styles={styles}
         style={styles.inPlaceFlowCard}
         contentStyle={isAyahRangeStep ? styles.flowContentAyahRange : undefined}
         headerStyle={isAyahRangeStep ? styles.flowHeaderAyahRange : undefined}
@@ -515,14 +524,14 @@ export default function QuranMemorisationJuzLoggingFlow({
       style={[styles.section, flowMode === "active" && styles.activeSection]}
     >
       <View style={styles.cardAnchor}>
-        {showOverlay && <Pressable style={styles.backdrop} />}
+        {showOverlay && <LoggingBackdrop />}
         {showOverlay && (
           <TouchableOpacity
             style={styles.cancelButton}
             onPress={resetFlow}
             activeOpacity={0.8}
           >
-            <Ionicons name="close" size={20} color={Colors.light.white} />
+            <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
           </TouchableOpacity>
         )}
         {flowMode === "collapsed" && !hideCollapsedSummary ? null : flowCard}

@@ -91,7 +91,7 @@ export function ChooseTeamNameStep({
               autoFocus
               returnKeyType="done"
               onSubmitEditing={onNext}
-              textAlign="center"
+              textAlign="left"
               selectionColor={Colors.light.green}
               style={[
                 styles.teamNameInput,

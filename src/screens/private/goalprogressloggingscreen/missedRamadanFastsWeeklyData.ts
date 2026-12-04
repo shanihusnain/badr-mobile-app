@@ -8,14 +8,29 @@ import {
   normalizeDateString,
 } from "./missedRamadanFastsData";
 
+/**
+ * Day ring states aligned to Missed Ramadan Fasts Figma (frame API week.days).
+ */
 export type MissedRamadanFastDayState =
+  /** Future unplanned — grey outline */
   | "future"
+  /** Today, not planned — grey outline + today chip */
   | "today"
+  /** Today booked for another goal (`bookedForOtherGoal`) — today chip */
   | "todayDisabled"
+  /** Past booked for another goal — grey outline (same ring as future) */
+  | "disabledPast"
+  /** Past, no activity — solid grey */
   | "pastNeutral"
+  /** Future planned — ringRamadan outline */
   | "planned"
+  /** Today planned (e.g. frame state DUE) — ringRamadan outline + today chip */
+  | "plannedToday"
+  /** Past planned skipped (MISSED) — grey outline + yellow warning */
   | "plannedSkipped"
+  /** Logged keep day — solid ringRamadan */
   | "completed"
+  /** After 100% — faded outline */
   | "goalAchieved";
 
 export type MissedRamadanFastDayProgress = {
@@ -24,6 +39,15 @@ export type MissedRamadanFastDayProgress = {
   state: MissedRamadanFastDayState;
   isToday: boolean;
   isSelected?: boolean;
+  /** Frame `isPlanned` — drives menstruating planned vs unplanned visuals */
+  isPlanned?: boolean;
+  isMenstruating?: boolean;
+  /** Frame API: kept-day logs can be undone via DELETE …/log?date= */
+  canDelete?: boolean;
+  /** Other fasting goal holding this date (`MONDAY_THURSDAY`, …). */
+  bookedFor?: string | null;
+  /** Status of that other goal’s booking (`PLANNED`, `MISSED`, …). */
+  bookedStatus?: string | null;
 };
 
 export type MissedRamadanFastWeekSummary = {
@@ -37,6 +61,10 @@ export type MissedRamadanFastWeekSummary = {
   upcomingPlannedThisWeek: number;
   motivationalQuote: string;
   showPreviousWeekStat: boolean;
+  /** Frame `comparison` signed delta; `null` = week 1 / no comparison. */
+  vsLastWeek: number | null;
+  /** Frame `comparison.label` for the footer badge. */
+  vsLastWeekDisplay: string | null;
 };
 
 export type MissedRamadanFastCycleSummary = {
@@ -103,7 +131,7 @@ function resolveDayState(
     if (isMissedRamadanFastLoggingDisabledToday()) {
       return "todayDisabled";
     }
-    if (isPlanned) return "planned";
+    if (isPlanned) return "plannedToday";
     return "today";
   }
 
@@ -154,34 +182,6 @@ function computeMissedRamadanStreak(
   return streak;
 }
 
-function buildMotivationalQuote(
-  weekIndex: number,
-  completedThisWeek: number,
-  upcomingThisWeek: number,
-  previousWeekCompleted: number,
-): string {
-  if (weekIndex === 0 && completedThisWeek === 0) {
-    if (upcomingThisWeek > 0) {
-      return `Work toward your goal—${upcomingThisWeek} upcoming fast${upcomingThisWeek === 1 ? "" : "s"} this week! Every fast brings you closer.`;
-    }
-    return "Work toward your goal—every fast brings you closer.";
-  }
-
-  if (previousWeekCompleted > 0) {
-    return `${previousWeekCompleted} Missed Ramadan fast${previousWeekCompleted === 1 ? "" : "s"} last week. Keep building your momentum.`;
-  }
-
-  if (completedThisWeek > 0) {
-    return "Tabarak'Allah—your makeup fasts are bringing you closer to completing your goal.";
-  }
-
-  if (upcomingThisWeek > 0) {
-    return `You have ${upcomingThisWeek} planned fast${upcomingThisWeek === 1 ? "" : "s"} ahead this week. Stay consistent.`;
-  }
-
-  return "Plan your next missed Ramadan fast to stay on track with your goal.";
-}
-
 function buildWeekDays(
   weekStart: string,
   today: string,
@@ -200,16 +200,22 @@ function buildWeekDays(
   return Array.from({ length: 7 }, (_, index) => {
     const date = addDays(weekStart, index);
     const normalizedDate = normalizeDateString(date);
+    const isPlanned = plannedDates.has(normalizedDate);
+    const state = resolveDayState(
+      normalizedDate,
+      normalizedToday,
+      plannedDates,
+      completedDates,
+    );
     return {
       day: getDayLabel(normalizedDate),
       date: normalizedDate,
-      state: resolveDayState(
-        normalizedDate,
-        normalizedToday,
-        plannedDates,
-        completedDates,
-      ),
+      state,
       isToday: normalizedDate === normalizedToday,
+      isPlanned,
+      isMenstruating: false,
+      canDelete:
+        state === "completed" && normalizedDate <= normalizedToday,
     };
   });
 }
@@ -258,13 +264,14 @@ function buildWeekSummary(
     streakDays: computeMissedRamadanStreak(progress.logs),
     previousWeekCompletedCount,
     upcomingPlannedThisWeek,
-    motivationalQuote: buildMotivationalQuote(
-      weekIndex,
-      completedFastsThisWeek,
-      upcomingPlannedThisWeek,
-      previousWeekCompletedCount,
-    ),
+    // API week.motivation.message only — no client-side copy on mock fallback.
+    motivationalQuote: "",
     showPreviousWeekStat: weekIndex > 0,
+    vsLastWeek:
+      weekIndex > 0
+        ? completedFastsThisWeek - previousWeekCompletedCount
+        : null,
+    vsLastWeekDisplay: null,
   };
 }
 

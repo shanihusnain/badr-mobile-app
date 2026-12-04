@@ -10,6 +10,7 @@ import {
   TextStyle,
   ActivityIndicator,
 } from "react-native";
+import { ms } from "@/src/utils/responsive";
 
 interface PrimaryButtonProps extends PressableProps {
   text: string;
@@ -30,26 +31,31 @@ export default function PrimaryButton({
   size = "default",
   ...props
 }: PrimaryButtonProps) {
+  const showLoading = Boolean(isLoading);
+  // Loading stays green; only non-loading disabled uses the grey treatment.
+  const showDisabled = Boolean(disabled) && !showLoading;
+
   return (
     <Pressable
       style={(state) => [
         styles.button,
         size === "compact" && styles.buttonCompact,
-        disabled && styles.buttonDisabled,
         typeof style === "function" ? style(state) : style,
-        state.pressed && !disabled && styles.buttonPressed,
+        showLoading && styles.buttonLoading,
+        showDisabled && styles.buttonDisabled,
+        state.pressed && !showDisabled && !showLoading && styles.buttonPressed,
       ]}
       onPress={onPress}
-      disabled={disabled}
+      disabled={disabled || showLoading}
       {...props}
     >
-      {isLoading ? (
-        <ActivityIndicator size="small" color={Colors.light.white} />
+      {showLoading ? (
+        <ActivityIndicator size="small" color={Colors.light.blackBackground} />
       ) : (
         <Text
           style={[
             styles.buttonText,
-            disabled && styles.buttonTextDisabled,
+            showDisabled && styles.buttonTextDisabled,
             textStyle,
           ]}
         >
@@ -62,18 +68,21 @@ export default function PrimaryButton({
 const styles = StyleSheet.create({
   button: {
     width: "100%",
-    borderRadius: 4,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    borderRadius: ms(4),
+    paddingVertical: ms(7),
+    paddingHorizontal: ms(8),
     // padding + label lineHeight — keeps loading/disabled the same height as enabled
-    minHeight: 41,
+    minHeight: ms(40),
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: Colors.light.green,
   },
   buttonCompact: {
-    paddingVertical: 2,
-    minHeight: 32,
+    paddingVertical: ms(2),
+    minHeight: ms(30),
+  },
+  buttonLoading: {
+    backgroundColor: Colors.light.green,
   },
   buttonPressed: {
     opacity: 0.8,
@@ -86,8 +95,8 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    fontSize: 14,
-    lineHeight: 25,
+    fontSize: ms(14),
+    lineHeight: ms(25),
     letterSpacing: 0,
   },
   buttonTextDisabled: {

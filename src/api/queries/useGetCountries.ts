@@ -31,24 +31,32 @@ export type CurrencyDropdownOption = {
   code: string;
 };
 
+function isRestrictedCountry(country: ApiCountry, name: string): boolean {
+  const alpha2 = country.alpha2Code?.trim().toUpperCase();
+  const alpha3 = country.alpha3Code?.trim().toUpperCase();
+  if (alpha2 === "IL" || alpha3 === "ISR") return true;
+  // Hide Israel from country pickers (create account, edit profile, etc.).
+  return /\bisrael\b/i.test(name);
+}
+
 function mapCountries(payload: unknown): CountryDropdownOption[] {
   if (!Array.isArray(payload)) return [];
 
-  const mapped = payload
-    .map((item) => {
-      if (!item || typeof item !== "object") return null;
-      const country = item as ApiCountry;
-      const name = typeof country.name === "string" ? country.name.trim() : "";
-      if (!name) return null;
+  const mapped: CountryDropdownOption[] = [];
+  for (const item of payload) {
+    if (!item || typeof item !== "object") continue;
+    const country = item as ApiCountry;
+    const name = typeof country.name === "string" ? country.name.trim() : "";
+    if (!name) continue;
+    if (isRestrictedCountry(country, name)) continue;
 
-      return {
-        label: name,
-        value: name,
-        flag: typeof country.flag === "string" ? country.flag : undefined,
-        currencies: Array.isArray(country.currencies) ? country.currencies : [],
-      } satisfies CountryDropdownOption;
-    })
-    .filter((item): item is CountryDropdownOption => item != null);
+    mapped.push({
+      label: name,
+      value: name,
+      flag: typeof country.flag === "string" ? country.flag : undefined,
+      currencies: Array.isArray(country.currencies) ? country.currencies : [],
+    });
+  }
 
   return mapped.sort((a, b) => a.label.localeCompare(b.label));
 }

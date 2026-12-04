@@ -10,6 +10,7 @@ import {
   snapJuzOffExcluded,
   stepJuzSkippingExcluded,
 } from "../quranRecitationCompletionTarget";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   value: number;
@@ -84,13 +85,13 @@ export function JuzStepper({
       <TouchableOpacity
         onPress={handleDecrement}
         disabled={prevAvailable == null}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 8 }}
+        hitSlop={{ top: ms(10), bottom: ms(10), left: ms(10), right: ms(8) }}
         activeOpacity={0.8}
         style={localStyles.iconHit}
       >
         <Ionicons
           name="remove"
-          size={14}
+          size={ms(14)}
           color={
             prevAvailable == null
               ? Colors.light.dullWhiteOpacity
@@ -108,13 +109,13 @@ export function JuzStepper({
       <TouchableOpacity
         onPress={handleIncrement}
         disabled={nextAvailable == null}
-        hitSlop={{ top: 10, bottom: 10, left: 8, right: 10 }}
+        hitSlop={{ top: ms(10), bottom: ms(10), left: ms(8), right: ms(10) }}
         activeOpacity={0.8}
         style={localStyles.iconHit}
       >
         <Ionicons
           name="add"
-          size={14}
+          size={ms(14)}
           color={
             nextAvailable == null
               ? Colors.light.dullWhiteOpacity
@@ -131,12 +132,12 @@ const localStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    height: 24,
-    minWidth: 64,
-    paddingHorizontal: 6,
-    gap: 6,
+    height: ms(24),
+    minWidth: ms(64),
+    paddingHorizontal: ms(6),
+    gap: ms(6),
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: ms(6),
   },
   iconHit: {
     alignItems: "center",
@@ -146,9 +147,9 @@ const localStyles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
-    fontSize: 13,
-    lineHeight: 16,
+    fontSize: ms(13),
+    lineHeight: ms(16),
     textAlign: "center",
-    minWidth: 20,
+    minWidth: ms(20),
   },
 });

@@ -5,6 +5,11 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { progressSectionHeadingText } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import {
+  getGoalById,
+  type GoalId,
+} from "@/src/screens/private/home/components/goalsData";
 import {
   ScrollView,
   StyleSheet,
@@ -27,6 +32,7 @@ export type PastAchievementStudyMaterialProps = {
   showSeeAll?: boolean;
   onSeeAllPress?: () => void;
   title?: string;
+  seeAllLabel?: string;
 };
 
 const STUDY_CARD_WIDTH_RATIO = 0.42;
@@ -65,12 +71,26 @@ function StudyMaterialCard({ item, width }: StudyMaterialCardProps) {
   );
 }
 
+export function PastAchievementLearnMore({
+  goalId,
+  isDetailed = false,
+}: {
+  goalId: GoalId;
+  isDetailed?: boolean;
+}) {
+  const items = getGoalById(goalId)?.studyMaterial ?? [];
+  return (
+    <PastAchievementStudyMaterial items={items} isDetailed={isDetailed} />
+  );
+}
+
 export function PastAchievementStudyMaterial({
   items,
   isDetailed = false,
   showSeeAll = true,
   onSeeAllPress,
   title,
+  seeAllLabel = "See All",
 }: PastAchievementStudyMaterialProps) {
   const { t } = useTranslation();
   const { width: screenWidth } = useWindowDimensions();
@@ -87,7 +107,7 @@ export function PastAchievementStudyMaterial({
     <View style={styles.container}>
       <TopSpace top={16} />
       <View style={styles.headerRow}>
-        <Text style={styles.title}>{sectionTitle}</Text>
+        <Text style={styles.sectionTitle}>{sectionTitle}</Text>
         {showSeeAll ? (
           <TouchableOpacity
             style={styles.seeAllRow}
@@ -95,7 +115,7 @@ export function PastAchievementStudyMaterial({
             activeOpacity={onSeeAllPress ? 0.7 : 1}
             disabled={!onSeeAllPress}
           >
-            <Text style={styles.title}>See All</Text>
+            <Text style={styles.title}>{seeAllLabel}</Text>
             <MaterialCommunityIcons
               name="chevron-right"
               size={16}
@@ -141,6 +161,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
+  },
+  sectionTitle: {
+    ...progressSectionHeadingText,
   },
   title: {
     color: Colors.light.white,

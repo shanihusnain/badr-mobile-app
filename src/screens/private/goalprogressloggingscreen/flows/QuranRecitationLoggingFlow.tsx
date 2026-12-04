@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import Feather from "@expo/vector-icons/Feather";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import moment from "moment-hijri";
 import { Colors } from "@/constants/theme";
@@ -22,6 +23,7 @@ import {
 import { useLogQuranRecitationSurahGoal } from "@/src/api/mutations/useLogQuranRecitationSurahGoal";
 import { getQuranRecitationFlowDefinition } from "../loggingFlowRegistry";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
+import { useWeeklyBrowseDispatch } from "../weeklyBrowseFrameContext";
 import { getQuranFrameWeekNumberForDate } from "@/src/utils/quranGoalFrameMap";
 import type { QuranRecitationDayType } from "../quranRecitationWeeklyData";
 import {
@@ -40,6 +42,8 @@ import {
   type RecitationDurationValue,
 } from "../quranRecitationTarget";
 import type { QuranRecitationLogEntry } from "../types";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type FlowMode = "collapsed" | "active";
 
@@ -69,6 +73,7 @@ export default function QuranRecitationLoggingFlow({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
+  const browseDispatch = useWeeklyBrowseDispatch();
   const { mutateAsync: logRecitationSurah, isPending: isLogging } =
     useLogQuranRecitationSurahGoal();
   const flowDefinition = useMemo(
@@ -140,14 +145,28 @@ export default function QuranRecitationLoggingFlow({
     return getQuranFrameWeekNumberForDate(frame, selectedDate);
   }, [quranFrame?.frame, selectedDate]);
 
+  const matchingWeekForSelectedDate = useMemo(() => {
+    const week = quranFrame?.frame?.week;
+    if (!week) return null;
+    const weekNumber = Number(week.weekNumber ?? 0);
+    if (
+      selectedDateWeekNumber != null &&
+      Number.isFinite(weekNumber) &&
+      weekNumber > 0 &&
+      weekNumber !== selectedDateWeekNumber
+    ) {
+      return null;
+    }
+    return week;
+  }, [quranFrame?.frame?.week, selectedDateWeekNumber]);
+
   useEffect(() => {
-    if (selectedDateWeekNumber == null || !quranFrame) return;
-    if (quranFrame.weekNumber === selectedDateWeekNumber) return;
-    quranFrame.setWeekNumber(selectedDateWeekNumber);
-  }, [quranFrame, selectedDateWeekNumber]);
+    if (selectedDateWeekNumber == null || !browseDispatch) return;
+    browseDispatch.setWeekNumber(selectedDateWeekNumber);
+  }, [browseDispatch, selectedDateWeekNumber]);
 
   const alreadyLoggedForSelectedDate = useMemo(() => {
-    const week = quranFrame?.frame?.week;
+    const week = matchingWeekForSelectedDate;
     if (!week) return 0;
 
     // Weekly quota is period-wide; daily quotas are per selected day.
@@ -169,7 +188,7 @@ export default function QuranRecitationLoggingFlow({
     return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
   }, [
     config?.frequency,
-    quranFrame?.frame?.week,
+    matchingWeekForSelectedDate,
     selectedDate,
   ]);
 
@@ -437,25 +456,25 @@ export default function QuranRecitationLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "recitationCount":
         return {
           icon: (
-            <QuranImageIcon color={Colors.light.white} size={24} />
+            <QuranImageIcon color={Colors.light.white} size={ms(24)} />
           ),
           label: t("progressLogging.addCompletion"),
         };
       default: {
         const durationIndex = parseDurationStepIndex(step);
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
       }
@@ -530,6 +549,10 @@ export default function QuranRecitationLoggingFlow({
     }
   };
 
+  const handleUndoCompletion = useCallback(() => {
+    setRecitationCount((count) => Math.max(0, count - 1));
+  }, []);
+
   const stepHeader = getStepHeader(currentStep);
   const showOverlay = flowMode === "active" && !suppressOverlay;
 
@@ -544,8 +567,30 @@ export default function QuranRecitationLoggingFlow({
         canGoForward={canGoForward}
         canGoBack={!isLogging && stepIndex > 0}
         canConfirm={!isLogging && isLastStep && isStepValid(currentStep)}
+        isConfirmLoading={isLogging}
         styles={styles}
         style={styles.inPlaceFlowCard}
+        footerLeading={
+          currentStep === "recitationCount" ? (
+            <TouchableOpacity
+              style={[
+                localStyles.undoButton,
+                recitationCount <= 0 && localStyles.undoButtonDisabled,
+              ]}
+              onPress={handleUndoCompletion}
+              disabled={recitationCount <= 0}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Undo last completion"
+            >
+              <Feather
+                name="rotate-ccw"
+                size={ms(17)}
+                color={Colors.light.white}
+              />
+            </TouchableOpacity>
+          ) : undefined
+        }
       >
         {renderStepContent(currentStep)}
       </FlowCard>
@@ -558,14 +603,14 @@ export default function QuranRecitationLoggingFlow({
 
   const flowLayer = (
     <>
-      {showOverlay && <Pressable style={styles.backdrop} />}
+      {showOverlay && <LoggingBackdrop />}
       {showOverlay && (
         <TouchableOpacity
           style={styles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -581,7 +626,7 @@ export default function QuranRecitationLoggingFlow({
             <View style={styles.summaryIconCircle}>
               <MaterialCommunityIcons
                 name="book-open-page-variant"
-                size={20}
+                size={ms(20)}
                 color={Colors.light.white}
               />
             </View>
@@ -613,7 +658,7 @@ export default function QuranRecitationLoggingFlow({
             onPress={() => setFlowMode("active")}
             activeOpacity={0.8}
           >
-            <Ionicons name="add" size={22} color={Colors.light.white} />
+            <Ionicons name="add" size={ms(22)} color={Colors.light.white} />
           </TouchableOpacity>
         </View>
       ) : (
@@ -639,3 +684,22 @@ export default function QuranRecitationLoggingFlow({
     </View>
   );
 }
+
+const localStyles = StyleSheet.create({
+  undoButton: {
+    position: "absolute",
+    left: 0,
+    width: ms(30),
+    height: ms(30),
+    borderRadius: ms(15),
+    borderWidth: 1.5,
+    borderColor: Colors.light.white + "99",
+    backgroundColor: Colors.light.white + "29",
+    alignItems: "center",
+    justifyContent: "center",
+    transform: [{ translateY: ms(-5) }],
+  },
+  undoButtonDisabled: {
+    opacity: 0.6,
+  },
+});

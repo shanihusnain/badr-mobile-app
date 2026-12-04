@@ -1,6 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useForm } from "react-hook-form";
 import { Platform, View, Image, TouchableOpacity } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -28,6 +34,11 @@ import { useUpdateProfile } from "@/src/api/mutations/useUpdateProfile";
 import { useAuth } from "@/provider/useAuth";
 import { useUploadAvatar } from "@/src/api/mutations/useUploadAvatar";
 import { normalizeWeekendDays } from "@/src/utils/needsSocialProfileCompletion";
+import { ms } from "@/src/utils/responsive";
+
+type FormScrollView = KeyboardAwareScrollView & {
+  scrollToPosition: (x: number, y: number, animated?: boolean) => void;
+};
 
 type SocialUserParam = {
   id?: string;
@@ -143,10 +154,21 @@ export default function CreateAccountScreen() {
   const router = useRouter();
   const { updateUser, user: authUser, signIn } = useAuth();
 
+  // Social completion is keyed by route params (Google/Facebook always pass
+  // `user`). Do NOT treat a post-register auth user as social — email signup
+  // calls signIn before navigating to verify-email, which used to flip this
+  // screen into social mode and crash the re-render.
+  const paramSocialUser = useMemo(
+    () => parseSocialUser(params.user),
+    [params.user],
+  );
+  const isSocialFlow = !!paramSocialUser?.id;
+
   // Prefer auth user (arrays intact after signIn) over route params, which can
   // drop nested weekendDays when Expo Router serializes the query string.
   const socialUser = useMemo(() => {
-    const fromParams = parseSocialUser(params.user);
+    if (!isSocialFlow || !paramSocialUser?.id) return null;
+
     const paramCalendarView = firstParam(params.calendarView) || null;
     const paramWeekendDays = firstParam(params.weekendDays) || null;
 
@@ -156,15 +178,9 @@ export default function CreateAccountScreen() {
         : null;
 
     const base =
-      fromParams?.id && fromAuth?.id && fromParams.id === fromAuth.id
-        ? { ...fromParams, ...fromAuth }
-        : fromParams?.id
-          ? fromParams
-          : fromAuth?.id
-            ? fromAuth
-            : null;
-
-    if (!base?.id) return null;
+      fromAuth?.id && fromAuth.id === paramSocialUser.id
+        ? { ...paramSocialUser, ...fromAuth }
+        : paramSocialUser;
 
     return {
       ...base,
@@ -183,9 +199,13 @@ export default function CreateAccountScreen() {
         normalizeWeekendDays(base.weekendDays) ??
         null,
     };
-  }, [authUser, params.calendarView, params.user, params.weekendDays]);
-
-  const isSocialFlow = !!socialUser?.id;
+  }, [
+    authUser,
+    isSocialFlow,
+    paramSocialUser,
+    params.calendarView,
+    params.weekendDays,
+  ]);
 
   const { createAccountSchema, socialCompleteProfileSchema } = useValidations();
   const { t } = useTranslation();
@@ -221,7 +241,7 @@ export default function CreateAccountScreen() {
     onPasswordToggle,
     onConfirmPasswordToggle,
   } = useCreateAccountProps();
-
+  console.log("countries", countries);
   const {
     control,
     handleSubmit,
@@ -242,6 +262,12 @@ export default function CreateAccountScreen() {
     reset(defaultValues);
   }, [defaultValues, isSocialFlow, reset]);
 
+  /** Locks KASV while DOB month/year menus are open (nested scroll). */
+  const [lockFormScroll, setLockFormScroll] = useState(false);
+  /** Country menu open — bump keyboard inset so the list stays visible. */
+  const [countryMenuOpen, setCountryMenuOpen] = useState(false);
+  const scrollRef = useRef<FormScrollView | null>(null);
+  const countryAnchorY = useRef(0);
   const [image, setImage] = useState<string | null>(
     socialUser?.avatarUrl ?? null,
   );
@@ -386,7 +412,9 @@ export default function CreateAccountScreen() {
         const { accessToken, refreshToken, user } = authData;
 
         if (!accessToken) {
-          throw new Error("Registration succeeded but no access token was returned");
+          throw new Error(
+            "Registration succeeded but no access token was returned",
+          );
         }
 
         // Required for authenticated avatar upload; private stack only after OTP.
@@ -430,17 +458,40 @@ export default function CreateAccountScreen() {
 
   const isPending = isRegistering || isUpdatingProfile || isUploadingAvatar;
 
+  const handleCountryMenuOpenChange = useCallback((open: boolean) => {
+    setCountryMenuOpen(open);
+    if (!open) return;
+    // After the menu mounts, lift the country block above the keyboard.
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        const y = Math.max(0, countryAnchorY.current - ms(24));
+        scrollRef.current?.scrollToPosition(0, y, true);
+      }, 80);
+    });
+  }, []);
+
+  const countryExtraScroll = countryMenuOpen
+    ? Platform.OS === "ios"
+      ? ms(280)
+      : ms(320)
+    : Platform.OS === "ios"
+      ? ms(20)
+      : ms(100);
+
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAwareScrollView
+        ref={scrollRef as React.RefObject<KeyboardAwareScrollView>}
         style={{ width: "100%" }}
         contentContainerStyle={styles.scrollContainer}
         showsVerticalScrollIndicator={false}
         enableOnAndroid
-        enableAutomaticScroll
+        enableAutomaticScroll={!lockFormScroll}
+        enableResetScrollToCoords={false}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
-        extraScrollHeight={Platform.OS === "ios" ? 20 : 100}
+        scrollEnabled={!lockFormScroll}
+        extraScrollHeight={countryExtraScroll}
         keyboardOpeningTime={0}
       >
         <TouchableOpacity
@@ -451,10 +502,10 @@ export default function CreateAccountScreen() {
           {image ? (
             <Image source={{ uri: image }} style={styles.avatarImage} />
           ) : (
-            <ProfileInformationIcon Color={Colors.light.white} />
+            <ProfileInformationIcon Color={Colors.light.white} size={ms(24)} />
           )}
           <View style={styles.cameraIconContainer}>
-            <AntDesign name="camera" size={14} color={Colors.light.white} />
+            <AntDesign name="camera" size={ms(14)} color={Colors.light.white} />
           </View>
         </TouchableOpacity>
 
@@ -466,7 +517,7 @@ export default function CreateAccountScreen() {
           control={control}
           name="name"
         />
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
 
         {!isSocialFlow ? (
           <>
@@ -481,7 +532,7 @@ export default function CreateAccountScreen() {
               secureTextEntry={!showPassword}
               onToggleEye={onPasswordToggle}
             />
-            <TopSpace top={16} />
+            <TopSpace top={ms(16)} />
 
             <CustomTextInput
               label={t("createAccountScreen.confirmPasswordLabel")}
@@ -498,7 +549,7 @@ export default function CreateAccountScreen() {
               secureTextEntry={!showConfirmPassword}
               onToggleEye={onConfirmPasswordToggle}
             />
-            <TopSpace top={16} />
+            <TopSpace top={ms(16)} />
           </>
         ) : null}
 
@@ -511,7 +562,7 @@ export default function CreateAccountScreen() {
           name="email"
           autoCapitalize="none"
         />
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
 
         <CustomDropdown
           label={t("createAccountScreen.genderLabel")}
@@ -530,24 +581,34 @@ export default function CreateAccountScreen() {
           control={control}
           name="dob"
           errors={errors.dob?.message ? [errors.dob.message] : []}
+          onDropdownOpenChange={setLockFormScroll}
         />
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
 
-        <CustomDropdown
-          label={t("createAccountScreen.countryLabel")}
-          labelStyle={fieldLabelStyle}
-          placeholder={t("createAccountScreen.countryPlaceholder")}
-          options={countries}
-          errors={errors.country?.message ? [errors.country.message] : []}
-          containerStyle={styles.countryContainer}
-          selectedTextStyle={styles.countryText}
-          control={control}
-          name="country"
-          searchable
-          searchPlaceholder={t("createAccountScreen.countrySearchPlaceholder")}
-          emptySearchText={t("createAccountScreen.countrySearchEmpty")}
-        />
-        <TopSpace top={16} />
+        <View
+          onLayout={(event) => {
+            countryAnchorY.current = event.nativeEvent.layout.y;
+          }}
+        >
+          <CustomDropdown
+            label={t("createAccountScreen.countryLabel")}
+            labelStyle={fieldLabelStyle}
+            placeholder={t("createAccountScreen.countryPlaceholder")}
+            options={countries}
+            errors={errors.country?.message ? [errors.country.message] : []}
+            containerStyle={styles.countryContainer}
+            selectedTextStyle={styles.countryText}
+            control={control}
+            name="country"
+            searchable
+            searchPlaceholder={t(
+              "createAccountScreen.countrySearchPlaceholder",
+            )}
+            emptySearchText={t("createAccountScreen.countrySearchEmpty")}
+            onDropdownOpenChange={handleCountryMenuOpenChange}
+          />
+        </View>
+        <TopSpace top={ms(16)} />
 
         <CustomDropdown
           label={t("createAccountScreen.dateViewLabel")}
@@ -560,7 +621,7 @@ export default function CreateAccountScreen() {
           control={control}
           name="dateView"
         />
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
 
         <CustomDropdown
           label={t("createAccountScreen.weekendDaysLabel")}
@@ -573,7 +634,7 @@ export default function CreateAccountScreen() {
           control={control}
           name="week"
         />
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
 
         <View style={styles.btnWrapper}>
           <PrimaryButton

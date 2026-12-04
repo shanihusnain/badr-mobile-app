@@ -52,6 +52,8 @@ import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievemen
 import { GraphBarSelectionFooter } from "../QuranHoursPastAchievements/GraphBarSelectionFooter";
 import { RecitationCompletionDetailCard } from "../QuranHoursPastAchievements/RecitationCompletionDetailCard";
 import { InsightCard } from "../InsightCard";
+import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
+import { PROGRESS_DATE_NAV_ARROW_SIZE } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 import { memorisationPastAchievementStyles as styles } from "../QuranMemorisationPastAchievements/memorisationPastAchievementsStyles";
 import {
   InsightCardFlashIcon,
@@ -489,7 +491,7 @@ export function QuranCompletionPastAchievements({
       >
         <Ionicons
           name="chevron-back"
-          size={24}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={
             canNavigateBack && !showPlaceholders
               ? Colors.light.dullWhite
@@ -514,7 +516,7 @@ export function QuranCompletionPastAchievements({
       >
         <Ionicons
           name="chevron-forward"
-          size={24}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={
             canNavigateForward && !showPlaceholders
               ? Colors.light.dullWhite
@@ -857,21 +859,23 @@ export function QuranCompletionPastAchievements({
 
         {renderAchievementHeader()}
 
-        {isDetailed ? (
-          renderDetailedSummary()
-        ) : (
-          <Text style={styles.summaryText}>
-            {t(GOAL_SUMMARY_KEY, {
-              percent: formatNumber(baseAchievement.achievementPercent),
-              delta: formatNumber(
-                Math.abs(baseAchievement.previousPeriodDeltaPercent),
-              ),
-              direction: deltaIsPositive
-                ? t("progressLogging.periodComparisonIncrease")
-                : t("progressLogging.periodComparisonDecrease"),
-            })}
-          </Text>
-        )}
+        {!showNoDataDash ? (
+          isDetailed ? (
+            renderDetailedSummary()
+          ) : (
+            <Text style={styles.summaryText}>
+              {t(GOAL_SUMMARY_KEY, {
+                percent: formatNumber(baseAchievement.achievementPercent),
+                delta: formatNumber(
+                  Math.abs(baseAchievement.previousPeriodDeltaPercent),
+                ),
+                direction: deltaIsPositive
+                  ? t("progressLogging.periodComparisonIncrease")
+                  : t("progressLogging.periodComparisonDecrease"),
+              })}
+            </Text>
+          )
+        ) : null}
 
         {renderGoalHeader()}
         {renderAnalyticsToggle()}
@@ -953,6 +957,7 @@ export function QuranCompletionPastAchievements({
       </View>
 
       {renderInsights()}
+      <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
     </View>
   );
 }

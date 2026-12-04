@@ -1,5 +1,6 @@
 import type { GoalId } from "@/src/screens/private/home/components/goalsData";
 import { GOAL_ID_TO_PRAYER_TYPE } from "@/src/utils/prayerGoalMap";
+import type { GoalCycleCategoryGoal } from "@/src/api/queries/useGetGoalCycleCategoryGoals";
 
 export type UiIbadahCategory = "PRAYER" | "QURAN" | "FASTING" | "SADAQAH";
 
@@ -17,7 +18,9 @@ export const UI_CATEGORY_TO_API: Record<UiIbadahCategory, string> = {
   SADAQAH: "sadaqah",
 };
 
-export function toUiIbadahCategory(apiCategory: string): UiIbadahCategory | null {
+export function toUiIbadahCategory(
+  apiCategory: string,
+): UiIbadahCategory | null {
   const mapped = API_CATEGORY_TO_UI[apiCategory.toLowerCase()];
   return mapped ?? null;
 }
@@ -81,29 +84,82 @@ export function goalTypeToGoalId(
   }
 }
 
-/**
- * Daily-progress detail card titles for Quran goals.
- * Base name on line 1; metric in parentheses on line 2, e.g.
- * "Quran Recitation\n(by Completion)".
- */
-const QURAN_DAILY_PROGRESS_TITLES: Partial<Record<GoalId, string>> = {
-  "quran-listening": "Quran Listening",
-  "quran-Tajweed": "Quran Tajweed",
-  "quran-recitationBySurah-daily": "Quran Recitation\n(by Surah)",
-  "quran-recitationBySurah-weekly": "Quran Recitation\n(by Surah)",
-  "quran-recitationByCompletion": "Quran Recitation\n(by Completion)",
-  "quran-recitationByJuz": "Quran Recitation\n(by Juz)",
-  "quran-memorisationBySurah": "Quran Memorization\n(by Surah)",
-  "quran-memorisationByJuz": "Quran Memorization\n(by Juz)",
-  "quran-memorisationByHizb": "Quran Memorization\n(by Hizb)",
-};
+// Goal titles are rendered from the backend (`displayName` / widget `name`)
+// as-is; no front-end title overrides or translations.
 
-export function formatDailyProgressGoalTitle(
-  goalId: GoalId,
-  displayName: string,
+function formatHoursAmount(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+}
+
+/** Backend ISO code + amount, e.g. "AED 200" / "AED 1,000". */
+function formatCurrencyWithBackendCode(
+  currencyCode: string,
+  amount: number,
 ): string {
-  if (goalId === "prayer-tahiyyatMasjid") {
-    return displayName.replace(/\s+Prayer$/i, "");
+  const code = currencyCode.trim().toUpperCase();
+  const formatted = Math.round(amount || 0).toLocaleString("en-US");
+  if (code === "USD") return `$${formatted}`;
+  return `${code} ${formatted}`;
+}
+
+/**
+ * Detail-card progress line matching Figma:
+ * currency → backend code + amount ("AED 200" + "/AED 1,000")
+ * kaffarah → "15" + "/60 items"
+ * fidya → "42" + "/60 meals"
+ * volunteering (API minutes) → "1.5" + "/4 hours"
+ */
+export function formatDailyProgressGoalSubtitle(goal: GoalCycleCategoryGoal): {
+  subtitleCount: string;
+  subtitleLabel: string;
+} {
+  const completed = goal.completed ?? 0;
+  const target = goal.target ?? 0;
+  const unit = (goal.unit ?? "").trim().toLowerCase();
+  const goalType = (goal.goalType ?? "").toUpperCase();
+  const currencyCode = String(goal.currencyCode ?? "").trim();
+
+  if (unit === "currency" || currencyCode) {
+    if (currencyCode) {
+      return {
+        subtitleCount: formatCurrencyWithBackendCode(currencyCode, completed),
+        subtitleLabel: `/${formatCurrencyWithBackendCode(currencyCode, target)}`,
+      };
+    }
+    // Currency unit but no code from API — show plain amounts.
+    return {
+      subtitleCount: Math.round(completed).toLocaleString("en-US"),
+      subtitleLabel: `/${Math.round(target).toLocaleString("en-US")}`,
+    };
   }
-  return QURAN_DAILY_PROGRESS_TITLES[goalId] ?? displayName;
+
+  if (goalType === "VOLUNTEERING" || unit === "minutes" || unit === "hours") {
+    const completedHours = unit === "minutes" ? completed / 60 : completed;
+    const targetHours = unit === "minutes" ? target / 60 : target;
+    return {
+      subtitleCount: formatHoursAmount(completedHours),
+      subtitleLabel: `/${formatHoursAmount(targetHours)} hours`,
+    };
+  }
+
+  if (goalType === "KAFFARAH" || unit.includes("clothing")) {
+    return {
+      subtitleCount: String(completed),
+      subtitleLabel: `/${target} items`,
+    };
+  }
+
+  if (goalType === "FIDYA" || unit === "meals") {
+    return {
+      subtitleCount: String(completed),
+      subtitleLabel: `/${target} meals`,
+    };
+  }
+
+  const unitLabel = goal.unit?.trim() ? ` ${goal.unit.trim()}` : "";
+  return {
+    subtitleCount: String(completed),
+    subtitleLabel: `/${target}${unitLabel}`,
+  };
 }

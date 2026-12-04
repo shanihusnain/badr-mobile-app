@@ -1,5 +1,12 @@
-import React from "react";
-import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
+import React, { useMemo } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
@@ -19,6 +26,21 @@ import { HeadPhoneQuranListeningIcon } from "@/assets/icons/HeadPhoneQuranListen
 import { QuranImageIcon } from "@/assets/icons/QuranImageIcon";
 import { QuranMemorizationIcon } from "@/assets/icons/QuranMemorizationIcon";
 import { ManQuranTajweedIcon } from "@/assets/icons/ManQuranTajweedIcon";
+import { MissedRamadanGreenCardIcon } from "@/assets/icons/MissedRamadanGreenCardIcon";
+import { SvgComponent as MissedRamadanFasticonNew } from "@/assets/icons/MissedRamadanFasticonNew";
+import { FastingFlowCardMondayFasts } from "@/assets/icons/FastingFlowCardMondayFasts";
+import { FastingFlowCardProphetDawoodCalender } from "@/assets/icons/FastingFlowCardProphetDawoodCalender";
+import { MissedZakatFlowCardIcon } from "@/assets/icons/MissedZakatFlowCardIcon";
+import { DashBoardMealsIcon } from "@/assets/icons/DashBoardMealsIcon";
+import { FlowCardHandHeartIcon } from "@/assets/icons/FlowCardHandHeartIcon";
+import { AllahNameIcon } from "@/assets/icons/AllahNameIcon";
+import { ThreeHeartIcon } from "@/assets/icons/ThreeHeartIcon";
+import { VolunteeringServicesFlowCardIcon } from "@/assets/icons/VolunteeringServicesFlowCardIcon";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
+import { ms, s } from "@/src/utils/responsive";
 
 type Props = {
   title: string;
@@ -26,25 +48,33 @@ type Props = {
   subtitleLabel: string;
   icon: React.ReactNode;
   iconBgColor?: string;
-  percentage: string;
-  progressColor: string;
+  percentage?: string;
+  progressColor?: string;
   isSelected?: boolean;
   onPress?: () => void;
   titleFontSize?: number;
+  centerIconOnMultiLine?: boolean;
   /** Show "---" for progress count + ring until the category goals API responds. */
   loading?: boolean;
+  category?: string;
+  isQuranGoal?: boolean;
+  /** Replaces the progress ring (e.g. EqualSign / plus in customize dashboard). */
+  rightAccessory?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function getDetailedIbadahIcon(
   goalId: GoalId,
   color: string,
-  size = 19,
+  size = ms(19),
 ): React.ReactNode {
   switch (goalId) {
     case "prayer-tahiyyat":
-      return <Ionicons name="water" size={25} color={color} />;
+      return <Ionicons name="water" size={size} color={color} />;
     case "prayer-fiveDailyPrayers":
-      return <FiveDailyPrayerIDetailedIbadhasIcon color={color} size={size} />;
+      return (
+        <FiveDailyPrayerIDetailedIbadhasIcon color={color} size={size + 1} />
+      );
     case "prayer-sunnah":
       return <SunnahRawatibDetailedIbadhasIcon color={color} size={size} />;
     case "prayer-tahiyyatMasjid":
@@ -56,9 +86,14 @@ export function getDetailedIbadahIcon(
     case "prayer-tawbah":
       return <TawbahPrayerDetailedIbadhasIcon color={color} size={size} />;
     case "prayer-istikhara":
-      return <IstikharaPrayerDetailedIcon color={color} size={size} />;
+      return <IstikharaPrayerDetailedIcon color={color} size={size + 2} />;
     case "prayer-shukr":
-      return <ShukrPrayerDetailedIbadhasIcon color={color} size={size} />;
+      return (
+        <ShukrPrayerDetailedIbadhasIcon
+          color={color}
+          size={Math.round(size * 1.25)}
+        />
+      );
     case "prayer-qiyam":
       return <QiyamAlLaylDetailedIbadhasIcon color={color} size={size} />;
     case "quran-listening":
@@ -67,13 +102,49 @@ export function getDetailedIbadahIcon(
     case "quran-recitationBySurah-weekly":
     case "quran-recitationByCompletion":
     case "quran-recitationByJuz":
-      return <QuranImageIcon color={color} size={size} />;
+      // Book glyph in detail cards — keep a bit under the circle edge.
+      return <QuranImageIcon color={color} size={Math.round(size * 1.12)} />;
     case "quran-memorisationBySurah":
     case "quran-memorisationByHizb":
     case "quran-memorisationByJuz":
       return <QuranMemorizationIcon color={color} size={size} />;
     case "quran-Tajweed":
-      return <ManQuranTajweedIcon color={color} size={size} />;
+      return (
+        <ManQuranTajweedIcon color={color} size={Math.round(size * 1.1)} />
+      );
+    case "fasting-ramadan":
+      return (
+        <MissedRamadanFasticonNew color={color} size={Math.round(size * 1.1)} />
+      );
+    case "fasting-mondayThursday":
+      return <FastingFlowCardMondayFasts color={color} size={size} />;
+    case "fasting-Dawwod":
+      return <FastingFlowCardProphetDawoodCalender color={color} size={size} />;
+    case "fasting-whiteDays": {
+      const diameter = Math.round(size * 1.1);
+      return (
+        <View
+          style={{
+            width: diameter,
+            height: diameter,
+            borderRadius: diameter / 2,
+            backgroundColor: color,
+          }}
+        />
+      );
+    }
+    case "sadaqah-zakat":
+      return <MissedZakatFlowCardIcon color={color} size={size} />;
+    case "sadaqah-fidya":
+      return <DashBoardMealsIcon color={color} size={size} />;
+    case "sadaqah-kafarah":
+      return <FlowCardHandHeartIcon color={color} size={size} />;
+    case "sadaqah-Lillah":
+      return <AllahNameIcon color={color} size={size} />;
+    case "sadaqah-jariyah":
+      return <ThreeHeartIcon color={color} size={size} />;
+    case "sadaqah-volunteering":
+      return <VolunteeringServicesFlowCardIcon color={color} size={size} />;
     default:
       return <FontAwesome6 name="person-praying" size={size} color={color} />;
   }
@@ -85,39 +156,82 @@ export const DetailedIbadahsProgressCard = ({
   subtitleLabel,
   icon,
   iconBgColor,
-  percentage,
+  percentage = "0%",
   progressColor,
   isSelected = false,
   onPress,
   titleFontSize = 15,
+  centerIconOnMultiLine = false,
   loading = false,
+  category,
+  isQuranGoal,
+  rightAccessory,
+  style,
 }: Props) => {
   const percentNum = percentage.replace("%", "");
-  const displayTitle = loading ? "---" : title.toUpperCase();
-
+  const isFiveDailyPrayerIcon =
+    React.isValidElement(icon) &&
+    icon.type === FiveDailyPrayerIDetailedIbadhasIcon;
+  const isIstikharaIcon =
+    React.isValidElement(icon) && icon.type === IstikharaPrayerDetailedIcon;
+  const isMissedZakatIcon =
+    React.isValidElement(icon) && icon.type === MissedZakatFlowCardIcon;
+  const isQuran = Boolean(
+    centerIconOnMultiLine ||
+    isQuranGoal ||
+    category?.toUpperCase() === "QURAN" ||
+    progressColor === Colors.light.ringQuran ||
+    title?.toLowerCase().includes("quran"),
+  );
+  const displayTitle = useMemo(
+    () => (loading ? "---" : prepareFigmaForcedSmallCapsText(title)),
+    [loading, title],
+  );
+  const titleStyle = useMemo(
+    () => [
+      styles.title,
+      // Prior style: base fontSize 15 + lineHeight 20; callers may override
+      // fontSize via titleFontSize (14 / 14.5) while lineHeight stays 20.
+      getFigmaForcedSmallCapsTextStyle({
+        fontSize: ms(titleFontSize),
+        lineHeight: ms(20),
+        letterSpacing: 0,
+        color: Colors.light.white,
+      }),
+    ],
+    [titleFontSize],
+  );
   return (
     <TouchableOpacity
       style={[
         styles.cardContainer,
         { borderColor: isSelected ? Colors.light.green : "transparent" },
+        style,
       ]}
       onPress={onPress}
       activeOpacity={onPress ? 0.7 : 1}
       disabled={!onPress || loading}
     >
-      <View style={styles.leftSection}>
+      <View style={[styles.leftSection, isQuran && styles.leftSectionCentered]}>
         <View
           style={[
             styles.iconWrapper,
-            { backgroundColor: iconBgColor || Colors.light.calendarBg },
+            {
+              backgroundColor: iconBgColor || Colors.light.ibadahIconCircleBg,
+              marginTop: isQuran ? 0 : 2,
+              paddingBottom: isFiveDailyPrayerIcon ? 2 : 0,
+              paddingTop: isIstikharaIcon ? 3 : 0,
+              paddingLeft: isIstikharaIcon ? 2 : 0,
+              // Missed Zakat bag sits slightly right — nudge left in this card only.
+              paddingRight: isMissedZakatIcon ? 3 : 0,
+              alignSelf: isQuran ? "center" : "flex-start",
+            },
           ]}
         >
           {loading ? <Text style={styles.iconPlaceholder}>---</Text> : icon}
         </View>
         <View style={styles.textWrapper}>
-          <Text style={[styles.title, { fontSize: titleFontSize }]}>
-            {displayTitle}
-          </Text>
+          <Text style={titleStyle}>{displayTitle}</Text>
           <Text style={styles.subtitle}>
             {loading ? (
               <Text style={styles.boldText}>---</Text>
@@ -132,23 +246,27 @@ export const DetailedIbadahsProgressCard = ({
       </View>
 
       <View style={styles.rightSection}>
-        <TaperedCircleBorder
-          percentage={loading ? "0%" : percentage}
-          borderColor={Colors.light.ringTrackEmpty}
-          size={64}
-          variant="illuminated"
-        >
-          <View style={styles.percentTextContainer}>
-            {loading ? (
-              <Text style={styles.percentText}>---</Text>
-            ) : (
-              <>
-                <Text style={styles.percentText}>{percentNum}</Text>
-                <Text style={styles.percentSymbol}>%</Text>
-              </>
-            )}
-          </View>
-        </TaperedCircleBorder>
+        {rightAccessory != null ? (
+          rightAccessory
+        ) : (
+          <TaperedCircleBorder
+            percentage={loading ? "0%" : percentage}
+            borderColor={Colors.light.ringTrackEmpty}
+            size={s(64)}
+            variant="illuminated"
+          >
+            <View style={styles.percentTextContainer}>
+              {loading ? (
+                <Text style={styles.percentText}>---</Text>
+              ) : (
+                <>
+                  <Text style={styles.percentText}>{percentNum}</Text>
+                  <Text style={styles.percentSymbol}>%</Text>
+                </>
+              )}
+            </View>
+          </TaperedCircleBorder>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -160,12 +278,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: Colors.light.greybuttonBackground,
-    borderRadius: 12,
+    backgroundColor: Colors.light.ibadahProgressCardBg,
+    borderRadius: ms(12),
     borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    marginBottom: 16,
+    paddingHorizontal: ms(16),
+    paddingVertical: ms(16),
+    marginBottom: ms(16),
     overflow: "hidden",
   },
   leftSection: {
@@ -173,22 +291,26 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     flex: 1,
     minWidth: 0,
-    marginRight: 12,
+    marginRight: ms(12),
   },
-  iconWrapper: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  leftSectionCentered: {
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
-    marginTop: 2,
+  },
+  iconWrapper: {
+    width: ms(32),
+    height: ms(32),
+    borderRadius: ms(16),
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: ms(12),
+    marginTop: ms(2),
   },
   iconPlaceholder: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
-    fontSize: 11,
+    fontSize: ms(11),
   },
   textWrapper: {
     flex: 1,
@@ -196,14 +318,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: {
-    color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 15,
-    textTransform: "uppercase",
-    marginBottom: 2,
+    marginBottom: ms(2),
     flexShrink: 1,
-    lineHeight: 20,
   },
   subtitle: {
     flexDirection: "row",
@@ -213,12 +329,12 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
-    fontSize: 14,
+    fontSize: ms(14),
   },
   regularText: {
     color: Colors.light.subtext,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
   },
   rightSection: {
@@ -226,10 +342,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     alignSelf: "center",
-    marginRight: 10,
+    marginRight: ms(10),
     overflow: "visible",
-    width: 40,
-    height: 40,
+    width: ms(40),
+    height: ms(40),
   },
   percentTextContainer: {
     flexDirection: "row",
@@ -239,13 +355,13 @@ const styles = StyleSheet.create({
   percentText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "500",
   },
   percentSymbol: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 8,
+    fontSize: ms(8),
     marginLeft: 0.5,
   },
 });

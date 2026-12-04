@@ -1,11 +1,12 @@
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
   type ReactNode,
 } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import {
   getQuranGoalFrame,
   quranGoalFrameQueryKey,
@@ -23,7 +24,12 @@ type QuranGoalFrameContextValue = {
   isPlaceholderData: boolean;
   isError: boolean;
   refetch: () => void;
+  /** Current cycle week from the latest current-frame response. */
   weekNumber: number | null;
+  /**
+   * @deprecated Week browsing is owned by WeeklyBrowseFrameProvider.
+   * Kept as a no-op so existing call sites do not change the screen frame.
+   */
   setWeekNumber: (weekNumber: number) => void;
   /** Active surah/juz/hizb for multi-item frames (e.g. MEMORIZATION_SURAH). */
   itemNumber: number | null;
@@ -78,6 +84,7 @@ export function QuranGoalFrameProvider({
   onOpenInsights?: () => void;
   initialItemNumber?: number | null;
 }) {
+  const queryClient = useQueryClient();
   const quranGoalType = resolveQuranTypeFromGoalId(goalId);
   const requiresItemNumber = quranTypeRequiresItemNumber(quranGoalType);
   const isCompletionGoal = quranGoalType === "RECITATION_COMPLETION";
@@ -90,14 +97,24 @@ export function QuranGoalFrameProvider({
   const needsCycleWeekPrefetch =
     isCompletionGoal || isMemorisationGoal || isRecitationJuzGoal;
   const [weekNumber, setWeekNumberState] = React.useState<number | null>(null);
-  const [hasUserSelectedWeek, setHasUserSelectedWeek] = React.useState(false);
   const [itemNumber, setItemNumberState] = React.useState<number | null>(
     () => initialItemNumber ?? null,
   );
-  /** Sticky "today" week so viewing past weeks doesn't shrink cycle prefetch. */
+  /** Sticky "today" week so cycle prefetch covers 1‥active. */
   const [cycleActiveWeek, setCycleActiveWeek] = React.useState<number | null>(
     null,
   );
+
+  /**
+   * Primary "current" frame + every week frame used for juz/ayah resume.
+   * Delete/log paths must refresh both or `fullExcludedJuz` stays stale.
+   */
+  const refetchAllFrames = useCallback(() => {
+    if (!quranGoalType) return;
+    void queryClient.invalidateQueries({
+      queryKey: ["quran-goal-frame", quranGoalType],
+    });
+  }, [queryClient, quranGoalType]);
 
   const {
     data: detail,
@@ -109,7 +126,6 @@ export function QuranGoalFrameProvider({
 
   React.useEffect(() => {
     setWeekNumberState(null);
-    setHasUserSelectedWeek(false);
     setItemNumberState(initialItemNumber ?? null);
     setCycleActiveWeek(null);
   }, [goalId, initialItemNumber]);
@@ -135,24 +151,23 @@ export function QuranGoalFrameProvider({
     !!quranGoalType &&
     (!requiresItemNumber || itemNumber != null || canFetchFrameWithoutItem);
 
-  const { data, isLoading, isFetching, isPlaceholderData, isError, refetch } =
+  // Always fetch the current cycle frame — week browsing uses WeeklyBrowseFrameProvider.
+  const { data, isLoading, isFetching, isPlaceholderData, isError } =
     useGetQuranGoalFrame(quranGoalType, {
       enabled: frameEnabled,
-      weekNumber: hasUserSelectedWeek ? (weekNumber ?? undefined) : undefined,
       itemNumber: itemNumber ?? undefined,
     });
 
   useEffect(() => {
     if (refreshKey > 0) {
-      refetch();
+      refetchAllFrames();
     }
-  }, [refreshKey, refetch]);
+  }, [refreshKey, refetchAllFrames]);
 
   useEffect(() => {
-    if (weekNumber != null) return;
     if (!data?.week?.weekNumber) return;
     setWeekNumberState(data.week.weekNumber);
-  }, [data, weekNumber]);
+  }, [data]);
 
   useEffect(() => {
     const active = resolveCycleActiveWeek(data);
@@ -214,9 +229,8 @@ export function QuranGoalFrameProvider({
   const memorisationCycleFrames =
     isMemorisationGoal || isRecitationJuzGoal ? cycleFrames : [];
 
-  const setWeekNumber = React.useCallback((nextWeek: number) => {
-    setHasUserSelectedWeek(true);
-    setWeekNumberState(nextWeek);
+  const setWeekNumber = React.useCallback((_nextWeek: number) => {
+    // No-op: browse week is handled by WeeklyBrowseFrameProvider.
   }, []);
 
   const setItemNumber = React.useCallback((nextItem: number) => {
@@ -234,7 +248,7 @@ export function QuranGoalFrameProvider({
       isFetching,
       isPlaceholderData,
       isError,
-      refetch,
+      refetch: refetchAllFrames,
       weekNumber,
       setWeekNumber,
       itemNumber,
@@ -250,7 +264,7 @@ export function QuranGoalFrameProvider({
       isFetching,
       isPlaceholderData,
       isError,
-      refetch,
+      refetchAllFrames,
       weekNumber,
       setWeekNumber,
       itemNumber,

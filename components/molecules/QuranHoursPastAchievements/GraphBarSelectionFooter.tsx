@@ -12,6 +12,7 @@ import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { getRecitationGoalSummarySegments } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationPastAchievementData";
 import { SurahProgressStrip } from "./SurahProgressStrip";
+import { ms } from "@/src/utils/responsive";
 
 type GraphBarSelectionFooterProps = {
   visible: boolean;
@@ -86,20 +87,20 @@ export function GraphBarSelectionFooter({
 
 const styles = StyleSheet.create({
   wrapper: {
-    gap: 12,
-    marginTop: 12,
+    gap: ms(12),
+    marginTop: ms(12),
   },
 
   closeButton: {
-    borderRadius: 10,
+    borderRadius: ms(10),
     borderWidth: 1,
     borderColor: Colors.light.green,
-    paddingVertical: 12,
+    paddingVertical: ms(12),
     alignItems: "center",
   },
   closeButtonText: {
     color: Colors.light.white,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.8,

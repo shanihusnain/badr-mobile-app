@@ -107,7 +107,7 @@ export const GOALS_DATA: Record<GoalId, GoalData> = {
   "prayer-tawbah": {
     id: "prayer-tawbah",
     category: "PRAYER",
-    title: "AL-Tawbah Prayer",
+    title: "Tawbah Prayer",
     count: "4",
     label: "/10 prayers",
     percentage: "40%",
@@ -119,7 +119,7 @@ export const GOALS_DATA: Record<GoalId, GoalData> = {
   "prayer-istikhara": {
     id: "prayer-istikhara",
     category: "PRAYER",
-    title: "Istikhara",
+    title: "Istikhara Prayer",
     count: "2",
     label: "/9 prayers",
     percentage: "22%",
@@ -131,7 +131,7 @@ export const GOALS_DATA: Record<GoalId, GoalData> = {
   "prayer-shukr": {
     id: "prayer-shukr",
     category: "PRAYER",
-    title: "Shukr",
+    title: "Shukr Prayer",
     count: "3",
     label: "/8 prayers",
     percentage: "37%",
@@ -517,7 +517,7 @@ export const GOALS_DATA: Record<GoalId, GoalData> = {
   "fasting-whiteDays": {
     id: "fasting-whiteDays",
     category: "FASTING",
-    title: "White Days Fasts",
+    title: "THE WHITE DAYS",
     count: "0",
     label: "/3 days",
     percentage: "0%",
@@ -550,7 +550,7 @@ export const GOALS_DATA: Record<GoalId, GoalData> = {
   "fasting-mondayThursday": {
     id: "fasting-mondayThursday",
     category: "FASTING",
-    title: "Monday & Thursday\nFasts",
+    title: "Monday & Thursday",
     count: "3",
     label: "/8 days",
     percentage: "38%",
@@ -719,7 +719,7 @@ export const GOALS_DATA: Record<GoalId, GoalData> = {
   "sadaqah-Lillah": {
     id: "sadaqah-Lillah",
     category: "SADAQAH",
-    title: "Lillah Donation",
+    title: "Lillah Donations",
     count: "$50",
     label: "/$100",
     percentage: "50%",

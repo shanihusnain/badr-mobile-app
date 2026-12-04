@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Text, TouchableOpacity, View, Pressable } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -23,6 +23,8 @@ import { OptionSelectStep } from "./OptionSelectStep";
 import { StartTimeStep, DurationStep } from "./TimePickerSteps";
 import { FlowCard } from "./FlowCard";
 import { styles } from "./DailyProgressLogging.styles";
+import { LoggingBackdrop } from "./LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 export type ProgressLogEntry = {
   date: string;
@@ -169,7 +171,7 @@ export default function DailyProgressLogging({
           icon: (
             <Ionicons
               name="calendar-outline"
-              size={15}
+              size={ms(15)}
               color={Colors.light.white}
             />
           ),
@@ -180,7 +182,7 @@ export default function DailyProgressLogging({
           icon: (
             <FontAwesome6
               name="person-praying"
-              size={13}
+              size={ms(13)}
               color={Colors.light.white}
             />
           ),
@@ -191,7 +193,7 @@ export default function DailyProgressLogging({
           icon: (
             <MaterialCommunityIcons
               name="clock-check-outline"
-              size={16}
+              size={ms(16)}
               color={Colors.light.white}
             />
           ),
@@ -200,7 +202,7 @@ export default function DailyProgressLogging({
       case "congregation":
         return {
           icon: (
-            <FontAwesome6 name="mosque" size={13} color={Colors.light.white} />
+            <FontAwesome6 name="mosque" size={ms(13)} color={Colors.light.white} />
           ),
           label: t("progressLogging.prayedInMosque"),
         };
@@ -209,7 +211,7 @@ export default function DailyProgressLogging({
           icon: (
             <Ionicons
               name="time-outline"
-              size={15}
+              size={ms(15)}
               color={Colors.light.white}
             />
           ),
@@ -220,7 +222,7 @@ export default function DailyProgressLogging({
           icon: (
             <MaterialCommunityIcons
               name="history"
-              size={16}
+              size={ms(16)}
               color={Colors.light.white}
             />
           ),
@@ -345,7 +347,7 @@ export default function DailyProgressLogging({
               <View style={styles.summaryIconCircle}>
                 <FontAwesome6
                   name="person-praying"
-                  size={18}
+                  size={ms(18)}
                   color={Colors.light.white}
                 />
               </View>
@@ -373,19 +375,19 @@ export default function DailyProgressLogging({
               onPress={openFlow}
               activeOpacity={0.8}
             >
-              <Ionicons name="add" size={22} color={Colors.light.white} />
+              <Ionicons name="add" size={ms(22)} color={Colors.light.white} />
             </TouchableOpacity>
           </View>
         ) : (
           <>
-            <Pressable style={styles.backdrop} />
+            <LoggingBackdrop />
 
             <TouchableOpacity
               style={styles.cancelButton}
               onPress={resetFlow}
               activeOpacity={0.8}
             >
-              <Ionicons name="close" size={20} color={Colors.light.white} />
+              <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
             </TouchableOpacity>
 
             <View style={styles.flowCardLayer}>

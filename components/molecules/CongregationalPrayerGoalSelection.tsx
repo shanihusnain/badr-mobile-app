@@ -21,10 +21,12 @@ import { Divider } from "../atoms/Divider";
 
 export default function CongregationalPrayerGoalSelection({
   openOnMount = false,
+  collapseSignal = 0,
   onInputFocus,
 }: {
   openOnMount?: boolean;
-  onInputFocus?: () => void;
+  collapseSignal?: number;
+  onInputFocus?: (layout?: { windowY: number; inputHeight: number }) => void;
 } = {}) {
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
@@ -34,7 +36,7 @@ export default function CongregationalPrayerGoalSelection({
   const [maghrib, setMaghrib] = useState(28);
   const [isha, setIsha] = useState(28);
   const [jumuah, setJumuah] = useState(4);
-  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus);
+  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus, collapseSignal);
 
   const toggleDropdown = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -99,6 +101,16 @@ export default function CongregationalPrayerGoalSelection({
             />
           </View>
 
+          {/* Jumu'ah Prayer — right after Dhuhr */}
+          <View style={styles.sliderGroup}>
+            <Text style={styles.sliderHeading}>{t("prayerGoals.jumuah")}</Text>
+            <CustomSlider
+              maxDays={4}
+              initialDays={jumuah}
+              onChange={(val) => setJumuah(val)}
+            />
+          </View>
+
           {/* Asar */}
           <View style={styles.sliderGroup}>
             <Text style={styles.sliderHeading}>{t("prayerGoals.asr")}</Text>
@@ -126,16 +138,6 @@ export default function CongregationalPrayerGoalSelection({
               maxDays={28}
               initialDays={isha}
               onChange={(val) => setIsha(val)}
-            />
-          </View>
-
-          {/* Jumu'ah Prayer */}
-          <View style={styles.sliderGroup}>
-            <Text style={styles.sliderHeading}>{t("prayerGoals.jumuah")}</Text>
-            <CustomSlider
-              maxDays={4}
-              initialDays={jumuah}
-              onChange={(val) => setJumuah(val)}
             />
           </View>
 

@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
 
 interface PrayerQuantityInputStepProps {
   quantity: string;
@@ -65,10 +66,10 @@ const localStyles = StyleSheet.create({
     marginTop: 0,
   },
   suffixText: {
-    marginLeft: 2,
+    marginLeft: ms(2),
     marginRight: 0,
     fontFamily: fonts.primary.regular,
     opacity: 0.8,
-    fontSize: 14,
+    fontSize: ms(14),
   },
 });

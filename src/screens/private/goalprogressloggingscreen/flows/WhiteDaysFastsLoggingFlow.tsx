@@ -1,20 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { GoalData } from "../../home/components/goalsData";
 import { FlowCard } from "../components/FlowCard";
-import {
-  StartTimeStep,
-  getCurrentStartTimeParts,
-} from "../components/TimePickerSteps";
+import { StartTimeStep } from "../components/TimePickerSteps";
 import { WhiteDaysFastDateStep } from "../components/WhiteDaysFastDateStep";
 
 import {
@@ -26,20 +17,23 @@ import { AddLoggingFlowIcon } from "@/assets/icons";
 import { isValidStartTime } from "../quranRecitationTarget";
 import {
   formatWhiteDaysFastDateLabel,
-  formatWhiteDaysFastTimeLabel,
   getTodayDateString,
-  getWhiteDaysFastCompletedCount,
-  getWhiteDaysFastDateNavigationOptions,
-  getWhiteDaysFastInsights,
-  isWhiteDaysFastDateInNavigationOptions,
   isWhiteDaysFastEndTimeAfterStartTime,
-  isWhiteDaysFastGoalCompleted,
-  submitWhiteDaysFastLog,
+  normalizeDateString,
 } from "../whiteDaysFastsData";
 import type { WhiteDaysFastsLogEntry } from "../types";
-import { WhiteDaysFastsInsightsModal } from "../components/WhiteDaysFastsInsightsModal";
 import { FlowCardCallender } from "@/assets/icons";
 import { TimeSpentIcon } from "@/assets/icons";
+import { useOptionalFastingGoalFrameContext } from "../fastingGoalFrameContext";
+import { useLogFastingGoal } from "@/src/api/mutations/useLogFastingGoal";
+import { useGetFastingLoggableDates } from "@/src/api/queries/useGetFastingLoggableDates";
+import { usePrefillFastingTimesFromApi } from "../hooks/usePrefillFastingTimesFromApi";
+import {
+  getFastingFrameAchievementLabel,
+  getFastingFrameAchievementPct,
+} from "@/src/utils/fastingGoalFrameMap";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type WhiteDaysFastsStepId = "selectPlannedFast" | "startTime" | "endTime";
 const STEPS: WhiteDaysFastsStepId[] = [
@@ -56,75 +50,94 @@ type Props = {
 
 type FlowMode = "collapsed" | "active";
 
+function formatTimeForApi(
+  hour: string,
+  minute: string,
+  period: "am" | "pm",
+): string {
+  const hourNum = parseInt(hour || "0", 10) || 0;
+  const minuteNum = parseInt(minute || "0", 10) || 0;
+  let hour24 = hourNum % 12;
+  if (period === "pm") hour24 += 12;
+  return `${String(Math.max(0, hour24)).padStart(2, "0")}:${String(
+    Math.max(0, minuteNum),
+  ).padStart(2, "0")}`;
+}
+
 export default function WhiteDaysFastsLoggingFlow({
   goalData,
   onLogComplete,
   onDropdownOpenChange,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const fastingFrame = useOptionalFastingGoalFrameContext();
+  const frame = fastingFrame?.frame;
+  const { mutateAsync: logFast, isPending: isLogging } = useLogFastingGoal();
+  const { data: loggableDatesData, refetch: refetchLoggableDates } =
+    useGetFastingLoggableDates("WHITE_DAYS");
+
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [insightsVisible, setInsightsVisible] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
-  const [startHour, setStartHour] = useState(
-    () => getCurrentStartTimeParts().hour,
-  );
-  const [startMinute, setStartMinute] = useState(
-    () => getCurrentStartTimeParts().minute,
-  );
-  const [startPeriod, setStartPeriod] = useState<"am" | "pm">(
-    () => getCurrentStartTimeParts().period,
-  );
+  // Prefill from Fajr/Maghrib API when date is known; hardcoded until then.
+  const [startHour, setStartHour] = useState("5");
+  const [startMinute, setStartMinute] = useState("00");
+  const [startPeriod, setStartPeriod] = useState<"am" | "pm">("am");
   const [isStartPeriodDropdownOpen, setIsStartPeriodDropdownOpen] =
     useState(false);
-  const [endHour, setEndHour] = useState(
-    () => getCurrentStartTimeParts().hour,
-  );
-  const [endMinute, setEndMinute] = useState(
-    () => getCurrentStartTimeParts().minute,
-  );
-  const [endPeriod, setEndPeriod] = useState<"am" | "pm">(
-    () => getCurrentStartTimeParts().period,
-  );
+  const [endHour, setEndHour] = useState("5");
+  const [endMinute, setEndMinute] = useState("30");
+  const [endPeriod, setEndPeriod] = useState<"am" | "pm">("pm");
   const [isEndPeriodDropdownOpen, setIsEndPeriodDropdownOpen] = useState(false);
+
+  usePrefillFastingTimesFromApi(
+    "WHITE_DAYS",
+    selectedDate || null,
+    {
+      setStartHour,
+      setStartMinute,
+      setStartPeriod,
+      setEndHour,
+      setEndMinute,
+      setEndPeriod,
+    },
+    { enabled: flowMode === "active" && Boolean(selectedDate) },
+  );
 
   const today = getTodayDateString();
   const currentStep = STEPS[stepIndex];
   const isLastStep = stepIndex === STEPS.length - 1;
 
-  const navigationOptions = useMemo(
-    () => getWhiteDaysFastDateNavigationOptions(),
-    [refreshKey, flowMode],
-  );
-
-  const completedCount = getWhiteDaysFastCompletedCount();
-  const goalCompleted = isWhiteDaysFastGoalCompleted();
-  const insights = useMemo(
-    () => getWhiteDaysFastInsights(),
-    [refreshKey, goalCompleted, completedCount],
-  );
-
-  const summaryTitle = t("progressLogging.whiteDaysCardSubtitle");
+  const navigationOptions = useMemo(() => {
+    return (loggableDatesData?.dates ?? []).map((entry) => ({
+      date: normalizeDateString(entry.date),
+      enabled: entry.enabled,
+      description: entry.description,
+    }));
+  }, [loggableDatesData?.dates]);
 
   const badgeStatus = useMemo(() => {
-    if (completedCount === 0) {
+    if (!frame) {
       return {
         text: t("progressLogging.notStarted"),
         type: "not-started" as const,
       };
     }
-    if (goalCompleted) {
-      return {
-        text: t("progressLogging.fullyAchieved"),
-        type: "completed" as const,
-      };
-    }
-    return {
-      text: t("progressLogging.inProgress"),
-      type: "in-progress" as const,
-    };
-  }, [completedCount, goalCompleted, t, refreshKey]);
+    return getFastingFrameAchievementLabel(frame, t);
+  }, [frame, t]);
+
+  const summaryCount = Math.max(1, Number(frame?.goal?.target ?? 3) || 3);
+  // Force two lines (e.g. "3 White Day" / "fasts") — API titles are single-line.
+  const summaryTitle = t("progressLogging.whiteDaysCardSubtitle", {
+    count: summaryCount,
+  });
+
+  const showInsights = false;
+  const canLog =
+    Boolean(frame?.items?.[0]?.canLog) && navigationOptions.length > 0;
+  const goalCompleted =
+    getFastingFrameAchievementPct(frame) >= 100 ||
+    String(frame?.goal?.status ?? "").toUpperCase() === "COMPLETED";
 
   useEffect(() => {
     onDropdownOpenChange?.(
@@ -145,15 +158,27 @@ export default function WhiteDaysFastsLoggingFlow({
 
   useEffect(() => {
     if (flowMode !== "active") return;
-    const defaultDate =
-      navigationOptions[navigationOptions.length - 1]?.date ?? "";
-    setSelectedDate(defaultDate);
-  }, [flowMode, navigationOptions]);
+    const selectionValid =
+      Boolean(selectedDate) &&
+      navigationOptions.some((option) => option.date === selectedDate);
+    // Only default when empty/invalid — do not reset on every arrow press.
+    if (selectionValid) return;
+    const preferred =
+      [...navigationOptions].reverse().find((option) => option.enabled) ??
+      navigationOptions[navigationOptions.length - 1];
+    setSelectedDate(preferred?.date ?? "");
+  }, [flowMode, navigationOptions, selectedDate]);
 
   const selectedOptionIndex = useMemo(
     () => navigationOptions.findIndex((option) => option.date === selectedDate),
     [navigationOptions, selectedDate],
   );
+
+  const selectedNavigationOption =
+    selectedOptionIndex >= 0
+      ? navigationOptions[selectedOptionIndex]
+      : null;
+  const isSelectedDateEnabled = selectedNavigationOption?.enabled !== false;
 
   const dateLabel = useMemo(() => {
     if (!selectedDate) return "";
@@ -196,65 +221,139 @@ export default function WhiteDaysFastsLoggingFlow({
     endPeriod,
   );
 
-  const applyCurrentTimeDefaults = useCallback(() => {
-    const now = getCurrentStartTimeParts();
-    setStartHour(now.hour);
-    setStartMinute(now.minute);
-    setStartPeriod(now.period);
-    setEndHour(now.hour);
-    setEndMinute(now.minute);
-    setEndPeriod(now.period);
+  const applyFastTimeDefaults = useCallback(() => {
+    setStartHour("5");
+    setStartMinute("00");
+    setStartPeriod("am");
+    setEndHour("5");
+    setEndMinute("30");
+    setEndPeriod("pm");
   }, []);
+
+  /** Keep end strictly after start so the end-time confirm can enable. */
+  const ensureEndAfterStart = useCallback(() => {
+    if (
+      isWhiteDaysFastEndTimeAfterStartTime(
+        startHour,
+        startMinute,
+        startPeriod,
+        endHour,
+        endMinute,
+        endPeriod,
+      )
+    ) {
+      return;
+    }
+    // Prefer dusk default when it is still after the chosen start.
+    if (
+      isWhiteDaysFastEndTimeAfterStartTime(
+        startHour,
+        startMinute,
+        startPeriod,
+        "5",
+        "30",
+        "pm",
+      )
+    ) {
+      setEndHour("5");
+      setEndMinute("30");
+      setEndPeriod("pm");
+      return;
+    }
+    // Same clock time in the opposite period (+12h) — works when start is AM.
+    if (
+      startPeriod === "am" &&
+      isWhiteDaysFastEndTimeAfterStartTime(
+        startHour,
+        startMinute,
+        startPeriod,
+        startHour,
+        startMinute,
+        "pm",
+      )
+    ) {
+      setEndHour(startHour);
+      setEndMinute(startMinute);
+      setEndPeriod("pm");
+      return;
+    }
+    // Last resort: end of day.
+    setEndHour("11");
+    setEndMinute("59");
+    setEndPeriod("pm");
+  }, [
+    endHour,
+    endMinute,
+    endPeriod,
+    startHour,
+    startMinute,
+    startPeriod,
+  ]);
 
   const resetFlow = useCallback(() => {
     setFlowMode("collapsed");
     setStepIndex(0);
     setSelectedDate("");
-    applyCurrentTimeDefaults();
+    applyFastTimeDefaults();
     setIsStartPeriodDropdownOpen(false);
     setIsEndPeriodDropdownOpen(false);
     onDropdownOpenChange?.(false);
-  }, [applyCurrentTimeDefaults, onDropdownOpenChange]);
+  }, [applyFastTimeDefaults, onDropdownOpenChange]);
 
   const handleConfirm = useCallback(() => {
-    if (!selectedDate) return;
+    if (!selectedDate || isLogging) return;
 
-    const startTime = formatWhiteDaysFastTimeLabel(
-      startHour,
-      startMinute,
-      startPeriod,
-    );
-    const endTime = formatWhiteDaysFastTimeLabel(endHour, endMinute, endPeriod);
+    const startTime = formatTimeForApi(startHour, startMinute, startPeriod);
+    const endTime = formatTimeForApi(endHour, endMinute, endPeriod);
 
-    const result = submitWhiteDaysFastLog({
-      date: selectedDate,
-      startTime,
-      endTime,
-    });
+    const run = async () => {
+      try {
+        const result = await logFast({
+          fastingType: "WHITE_DAYS",
+          date: selectedDate,
+          startTime,
+          endTime,
+        });
+        await Promise.all([
+          fastingFrame?.refetch(),
+          refetchLoggableDates(),
+        ]);
 
-    if (!result) return;
+        const completedCount = result.goal?.completed ?? 0;
+        const target = result.goal?.target ?? frame?.goal?.target ?? 3;
+        const remainingCount = result.goal?.remaining ?? Math.max(0, target - completedCount);
 
-    onLogComplete?.({
-      type: "white-days-fasts",
-      goalId: goalData.id as "fasting-whiteDays",
-      date: result.date,
-      completed: result.completed,
-      startTime: result.startTime,
-      endTime: result.endTime,
-      goalTarget: result.goalTarget,
-      completedCount: result.completedCount,
-      remainingCount: result.remainingCount,
-      goalCompleted: result.goalCompleted,
-    });
+        onLogComplete?.({
+          type: "white-days-fasts",
+          goalId: goalData.id as "fasting-whiteDays",
+          date: result.date ?? selectedDate,
+          completed: true,
+          startTime: result.startTime ?? startTime,
+          endTime: result.endTime ?? endTime,
+          goalTarget: target,
+          completedCount,
+          remainingCount,
+          goalCompleted: (result.goal?.achievementPct ?? 0) >= 100,
+        });
 
-    setRefreshKey((current) => current + 1);
-    resetFlow();
+        resetFlow();
+      } catch {
+        // Toast handled in mutation onError.
+      }
+    };
+
+    void run();
   }, [
     endHour,
     endMinute,
     endPeriod,
+    fastingFrame,
+    frame?.goal?.target,
     goalData.id,
+    isLogging,
+    logFast,
     onLogComplete,
+    refetchLoggableDates,
     resetFlow,
     selectedDate,
     startHour,
@@ -271,25 +370,25 @@ export default function WhiteDaysFastsLoggingFlow({
   }, [resetFlow, stepIndex]);
 
   const handleForward = useCallback(() => {
-    if (!isLastStep) {
-      setStepIndex((index) => index + 1);
+    if (isLastStep) return;
+    if (currentStep === "startTime") {
+      ensureEndAfterStart();
     }
-  }, [isLastStep]);
+    setStepIndex((index) => index + 1);
+  }, [currentStep, ensureEndAfterStart, isLastStep]);
 
   const handleOpenFlow = useCallback(() => {
-    if (goalCompleted) return;
-    applyCurrentTimeDefaults();
+    if (!canLog || goalCompleted) return;
+    applyFastTimeDefaults();
     setStepIndex(0);
     setFlowMode("active");
-  }, [applyCurrentTimeDefaults, goalCompleted]);
+  }, [applyFastTimeDefaults, canLog, goalCompleted]);
 
   const getStepHeader = (step: WhiteDaysFastsStepId) => {
     const calendarIcon = (
-      <FlowCardCallender size={18} color={Colors.light.white} />
+      <FlowCardCallender size={ms(22)} color={Colors.light.white} />
     );
-    const timeIcon = (
-      <TimeSpentIcon size={19} color={Colors.light.white} />
-    );
+    const timeIcon = <TimeSpentIcon size={ms(20)} color={Colors.light.white} />;
 
     switch (step) {
       case "selectPlannedFast":
@@ -310,6 +409,56 @@ export default function WhiteDaysFastsLoggingFlow({
     }
   };
 
+  const toggleTimeStep = useCallback(() => {
+    if (currentStep === "startTime") {
+      ensureEndAfterStart();
+      setStepIndex(STEPS.indexOf("endTime"));
+    } else if (currentStep === "endTime") {
+      setStepIndex(STEPS.indexOf("startTime"));
+    }
+  }, [currentStep, ensureEndAfterStart]);
+
+  const renderTimeStep = (
+    sectionLabel: string,
+    picker: React.ReactNode,
+    nav: { canGoPrev: boolean; canGoNext: boolean },
+  ) => (
+    <View style={localStyles.timeStepWrap}>
+      <Text style={localStyles.timeSectionLabel}>{sectionLabel}</Text>
+      <View style={commonStyles.dateRow}>
+        <TouchableOpacity
+          onPress={toggleTimeStep}
+          disabled={!nav.canGoPrev}
+          hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
+          activeOpacity={0.7}
+        >
+          <Ionicons
+            name={i18n.language === "ar" ? "chevron-forward" : "chevron-back"}
+            size={ms(32)}
+            color={Colors.light.white}
+            style={!nav.canGoPrev ? localStyles.chevronDisabled : undefined}
+          />
+        </TouchableOpacity>
+
+        <View style={localStyles.timePickerCenter}>{picker}</View>
+
+        <TouchableOpacity
+          onPress={toggleTimeStep}
+          disabled={!nav.canGoNext}
+          hitSlop={{ top: ms(12), bottom: ms(12), left: ms(12), right: ms(12) }}
+          activeOpacity={0.7}
+        >
+          <Ionicons
+            name={i18n.language === "ar" ? "chevron-back" : "chevron-forward"}
+            size={ms(32)}
+            color={Colors.light.white}
+            style={!nav.canGoNext ? localStyles.chevronDisabled : undefined}
+          />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
   const renderStepContent = (step: WhiteDaysFastsStepId) => {
     switch (step) {
       case "selectPlannedFast":
@@ -320,45 +469,41 @@ export default function WhiteDaysFastsLoggingFlow({
             canGoNext={canGoNext}
             onShiftDate={shiftDate}
             styles={commonStyles}
+            enabled={selectedNavigationOption?.enabled !== false}
+            description={selectedNavigationOption?.description ?? null}
           />
         );
       case "startTime":
-        return (
-          <View style={localStyles.timeStepWrap}>
-            <Text style={localStyles.timeSectionLabel}>
-              {t("progressLogging.whiteDaysStartTimeLabel")}
-            </Text>
-            <StartTimeStep
-              startHour={startHour}
-              setStartHour={setStartHour}
-              startMinute={startMinute}
-              setStartMinute={setStartMinute}
-              startPeriod={startPeriod}
-              setStartPeriod={setStartPeriod}
-              isPeriodDropdownOpen={isStartPeriodDropdownOpen}
-              setIsPeriodDropdownOpen={setIsStartPeriodDropdownOpen}
-              styles={commonStyles}
-            />
-          </View>
+        return renderTimeStep(
+          t("progressLogging.whiteDaysStartTimeLabel"),
+          <StartTimeStep
+            startHour={startHour}
+            setStartHour={setStartHour}
+            startMinute={startMinute}
+            setStartMinute={setStartMinute}
+            startPeriod={startPeriod}
+            setStartPeriod={setStartPeriod}
+            isPeriodDropdownOpen={isStartPeriodDropdownOpen}
+            setIsPeriodDropdownOpen={setIsStartPeriodDropdownOpen}
+            styles={commonStyles}
+          />,
+          { canGoPrev: false, canGoNext: true },
         );
       case "endTime":
-        return (
-          <View style={localStyles.timeStepWrap}>
-            <Text style={localStyles.timeSectionLabel}>
-              {t("progressLogging.whiteDaysEndTimeLabel")}
-            </Text>
-            <StartTimeStep
-              startHour={endHour}
-              setStartHour={setEndHour}
-              startMinute={endMinute}
-              setStartMinute={setEndMinute}
-              startPeriod={endPeriod}
-              setStartPeriod={setEndPeriod}
-              isPeriodDropdownOpen={isEndPeriodDropdownOpen}
-              setIsPeriodDropdownOpen={setIsEndPeriodDropdownOpen}
-              styles={commonStyles}
-            />
-          </View>
+        return renderTimeStep(
+          t("progressLogging.whiteDaysEndTimeLabel"),
+          <StartTimeStep
+            startHour={endHour}
+            setStartHour={setEndHour}
+            startMinute={endMinute}
+            setStartMinute={setEndMinute}
+            startPeriod={endPeriod}
+            setStartPeriod={setEndPeriod}
+            isPeriodDropdownOpen={isEndPeriodDropdownOpen}
+            setIsPeriodDropdownOpen={setIsEndPeriodDropdownOpen}
+            styles={commonStyles}
+          />,
+          { canGoPrev: true, canGoNext: false },
         );
     }
   };
@@ -366,7 +511,7 @@ export default function WhiteDaysFastsLoggingFlow({
   const canProceed = (() => {
     switch (currentStep) {
       case "selectPlannedFast":
-        return Boolean(selectedDate);
+        return Boolean(selectedDate) && isSelectedDateEnabled;
       case "startTime":
         return isStartTimeValid;
       case "endTime":
@@ -378,8 +523,10 @@ export default function WhiteDaysFastsLoggingFlow({
 
   const canConfirm =
     isLastStep &&
+    !isLogging &&
     Boolean(selectedDate) &&
-    isWhiteDaysFastDateInNavigationOptions(selectedDate) &&
+    isSelectedDateEnabled &&
+    navigationOptions.some((option) => option.date === selectedDate) &&
     isStartTimeValid &&
     isEndTimeValid &&
     isEndAfterStart;
@@ -389,16 +536,14 @@ export default function WhiteDaysFastsLoggingFlow({
 
   return (
     <>
-      {flowMode === "active" && (
-        <Pressable style={commonStyles.backdrop} />
-      )}
+      {flowMode === "active" && <LoggingBackdrop />}
       {flowMode === "active" && (
         <TouchableOpacity
           style={commonStyles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -419,106 +564,107 @@ export default function WhiteDaysFastsLoggingFlow({
           ]}
         >
           {flowMode === "collapsed" ? (
-          <View style={localStyles.summaryCard}>
-            <View style={localStyles.summaryBody}>
-              <View style={localStyles.whiteDaysIconCircle} />
-              <View style={localStyles.titleContainer}>
-                <View
-                  style={[
-                    localStyles.badge,
-                    badgeStatus.type === "completed"
-                      ? localStyles.badgeCompleted
-                      : badgeStatus.type === "not-started"
-                        ? localStyles.badgeNotStarted
-                        : localStyles.badgeInProgress,
-                  ]}
-                >
-                  <Text
+            <View style={localStyles.summaryCard}>
+              <View style={localStyles.summaryBody}>
+                <View style={localStyles.whiteDaysIconCircle} />
+                <View style={localStyles.titleContainer}>
+                  <View
                     style={[
-                      localStyles.badgeText,
+                      localStyles.badge,
                       badgeStatus.type === "completed"
-                        ? localStyles.badgeTextCompleted
+                        ? localStyles.badgeCompleted
                         : badgeStatus.type === "not-started"
-                          ? localStyles.badgeTextNotStarted
-                          : localStyles.badgeTextInProgress,
+                          ? localStyles.badgeNotStarted
+                          : localStyles.badgeInProgress,
                     ]}
                   >
-                    {badgeStatus.text}
+                    <Text
+                      style={[
+                        localStyles.badgeText,
+                        badgeStatus.type === "completed"
+                          ? localStyles.badgeTextCompleted
+                          : badgeStatus.type === "not-started"
+                            ? localStyles.badgeTextNotStarted
+                            : localStyles.badgeTextInProgress,
+                      ]}
+                    >
+                      {badgeStatus.text}
+                    </Text>
+                  </View>
+                  <Text style={localStyles.summaryTitle} numberOfLines={2}>
+                    {summaryTitle}
                   </Text>
                 </View>
-                <Text style={localStyles.summaryTitle} numberOfLines={2}>
-                  {summaryTitle}
-                </Text>
               </View>
-            </View>
 
-            <View style={localStyles.footerRow}>
-              {goalCompleted ? (
+              <View style={localStyles.footerRow}>
+                {showInsights ? (
+                  <TouchableOpacity
+                    style={localStyles.insightsBtn}
+                    onPress={() => fastingFrame?.openInsights?.()}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={localStyles.insightsText}>
+                      {t("progressLogging.viewInsights")}
+                    </Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={ms(22)}
+                      color={Colors.light.white}
+                    />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+
+              {canLog && !goalCompleted ? (
                 <TouchableOpacity
-                  style={localStyles.insightsBtn}
-                  onPress={() => setInsightsVisible(true)}
+                  style={localStyles.addButton}
+                  onPress={handleOpenFlow}
                   activeOpacity={0.8}
                 >
-                  <Text style={localStyles.insightsText}>
-                    {t("progressLogging.viewInsights")}
-                  </Text>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={22}
-                    color={Colors.light.white}
-                  />
+                  <AddLoggingFlowIcon size={ms(31)} />
                 </TouchableOpacity>
               ) : null}
             </View>
-
-            {!goalCompleted ? (
-              <TouchableOpacity
-                style={localStyles.addButton}
-                onPress={handleOpenFlow}
-                activeOpacity={0.8}
-              >
-                <AddLoggingFlowIcon size={32} />
-              </TouchableOpacity>
-            ) : null}
-          </View>
-        ) : (
-          <View
-            style={[
-              commonStyles.flowCardLayer,
-              isDropdownOpen && commonStyles.flowCardLayerDropdownOpen,
-            ]}
-          >
-            <FlowCard
-              headerIcon={stepHeader.icon}
-              headerLabel={stepHeader.label}
-              onBack={handleBack}
-              onForward={handleForward}
-              onConfirm={handleConfirm}
-              canGoForward={!isLastStep && canProceed}
-                canGoBack={stepIndex > 0}
-              canConfirm={canConfirm}
-              styles={commonStyles}
+          ) : (
+            <View
               style={[
-                commonStyles.inPlaceFlowCard,
-                isDropdownOpen && commonStyles.flowCardDropdownOpen,
+                commonStyles.flowCardLayer,
+                isDropdownOpen && commonStyles.flowCardLayerDropdownOpen,
               ]}
-              contentStyle={
-                isDropdownOpen
-                  ? commonStyles.flowContentDropdownOpen
-                  : undefined
-              }
             >
-              {renderStepContent(currentStep)}
-            </FlowCard>
-          </View>
-        )}
+              <FlowCard
+                headerIcon={stepHeader.icon}
+                headerLabel={stepHeader.label}
+                onBack={handleBack}
+                onForward={handleForward}
+                onConfirm={handleConfirm}
+                canGoForward={
+                  !isLastStep && canProceed && currentStep !== "startTime"
+                }
+                canGoBack={stepIndex > 0}
+                canConfirm={canConfirm}
+                isConfirmLoading={isLogging}
+                showConfirmButton
+                headerSingleLine={
+                  currentStep === "startTime" || currentStep === "endTime"
+                }
+                styles={commonStyles}
+                style={[
+                  commonStyles.inPlaceFlowCard,
+                  isDropdownOpen && commonStyles.flowCardDropdownOpen,
+                ]}
+                contentStyle={
+                  isDropdownOpen
+                    ? commonStyles.flowContentDropdownOpen
+                    : undefined
+                }
+              >
+                {renderStepContent(currentStep)}
+              </FlowCard>
+            </View>
+          )}
         </View>
-
-        <WhiteDaysFastsInsightsModal
-          visible={insightsVisible}
-          insights={insights}
-          onClose={() => setInsightsVisible(false)}
-        />
       </View>
     </>
   );
@@ -527,19 +673,19 @@ export default function WhiteDaysFastsLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
     alignSelf: "flex-start",
   },
   badgeNotStarted: {
@@ -553,9 +699,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextNotStarted: {
     color: Colors.light.notStartedTextColor,
@@ -569,51 +715,51 @@ const localStyles = StyleSheet.create({
   summaryBody: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   whiteDaysIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(36),
+    height: ms(36),
+    borderRadius: ms(18),
     backgroundColor: Colors.light.white,
     borderWidth: 5,
     borderColor: Colors.light.selectcategory,
-    marginTop: 33,
+    marginTop: ms(33),
   },
   titleContainer: {
     flex: 1,
     flexDirection: "column",
-    gap: 9,
+    gap: ms(9),
   },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -621,15 +767,31 @@ const localStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
-    gap: 6,
+    position: "relative",
   },
   timeSectionLabel: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: "100%",
+    marginBottom: ms(2),
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    fontSize: 10,
-    lineHeight: 10,
+    fontSize: ms(10),
+    lineHeight: ms(10),
     textAlign: "center",
     opacity: 0.95,
+  },
+  timePickerCenter: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 0,
+    transform: [{ translateX: ms(4) }],
+  },
+  chevronDisabled: {
+    opacity: 0.35,
+    transform: [{ scaleX: 0.82 }],
   },
 });

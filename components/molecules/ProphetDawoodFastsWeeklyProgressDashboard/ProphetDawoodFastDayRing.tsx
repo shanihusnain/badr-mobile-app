@@ -5,12 +5,13 @@ import { Colors } from "@/constants/theme";
 import type { ProphetDawoodFastDayState } from "@/src/screens/private/goalprogressloggingscreen/prophetDawoodFastsWeeklyData";
 
 type RingVisual = {
-  variant: "outline" | "solid" | "menstruating";
+  variant: "outline" | "solid" | "menstruating" | "completedWithOutline";
   borderColor: string;
   backgroundColor: string;
   opacity?: number;
   showWarning?: boolean;
   blur?: boolean;
+  borderWidth?: number;
 };
 
 function getRingVisual(
@@ -28,34 +29,44 @@ function getRingVisual(
 
   switch (state) {
     case "future":
+      // Unplanned future (enabled or disabled): dashboard bg + grey ring.
       return {
         variant: "outline",
         borderColor: Colors.light.grey,
-        backgroundColor: "transparent",
+        backgroundColor: Colors.light.greybuttonBackground,
       };
     case "today":
     case "todayDisabled":
+    case "plannedToday":
+      // Same today UI (#213144 fill + border). todayDisabled keeps this UI.
+      // Border: planned → ringDawood; not planned / disabled → grey.
       return {
         variant: "outline",
-        borderColor: Colors.light.grey,
-        backgroundColor: "transparent",
+        borderColor:
+          state === "plannedToday"
+            ? Colors.light.ringDawood
+            : Colors.light.grey,
+        backgroundColor: Colors.light.ibadahProgressCardBg,
       };
+    case "disabledPast":
     case "pastNeutral":
+      // Past booked elsewhere or past NOT_PLANNED — solid grey
       return {
         variant: "solid",
-        borderColor: "rgba(255, 255, 255, 0.18)",
-        backgroundColor: "rgba(255, 255, 255, 0.18)",
+        borderColor: Colors.light.selectcategory,
+        backgroundColor: Colors.light.selectcategory,
       };
     case "planned":
-    case "plannedToday":
+      // Future planned Dawood: dashboard bg + Dawood accent border.
       return {
         variant: "outline",
         borderColor: Colors.light.ringDawood,
-        backgroundColor: "transparent",
+        backgroundColor: Colors.light.greybuttonBackground,
       };
     case "completed":
+      // Logged planned fast — ringDawood outline + nested solid fill
       return {
-        variant: "solid",
+        variant: "completedWithOutline",
         borderColor: Colors.light.ringDawood,
         backgroundColor: Colors.light.ringDawood,
       };
@@ -95,7 +106,7 @@ export function ProphetDawoodFastDayRing({
   isMenstruating = false,
 }: Props) {
   const visual = getRingVisual(state, isMenstruating);
-  const borderWidth = 1.5;
+  const borderWidth = visual.borderWidth ?? 1;
   const wrapperStyle = [
     styles.wrapper,
     {
@@ -114,10 +125,38 @@ export function ProphetDawoodFastDayRing({
             height: size,
             borderRadius: size / 2,
             backgroundColor: visual.backgroundColor,
-            borderWidth,
-            borderColor: visual.borderColor,
           }}
         />
+      </View>
+    );
+  }
+
+  if (visual.variant === "completedWithOutline") {
+    const innerSize = size - borderWidth * 2;
+    const fillSize = Math.max(innerSize * 0.85, 1);
+    return (
+      <View style={wrapperStyle}>
+        <View
+          style={[
+            styles.ring,
+            {
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              borderWidth,
+              borderColor: visual.borderColor,
+            },
+          ]}
+        >
+          <View
+            style={{
+              width: fillSize,
+              height: fillSize,
+              borderRadius: fillSize / 2,
+              backgroundColor: visual.backgroundColor,
+            }}
+          />
+        </View>
       </View>
     );
   }
@@ -170,7 +209,7 @@ export function ProphetDawoodFastDayRing({
         {visual.showWarning ? (
           <FontAwesome
             name="warning"
-            size={Math.max(size * 0.42, 8)}
+            size={Math.max(size * 0.5, 9)}
             color={Colors.light.yellow}
           />
         ) : null}

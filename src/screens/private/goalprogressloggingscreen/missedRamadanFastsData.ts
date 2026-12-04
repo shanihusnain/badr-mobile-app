@@ -35,6 +35,11 @@ export type MissedRamadanFastDateOption = {
   id: string;
   date: string;
   plannedDate?: string;
+  /** From loggable-dates; default true when omitted. */
+  enabled?: boolean;
+  isBookedForAnotherGoal?: boolean;
+  alreadyLoggedFastingGoal?: boolean;
+  description?: string;
 };
 
 export type MissedRamadanFastSubmitPayload =
@@ -74,10 +79,12 @@ export type MissedRamadanFastSubmitResult = {
 const DEFAULT_GOAL_TARGET = 5;
 
 export function normalizeDateString(date: string): string {
+  // API dates may arrive as non-strings; Hermes also lacks replaceAll.
+  let normalized = String(date ?? "");
+  if (!normalized) return "";
   const arabicIndic = "٠١٢٣٤٥٦٧٨٩";
-  let normalized = date;
   for (let index = 0; index < arabicIndic.length; index += 1) {
-    normalized = normalized.replaceAll(arabicIndic[index], String(index));
+    normalized = normalized.split(arabicIndic[index]).join(String(index));
   }
   return normalized;
 }
@@ -108,7 +115,11 @@ let progressState: MissedRamadanFastProgress = {
 };
 
 export function getTodayDateString(): string {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return normalizeDateString(`${year}-${month}-${day}`);
 }
 
 export function getMissedRamadanFastProgress(): MissedRamadanFastProgress {
@@ -261,8 +272,12 @@ export function isMissedRamadanFastLoggingDisabledToday(): boolean {
 }
 
 function formatOptionDate(date: string, today: string): string {
-  if (date === today) return "Today";
-  return moment(date, "YYYY-MM-DD").format("ddd MMM D");
+  if (normalizeDateString(date).slice(0, 10) === normalizeDateString(today).slice(0, 10)) {
+    return "Today";
+  }
+  return moment(normalizeDateString(date).slice(0, 10), "YYYY-MM-DD").format(
+    "ddd, MMM D",
+  );
 }
 
 export function formatMissedRamadanFastDateLabel(

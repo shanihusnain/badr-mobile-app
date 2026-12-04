@@ -7,14 +7,12 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 import PrimaryButton from "@/components/atoms/Primary-button";
 import { GreenTickWithCircleIcon } from "@/assets/icons";
-
-const SAVED_VISIBLE_MS = 3000;
 
 type Props = {
   /**
@@ -28,13 +26,22 @@ type Props = {
   isLoading?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  /**
+   * When true, start in SAVED! (e.g. user reopened an already-configured goal).
+   */
+  initiallySaved?: boolean;
+  /**
+   * Fingerprint of the current form value. After a save (or when initially
+   * saved), any change vs the baseline switches back to the green Save button.
+   */
+  valueKey?: string | number | undefined;
 };
 
 /**
- * Goal-selection Save CTA phases:
- * 1) Save
- * 2) Loading until the API settles
- * 3) SAVED! only when `markSaved()` is called after success
+ * Goal-selection Save CTA:
+ * - Green Save while editing / dirty
+ * - Loading until the API settles
+ * - SAVED! after success, and again when reopening a saved goal — until valueKey changes
  */
 export default function GoalSelectionSaveButton({
   onPress,
@@ -43,46 +50,122 @@ export default function GoalSelectionSaveButton({
   isLoading = false,
   style,
   textStyle,
+  initiallySaved = false,
+  valueKey,
 }: Props) {
   const { t } = useTranslation();
-  const [showSaved, setShowSaved] = useState(false);
+  const [showSaved, setShowSaved] = useState(initiallySaved);
   const [pending, setPending] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wasParentLoadingRef = useRef(false);
+  const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showSavedRef = useRef(initiallySaved);
+  const baselineKeyRef = useRef<string | number | undefined>(
+    initiallySaved ? valueKey : undefined,
+  );
+  const valueKeyRef = useRef(valueKey);
+  valueKeyRef.current = valueKey;
+  /**
+   * Short fixed window after initiallySaved so async form hydration can set the
+   * baseline once. Must NOT extend on each change — that kept TextInputs stuck
+   * on SAVED! while typing.
+   */
+  const hydrateGraceUntilRef = useRef(initiallySaved ? Date.now() + 600 : 0);
 
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      if (safetyTimerRef.current) clearTimeout(safetyTimerRef.current);
     };
   }, []);
 
-  // If parent-driven loading ends without markSaved, return to Save.
+  // Re-open already-saved goal → show SAVED! and lock baseline to current values.
   useEffect(() => {
-    if (isLoading) {
-      wasParentLoadingRef.current = true;
+    if (!initiallySaved) return;
+    showSavedRef.current = true;
+    setShowSaved(true);
+    // Only lock baseline when we already have a concrete value; otherwise wait
+    // for the first defined valueKey (API hydrate).
+    if (valueKeyRef.current !== undefined) {
+      baselineKeyRef.current = valueKeyRef.current;
+    } else {
+      baselineKeyRef.current = undefined;
+    }
+    hydrateGraceUntilRef.current = Date.now() + 600;
+  }, [initiallySaved]);
+
+  // Any edit after a saved baseline brings back the green Save button.
+  // Clean keys restore SAVED! when reopening an already-saved goal (hydrate
+  // can briefly emit dirty before snapshots settle — without this, Save sticks).
+  useEffect(() => {
+    if (valueKey === undefined) return;
+
+    const isDirtyKey =
+      typeof valueKey === "string" && valueKey.startsWith("dirty|");
+    const isCleanKey =
+      typeof valueKey === "string" && valueKey.startsWith("clean|");
+
+    if (baselineKeyRef.current === undefined) {
+      if (showSavedRef.current || initiallySaved) {
+        // Still hydrating (false dirty) — keep SAVED! until a clean baseline.
+        if (isDirtyKey) return;
+        baselineKeyRef.current = valueKey;
+        if (isCleanKey && !showSavedRef.current) {
+          showSavedRef.current = true;
+          setShowSaved(true);
+        }
+      }
       return;
     }
-    if (wasParentLoadingRef.current && pending && !showSaved) {
-      setPending(false);
+
+    if (valueKey === baselineKeyRef.current) return;
+
+    // Absorb clean hydrate key churn; restore SAVED! if a false dirty flipped us.
+    if (isCleanKey && (showSavedRef.current || initiallySaved)) {
+      baselineKeyRef.current = valueKey;
+      if (!showSavedRef.current) {
+        showSavedRef.current = true;
+        setShowSaved(true);
+      }
+      return;
     }
-    wasParentLoadingRef.current = false;
-  }, [isLoading, pending, showSaved]);
+
+    if (
+      Date.now() < hydrateGraceUntilRef.current &&
+      showSavedRef.current &&
+      !isDirtyKey
+    ) {
+      baselineKeyRef.current = valueKey;
+      return;
+    }
+
+    if (!showSavedRef.current && !showSaved) return;
+    showSavedRef.current = false;
+    setShowSaved(false);
+  }, [valueKey, showSaved, initiallySaved]);
+
+  const clearSafetyTimer = useCallback(() => {
+    if (safetyTimerRef.current) {
+      clearTimeout(safetyTimerRef.current);
+      safetyTimerRef.current = null;
+    }
+  }, []);
 
   const markSaved = useCallback(() => {
+    clearSafetyTimer();
+    showSavedRef.current = true;
+    baselineKeyRef.current = valueKeyRef.current;
+    hydrateGraceUntilRef.current = 0;
     setPending(false);
     setShowSaved(true);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      setShowSaved(false);
-      timerRef.current = null;
-    }, SAVED_VISIBLE_MS);
-  }, []);
+  }, [clearSafetyTimer]);
 
   const markFailed = useCallback(() => {
+    clearSafetyTimer();
     setPending(false);
-  }, []);
+  }, [clearSafetyTimer]);
 
+  // Keep loading until markSaved/markFailed — do not drop pending when parent
+  // isPending clears (that often happens one tick before mutate onSuccess).
   const loading = Boolean(isLoading) || pending;
+  const isDisabled = Boolean(disabled) && !loading;
 
   if (showSaved) {
     return (
@@ -101,9 +184,17 @@ export default function GoalSelectionSaveButton({
       text={(text ?? t("prayerGoals.save", "Save")).toLocaleUpperCase()}
       onPress={() => {
         setPending(true);
+        clearSafetyTimer();
+        // Safety: if neither callback fires, recover to Save.
+        safetyTimerRef.current = setTimeout(() => {
+          safetyTimerRef.current = null;
+          if (!showSavedRef.current) setPending(false);
+        }, 15000);
         onPress(markSaved, markFailed);
       }}
-      disabled={disabled || loading}
+      // Block presses while loading, but keep the green loading look
+      // (PrimaryButton skips grey disabled styles when isLoading).
+      disabled={isDisabled || loading}
       isLoading={loading}
       style={style}
       textStyle={textStyle}
@@ -114,21 +205,21 @@ export default function GoalSelectionSaveButton({
 const styles = StyleSheet.create({
   savedBar: {
     width: "100%",
-    minHeight: 35,
-    borderRadius: 6,
-    paddingVertical: 5,
-    paddingHorizontal: 8,
+    minHeight: ms(35),
+    borderRadius: ms(6),
+    paddingVertical: ms(5),
+    paddingHorizontal: ms(8),
     backgroundColor: Colors.light.greybuttonBackground,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
   },
   savedText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    fontSize: 16,
+    fontSize: ms(16),
     letterSpacing: 0.1,
     textTransform: "uppercase",
   },

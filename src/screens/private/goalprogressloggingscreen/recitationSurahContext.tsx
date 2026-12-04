@@ -25,7 +25,6 @@ import {
   type SurahRecitationGoalId,
 } from "./quranRecitationTarget";
 import {
-  deriveSurahRecitationStatus,
   getSurahRecitationGoalsForFrequency,
   type SurahRecitationGoal,
   type SurahRecitationStatusKind,
@@ -78,9 +77,10 @@ function mapFrameItemToGoal(
     Math.round(Number(item.target) || 0),
   );
   const achievementPercent =
-    typeof item.achievementPct === "number"
+    typeof item.achievementPct === "number" &&
+    Number.isFinite(item.achievementPct)
       ? Math.min(100, Math.max(0, Math.round(item.achievementPct)))
-      : undefined;
+      : 0;
   const pillState = String(item.pill?.state ?? "").toUpperCase();
   const completed =
     pillState === "COMPLETED" ||
@@ -88,7 +88,9 @@ function mapFrameItemToGoal(
     (cycleTotal > 0 && loggedRecitations >= cycleTotal);
   const status: SurahRecitationStatusKind = completed
     ? "achieved"
-    : deriveSurahRecitationStatus(loggedRecitations, cycleTotal).status;
+    : loggedRecitations > 0
+      ? "in-progress"
+      : "not-started";
 
   return {
     id: String(itemNumber),
@@ -102,10 +104,7 @@ function mapFrameItemToGoal(
     loggedRecitations,
     cycleTotal,
     status,
-    achievementPercent:
-      achievementPercent ??
-      deriveSurahRecitationStatus(loggedRecitations, cycleTotal)
-        .achievementPercent,
+    achievementPercent,
     canLog: item.canLog !== false,
     completed,
   };
@@ -144,10 +143,7 @@ function mapDetailItemToGoal(
     getRecitationCycleTotal(frequency, quantity),
     Number(raw.targetCount ?? raw.target ?? 0) || 0,
   );
-  const derived = deriveSurahRecitationStatus(loggedRecitations, cycleTotal);
-  const completed =
-    String(item.status ?? "").toUpperCase() === "COMPLETED" ||
-    derived.status === "achieved";
+  const completed = String(item.status ?? "").toUpperCase() === "COMPLETED";
 
   return {
     id,
@@ -159,8 +155,12 @@ function mapDetailItemToGoal(
     quantity,
     loggedRecitations,
     cycleTotal,
-    status: completed ? "achieved" : derived.status,
-    achievementPercent: derived.achievementPercent,
+    status: completed
+      ? "achieved"
+      : loggedRecitations > 0
+        ? "in-progress"
+        : "not-started",
+    achievementPercent: 0,
     completed,
   };
 }
@@ -236,8 +236,6 @@ export function RecitationSurahProvider({
       progress.totalAyahs,
     );
     const loggedRecitations = progress.memorizedAyahs;
-    const derived = deriveSurahRecitationStatus(loggedRecitations, cycleTotal);
-
     return {
       id: String(itemNumber),
       itemNumber,
@@ -248,9 +246,12 @@ export function RecitationSurahProvider({
       quantity,
       loggedRecitations,
       cycleTotal,
-      status: progress.completed ? "achieved" : derived.status,
-      achievementPercent:
-        progress.progressPercent || derived.achievementPercent,
+      status: progress.completed
+        ? "achieved"
+        : loggedRecitations > 0
+          ? "in-progress"
+          : "not-started",
+      achievementPercent: progress.progressPercent,
       canLog: item?.canLog !== false,
       completed: progress.completed,
     };
@@ -269,7 +270,12 @@ export function RecitationSurahProvider({
           ? detailGoals
           : frameActiveGoal
             ? [frameActiveGoal]
-            : getSurahRecitationGoalsForFrequency(fallbackFrequency);
+            : getSurahRecitationGoalsForFrequency(fallbackFrequency).map(
+                (goal) => ({
+                  ...goal,
+                  achievementPercent: 0,
+                }),
+              );
 
     return base.map((goal) => enrichGoalFromFrame(goal, frameActiveGoal));
   }, [detailGoals, fallbackFrequency, frameActiveGoal, frameGoals]);

@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useMemo } from "react";
 import { useGoalSelectionOpenState } from "@/hooks/useGoalSelectionOpenState";
+import { useDiscardUnsavedOnCollapse } from "@/hooks/useDiscardUnsavedOnCollapse";
 import {
   StyleSheet,
   Text,
@@ -7,6 +8,7 @@ import {
   TouchableOpacity,
   LayoutAnimation,
 } from "react-native";
+import { ms } from "@/src/utils/responsive";
 import { Feather } from "@expo/vector-icons";
 import EvilIcons from "@expo/vector-icons/EvilIcons";
 import { Colors } from "../../constants/theme";
@@ -31,18 +33,26 @@ export default function MondayThursdayFastGoalSelection({
   onSave,
   calendarWindow,
   openOnMount = false,
+  collapseSignal = 0,
+  initiallySaved = false,
 }: {
   onSave?: (selectedDates: string[]) => void;
   calendarWindow?: FastingCalendarWindow | null;
   openOnMount?: boolean;
+  collapseSignal?: number;
+  initiallySaved?: boolean;
 }) {
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const { mutate: upsertFastingGoal, isPending } = useUpsertFastingGoals();
-  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount);
-  const [selectedMonThuDates, setSelectedMonThuDates] = useState<string[]>(() =>
-    initialMonThuDates(calendarWindow),
+  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, undefined, collapseSignal);
+  const seedDatesKey = initialMonThuDates(calendarWindow).slice().sort().join(",");
+  const seedDates = useMemo(
+    () => [...initialMonThuDates(calendarWindow)],
+    [seedDatesKey],
   );
+  const [selectedMonThuDates, setSelectedMonThuDates, commitSaved] =
+    useDiscardUnsavedOnCollapse(isOpen, seedDates);
   const monThuCount = selectedMonThuDates.length;
 
   const toggleDropdown = () => {
@@ -56,20 +66,18 @@ export default function MondayThursdayFastGoalSelection({
       markFailed();
       return;
     }
+    const toSave = [...selectedMonThuDates];
     upsertFastingGoal(
       {
         fastingType: "MONDAY_THURSDAY",
-        plannedDates: selectedMonThuDates,
-        targetCount: selectedMonThuDates.length,
+        plannedDates: toSave,
+        targetCount: toSave.length,
       },
       {
         onSuccess: () => {
-          onSave?.(selectedMonThuDates);
+          commitSaved(toSave);
           markSaved();
-          setTimeout(() => {
-            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-            setIsOpen(false);
-          }, 2000);
+          onSave?.(toSave);
         },
         onError: () => markFailed(),
       },
@@ -88,7 +96,7 @@ export default function MondayThursdayFastGoalSelection({
         </Text>
         <Feather
           name={isOpen ? "chevron-up" : "chevron-down"}
-          size={18}
+          size={ms(18)}
           color={Colors.light.white}
           style={styles.icon}
         />
@@ -102,16 +110,16 @@ export default function MondayThursdayFastGoalSelection({
             <MonThuCalendar
               calendarWindow={calendarWindow}
               missedRamadanDates={calendarWindow?.missedRamadanDates}
-              initialSelectedDates={initialMonThuDates(calendarWindow)}
+              initialSelectedDates={selectedMonThuDates}
               onSave={setSelectedMonThuDates}
             />
           </View>
-          <TopSpace top={16} />
+          <TopSpace top={ms(16)} />
 
           <View style={styles.advisoryContainer}>
             <EvilIcons
               name="exclamation"
-              size={24}
+              size={ms(24)}
               color={Colors.light.grey}
               style={styles.advisoryIcon}
             />
@@ -139,6 +147,11 @@ export default function MondayThursdayFastGoalSelection({
               disabled={isPending || selectedMonThuDates.length === 0}
               style={styles.saveButton}
               textStyle={styles.saveButtonText}
+              initiallySaved={
+                initiallySaved ||
+                (calendarWindow?.monThuPlannedDates?.length ?? 0) > 0
+              }
+              valueKey={selectedMonThuDates.slice().sort().join(",")}
             />
           </View>
         </View>
@@ -151,8 +164,8 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: ms(12),
+    padding: ms(16),
     marginVertical: 0,
   },
   headerRow: {
@@ -164,47 +177,47 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
-    lineHeight: 20,
-    marginRight: 8,
+    lineHeight: ms(20),
+    marginRight: ms(8),
   },
   icon: {
-    marginLeft: 4,
-    marginTop: -3,
+    marginLeft: ms(4),
+    marginTop: ms(-3),
   },
   divider: {
     height: 1,
     backgroundColor: "rgba(255, 255, 255, 0.08)",
     width: "100%",
-    marginTop: 12,
+    marginTop: ms(12),
   },
   expandedContent: {
-    marginTop: 16,
+    marginTop: ms(16),
     alignItems: "center",
     width: "100%",
-    paddingBottom: 6,
+    paddingBottom: ms(6),
   },
   calendarWrapper: {
     width: "100%",
-    marginHorizontal: -16,
+    marginHorizontal: ms(-16),
   },
   advisoryContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
     width: "100%",
-    marginBottom: 10,
-    paddingHorizontal: 4,
+    marginBottom: ms(10),
+    paddingHorizontal: ms(4),
   },
   advisoryIcon: {
-    marginRight: 6,
+    marginRight: ms(6),
   },
   advisoryText: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: ms(12),
+    lineHeight: ms(16),
     fontWeight: "500",
     textAlign: "left",
     opacity: 0.5,
@@ -212,26 +225,26 @@ const styles = StyleSheet.create({
   valueText: {
     color: Colors.light.ringMonThu,
     fontFamily: fonts.primary.medium,
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "500",
-    marginTop: 12,
-    marginBottom: 25,
+    marginTop: ms(12),
+    marginBottom: ms(25),
     textAlign: "center",
-    lineHeight: 22,
+    lineHeight: ms(22),
   },
   whiteText: {
     color: Colors.light.white,
   },
   buttonContainer: {
     width: "100%",
-    marginTop: 6,
+    marginTop: ms(6),
     alignItems: "center",
   },
   saveButton: {
     width: "100%",
   },
   saveButtonText: {
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
   },

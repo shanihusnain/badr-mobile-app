@@ -3,7 +3,6 @@
     "name": "badr",
     "slug": "badr",
     "version": "1.0.1",
-    "sdkVersion": "57.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "badr",
@@ -19,6 +18,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.zielglobal.badr",
+      "buildNumber": "10",
       "infoPlist": {
         "CFBundleLocalizations": ["en", "ar", "en", "ar"],
         "ITSAppUsesNonExemptEncryption": false
@@ -26,10 +26,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#0E243F",
+        "foregroundImage": "./assets/images/icon.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.zielglobal.badr"
@@ -82,7 +80,8 @@
       ],
       "expo-video",
       "expo-secure-store",
-      "expo-updates"
+      "expo-updates",
+      "expo-build-properties"
     ],
     "experiments": {
       "typedRoutes": true,

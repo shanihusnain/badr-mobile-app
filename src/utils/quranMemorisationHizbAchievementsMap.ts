@@ -266,9 +266,9 @@ export function mapMemorisationHizbAchievementsToUi(
     timeSpentMinutes: bucketTimeSpentMinutes(bucket),
   }));
 
-  const achievementPercent = Math.round(
-    toFiniteNumber(data.achievementPct) ??
-      (totalAyahs > 0 ? (memorizedAyahs / totalAyahs) * 100 : 0),
+  const achievementPercent = Math.min(
+    100,
+    Math.max(0, Math.round(toFiniteNumber(data.achievementPct) ?? 0)),
   );
   const previousPeriodDeltaPercent = getQuranAchievementsSignedDelta(
     data.delta,
@@ -298,8 +298,8 @@ export function mapMemorisationHizbAchievementsToUi(
     incompleteMinutes: remainingAyahs,
     canNavigateBack: data.canNavigateBack ?? data.hasPrevious ?? false,
     canNavigateForward: data.canNavigateForward ?? data.hasNext ?? false,
-    periodStart: data.periodStart,
-    periodEnd: data.periodEnd,
+    periodStart: data.periodStart ?? "",
+    periodEnd: data.periodEnd ?? "",
   };
 
   const hizbRecords =

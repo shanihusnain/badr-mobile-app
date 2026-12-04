@@ -4,6 +4,7 @@ import type {
   PlanJournalConsistencySnapshot,
   PlanJournalPeriod,
 } from "@/src/screens/private/plan/planJournalConsistencyMockData";
+import AntDesign from "@expo/vector-icons/AntDesign";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, Text, TouchableOpacity, View } from "react-native";
@@ -22,13 +23,14 @@ export type JournalConsistencySectionProps = {
   periodLabelFormatter?: (period: PlanJournalPeriod) => string;
   deltaLabelFormatter?: (period: PlanJournalPeriod) => string;
   useAbsoluteDelta?: boolean;
+  isLoading?: boolean;
 };
 
 export function JournalConsistencySection({
   activeSnapshot,
   periods,
   period,
-  deltaIsPositive,
+  deltaIsPositive: _deltaIsPositive,
   canGoToPreviousPeriod,
   canGoToNextPeriod,
   onSelectPeriod,
@@ -37,13 +39,27 @@ export function JournalConsistencySection({
   periodLabelFormatter,
   deltaLabelFormatter,
   useAbsoluteDelta = false,
+  isLoading = false,
 }: JournalConsistencySectionProps) {
-  const deltaValue = useAbsoluteDelta
-    ? Math.abs(activeSnapshot.previousPeriodDeltaPercent)
-    : activeSnapshot.previousPeriodDeltaPercent;
-  const formattedDeltaPrefix =
-    useAbsoluteDelta && !deltaIsPositive ? "" : deltaIsPositive ? "+" : "";
-  const deltaSuffix = deltaLabelFormatter?.(period) ?? period.deltaLabel;
+  const showPlaceholders =
+    isLoading || activeSnapshot.consistencyPercent == null;
+
+  const badgeText =
+    typeof activeSnapshot.consistencyBadge === "string"
+      ? activeSnapshot.consistencyBadge.trim()
+      : "";
+  const deltaPct = activeSnapshot.previousPeriodDeltaPercent;
+  const hasDelta = deltaPct != null && Number.isFinite(deltaPct);
+  const isDeltaZero = hasDelta && deltaPct === 0;
+  const isDeltaUp = hasDelta && deltaPct > 0;
+  const showBadge =
+    !showPlaceholders && (badgeText.length > 0 || hasDelta);
+
+  const badgeLabel =
+    badgeText ||
+    `${Math.abs(deltaPct ?? 0)}% ${
+      deltaLabelFormatter?.(period) ?? period.deltaLabel
+    }`;
 
   return (
     <View style={styles.topRow}>
@@ -58,37 +74,47 @@ export function JournalConsistencySection({
           </Pressable>
         </View>
         <Text style={styles.achievementPercent}>
-          {activeSnapshot.consistencyPercent}
-          <Text style={styles.achievementPercentSymbol}>%</Text>
+          {!showPlaceholders ? (
+            <>
+              {activeSnapshot.consistencyPercent}
+              <Text style={styles.achievementPercentSymbol}>%</Text>
+            </>
+          ) : null}
         </Text>
-        <View
-          style={[
-            styles.deltaBadge,
-            !deltaIsPositive && styles.deltaBadgeNegative,
-          ]}
-        >
-          <Ionicons
-            name={deltaIsPositive ? "arrow-up" : "arrow-down"}
-            size={11}
-            color={deltaIsPositive ? Colors.light.green : Colors.light.subtext}
-          />
-          <Text
-            style={[
-              styles.deltaText,
-              !deltaIsPositive && styles.deltaTextNegative,
-            ]}
-            numberOfLines={1}
-          >
-            {formattedDeltaPrefix}
-            {deltaValue}% {deltaSuffix}
-          </Text>
-        </View>
+        {showBadge ? (
+          <View style={styles.deltaBadge}>
+            {isDeltaZero ? (
+              <View style={styles.deltaNeutralDot} />
+            ) : (
+              <AntDesign
+                name={isDeltaUp ? "caret-up" : "caret-down"}
+                size={14}
+                color={
+                  isDeltaUp
+                    ? Colors.light.green
+                    : Colors.light.graylightshade
+                }
+              />
+            )}
+            <Text
+              style={[
+                styles.deltaText,
+                !isDeltaUp && styles.deltaTextNegative,
+              ]}
+              numberOfLines={1}
+            >
+              {badgeLabel}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.periodNavRow}>
         <View style={styles.periodToggle}>
-          {periods.map((item) => {
+          {periods.map((item, index) => {
             const isActive = period.id === item.id;
+            const isFirst = index === 0;
+            const isLast = index === periods.length - 1;
 
             return (
               <Pressable
@@ -99,6 +125,12 @@ export function JournalConsistencySection({
                   isActive
                     ? styles.periodButtonActive
                     : styles.periodButtonInactive,
+                  isActive &&
+                    (isFirst
+                      ? styles.periodButtonActiveFirst
+                      : isLast
+                        ? styles.periodButtonActiveLast
+                        : styles.periodButtonActiveMiddle),
                 ]}
               >
                 <Text
@@ -140,7 +172,7 @@ export function JournalConsistencySection({
             adjustsFontSizeToFit
             minimumFontScale={0.8}
           >
-            {activeSnapshot.dateRangeLabel}
+            {isLoading ? "" : activeSnapshot.dateRangeLabel}
           </Text>
           <TouchableOpacity
             activeOpacity={0.7}

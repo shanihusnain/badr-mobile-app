@@ -71,6 +71,9 @@ import {
   NegativeProgressIcon,
   PositiveProgressIcon,
 } from "@/assets/icons";
+import { ms } from "@/src/utils/responsive";
+import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
+import { PROGRESS_DATE_NAV_ARROW_SIZE } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 export type QuranMemorisationPastAchievementsProps = {
   goalId: SurahMemorisationGoalId | HizbMemorisationGoalId;
@@ -118,7 +121,7 @@ const PERIOD_INSIGHT_SUBTITLE: Record<PastAchievementPeriod, string> = {
 };
 
 const LOADING_DASH = "---";
-const QURAN_INSIGHT_ICON_SIZE = 14;
+const QURAN_INSIGHT_ICON_SIZE = ms(14);
 
 function getMemorisationInsightIcon(card: InsightCardData) {
   const title = card.title.toUpperCase();
@@ -679,7 +682,7 @@ function SurahMemorisationPastAchievements({
       >
         <Ionicons
           name="chevron-back"
-          size={24}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={
             canNavigateBack ? Colors.light.dullWhite : Colors.light.subtext
           }
@@ -702,7 +705,7 @@ function SurahMemorisationPastAchievements({
       >
         <Ionicons
           name="chevron-forward"
-          size={24}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={
             canNavigateForward ? Colors.light.dullWhite : Colors.light.subtext
           }
@@ -832,6 +835,7 @@ function SurahMemorisationPastAchievements({
   };
 
   const renderInsights = () => {
+    if (!isDetailed) return null;
     if (usesAchievementsApi && insightCards.length > 0) {
       return (
         <View style={styles.insightsSection}>
@@ -944,18 +948,18 @@ function SurahMemorisationPastAchievements({
       <View style={styles.section}>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <AchivementArrowIcon size={15} color={Colors.light.subtext} />
+            <AchivementArrowIcon size={ms(15)} color={Colors.light.subtext} />
             <Text style={styles.sectionTitle}>
               {t("progressLogging.pastGoalAchievements")}
             </Text>
             {showDetailedStatsChevron ? (
               <TouchableOpacity
                 onPress={handleNavigateToDetailed}
-                style={{ marginLeft: "auto", padding: 4 }}
+                style={{ marginLeft: "auto", padding: ms(4) }}
               >
                 <Ionicons
                   name="chevron-forward"
-                  size={20}
+                  size={ms(20)}
                   color={Colors.light.white}
                 />
               </TouchableOpacity>
@@ -1044,6 +1048,7 @@ function SurahMemorisationPastAchievements({
         </View>
 
         {renderInsights()}
+        <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
       </View>
     );
   }
@@ -1053,7 +1058,7 @@ function SurahMemorisationPastAchievements({
       <View style={styles.card}>
         <View style={styles.cardHeaderBlock}>
           <View style={styles.cardHeader}>
-            <AchivementArrowIcon size={15} color={Colors.light.subtext} />
+            <AchivementArrowIcon size={ms(15)} color={Colors.light.subtext} />
             <Text style={[styles.sectionTitle, styles.sectionTitleDetailed]}>
               {t("progressLogging.pastGoalAchievements")}
             </Text>
@@ -1184,6 +1189,7 @@ function SurahMemorisationPastAchievements({
       </View>
 
       {renderInsights()}
+        <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
     </View>
   );
 }

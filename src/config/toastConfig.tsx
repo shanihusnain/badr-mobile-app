@@ -39,7 +39,7 @@ export const showToast = (type: "success" | "error", message: string) => {
     type,
     text1: message,
     position: "top",
-    visibilityTime: 3000,
+    visibilityTime: 5000,
     autoHide: true,
     topOffset: Platform.OS === "ios" ? 60 : 40,
     keyboardOffset: Platform.OS === "ios" ? 40 : 0,
@@ -91,7 +91,7 @@ export const toastConfig = {
         },
       ]}
     >
-      <View
+      {/* <View
         style={{
           height: 20,
           width: 20,
@@ -102,7 +102,7 @@ export const toastConfig = {
         }}
       >
         <AntDesign name="close" size={15} color={Colors.light.white} />
-      </View>
+      </View> */}
       <Text style={[styles.toastText]}>{props.text1}</Text>
     </View>
   ),
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   },
   toastText: {
     color: Colors.light.red,
-    fontSize: 16,
+    fontSize: 14,
     fontFamily: fonts.primary.medium,
     textAlign: "center",
     flexWrap: "wrap",

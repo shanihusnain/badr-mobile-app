@@ -11,8 +11,10 @@ import {
   ViewStyle,
 } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
 import SecondaryButton from "./Secondary-button";
 
 type WarningModalProps = {
@@ -29,9 +31,16 @@ type WarningModalProps = {
   primaryButtonStyle?: StyleProp<ViewStyle>;
   primaryButtonTextStyle?: StyleProp<TextStyle>;
   secondaryButtonTextStyle?: StyleProp<TextStyle>;
-  primaryButtonVariant?: "white" | "green";
+  primaryButtonVariant?: "white" | "green" | "red";
   /** Defaults to compact so modal bordered CTAs stay shorter than app-wide SecondaryButtons. */
   primaryButtonSize?: "default" | "compact" | "modal";
+  /** Show a spinner on the bordered primary CTA (e.g. delete in progress). */
+  primaryButtonLoading?: boolean;
+  /** Optional green circular X in the top-right (opt-in; default off). */
+  showCloseButton?: boolean;
+  onClosePress?: () => void;
+  /** Override primary+secondary stack width (default 50%). */
+  buttonContainerStyle?: StyleProp<ViewStyle>;
 };
 
 export default function WarningModal({
@@ -48,10 +57,22 @@ export default function WarningModal({
   secondaryButtonTextStyle,
   primaryButtonVariant = "green",
   primaryButtonSize = "compact",
+  primaryButtonLoading = false,
+  showCloseButton = false,
+  onClosePress,
+  buttonContainerStyle,
 }: WarningModalProps) {
   const handleBackdropPress = () => {
+    if (primaryButtonLoading) return;
     if (onBackdropPress) onBackdropPress();
     else onPrimaryPress();
+  };
+
+  const handleClosePress = () => {
+    if (primaryButtonLoading) return;
+    if (onClosePress) onClosePress();
+    else if (onSecondaryPress) onSecondaryPress();
+    else handleBackdropPress();
   };
 
   const hasMessage = message != null && message !== "" && message !== false;
@@ -65,6 +86,18 @@ export default function WarningModal({
         style={styles.modalContainer}
         onPress={(e) => e.stopPropagation()}
       >
+        {showCloseButton ? (
+          <Pressable
+            style={styles.closeButton}
+            onPress={handleClosePress}
+            disabled={primaryButtonLoading}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
+            <Ionicons name="close" size={ms(22)} color={Colors.light.white} />
+          </Pressable>
+        ) : null}
         <Text style={[styles.title, !hasMessage && styles.titleOnly]}>
           {title}
         </Text>
@@ -78,7 +111,7 @@ export default function WarningModal({
           </View>
         ) : null}
 
-        <View style={styles.buttonContainer}>
+        <View style={[styles.buttonContainer, buttonContainerStyle]}>
           <SecondaryButton
             text={primaryButtonText}
             onPress={onPrimaryPress}
@@ -86,14 +119,20 @@ export default function WarningModal({
             size={primaryButtonSize}
             style={primaryButtonStyle}
             textStyle={primaryButtonTextStyle}
+            isLoading={primaryButtonLoading}
           />
           {showSecondaryButton ? (
             <Pressable
               style={styles.secondaryButton}
               onPress={onSecondaryPress}
+              disabled={primaryButtonLoading}
             >
               <Text
-                style={[styles.secondaryButtonText, secondaryButtonTextStyle]}
+                style={[
+                  styles.secondaryButtonText,
+                  secondaryButtonTextStyle,
+                  primaryButtonLoading && styles.secondaryButtonTextDisabled,
+                ]}
               >
                 {secondaryButtonText}
               </Text>
@@ -135,50 +174,67 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.overlayBlackColor,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 32,
+    paddingHorizontal: ms(32),
   },
   modalContainer: {
     backgroundColor: Colors.light.darkgrey,
-    borderRadius: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 30,
+    borderRadius: ms(8),
+    paddingHorizontal: ms(24),
+    paddingVertical: ms(30),
     width: "100%",
+    position: "relative",
+  },
+  closeButton: {
+    position: "absolute",
+    top: ms(8),
+    right: ms(10),
+    width: ms(24),
+    height: ms(24),
+    borderRadius: ms(14),
+    backgroundColor: Colors.light.green,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 2,
   },
   title: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(16),
     textAlign: "center",
-    marginBottom: 12,
+    marginBottom: ms(12),
     textTransform: "uppercase",
-    lineHeight: 22,
+    lineHeight: ms(22),
   },
   titleOnly: {
-    marginBottom: 24,
+    marginBottom: ms(24),
   },
   messageContainer: {
-    marginBottom: 24,
+    marginBottom: ms(24),
   },
   message: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     textAlign: "center",
-    lineHeight: 22,
+    lineHeight: ms(20),
+    fontWeight: "400",
   },
   buttonContainer: {
-    gap: 12,
+    gap: ms(12),
     width: "50%",
     alignSelf: "center",
   },
   secondaryButton: {
-    paddingVertical: 4,
+    paddingVertical: ms(4),
     alignItems: "center",
     justifyContent: "center",
   },
   secondaryButtonText: {
     color: Colors.light.subtext,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 12,
+    fontSize: ms(12),
+  },
+  secondaryButtonTextDisabled: {
+    opacity: 0.45,
   },
 });

@@ -1,6 +1,6 @@
 import { Colors } from "@/constants/theme";
 import React from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
 import Animated, {
   interpolate,
   interpolateColor,
@@ -10,6 +10,7 @@ import Animated, {
   SharedValue,
 } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
+import { ms } from "@/src/utils/responsive";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -23,14 +24,15 @@ interface SwitchProps {
   trackColors?: { on: string; off: string };
   thumbColors?: { on: string; off: string };
   size?: SwitchSize;
+  isLoading?: boolean;
 }
 
 const SWITCH_DIMENSIONS: Record<
   SwitchSize,
   { trackWidth: number; trackHeight: number; thumbSize: number }
 > = {
-  default: { trackWidth: 50, trackHeight: 20, thumbSize: 28 },
-  small: { trackWidth: 38, trackHeight: 14, thumbSize: 20 },
+  default: { trackWidth: ms(50), trackHeight: ms(20), thumbSize: ms(28) },
+  small: { trackWidth: ms(38), trackHeight: ms(14), thumbSize: ms(20) },
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -49,6 +51,7 @@ export const SwitchButton = ({
     off: Colors.light.white,
   },
   size = "default",
+  isLoading = false,
 }: SwitchProps) => {
   const { i18n } = useTranslation();
   const isRtl = i18n.language === "ar";
@@ -88,7 +91,7 @@ export const SwitchButton = ({
   });
 
   return (
-    <Pressable onPress={onPress}>
+    <Pressable onPress={isLoading ? undefined : onPress}>
       <Animated.View
         style={[
           styles.track,
@@ -113,6 +116,9 @@ export const SwitchButton = ({
             thumbAnimatedStyle,
           ]}
         />
+        {isLoading && (
+          <ActivityIndicator size="small" color={Colors.light.white} />
+        )}
       </Animated.View>
     </Pressable>
   );
@@ -128,9 +134,9 @@ const styles = StyleSheet.create({
   thumb: {
     position: "absolute",
     shadowColor: Colors.light.blackBackground,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: ms(2) },
     shadowOpacity: 0.25,
-    shadowRadius: 3,
+    shadowRadius: ms(3),
     elevation: 3,
   },
 });

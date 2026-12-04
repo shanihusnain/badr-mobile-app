@@ -17,8 +17,8 @@ import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { GoalSelectionOpenCloseButton } from "./GoalSelectionOpenCloseButton";
 import { Divider } from "../atoms/Divider";
 import { SwitchButton } from "../atoms/SwitchButton";
-import { TopSpace } from "../atoms/TopSpace";
 import { useAuth } from "@/provider/useAuth";
+import { ms } from "@/src/utils/responsive";
 
 function RadioOption({
   selected,
@@ -74,7 +74,9 @@ export default function SunnahRawatibGoalSelection({
   initialValues,
   isSaving = false,
   openOnMount = false,
+  collapseSignal = 0,
   onInputFocus,
+  initiallySaved = false,
 }: {
   onSave?: (
     payload: {
@@ -104,7 +106,9 @@ export default function SunnahRawatibGoalSelection({
   };
   isSaving?: boolean;
   openOnMount?: boolean;
-  onInputFocus?: () => void;
+  collapseSignal?: number;
+  onInputFocus?: (layout?: { windowY: number; inputHeight: number }) => void;
+  initiallySaved?: boolean;
 }) {
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
@@ -115,41 +119,45 @@ export default function SunnahRawatibGoalSelection({
     initialValues?.beforeDhuhr ?? 56,
   );
   const { user } = useAuth();
-  const [afterDuhr, setAfterDuhr] = useState(initialValues?.afterDhuhr ?? 56);
+  const [afterDuhr, setAfterDuhr] = useState(initialValues?.afterDhuhr ?? 28);
   const [beforeAsar, setBeforeAsar] = useState(initialValues?.beforeAsr ?? 56);
   const [afterMaghrib, setAfterMaghrib] = useState(
     initialValues?.afterMaghrib ?? 28,
   );
   const [afterIsha, setAfterIsha] = useState(initialValues?.afterIsha ?? 28);
   const [afterDuhrOption, setAfterDuhrOption] = useState<"one" | "two">(
-    initialValues?.afterDhuhrRakahOption === 1 ? "one" : "two",
+    initialValues?.afterDhuhrRakahOption === 2 ? "two" : "one",
   );
   const [beforeAsarOption, setBeforeAsarOption] = useState<"one" | "two">(
     initialValues?.beforeAsrRakahOption === 1 ? "one" : "two",
   );
   const [isBeforeAsarEnabled, setIsBeforeAsarEnabled] = useState(
-    initialValues?.beforeAsrEnabled ?? true,
+    initialValues?.beforeAsrEnabled ?? false,
   );
   const beforeAsarEnabled = useSharedValue(
-    initialValues?.beforeAsrEnabled ?? true,
+    initialValues?.beforeAsrEnabled ?? false,
   );
-  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus);
+  const [isOpen, setIsOpen] = useGoalSelectionOpenState(
+    openOnMount,
+    onInputFocus,
+    collapseSignal,
+  );
 
   useEffect(() => {
     if (!initialValues) return;
     setBeforeFajar(initialValues.beforeFajr ?? 28);
     setBeforeDuhr(initialValues.beforeDhuhr ?? 56);
-    setAfterDuhr(initialValues.afterDhuhr ?? 56);
+    setAfterDuhr(initialValues.afterDhuhr ?? 28);
     setBeforeAsar(initialValues.beforeAsr ?? 56);
     setAfterMaghrib(initialValues.afterMaghrib ?? 28);
     setAfterIsha(initialValues.afterIsha ?? 28);
     setAfterDuhrOption(
-      initialValues.afterDhuhrRakahOption === 1 ? "one" : "two",
+      initialValues.afterDhuhrRakahOption === 2 ? "two" : "one",
     );
     setBeforeAsarOption(
       initialValues.beforeAsrRakahOption === 1 ? "one" : "two",
     );
-    const asrEnabled = initialValues.beforeAsrEnabled ?? true;
+    const asrEnabled = initialValues.beforeAsrEnabled ?? false;
     setIsBeforeAsarEnabled(asrEnabled);
     beforeAsarEnabled.value = asrEnabled;
   }, [
@@ -196,13 +204,6 @@ export default function SunnahRawatibGoalSelection({
   };
 
   const handleSave = (markSaved: () => void, markFailed?: () => void) => {
-    const handleSavedSuccess = () => {
-      markSaved();
-      setTimeout(() => {
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        setIsOpen(false);
-      }, 2000);
-    };
     onSave?.(
       {
         beforeFajr: beforeFajar,
@@ -215,7 +216,7 @@ export default function SunnahRawatibGoalSelection({
         afterMaghrib: afterMaghrib,
         afterIsha: afterIsha,
       },
-      handleSavedSuccess,
+      markSaved,
       markFailed,
     );
   };
@@ -247,11 +248,11 @@ export default function SunnahRawatibGoalSelection({
           {user.gender === "FEMALE" ? (
             <Text
               style={{
-                fontSize: 10,
+                fontSize: ms(10),
                 fontFamily: fonts.primary.regular,
                 fontWeight: "400",
                 color: Colors.light.white,
-                marginBottom: 20,
+                marginBottom: ms(20),
                 opacity: 0.6,
               }}
             >
@@ -286,8 +287,10 @@ export default function SunnahRawatibGoalSelection({
 
           {/* After Dhuhr */}
           <View style={styles.sliderGroup}>
-            <SliderHeading text={t("prayerGoals.afterDhuhrHeading")} />
-            <TopSpace top={20} />
+            <SliderHeading
+              text={t("prayerGoals.afterDhuhrHeading")}
+              style={styles.headingAboveRadios}
+            />
             <View style={[styles.radioRow, styles.radioRowCentered]}>
               <RadioOption
                 selected={afterDuhrOption === "one"}
@@ -398,6 +401,8 @@ export default function SunnahRawatibGoalSelection({
               textStyle={styles.saveButtonText}
               isLoading={isSaving}
               disabled={isSaving}
+              initiallySaved={initiallySaved}
+              valueKey={`${beforeFajar}-${beforeDuhr}-${afterDuhr}-${afterDuhrOption}-${beforeAsar}-${beforeAsarOption}-${isBeforeAsarEnabled}-${afterMaghrib}-${afterIsha}`}
             />
           </View>
         </View>
@@ -410,36 +415,40 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 16,
+    borderRadius: ms(12),
+    paddingHorizontal: ms(16),
+    paddingTop: ms(16),
+    paddingBottom: ms(16),
     marginVertical: 0,
   },
   expandedContent: {
     width: "100%",
-    paddingTop: 12,
-    paddingBottom: 6,
+    paddingTop: ms(12),
+    paddingBottom: ms(6),
   },
   sliderGroup: {
     width: "100%",
     // Track → next label ≈ Figma (~35px) with compact slider.
-    marginBottom: 20,
-    paddingRight: 10,
+    marginBottom: ms(20),
+    paddingRight: ms(10),
   },
   sliderHeading: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 16,
+    lineHeight: ms(16),
     alignSelf: "flex-start",
     textAlign: "left",
-    // marginBottom: 14,
+    // marginBottom: ms(14),
   },
   sliderHeadingParen: {
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
+  },
+  // Match Before Asr switchRow → radios gap.
+  headingAboveRadios: {
+    marginBottom: ms(14),
   },
   slider: {
     // Keep CustomSlider 112% bleed — do not force width: "100%".
@@ -452,8 +461,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
-    gap: 12,
-    marginBottom: 14,
+    gap: ms(12),
+    marginBottom: ms(14),
   },
   switchHeading: {
     flex: 1,
@@ -469,8 +478,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-start",
-    gap: 20,
-    marginBottom: 12,
+    gap: ms(20),
+    // No extra margin — CustomSlider compact paddingTop (28) matches header→slider gap.
+    marginBottom: 0,
     width: "100%",
   },
   radioRowCentered: {
@@ -481,40 +491,40 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   radioOuter: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: ms(14),
+    height: ms(14),
+    borderRadius: ms(7),
     borderWidth: 1,
     borderColor: Colors.light.grey,
     backgroundColor: "transparent",
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 8,
+    marginRight: ms(8),
   },
   radioOuterSelected: {
     borderColor: Colors.light.grey,
   },
   radioInner: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: ms(8),
+    height: ms(8),
+    borderRadius: ms(4),
     backgroundColor: Colors.light.green,
   },
   radioText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "400",
-    lineHeight: 16,
+    lineHeight: ms(16),
   },
   valueText: {
     color: Colors.light.green,
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
-    lineHeight: 20,
+    lineHeight: ms(20),
     marginTop: 0,
-    marginBottom: 32,
+    marginBottom: ms(32),
     letterSpacing: 0.1,
     textAlign: "center",
   },
@@ -529,7 +539,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   saveButtonText: {
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
   },

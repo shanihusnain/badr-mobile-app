@@ -6,30 +6,34 @@ import {
   TouchableOpacity,
   Pressable,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { CalendarGrid } from "@/components/molecules/CalendarGrid";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { AchivementArrowIcon } from "@/assets/icons/AchivementArrowIcon";
+import {
+  InsightCardFlashIcon,
+  InsightCardGoalTrackedIcon,
+  InsightCardTickIcon,
+  InsightCardTimeSpentIcon,
+  InsightCardWeeklyAverageIcon,
+} from "@/assets/icons";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import {
+  applyMondayThursdayAnalyticsView,
   formatMondayThursdayChartHoursLabel,
   formatMondayThursdayFastCountLabel,
   formatMondayThursdayFastTimeLabel,
-  getMondayThursdayFastsPastAchievement,
-  getMondayThursdayFastsPastAchievementSlice,
-  getMondayThursdayFastTimeSpentForDate,
   getMondayThursdayGoalTrackedMonths,
   getMondayThursdayTimeSpentByPeriod,
   getTotalMondayThursdayFastsCompleted,
   getTotalMondayThursdayTimeSpentMinutes,
-  isMondayThursdayFastCompletedOnDate,
-  isMondayThursdayFastMissedOnDate,
   type MondayThursdayAnalyticsView,
+  type MondayThursdayPeriodSlice,
 } from "@/src/screens/private/goalprogressloggingscreen/mondayThursdayFastsPastAchievementData";
 import { applyTimeSpentOnlyGreenChart } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationPastAchievementData";
 import type { PastAchievementPeriod } from "@/src/screens/private/goalprogressloggingscreen/quranHoursPastAchievementData";
@@ -42,8 +46,67 @@ import { GraphBarSelectionFooter } from "../QuranHoursPastAchievements/GraphBarS
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { FontAwesome } from "@expo/vector-icons";
 import { InsightCard } from "../InsightCard";
+import type { InsightCardData } from "../PrayerPastAchievements/insightCardsData";
 import { getGoalById } from "@/src/screens/private/home/components/goalsData";
 import { PastAchievementStudyMaterial } from "@/components/molecules/PastAchievementStudyMaterial";
+import { useGetFastingGoalAchievements } from "@/src/api/queries/useGetFastingGoalAchievements";
+import {
+  createEmptyMissedRamadanAchievements,
+  mapFastingApiKeyInsightsToCards,
+  mapFastingGoalAchievementsToMissedRamadan,
+  shiftFastingAchievementsPeriodStart,
+} from "@/src/utils/fastingGoalAchievementsMap";
+import { ms } from "@/src/utils/responsive";
+import {
+  PROGRESS_DATE_NAV_ARROW_SIZE,
+  progressDateRangeText,
+  progressSectionHeadingText,
+} from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+
+const FASTING_INSIGHT_ICON_SIZE = ms(14);
+
+function getMondayThursdayInsightIcon(card: InsightCardData) {
+  const title = card.title.toUpperCase();
+  const name = card.iconName;
+  if (name === "calendar-outline" || title.includes("GOAL TRACKED")) {
+    return <InsightCardGoalTrackedIcon size={FASTING_INSIGHT_ICON_SIZE} />;
+  }
+  if (name === "checkmark-circle-outline" || title.includes("COMPLETED")) {
+    return <InsightCardTickIcon size={FASTING_INSIGHT_ICON_SIZE} />;
+  }
+  if (name === "flash" || title.includes("STREAK")) {
+    return <InsightCardFlashIcon size={FASTING_INSIGHT_ICON_SIZE} />;
+  }
+  if (name === "scale-balance" || title.includes("AVERAGE")) {
+    return <InsightCardWeeklyAverageIcon size={FASTING_INSIGHT_ICON_SIZE} />;
+  }
+  if (name === "time-outline" || title.includes("TIME")) {
+    return <InsightCardTimeSpentIcon size={FASTING_INSIGHT_ICON_SIZE} />;
+  }
+  return undefined;
+}
+
+function toMondayThursdaySliceFromApi(
+  slice: ReturnType<typeof mapFastingGoalAchievementsToMissedRamadan>["slice"],
+): MondayThursdayPeriodSlice {
+  return {
+    chartPeriods: slice.chartPeriods,
+    targetFasts: slice.targetFasts,
+    completedFasts: slice.completedFasts,
+    incompleteFasts: slice.incompleteFasts,
+    achievementPercent: slice.achievementPercent,
+    previousPeriodDeltaPercent: slice.previousPeriodDeltaPercent,
+    dateRangeLabel: slice.dateRangeLabel,
+    periodStartDate: slice.periodStartDate,
+    periodEndDate: slice.periodEndDate,
+    pageCount: slice.pageCount,
+    activePageIndex: slice.activePageIndex,
+    completedDates: slice.completedDates,
+    missedDates: slice.skippedDates,
+    upcomingDates: slice.upcomingDates,
+    calendarMonthDate: slice.calendarMonthDate,
+  };
+}
 
 type Props = {
   refreshKey?: number;
@@ -71,7 +134,8 @@ const ANALYTICS_VIEWS: MondayThursdayAnalyticsView[] = [
 
 const ANALYTICS_VIEW_LABEL_KEYS: Record<MondayThursdayAnalyticsView, string> = {
   completedVsIncomplete: "progressLogging.analyticsCompletedVsIncomplete",
-  completedVsTime: "progressLogging.analyticsCompletedVsTime",
+  // Same wording as prayer/quran/white-days: "Completed vs. Time Spent"
+  completedVsTime: "progressLogging.analyticsCompletedVsTimeSpent",
 };
 
 const PERIOD_DELTA_LABEL_KEYS: Record<PastAchievementPeriod, string> = {
@@ -92,7 +156,17 @@ export function MondayThursdayFastsPastAchievements({
 }: Props) {
   const router = useRouter();
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   const formatNumber = useLocaleNumber();
+  const insightCardWidthStyle = useMemo(
+    () => ({
+      ...styles.insightCardFixed,
+      width: width * 0.42,
+      maxWidth: width * 0.42,
+      minWidth: width * 0.42,
+    }),
+    [width],
+  );
   const [period, setPeriod] = useState<PastAchievementPeriod>(initialPeriod);
   const [analyticsView, setAnalyticsView] =
     useState<MondayThursdayAnalyticsView>(initialAnalyticsView);
@@ -101,17 +175,50 @@ export function MondayThursdayFastsPastAchievements({
     null,
   );
   const [hintDismissed, setHintDismissed] = useState(false);
+  const [apiPeriodStart, setApiPeriodStart] = useState<string | null>(null);
   const goalData = getGoalById("fasting-mondayThursday");
   const studyMaterial = goalData?.studyMaterial ?? [];
 
-  const periodSlice = useMemo(
-    () => getMondayThursdayFastsPastAchievementSlice(period),
-    [period, refreshKey],
+  const {
+    data: achievementsApiData,
+    isLoading: isAchievementsLoading,
+    isFetching: isAchievementsFetching,
+  } = useGetFastingGoalAchievements("MONDAY_THURSDAY", {
+    period,
+    periodStart: apiPeriodStart,
+  });
+
+  const mappedApi = useMemo(() => {
+    if (!achievementsApiData) return null;
+    return mapFastingGoalAchievementsToMissedRamadan(
+      achievementsApiData,
+      period,
+    );
+  }, [achievementsApiData, period]);
+
+  const emptyApiMapped = useMemo(
+    () => createEmptyMissedRamadanAchievements(period),
+    [period],
   );
 
-  const baseAchievement = useMemo(
-    () => getMondayThursdayFastsPastAchievement(period),
-    [period, refreshKey],
+  const periodSlice = useMemo(() => {
+    if (mappedApi) return toMondayThursdaySliceFromApi(mappedApi.slice);
+    return toMondayThursdaySliceFromApi(emptyApiMapped.slice);
+  }, [emptyApiMapped, mappedApi, refreshKey]);
+
+  const baseAchievement = useMemo(() => {
+    if (mappedApi) return mappedApi.achievement;
+    return emptyApiMapped.achievement;
+  }, [emptyApiMapped, mappedApi, refreshKey]);
+
+  const achievement = useMemo(
+    () =>
+      applyMondayThursdayAnalyticsView(
+        baseAchievement,
+        periodSlice,
+        analyticsView,
+      ),
+    [analyticsView, baseAchievement, periodSlice],
   );
 
   const timeSpentByPeriod = useMemo(
@@ -119,19 +226,64 @@ export function MondayThursdayFastsPastAchievements({
     [periodSlice],
   );
 
-  const totalTimeSpentMinutes = useMemo(
-    () => getTotalMondayThursdayTimeSpentMinutes(timeSpentByPeriod),
-    [timeSpentByPeriod],
-  );
+  const totalTimeSpentMinutes = useMemo(() => {
+    if (mappedApi) return mappedApi.totalTimeSpentMinutes;
+    return getTotalMondayThursdayTimeSpentMinutes(timeSpentByPeriod);
+  }, [mappedApi, timeSpentByPeriod]);
 
   const goalTrackedMonths = getMondayThursdayGoalTrackedMonths(period);
   const totalFastsCompleted = getTotalMondayThursdayFastsCompleted(periodSlice);
+
+  const apiInsightCards = useMemo(
+    () =>
+      mapFastingApiKeyInsightsToCards(achievementsApiData, {
+        period,
+        noDataLabel: t("progressLogging.previousMonth"),
+        isLoading: isAchievementsLoading || isAchievementsFetching,
+      }),
+    [
+      achievementsApiData,
+      isAchievementsFetching,
+      isAchievementsLoading,
+      period,
+      t,
+    ],
+  );
+
+  const canNavigateBack =
+    Boolean(mappedApi?.canNavigateBack) && !isAchievementsLoading;
+  const canNavigateForward =
+    Boolean(mappedApi?.canNavigateForward) && !isAchievementsLoading;
+
+  const handlePrevPeriod = useCallback(() => {
+    if (!canNavigateBack || !mappedApi) return;
+    const next = shiftFastingAchievementsPeriodStart(
+      mappedApi.periodStart,
+      mappedApi.periodEnd,
+      -1,
+    );
+    if (next) setApiPeriodStart(next);
+  }, [canNavigateBack, mappedApi]);
+
+  const handleNextPeriod = useCallback(() => {
+    if (!canNavigateForward || !mappedApi) return;
+    const next = shiftFastingAchievementsPeriodStart(
+      mappedApi.periodStart,
+      mappedApi.periodEnd,
+      1,
+    );
+    if (next) setApiPeriodStart(next);
+  }, [canNavigateForward, mappedApi]);
+
+  useEffect(() => {
+    setApiPeriodStart(null);
+  }, [period]);
 
   useEffect(() => {
     setSelectedBarIndex(null);
     setSelectedCalendarDate(null);
     setHintDismissed(false);
-  }, [period, analyticsView, refreshKey]);
+  }, [period, analyticsView, refreshKey, apiPeriodStart]);
 
   const handleBarPressCompact = useCallback((index: number | null) => {
     setHintDismissed(true);
@@ -172,49 +324,83 @@ export function MondayThursdayFastsPastAchievements({
   }, [analyticsView, period, router]);
 
   const displayCompleted = selectedCalendarDate
-    ? isMondayThursdayFastCompletedOnDate(selectedCalendarDate)
+    ? periodSlice.completedDates.includes(selectedCalendarDate)
       ? 1
       : 0
     : selectedBarIndex !== null
       ? (periodSlice.chartPeriods[selectedBarIndex]?.completed ?? 0)
       : periodSlice.completedFasts;
   const displayIncomplete = selectedCalendarDate
-    ? isMondayThursdayFastMissedOnDate(selectedCalendarDate, periodSlice)
+    ? periodSlice.missedDates.includes(selectedCalendarDate)
       ? 1
       : 0
     : selectedBarIndex !== null
       ? (periodSlice.chartPeriods[selectedBarIndex]?.incomplete ?? 0)
       : periodSlice.incompleteFasts;
 
+  const apiLockedOrEmpty =
+    Boolean(mappedApi?.locked) ||
+    (!isAchievementsLoading &&
+      (mappedApi == null ||
+        (mappedApi.slice.completedFasts === 0 &&
+          mappedApi.slice.incompleteFasts === 0 &&
+          mappedApi.slice.chartPeriods.every(
+            (p) => p.completed === 0 && p.incomplete === 0,
+          ))));
+
+  const hasLogs = useMemo(
+    () => !isAchievementsLoading && !apiLockedOrEmpty,
+    [apiLockedOrEmpty, isAchievementsLoading],
+  );
+
+  const showNoDataDash =
+    isAchievementsLoading ||
+    apiLockedOrEmpty ||
+    (selectedCalendarDate == null &&
+      isPastAchievementBarEmpty(displayCompleted, displayIncomplete));
+
+  /** Same gate as White Days / Missed Ramadan: hide detail chevron with no data. */
+  const showDetailedStatsChevron = !isDetailed && hasLogs && !showNoDataDash;
+
   const selectedPeriodTimeSpentMinutes = selectedCalendarDate
-    ? getMondayThursdayFastTimeSpentForDate(selectedCalendarDate)
+    ? 0
     : selectedBarIndex !== null
       ? (timeSpentByPeriod[selectedBarIndex] ?? 0)
       : totalTimeSpentMinutes;
-
-  const showNoDataDash =
-    selectedCalendarDate == null &&
-    isPastAchievementBarEmpty(displayCompleted, displayIncomplete);
 
   const showCalendar = isDetailed
     ? period === "monthly"
     : period === "monthly" && analyticsView === "completedVsIncomplete";
   const showChart = !showCalendar;
   const showChartHint =
-    showChart && !hintDismissed && selectedBarIndex === null;
-  const deltaIsPositive = baseAchievement.previousPeriodDeltaPercent >= 0;
+    showChart && hasLogs && !showNoDataDash && !hintDismissed && selectedBarIndex === null;
+
+  // Same M / 3M / 6M date-cycle label as other fasting past-achievement cards.
+  const dateRangeLabel =
+    baseAchievement.dateRangeLabel?.trim() ||
+    periodSlice.dateRangeLabel?.trim() ||
+    "";
+  // Match Prayer/Quran: hide delta when no data or 0% (no “0% previous month”).
+  const displayedDeltaPct = showNoDataDash
+    ? null
+    : (baseAchievement.previousPeriodDeltaPercent ?? null);
+  const showDeltaChip =
+    !showNoDataDash &&
+    displayedDeltaPct !== null &&
+    Math.abs(displayedDeltaPct) > 0;
+  const deltaIsPositive = (displayedDeltaPct ?? 0) > 0;
 
   const chartAchievement = useMemo(() => {
     if (!showChart) return null;
     if (analyticsView === "completedVsTime") {
-      return applyTimeSpentOnlyGreenChart(baseAchievement, timeSpentByPeriod);
+      return applyTimeSpentOnlyGreenChart(achievement, timeSpentByPeriod);
     }
-    return baseAchievement;
-  }, [analyticsView, baseAchievement, showChart, timeSpentByPeriod]);
+    return achievement;
+  }, [analyticsView, achievement, showChart, timeSpentByPeriod]);
 
   const selectedBarGoalTotal = useMemo(() => {
     if (selectedBarIndex === null) return 0;
-    const selectedBar = baseAchievement.chartData[selectedBarIndex];
+    const selectedBar = achievement.chartData[selectedBarIndex];
     if (!selectedBar) return periodSlice.targetFasts;
     return Math.max(
       selectedBar.stackTotalHours,
@@ -222,7 +408,7 @@ export function MondayThursdayFastsPastAchievements({
       1,
     );
   }, [
-    baseAchievement.chartData,
+    achievement.chartData,
     displayCompleted,
     displayIncomplete,
     periodSlice.targetFasts,
@@ -261,6 +447,59 @@ export function MondayThursdayFastsPastAchievements({
 
   const renderFastingInsights = () => {
     if (!isDetailed) return null;
+    if (apiInsightCards.length > 0) {
+      return (
+        <View style={styles.insightsSection}>
+          <View style={styles.insightsHeader}>
+            <Text style={styles.insightsTitleLabel}>
+              {t("progressLogging.keyInsights")}
+            </Text>
+            <Text style={styles.insightsSubtitleLabel}>
+              {mappedApi?.keyInsightsHeader?.trim() ||
+                (period === "monthly"
+                  ? "VS. LAST MONTH"
+                  : period === "threeMonths"
+                    ? "VS. LAST 3 MONTHS"
+                    : "VS. LAST 6 MONTHS")}
+            </Text>
+          </View>
+          <ScrollView
+            horizontal
+            nestedScrollEnabled
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.insightsScrollContent}
+          >
+            {apiInsightCards.map((card, index) => (
+              <InsightCard
+                key={`${card.title}-${index}`}
+                {...card}
+                icon={getMondayThursdayInsightIcon(card)}
+                style={insightCardWidthStyle}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      );
+    }
+
+    if (!isDetailed) return null;
+
+    const detailedCards: InsightCardData[] = [
+      {
+        iconFamily: "Ionicons",
+        iconName: "calendar-outline",
+        title: t("progressLogging.recitationInsightGoalTracked"),
+        value: formatNumber(goalTrackedMonths),
+        subValue: t("progressLogging.recitationInsightMonths"),
+      },
+      {
+        iconFamily: "Ionicons",
+        iconName: "checkmark-circle-outline",
+        title: t("progressLogging.mondayThursdayInsightTotalCompleted"),
+        value: formatNumber(totalFastsCompleted),
+        subValue: t("progressLogging.mondayThursdayInsightFastsCompleted"),
+      },
+    ];
 
     return (
       <View style={styles.insightsSection}>
@@ -278,23 +517,18 @@ export function MondayThursdayFastsPastAchievements({
         </View>
         <ScrollView
           horizontal
+          nestedScrollEnabled
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.insightsScrollContent}
         >
-          <InsightCard
-            iconName="calendar-outline"
-            title={t("progressLogging.recitationInsightGoalTracked")}
-            value={formatNumber(goalTrackedMonths)}
-            subValue={t("progressLogging.recitationInsightMonths")}
-            style={styles.insightCardFixed}
-          />
-          <InsightCard
-            iconName="checkmark-circle-outline"
-            title={t("progressLogging.mondayThursdayInsightTotalCompleted")}
-            value={formatNumber(totalFastsCompleted)}
-            subValue={t("progressLogging.mondayThursdayInsightFastsCompleted")}
-            style={styles.insightCardFixed}
-          />
+          {detailedCards.map((card, index) => (
+            <InsightCard
+              key={`${card.title}-${index}`}
+              {...card}
+              icon={getMondayThursdayInsightIcon(card)}
+              style={insightCardWidthStyle}
+            />
+          ))}
         </ScrollView>
       </View>
     );
@@ -310,151 +544,144 @@ export function MondayThursdayFastsPastAchievements({
           >
             {t("progressLogging.pastGoalAchievements")}
           </Text>
-          {!isDetailed ? (
+          {showDetailedStatsChevron ? (
             <TouchableOpacity
               onPress={handleNavigateToDetailed}
-              style={{ marginLeft: "auto", padding: 4 }}
+              style={{ marginLeft: "auto", padding: ms(4) }}
             >
               <Ionicons
                 name="chevron-forward"
-                size={20}
+                size={ms(20)}
                 color={Colors.light.white}
               />
             </TouchableOpacity>
           ) : null}
         </View>
 
-        <View style={styles.topRow}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
           <View style={styles.achievementBlock}>
-            <Text
-              style={[
-                styles.achievementCaption,
-                isDetailed && styles.achievementCaptionDetailed,
-              ]}
-            >
-              {isDetailed
-                ? t("progressLogging.achievementsLabel").toUpperCase()
-                : t("progressLogging.achievementsLabel")}
+            <Text style={styles.achievementCaption}>
+              {analyticsView === "completedVsTime"
+                ? t("progressLogging.timeSpentLabel").toUpperCase()
+                : "ACHIEVEMENT"}
             </Text>
-            <Text
-              style={[
-                styles.achievementPercent,
-                isDetailed && styles.achievementPercentDetailed,
-              ]}
-            >
-              {showNoDataDash
-                ? PAST_ACHIEVEMENT_NO_DATA
-                : formatNumber(baseAchievement.achievementPercent)}
-              <Text
-                style={
-                  isDetailed
-                    ? styles.achievementPercentSymbolDetailed
-                    : styles.achievementPercentSymbol
-                }
-              >
-                %
+            <View style={styles.achievementPercentRow}>
+              <Text style={styles.achievementPercent}>
+                {showNoDataDash
+                  ? PAST_ACHIEVEMENT_NO_DATA
+                  : formatNumber(baseAchievement.achievementPercent)}
               </Text>
-            </Text>
-            <View
-              style={[
-                styles.deltaBadge,
-                isDetailed && !deltaIsPositive && styles.deltaBadgeNegative,
-              ]}
-            >
-              <Ionicons
-                name={deltaIsPositive ? "arrow-up" : "arrow-down"}
-                size={11}
-                color={
-                  deltaIsPositive ? Colors.light.green : Colors.light.subtext
-                }
-              />
-              <Text
-                style={[
-                  styles.deltaText,
-                  isDetailed && !deltaIsPositive && styles.deltaTextNegative,
-                  !isDetailed && {
-                    color: deltaIsPositive
-                      ? Colors.light.green
-                      : Colors.light.white,
-                  },
-                ]}
-              >
-                {deltaIsPositive ? "+" : ""}
-                {formatNumber(baseAchievement.previousPeriodDeltaPercent)}%{" "}
-                {t(
-                  isDetailed
-                    ? PERIOD_DELTA_LABEL_KEYS[period]
-                    : "progressLogging.previousMonth",
-                )}
-              </Text>
+              <Text style={styles.achievementPercentSymbol}>%</Text>
             </View>
+          </View>
+          <View style={styles.periodToggle}>
+            {PERIODS.map((item) => {
+              const isActive = period === item;
+              return (
+                <Pressable
+                  key={item}
+                  onPress={() => setPeriod(item)}
+                  style={[
+                    styles.periodButton,
+                    isActive
+                      ? styles.periodButtonActive
+                      : styles.periodButtonInactive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.periodButtonText,
+                      isActive && styles.periodButtonTextActive,
+                    ]}
+                  >
+                    {t(PERIOD_LABEL_KEYS[item])}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <View style={styles.deltaSlot}>
+            {showDeltaChip ? (
+              <View style={styles.deltaBadge}>
+                <Ionicons
+                  name={deltaIsPositive ? "arrow-up" : "arrow-down"}
+                  size={ms(11)}
+                  color={
+                    deltaIsPositive ? Colors.light.green : Colors.light.subtext
+                  }
+                />
+                <Text style={styles.deltaText} numberOfLines={1}>
+                  {`${formatNumber(Math.abs(displayedDeltaPct ?? 0))}% ${t(
+                    PERIOD_DELTA_LABEL_KEYS[period],
+                  )}`}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.deltaBadgePlaceholder} />
+            )}
           </View>
 
           <View style={styles.periodNavRow}>
-            <View style={styles.periodToggle}>
-              {PERIODS.map((item) => {
-                const isActive = period === item;
-                return (
-                  <Pressable
-                    key={item}
-                    onPress={() => setPeriod(item)}
-                    style={[
-                      styles.periodButton,
-                      isActive
-                        ? styles.periodButtonActive
-                        : styles.periodButtonInactive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.periodButtonText,
-                        isActive && styles.periodButtonTextActive,
-                      ]}
-                    >
-                      {t(PERIOD_LABEL_KEYS[item])}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
             <View style={styles.dateNavRow}>
-              <TouchableOpacity activeOpacity={0.7} style={styles.navBtn}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={styles.navBtn}
+                disabled={!canNavigateBack}
+                onPress={handlePrevPeriod}
+              >
                 <Ionicons
                   name="chevron-back"
-                  size={isDetailed ? 24 : 14}
-                  color={Colors.light.dullWhite}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
+                  color={
+                    canNavigateBack
+                      ? Colors.light.dullWhite
+                      : Colors.light.subtext
+                  }
                 />
               </TouchableOpacity>
-              <Text style={styles.dateRange} numberOfLines={1}>
-                {baseAchievement.dateRangeLabel}
+              <Text
+                style={styles.dateRange}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {isAchievementsLoading ? "---" : dateRangeLabel || "---"}
               </Text>
-              <TouchableOpacity activeOpacity={0.7} style={styles.navBtn}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={styles.navBtn}
+                disabled={!canNavigateForward}
+                onPress={handleNextPeriod}
+              >
                 <Ionicons
                   name="chevron-forward"
-                  size={isDetailed ? 24 : 14}
-                  color={Colors.light.dullWhite}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
+                  color={
+                    canNavigateForward
+                      ? Colors.light.dullWhite
+                      : Colors.light.subtext
+                  }
                 />
               </TouchableOpacity>
             </View>
           </View>
         </View>
 
-        {isDetailed ? (
-          renderDetailedSummary()
-        ) : (
-          <Text style={styles.summaryText}>
-            {t("progressLogging.achievementSummaryMondayThursday", {
-              percent: formatNumber(baseAchievement.achievementPercent),
-              delta: formatNumber(
-                Math.abs(baseAchievement.previousPeriodDeltaPercent),
-              ),
-              direction: deltaIsPositive
-                ? t("progressLogging.periodComparisonIncrease")
-                : t("progressLogging.periodComparisonDecrease"),
-            })}
-          </Text>
-        )}
+        {isDetailed ? renderDetailedSummary() : null}
 
         <View style={styles.goalHeader}>
           <Text style={styles.goalLabel}>{t("progressLogging.goal")}</Text>
@@ -472,7 +699,13 @@ export function MondayThursdayFastsPastAchievements({
           </View>
         </View>
 
-        <View style={styles.analyticsToggle}>
+        <ScrollView
+          horizontal
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          style={styles.analyticsToggleScroll}
+          contentContainerStyle={styles.analyticsToggle}
+        >
           {ANALYTICS_VIEWS.map((view) => {
             const isActive = analyticsView === view;
             return (
@@ -498,7 +731,7 @@ export function MondayThursdayFastsPastAchievements({
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         <View style={styles.statsRow}>
           <View style={styles.statColumn}>
@@ -539,19 +772,23 @@ export function MondayThursdayFastsPastAchievements({
           <>
             <View style={styles.legendRow}>
               <View style={styles.legendItem}>
-                <View style={styles.legendDotFilled} />
+                <View style={styles.legendDotFilledOuter}>
+                  <View style={styles.legendDotFilledInner} />
+                </View>
                 <Text style={styles.legendText}>
                   {t("progressLogging.mondayThursdayLegendCompletedFast")}
                 </Text>
               </View>
               <View style={styles.legendItem}>
-                <View style={styles.legendWarningWrap}>
+                <View style={styles.legendMissedWrap}>
                   <View style={styles.legendDotMissed} />
-                  <FontAwesome
-                    name="warning"
-                    size={5}
-                    color={Colors.light.golden}
-                  />
+                  <View style={styles.legendWarningBadge}>
+                    <FontAwesome
+                      name="warning"
+                      size={ms(7)}
+                      color={Colors.light.golden}
+                    />
+                  </View>
                 </View>
                 <Text style={styles.legendText}>
                   {t("progressLogging.mondayThursdayLegendMissedFast")}
@@ -566,18 +803,30 @@ export function MondayThursdayFastsPastAchievements({
                 </View>
               ) : null}
             </View>
-            <TopSpace top={12} />
+            <TopSpace top={ms(12)} />
             <CalendarGrid
               mode="monday_thursday_achievement"
               currentDate={periodSlice.calendarMonthDate}
-              completedFastDates={periodSlice.completedDates}
-              missedFastDates={periodSlice.missedDates}
-              incompletePlannedFastDates={periodSlice.upcomingDates}
-              onDayPress={isDetailed ? handleCalendarDayPress : undefined}
-              selectedDate={selectedCalendarDate ?? undefined}
+              completedFastDates={
+                showNoDataDash ? [] : periodSlice.completedDates
+              }
+              missedFastDates={showNoDataDash ? [] : periodSlice.missedDates}
+              incompletePlannedFastDates={
+                showNoDataDash ? [] : periodSlice.upcomingDates
+              }
+              onDayPress={
+                isDetailed && !showNoDataDash
+                  ? handleCalendarDayPress
+                  : undefined
+              }
+              selectedDate={
+                showNoDataDash
+                  ? undefined
+                  : (selectedCalendarDate ?? undefined)
+              }
               bgColor={Colors.light.greybuttonBackground}
             />
-            {isDetailed && selectedCalendarDate ? (
+            {isDetailed && !showNoDataDash && selectedCalendarDate ? (
               <GraphBarSelectionFooter
                 visible={selectedCalendarDate !== null}
                 completed={displayCompleted}
@@ -593,23 +842,33 @@ export function MondayThursdayFastsPastAchievements({
             onMoveShouldSetResponder={() => false}
           >
             <QuranHoursPastAchievementChartBlock
-              chartData={chartAchievement?.chartData ?? baseAchievement.chartData}
-              selectedBarIndex={selectedBarIndex}
-              onBarPress={
-                isDetailed ? handleBarPressDetailed : handleBarPressCompact
+              chartData={
+                showNoDataDash
+                  ? []
+                  : (chartAchievement?.chartData ?? achievement.chartData)
               }
-              chartKey={`monday-thursday-${period}-${analyticsView}-${refreshKey}-${isDetailed ? "detailed" : "compact"}`}
-              yMax={chartAchievement?.yMax ?? baseAchievement.yMax}
-              yTicks={chartAchievement?.yTicks ?? baseAchievement.yTicks}
-              showHint={showChartHint}
+              selectedBarIndex={
+                isDetailed && !showNoDataDash ? selectedBarIndex : null
+              }
+              onBarPress={
+                showNoDataDash
+                  ? () => {}
+                  : isDetailed
+                    ? handleBarPressDetailed
+                    : handleBarPressCompact
+              }
+              chartKey={`monday-thursday-${period}-${analyticsView}-${apiPeriodStart ?? "current"}-${refreshKey}-${isDetailed ? "detailed" : "compact"}-${showNoDataDash ? "empty" : "ready"}`}
+              yMax={chartAchievement?.yMax ?? achievement.yMax}
+              yTicks={chartAchievement?.yTicks ?? achievement.yTicks}
+              showHint={showChartHint && !showNoDataDash}
               onDismissHint={() => setHintDismissed(true)}
               hintText={t("progressLogging.chartTapHint")}
               hintActionText={t("progressLogging.okGotIt")}
-              pageCount={chartAchievement?.pageCount ?? baseAchievement.pageCount}
+              pageCount={chartAchievement?.pageCount ?? achievement.pageCount}
               activePageIndex={
                 selectedBarIndex ??
                 chartAchievement?.activePageIndex ??
-                baseAchievement.activePageIndex
+                achievement.activePageIndex
               }
               formatBarValue={chartFormatBarValue}
               barColors={
@@ -618,11 +877,11 @@ export function MondayThursdayFastsPastAchievements({
                   : MON_THU_BAR_COLORS
               }
               valueLabelColor={Colors.light.white}
-              showPagination={isDetailed}
+              showPagination={isDetailed && !showNoDataDash}
             />
             {isDetailed ? (
               <GraphBarSelectionFooter
-                visible={selectedBarIndex !== null}
+                visible={selectedBarIndex !== null && !showNoDataDash}
                 completed={displayCompleted}
                 incomplete={displayIncomplete}
                 goalTotal={selectedBarGoalTotal}
@@ -643,118 +902,114 @@ export function MondayThursdayFastsPastAchievements({
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: 20,
+    marginTop: ms(20),
   },
   sectionDetailed: {
     marginTop: 0,
   },
   card: {
-    borderRadius: 14,
+    borderRadius: ms(14),
     backgroundColor: Colors.light.greybuttonBackground,
-    paddingHorizontal: 14,
-    paddingTop: 16,
-    paddingBottom: 16,
-    gap: 12,
+    paddingHorizontal: ms(14),
+    paddingTop: ms(16),
+    paddingBottom: ms(16),
+    gap: ms(12),
   },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   sectionTitle: {
-    color: Colors.light.subtext,
-    fontSize: 11,
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
+    ...progressSectionHeadingText,
     letterSpacing: 0.4,
     textTransform: "uppercase",
     flexShrink: 1,
   },
   sectionTitleDetailed: {
-    color: Colors.light.white,
-    fontSize: 13,
-  },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    ...progressSectionHeadingText,
   },
   achievementBlock: {
     alignItems: "flex-start",
-    gap: 4,
   },
   achievementCaption: {
     color: Colors.light.subtext,
-    fontSize: 13,
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-  },
-  achievementCaptionDetailed: {
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.heavy,
     fontWeight: "800",
     letterSpacing: 0.5,
     textTransform: "uppercase",
   },
+  achievementPercentRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    marginBottom: ms(6),
+  },
   achievementPercent: {
     color: Colors.light.white,
-    fontSize: 40,
-    fontFamily: fonts.primary.regular,
-    fontWeight: "400",
-    lineHeight: 44,
+    fontSize: ms(28),
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
+    lineHeight: ms(28),
+    letterSpacing: 0,
+    textTransform: "uppercase",
   },
   achievementPercentSymbol: {
-    fontSize: 22,
-    lineHeight: 22,
-    transform: [{ translateY: -8 }],
-  },
-  achievementPercentDetailed: {
-    fontSize: 48,
-    lineHeight: 52,
-  },
-  achievementPercentSymbolDetailed: {
-    fontSize: 24,
-    lineHeight: 24,
-    transform: [{ translateY: -10 }],
+    color: Colors.light.white,
+    fontSize: ms(16),
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
+    lineHeight: ms(16),
+    marginBottom: ms(1),
+    marginLeft: ms(2),
   },
   deltaBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    marginTop: 2,
+    borderRadius: ms(2),
+    paddingHorizontal: ms(2),
+    paddingVertical: ms(4),
+    height: ms(24),
+  },
+  deltaBadgePlaceholder: {
+    height: ms(24),
   },
   deltaText: {
-    color: Colors.light.green,
-    fontSize: 11,
+    color: Colors.light.white,
+    fontSize: ms(11),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
-  deltaBadgeNegative: {
-    backgroundColor: Colors.light.calendarBg,
-  },
-  deltaTextNegative: {
-    color: Colors.light.subtext,
+  deltaSlot: {
+    minWidth: 0,
+    marginRight: ms(8),
+    justifyContent: "center",
+    height: ms(24),
   },
   periodNavRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
+    width: ms(185),
+    height: ms(24),
+    justifyContent: "center",
+    alignItems: "stretch",
+    flexShrink: 0,
+    marginTop: ms(-26),
   },
   periodToggle: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    padding: 3,
+    padding: ms(2),
     backgroundColor: Colors.light.blackBackground,
-    borderRadius: 6,
+    borderRadius: ms(6),
+    maxWidth: "70%",
   },
   periodButton: {
-    borderRadius: 5,
-    paddingVertical: 6,
-    width: 46,
+    flex: 1,
+    borderRadius: ms(5),
+    paddingHorizontal: 0,
+    paddingVertical: ms(8),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -766,7 +1021,7 @@ const styles = StyleSheet.create({
   },
   periodButtonText: {
     color: Colors.light.grey,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
@@ -776,51 +1031,41 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   dateNavRow: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-end",
-    gap: 2,
-    minWidth: 0,
+    width: "100%",
   },
   navBtn: {
-    padding: 2,
+    width: PROGRESS_DATE_NAV_ARROW_SIZE,
+    height: PROGRESS_DATE_NAV_ARROW_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
   },
   dateRange: {
-    color: Colors.light.white,
-    fontSize: 12,
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    textAlign: "center",
-    flexShrink: 1,
-  },
-  summaryText: {
-    color: Colors.light.grey,
-    fontSize: 12,
-    fontFamily: fonts.primary.regular,
-    lineHeight: 17,
-    textAlign: "center",
+    ...progressDateRangeText,
+    flex: 1,
+    minWidth: 0,
   },
   summaryTextDetailed: {
     color: Colors.light.grey,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.regular,
-    lineHeight: 17,
+    lineHeight: ms(17),
     textAlign: "center",
   },
   goalHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 2,
+    marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(10),
+    borderRadius: ms(10),
   },
   goalLabel: {
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
@@ -829,17 +1074,17 @@ const styles = StyleSheet.create({
   goalValueRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   goalPill: {
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 8,
-    paddingHorizontal: 4,
-    paddingVertical: 5,
+    borderRadius: ms(8),
+    paddingHorizontal: ms(4),
+    paddingVertical: ms(5),
   },
   goalPillText: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
     opacity: 0.6,
@@ -848,22 +1093,24 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    fontSize: 22,
+    fontSize: ms(22),
+  },
+  analyticsToggleScroll: {
+    marginHorizontal: ms(-14),
   },
   analyticsToggle: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 3,
-    backgroundColor: Colors.light.greybuttonBackground,
-    borderRadius: 6,
-    gap: 4,
+    gap: ms(8),
+    paddingHorizontal: ms(14),
   },
   analyticsButton: {
-    flex: 1,
-    borderRadius: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(6),
     alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
   analyticsButtonActive: {
     backgroundColor: Colors.light.green,
@@ -872,8 +1119,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.blackBackground,
   },
   analyticsButtonText: {
-    color: Colors.light.grey,
-    fontSize: 10,
+    color: Colors.light.dullWhite,
+    fontSize: ms(14),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     textAlign: "center",
@@ -887,11 +1134,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   statColumn: {
-    gap: 4,
+    gap: ms(4),
   },
   statLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.4,
@@ -899,60 +1146,79 @@ const styles = StyleSheet.create({
   },
   statValueCompleted: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueIncomplete: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueTimeSpent: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   legendRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 12,
-    marginTop: 2,
+    gap: ms(12),
+    marginTop: ms(2),
     backgroundColor: Colors.light.calendarBg,
-    padding: 12,
-    borderRadius: 6,
+    padding: ms(12),
+    borderRadius: ms(6),
     justifyContent: "space-between",
   },
   legendItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
-  legendWarningWrap: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 2,
+  // Shape matches Figma; colors stay Mon/Thu teal + warning gold.
+  legendDotFilledOuter: {
+    width: ms(14),
+    height: ms(14),
+    borderRadius: ms(7),
+    borderWidth: 1.5,
+    borderColor: Colors.light.ringMonThu,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  legendDotFilled: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  legendDotFilledInner: {
+    width: ms(7),
+    height: ms(7),
+    borderRadius: ms(3.5),
     backgroundColor: Colors.light.ringMonThu,
   },
+  legendMissedWrap: {
+    width: ms(18),
+    height: ms(18),
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "visible",
+  },
   legendDotMissed: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.2,
-    borderColor: Colors.light.warning,
+    width: ms(14),
+    height: ms(14),
+    borderRadius: ms(7),
+    borderWidth: 1.5,
+    borderColor: Colors.light.ringMonThu,
     backgroundColor: "transparent",
   },
+  legendWarningBadge: {
+    position: "absolute",
+    right: ms(-4),
+    bottom: ms(2),
+    alignItems: "center",
+    justifyContent: "center",
+  },
   legendDotUpcoming: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
     borderWidth: 1.2,
     borderColor: Colors.light.ringMonThu,
     backgroundColor: "transparent",
@@ -960,22 +1226,22 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     textTransform: "uppercase",
     letterSpacing: 0.3,
   },
   insightsSection: {
-    marginTop: 16,
-    gap: 12,
+    marginTop: ms(16),
+    gap: ms(12),
   },
   insightsHeader: {
-    gap: 2,
+    gap: ms(2),
   },
   insightsTitleLabel: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
@@ -983,22 +1249,22 @@ const styles = StyleSheet.create({
   },
   insightsSubtitleLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     letterSpacing: 0.4,
     textTransform: "uppercase",
   },
   insightsScrollContent: {
-    gap: 10,
-    paddingRight: 4,
+    gap: ms(10),
+    paddingRight: ms(4),
   },
   insightCardFixed: {
-    width: 160,
+    width: ms(160),
   },
   insightsTitle: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "500",
     letterSpacing: 0.5,

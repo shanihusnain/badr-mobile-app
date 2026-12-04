@@ -70,9 +70,12 @@ import { RecitationSurahDetailCard } from "../QuranHoursPastAchievements/Recitat
 import { GraphBarSelectionFooter } from "../QuranHoursPastAchievements/GraphBarSelectionFooter";
 import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievements/QuranHoursPastAchievementChartBlock";
 import { InsightCard } from "../InsightCard";
+import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
+import { PROGRESS_DATE_NAV_ARROW_SIZE } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 import type { InsightCardData } from "../PrayerPastAchievements/insightCardsData";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { memorisationPastAchievementStyles as styles } from "../QuranMemorisationPastAchievements/memorisationPastAchievementsStyles";
+import { ms } from "@/src/utils/responsive";
 
 export type QuranRecitationPastAchievementsProps = {
   goalId: SurahRecitationGoalId;
@@ -120,7 +123,7 @@ const PERIOD_INSIGHT_SUBTITLE: Record<PastAchievementPeriod, string> = {
 };
 
 const LOADING_DASH = "---";
-const QURAN_INSIGHT_ICON_SIZE = 14;
+const QURAN_INSIGHT_ICON_SIZE = ms(14);
 
 function getRecitationInsightIcon(card: InsightCardData) {
   const title = card.title.toUpperCase();
@@ -177,7 +180,7 @@ export function QuranRecitationPastAchievements({
     maxWidth: width * 0.42,
     minWidth: width * 0.42,
   };
-  const surahContext = useOptionalRecitationSurahContext();
+const surahContext = useOptionalRecitationSurahContext();
   const [period, setPeriod] = useState<PastAchievementPeriod>(initialPeriod);
   const [analyticsView, setAnalyticsView] =
     useState<RecitationAnalyticsView>(initialAnalyticsView);
@@ -693,7 +696,7 @@ export function QuranRecitationPastAchievements({
       <TouchableOpacity activeOpacity={0.7} style={styles.navBtn}>
         <Ionicons
           name="chevron-back"
-          size={24}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={Colors.light.dullWhite}
         />
       </TouchableOpacity>
@@ -705,7 +708,7 @@ export function QuranRecitationPastAchievements({
       <TouchableOpacity activeOpacity={0.7} style={styles.navBtn}>
         <Ionicons
           name="chevron-forward"
-          size={24}
+          size={PROGRESS_DATE_NAV_ARROW_SIZE}
           color={Colors.light.dullWhite}
         />
       </TouchableOpacity>
@@ -923,6 +926,7 @@ export function QuranRecitationPastAchievements({
   };
 
   const renderInsights = () => {
+    if (!isDetailed) return null;
     if (usesAchievementsApi) {
       if (!apiInsightCards.length) return null;
 
@@ -1244,7 +1248,7 @@ return (
       <View style={styles.card}>
         <View style={styles.cardHeaderBlock}>
           <View style={styles.cardHeader}>
-            <AchivementArrowIcon size={15} color={Colors.light.subtext} />
+            <AchivementArrowIcon size={ms(15)} color={Colors.light.subtext} />
             <Text
               style={[
                 styles.sectionTitle,
@@ -1256,11 +1260,11 @@ return (
             {!isDetailed && showDetailedStatsChevron ? (
               <TouchableOpacity
                 onPress={handleNavigateToDetailed}
-                style={{ marginLeft: "auto", padding: 4 }}
+                style={{ marginLeft: "auto", padding: ms(4) }}
               >
                 <Ionicons
                   name="chevron-forward"
-                  size={20}
+                  size={ms(20)}
                   color={Colors.light.white}
                 />
               </TouchableOpacity>
@@ -1283,7 +1287,7 @@ return (
             {renderDetailedSummary()}
             {renderSurahFilterTabs()}
           </>
-        ) : null}
+                ) : null}
 
         {renderGoalHeader()}
         {renderAnalyticsToggle()}
@@ -1371,6 +1375,7 @@ return (
         ) : null}
       </View>
       {renderInsights()}
+      <PastAchievementLearnMore goalId={goalId} isDetailed={isDetailed} />
     </View>
   );
 }
@@ -1379,17 +1384,17 @@ const localStyles = StyleSheet.create({
   goalValueRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   goalValueRowDrillDown: {
     flex: 1,
     justifyContent: "flex-end",
-    gap: 10,
+    gap: ms(10),
   },
   goalValueBlock: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
 });
 

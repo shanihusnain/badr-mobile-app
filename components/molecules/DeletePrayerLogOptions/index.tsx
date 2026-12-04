@@ -31,13 +31,24 @@ import type {
   PrayerGoalFrameData,
   PrayerGoalFrameDay,
 } from "@/src/api/queries/useGetPrayerGoalFrame";
+import {
+  isSunnahRawatibDayDetail,
+  useGetPrayerGoalDayDetail,
+} from "@/src/api/queries/useGetPrayerGoalDayDetail";
 import type { SunnahPrayerId } from "@/components/molecules/SunnahRawatibDayRing";
 import { resolvePrayerType } from "@/src/utils/prayerGoalMap";
 import { buildSunnahGoalFromSlotConfig } from "@/src/utils/prayerGoalFrameMap";
 import SecondaryButton from "@/components/atoms/Secondary-button";
+import { ms } from "@/src/utils/responsive";
+
+function normalizeDayDate(value?: string | null): string | null {
+  if (!value) return null;
+  const slice = String(value).trim().slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(slice) ? slice : null;
+}
 
 /** Scroll padding so the last option isn't covered by the pinned footer. */
-const FOOTER_SCROLL_SPACER = 140;
+const FOOTER_SCROLL_SPACER = ms(140);
 
 type DeleteSlotOption = {
   id: string;
@@ -74,6 +85,12 @@ const SUNNAH_UI_TO_API: Record<SunnahPrayerId, string> = {
   after_isha: "AFTER_ISHA",
 };
 
+/**
+ * User-logged units for a Sunnah slot (excludes auto-qadha-only fills).
+ * Frame/day-detail may send a number or an object with `userLoggedCount` /
+ * `loggedCount` / `logged` — the old number-only reader always returned 0
+ * for object slots, so the delete sheet showed "No prayers available".
+ */
 function readSunnahLoggedUnits(
   slots: PrayerGoalFrameDay["slots"],
   apiKey: string,
@@ -83,7 +100,35 @@ function readSunnahLoggedUnits(
   if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
     return Math.max(0, Math.floor(raw));
   }
-  return 0;
+  if (!raw || typeof raw !== "object") return 0;
+  const slot = raw as {
+    userLoggedCount?: number;
+    loggedCount?: number;
+    count?: number;
+    completed?: number;
+    logged?: boolean;
+    isAutoQadha?: boolean;
+  };
+  if (
+    typeof slot.userLoggedCount === "number" &&
+    Number.isFinite(slot.userLoggedCount)
+  ) {
+    return Math.max(0, Math.floor(slot.userLoggedCount));
+  }
+  // Auto-qadha alone must not appear as a deletable user log.
+  if (slot.isAutoQadha === true && slot.logged !== true) {
+    return 0;
+  }
+  if (typeof slot.loggedCount === "number" && Number.isFinite(slot.loggedCount)) {
+    return Math.max(0, Math.floor(slot.loggedCount));
+  }
+  if (typeof slot.count === "number" && Number.isFinite(slot.count)) {
+    return Math.max(0, Math.floor(slot.count));
+  }
+  if (typeof slot.completed === "number" && Number.isFinite(slot.completed)) {
+    return Math.max(0, Math.floor(slot.completed));
+  }
+  return slot.logged === true ? 1 : 0;
 }
 
 function buildFiveDailyOptions(
@@ -101,7 +146,7 @@ function buildFiveDailyOptions(
 
 function buildSunnahOptions(
   frame: PrayerGoalFrameData | null | undefined,
-  day: PrayerGoalFrameDay | undefined,
+  slots: PrayerGoalFrameDay["slots"] | Record<string, unknown> | undefined,
 ): DeleteSlotOption[] {
   const goal = buildSunnahGoalFromSlotConfig(frame?.slotConfig);
   const options: DeleteSlotOption[] = [];
@@ -109,7 +154,10 @@ function buildSunnahOptions(
   for (const prayer of goal) {
     const api = SUNNAH_UI_TO_API[prayer.id];
     const base = SUNNAH_BASE_LABEL[prayer.id];
-    const loggedUnits = readSunnahLoggedUnits(day?.slots, api);
+    const loggedUnits = readSunnahLoggedUnits(
+      slots as PrayerGoalFrameDay["slots"],
+      api,
+    );
 
     if (prayer.weight === 2) {
       if (loggedUnits >= 1) {
@@ -167,21 +215,34 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
     const prayerType = prayerFrame?.frame?.prayerType ?? "";
     const resolvedType = resolvePrayerType(prayerType);
     const isSunnah = resolvedType === "SUNNAH_RAWATIB";
+    const dateKey = normalizeDayDate(date);
+
+    /** Day-detail is source of truth for deletable user logs (userLoggedCount). */
+    const { data: dayDetail } = useGetPrayerGoalDayDetail(prayerType, dateKey ?? undefined, {
+      enabled: Boolean(dateKey && prayerType),
+    });
 
     const day = useMemo(() => {
-      if (!date || !prayerFrame?.frame?.week?.days) return undefined;
-      return prayerFrame.frame.week.days.find((d) => d.date === date);
-    }, [date, prayerFrame?.frame?.week?.days]);
+      if (!dateKey || !prayerFrame?.frame?.week?.days) return undefined;
+      return prayerFrame.frame.week.days.find(
+        (d) => normalizeDayDate(d.date) === dateKey,
+      );
+    }, [dateKey, prayerFrame?.frame?.week?.days]);
 
     const options = useMemo(() => {
       if (resolvedType === "FIVE_DAILY_PRAYERS") {
         return buildFiveDailyOptions(day);
       }
       if (resolvedType === "SUNNAH_RAWATIB") {
-        return buildSunnahOptions(prayerFrame?.frame, day);
+        const detailSlots =
+          isSunnahRawatibDayDetail(dayDetail) ? dayDetail.slots : undefined;
+        return buildSunnahOptions(
+          prayerFrame?.frame,
+          detailSlots ?? day?.slots,
+        );
       }
       return [];
-    }, [resolvedType, day, prayerFrame?.frame]);
+    }, [resolvedType, day, dayDetail, prayerFrame?.frame]);
 
     const instructionTitle = isSunnah
       ? "Choose the Sunnah prayer(s) you want to remove from your log."
@@ -275,7 +336,7 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
                 <Text style={styles.deleteButtonText}>DELETE</Text>
               )}
             </Pressable>
-            <TopSpace top={12} />
+            <TopSpace top={ms(12)} />
             <SecondaryButton
               text="CANCEL"
               onPress={handleClose}
@@ -297,13 +358,13 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
         footerComponent={renderFooter}
       >
         <Text style={styles.title}>DELETE PRAYER LOG</Text>
-        <TopSpace top={20} />
+        <TopSpace top={ms(20)} />
         <View
           style={{
             backgroundColor: Colors.light.greybuttonBackground,
-            paddingHorizontal: 16,
-            paddingVertical: 14,
-            borderRadius: 8,
+            paddingHorizontal: ms(16),
+            paddingVertical: ms(14),
+            borderRadius: ms(8),
           }}
         >
           <GoalSelectionOpenCloseButton
@@ -314,7 +375,7 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
             chevronOpacity={0.45}
           />
         </View>
-        <TopSpace top={20} />
+        <TopSpace top={ms(20)} />
         <View
           style={[
             globalStyles.goalSelectionWrapper,
@@ -351,7 +412,7 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
                         {isSelected ? (
                           <Feather
                             name="check"
-                            size={14}
+                            size={ms(14)}
                             color={Colors.light.white}
                           />
                         ) : null}
@@ -373,29 +434,29 @@ export const DeletePrayerGoalOptions = forwardRef<BottomSheet, Props>(
 const styles = StyleSheet.create({
   title: {
     textAlign: "center",
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     letterSpacing: 0.4,
-    marginTop: 16,
+    marginTop: ms(16),
   },
   optionsList: {
     width: "100%",
   },
   emptyText: {
     color: Colors.light.subtext,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     textAlign: "center",
-    paddingVertical: 12,
+    paddingVertical: ms(12),
   },
   optionRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 11,
-    paddingTop: 14,
-    paddingBottom: 9,
+    gap: ms(11),
+    paddingTop: ms(14),
+    paddingBottom: ms(9),
     borderBottomWidth: 1,
     borderBottomColor: Colors.light.divider,
   },
@@ -404,9 +465,9 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.light.divider,
   },
   checkbox: {
-    width: 16,
-    height: 16,
-    borderRadius: 3,
+    width: ms(16),
+    height: ms(16),
+    borderRadius: ms(3),
     borderWidth: 1,
     borderColor: Colors.light.white,
     alignItems: "center",
@@ -419,27 +480,27 @@ const styles = StyleSheet.create({
   optionLabel: {
     flex: 1,
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     letterSpacing: 0.2,
   },
   footer: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 16,
+    paddingHorizontal: ms(20),
+    paddingTop: ms(12),
+    paddingBottom: ms(16),
     backgroundColor: Colors.light.blackBackground,
   },
   deleteButton: {
     width: "100%",
-    minHeight: 40,
-    borderRadius: 6,
+    minHeight: ms(40),
+    borderRadius: ms(6),
     borderWidth: 1.5,
     borderColor: Colors.light.red,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
-    paddingVertical: 10,
+    paddingVertical: ms(10),
   },
   deleteButtonDisabled: {
     opacity: 0.45,
@@ -448,7 +509,7 @@ const styles = StyleSheet.create({
     color: Colors.light.red,
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    fontSize: 14,
+    fontSize: ms(14),
     letterSpacing: 0.4,
   },
   cancelButton: {

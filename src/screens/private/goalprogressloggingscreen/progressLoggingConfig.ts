@@ -1,7 +1,13 @@
 import moment from "moment-hijri";
 import { GoalId } from "../home/components/goalsData";
 
-export type LogStepId = "date" | "prayerSelect" | "timing" | "congregation" | "startTime" | "duration";
+export type LogStepId =
+  | "date"
+  | "prayerSelect"
+  | "timing"
+  | "congregation"
+  | "startTime"
+  | "duration";
 
 export type PrayerName = "fajr" | "dhuhr" | "asr" | "maghrib" | "isha";
 
@@ -16,9 +22,23 @@ export interface ProgressLogConfig {
   steps: LogStepId[];
 }
 
-const DEFAULT_STEPS: LogStepId[] = ["date", "prayerSelect", "timing", "congregation", "startTime", "duration"];
+const DEFAULT_STEPS: LogStepId[] = [
+  "date",
+  "prayerSelect",
+  "timing",
+  "congregation",
+  "startTime",
+  "duration",
+];
 
-const FIVE_DAILY_STEPS: LogStepId[] = ["date", "prayerSelect", "timing", "congregation", "startTime", "duration"];
+const FIVE_DAILY_STEPS: LogStepId[] = [
+  "date",
+  "prayerSelect",
+  "timing",
+  "congregation",
+  "startTime",
+  "duration",
+];
 
 export const PROGRESS_LOG_CONFIG: Partial<Record<GoalId, ProgressLogConfig>> = {
   "prayer-fiveDailyPrayers": {
@@ -102,28 +122,34 @@ export const PRAYER_OPTIONS: PrayerName[] = [
   "isha",
 ];
 
-/** Date step label — always includes the calendar date (prayer style). */
+/** Date step label — today/tomorrow are text-only; other days keep calendar form. */
 export function formatProgressLoggingDateLabel(
   selectedDate: string,
   todayString: string,
   todayLabel: string,
   tomorrowLabel?: string,
 ): string {
+  // Today: label only (no date). Other days: "Thu, Oct 22".
+  if (selectedDate === todayString) return todayLabel;
   const datePart = moment(selectedDate, "YYYY-MM-DD").format("MMM D");
-  if (selectedDate === todayString) return `${todayLabel}, ${datePart}`;
-  const tomorrowString = moment(todayString, "YYYY-MM-DD")
+  // const tomorrowString = moment(todayString, "YYYY-MM-DD")
+  const selected = String(selectedDate ?? "").slice(0, 10);
+  const today = String(todayString ?? "").slice(0, 10);
+  if (selected === today) return todayLabel;
+  const tomorrowString = moment(today, "YYYY-MM-DD")
     .add(1, "day")
     .format("YYYY-MM-DD");
-  if (selectedDate === tomorrowString && tomorrowLabel) {
-    return `${tomorrowLabel}, ${datePart}`;
+  if (selected === tomorrowString && tomorrowLabel) {
+    return tomorrowLabel;
   }
-  return moment(selectedDate, "YYYY-MM-DD").format("ddd, MMM D");
+  return moment(selected, "YYYY-MM-DD").format("ddd, MMM D");
 }
 
 /**
- * Selectable date window for Quran logging flows.
+ * Selectable date window for logging flows (Quran, Sadaqah, etc.).
  * - Cycle starts in the future (e.g. tomorrow): only that day — label "Tomorrow", today blocked.
  * - Cycle already running: from cycle start through today (past days show "Sun, Sep 21").
+ * - If cycle has ended: through cycle end (not past today when cycle is still open).
  */
 export function getQuranLoggingSelectableDateBounds(
   cycleStart: string | undefined | null,

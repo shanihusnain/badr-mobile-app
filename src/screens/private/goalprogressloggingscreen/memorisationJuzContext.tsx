@@ -22,6 +22,11 @@ import {
   type MemorisationJuzFilterId,
 } from "./quranMemorisationJuzGoals";
 
+function clampItemAchievementPct(raw: unknown): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) return 0;
+  return Math.min(100, Math.max(0, Math.round(raw)));
+}
+
 type MemorisationJuzContextValue = {
   activeJuzId: MemorisationJuzFilterId;
   setActiveJuzId: (id: MemorisationJuzFilterId) => void;
@@ -75,12 +80,7 @@ function mapFrameItemToGoal(item: QuranGoalFrameItem): JuzMemorisationGoal {
   const itemNumber = Number(item.itemNumber);
   const memorizedAyahs = Math.max(0, Math.round(Number(item.completed) || 0));
   const totalAyahs = Math.max(0, Math.round(Number(item.target) || 0));
-  const progressPercentage =
-    typeof item.achievementPct === "number"
-      ? Math.min(100, Math.max(0, Math.round(item.achievementPct)))
-      : totalAyahs > 0
-        ? Math.min(100, Math.round((memorizedAyahs / totalAyahs) * 100))
-        : 0;
+  const progressPercentage = clampItemAchievementPct(item.achievementPct);
   const pillState = String(item.pill?.state ?? "").toUpperCase();
   const completed =
     pillState === "COMPLETED" ||
@@ -139,10 +139,9 @@ function mapDetailItemToGoal(item: QuranGoalDetailItem): JuzMemorisationGoal {
     0,
     Number(raw.targetCount ?? raw.target ?? 0) || totalFromVerses || 0,
   );
-  const progressPercentage =
-    totalAyahs > 0
-      ? Math.min(100, Math.round((memorizedAyahs / totalAyahs) * 100))
-      : 0;
+  const progressPercentage = clampItemAchievementPct(
+    (item as { achievementPct?: unknown }).achievementPct,
+  );
   const completed =
     String(item.status ?? "").toUpperCase() === "COMPLETED" ||
     (totalAyahs > 0 && memorizedAyahs >= totalAyahs);
@@ -190,32 +189,14 @@ export function MemorisationJuzProvider({
     const frame = quranFrame?.frame;
     const items = frame?.items ?? [];
     if (!frame || items.length === 0) return null;
-    const cycleFrames = quranFrame?.memorisationCycleFrames;
     return items
       .map((item) => {
         const itemNumber = Number(item.itemNumber);
         if (!Number.isFinite(itemNumber) || itemNumber <= 0) return null;
-        const progress = getQuranFrameMemorisationProgressFromCycle(
-          frame,
-          cycleFrames,
-          itemNumber,
-        );
-        const mapped = mapFrameItemToGoal(item);
-        return {
-          ...mapped,
-          memorizedAyahs: progress.memorizedAyahs,
-          totalAyahs: progress.totalAyahs || mapped.totalAyahs,
-          progressPercentage: progress.progressPercent,
-          completed: progress.completed,
-          status: deriveStatus(
-            progress.memorizedAyahs,
-            progress.totalAyahs || mapped.totalAyahs,
-            progress.completed,
-          ),
-        };
+        return mapFrameItemToGoal(item);
       })
       .filter((goal): goal is JuzMemorisationGoal => goal != null);
-  }, [quranFrame?.frame, quranFrame?.memorisationCycleFrames]);
+  }, [quranFrame?.frame]);
 
   const detailGoals = useMemo(() => {
     const items = detail?.items ?? [];
@@ -226,11 +207,19 @@ export function MemorisationJuzProvider({
   }, [detail]);
 
   const frameActiveGoal = useMemo((): JuzMemorisationGoal | null => {
+    if (quranFrame?.isPlaceholderData) return null;
     const frame = quranFrame?.frame;
     const itemNumber = quranFrame?.itemNumber;
     if (!frame || itemNumber == null || itemNumber <= 0) return null;
 
     const item = getQuranFrameMemorisationItem(frame, itemNumber);
+    if (
+      item == null ||
+      (Number(item.itemNumber) > 0 &&
+        Number(item.itemNumber) !== Number(itemNumber))
+    ) {
+      return null;
+    }
     const progress = getQuranFrameMemorisationProgressFromCycle(
       frame,
       quranFrame?.memorisationCycleFrames,
@@ -276,6 +265,7 @@ export function MemorisationJuzProvider({
     };
   }, [
     quranFrame?.frame,
+    quranFrame?.isPlaceholderData,
     quranFrame?.itemNumber,
     quranFrame?.memorisationCycleFrames,
   ]);
@@ -288,7 +278,10 @@ export function MemorisationJuzProvider({
           ? detailGoals
           : frameActiveGoal
             ? [frameActiveGoal]
-            : getJuzMemorisationGoals();
+            : getJuzMemorisationGoals().map((goal) => ({
+                ...goal,
+                progressPercentage: 0,
+              }));
 
     return base.map((goal) => enrichGoalFromFrame(goal, frameActiveGoal));
   }, [detailGoals, frameActiveGoal, frameGoals]);

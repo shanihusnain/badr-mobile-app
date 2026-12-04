@@ -1,99 +1,144 @@
-import React, { useState, useCallback } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Pressable } from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { FlowCardCallender } from "@/assets/icons/FlowCardCallender";
-import { ThreeHeartIcon } from "@/assets/icons/ThreeHeartIcon";
-import moment from "moment";
+import moment from "moment-hijri";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
-
+import { GoalData } from "../../home/components/goalsData";
 import { FlowCard } from "../components/FlowCard";
 import { DateStep } from "../components/DateStep";
-import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
+import {
+  formatProgressLoggingDateLabel,
+  getQuranLoggingSelectableDateBounds,
+} from "../progressLoggingConfig";
 import { VolunteeringCategoryStep } from "../components/VolunteeringCategoryStep";
-import { StartTimeStep, DurationStep } from "../components/TimePickerSteps";
-import { styles as commonStyles } from "../components/DailyProgressLogging.styles";
+import {
+  StartTimeStep,
+  DurationStep,
+  getCurrentStartTimeParts,
+} from "../components/TimePickerSteps";
+import {
+  styles as commonStyles,
+  FLOW_CARD_HEIGHT,
+} from "../components/DailyProgressLogging.styles";
 import type { ProgressLogEntry } from "../types";
-type FlowMode = "collapsed" | "active";
-import { getResolvedGoalById } from "../../home/components/goalsData";
 import { VolunteeringCategoryId } from "../volunteeringCategories";
-import { Volunteeringservicesheart } from "@/assets/icons";
+import {
+  AddLoggingFlowIcon,
+  CalendarFlippingIcon,
+  Volunteeringservicesheart,
+  VolunteeringServicesFlowCardIcon,
+  WhiteClockIcon,
+  WhiteTimerIcon,
+} from "@/assets/icons";
+import { useOptionalSadaqahGoalFrameContext } from "../sadaqahGoalFrameContext";
+import { useLogSadaqahGoal } from "@/src/api/mutations/useLogSadaqahGoal";
+import {
+  getSadaqahFrameAchievementLabel,
+  getSadaqahFrameAchievementPct,
+  getVolunteeringFrameFlowCardTitle,
+  sadaqahUiCategoryToCauseCategory,
+} from "@/src/utils/sadaqahGoalFrameMap";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
+
+type VolunteeringStepId = "date" | "category" | "start-time" | "time-spent";
+
+const STEPS: VolunteeringStepId[] = [
+  "date",
+  "category",
+  "start-time",
+  "time-spent",
+];
+
+type FlowMode = "collapsed" | "active";
 
 type Props = {
-  goalData: NonNullable<ReturnType<typeof getResolvedGoalById>>;
+  goalData: GoalData;
   onLogComplete?: (entry: ProgressLogEntry) => void;
-};
-
-const STEPS = ["date", "category", "start-time", "time-spent"] as const;
-type StepType = (typeof STEPS)[number];
-
-const getStepHeader = (step: StepType) => {
-  switch (step) {
-    case "date":
-      return {
-        label: "Which day are you logging for?",
-        icon: <FlowCardCallender size={14} color={Colors.light.white} />,
-      };
-    case "category":
-      return {
-        label: "Select how you volunteered.",
-        icon: <Volunteeringservicesheart size={20} colors={Colors.light.white} />,
-      };
-    case "start-time":
-      return {
-        label: "Enter start time.",
-        icon: <Ionicons name="time-outline" size={16} color={Colors.light.green} />,
-      };
-    case "time-spent":
-      return {
-        label: "Enter time spent.",
-        icon: <MaterialCommunityIcons name="history" size={16} color={Colors.light.green} />,
-      };
-  }
 };
 
 const toDateString = (date: Date) => moment(date).format("YYYY-MM-DD");
 
-// ─────────────────────────────────────────────────────────────────────────────
-export default function VolunteeringLoggingFlow({ goalData, onLogComplete }: Props) {
+function formatStartTimeForApi(
+  hour: string,
+  minute: string,
+  period: "am" | "pm",
+): string {
+  const hourNum = parseInt(hour || "0", 10) || 0;
+  const minuteNum = parseInt(minute || "0", 10) || 0;
+  let hour24 = hourNum % 12;
+  if (period === "pm") hour24 += 12;
+  return `${String(Math.max(0, hour24)).padStart(2, "0")}:${String(
+    Math.max(0, minuteNum),
+  ).padStart(2, "0")}`;
+}
+
+export default function VolunteeringLoggingFlow({
+  goalData,
+  onLogComplete,
+}: Props) {
   const { t } = useTranslation();
+  const sadaqahFrame = useOptionalSadaqahGoalFrameContext();
+  const frame = sadaqahFrame?.frame;
+  const { mutateAsync: logSadaqah, isPending: isLogging } = useLogSadaqahGoal();
 
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
-
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
-  const [selectedCategory, setSelectedCategory] = useState<VolunteeringCategoryId>("distributing-food");
-
-  const [startHour, setStartHour] = useState("06");
-  const [startMinute, setStartMinute] = useState("15");
-  const [startPeriod, setStartPeriod] = useState<"am" | "pm">("am");
+  const [selectedCategory, setSelectedCategory] =
+    useState<VolunteeringCategoryId>("distributing-food");
+  const [startHour, setStartHour] = useState(
+    () => getCurrentStartTimeParts().hour,
+  );
+  const [startMinute, setStartMinute] = useState(
+    () => getCurrentStartTimeParts().minute,
+  );
+  const [startPeriod, setStartPeriod] = useState<"am" | "pm">(
+    () => getCurrentStartTimeParts().period,
+  );
   const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
-
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
-
   const [durationHours, setDurationHours] = useState("0");
-  const [durationMinutes, setDurationMinutes] = useState("30");
+  const [durationMinutes, setDurationMinutes] = useState("0");
 
-  const [hasLogged, setHasLogged] = useState(false);
+  const badgeStatus = useMemo(() => {
+    if (!frame) {
+      return {
+        text: t("progressLogging.notStarted"),
+        type: "not-started" as const,
+      };
+    }
+    return getSadaqahFrameAchievementLabel(frame, t);
+  }, [frame, t]);
 
-  const goalTarget = goalData?.target ?? "4";
-  const MOCK_PERCENTAGE = goalData?.percentage ? parseFloat(goalData.percentage) : 50;
-
-  const mockTitle = `${goalTarget} Hours of\nVolunteering`;
-
-  const getBadgeStatus = () => {
-    if (!hasLogged) return { text: "In Progress", type: "in-progress" };
-    if (MOCK_PERCENTAGE >= 100) return { text: "100% Achieved!", type: "completed" };
-    return { text: `${MOCK_PERCENTAGE}% Achieved`, type: "completed" };
-  };
-
-  const badgeStatus = getBadgeStatus();
-  const isCompleted = hasLogged;
+  const summaryTitle = frame
+    ? getVolunteeringFrameFlowCardTitle(frame)
+    : `${goalData?.target ?? "4"} Hours of\nVolunteering`;
+  const achievementPct = getSadaqahFrameAchievementPct(frame);
+  const showInsights = false;
+  const canLog = frame ? Boolean(frame.items?.[0]?.canLog ?? true) : true;
+  const goalCompleted =
+    achievementPct >= 100 ||
+    String(frame?.goal?.status ?? "").toUpperCase() === "COMPLETED";
 
   const todayString = toDateString(new Date());
-  const currentStep = STEPS[stepIndex];
+  const cycleStart = frame?.cycle?.startDate?.slice(0, 10) || undefined;
+  const cycleEnd = frame?.cycle?.endDate?.slice(0, 10) || undefined;
+  const { minSelectableDate, maxSelectableDate } =
+    getQuranLoggingSelectableDateBounds(cycleStart, cycleEnd, todayString);
+
+  useEffect(() => {
+    setSelectedDate((prev) => {
+      if (minSelectableDate && prev < minSelectableDate)
+        return minSelectableDate;
+      if (prev > maxSelectableDate) return maxSelectableDate;
+      return prev;
+    });
+  }, [minSelectableDate, maxSelectableDate]);
+
+  const currentStep = STEPS[stepIndex] ?? "date";
   const isLastStep = stepIndex === STEPS.length - 1;
 
   const dateLabel = formatProgressLoggingDateLabel(
@@ -106,63 +151,170 @@ export default function VolunteeringLoggingFlow({ goalData, onLogComplete }: Pro
     const next = moment(selectedDate, "YYYY-MM-DD")
       .add(direction, "days")
       .format("YYYY-MM-DD");
-    if (direction === 1 && next > todayString) return;
+    if (minSelectableDate && direction === -1 && next < minSelectableDate)
+      return;
+    if (direction === 1 && next > maxSelectableDate) return;
     setSelectedDate(next);
   };
 
   const resetFlow = useCallback(() => {
+    const now = getCurrentStartTimeParts();
     setFlowMode("collapsed");
     setStepIndex(0);
-    setSelectedDate(toDateString(new Date()));
+    setSelectedDate(maxSelectableDate);
     setSelectedCategory("distributing-food");
-    setStartHour("06");
-    setStartMinute("15");
-    setStartPeriod("am");
+    setStartHour(now.hour);
+    setStartMinute(now.minute);
+    setStartPeriod(now.period);
     setDurationHours("0");
-    setDurationMinutes("30");
+    setDurationMinutes("0");
     setIsPeriodDropdownOpen(false);
     setIsCategoryDropdownOpen(false);
-  }, []);
+  }, [maxSelectableDate]);
 
-  const handleOpenFlow = () => {
-    setFlowMode("active");
-  };
+  const handleConfirm = useCallback(() => {
+    if (!selectedDate || isLogging) return;
+
+    const hours = parseInt(durationHours || "0", 10) || 0;
+    const minutes = parseInt(durationMinutes || "0", 10) || 0;
+    const durationTotalMinutes = hours * 60 + minutes;
+    if (durationTotalMinutes <= 0) return;
+
+    const startTime = formatStartTimeForApi(
+      startHour,
+      startMinute,
+      startPeriod,
+    );
+    const causeCategory = sadaqahUiCategoryToCauseCategory(selectedCategory);
+    // Client-only display hours; VOLUNTEERING API omits `amount`.
+    const displayHours =
+      Math.round((durationTotalMinutes / 60) * 100) / 100;
+
+    const run = async () => {
+      try {
+        const result = await logSadaqah({
+          sadaqahType: "VOLUNTEERING",
+          logDate: selectedDate,
+          startTime,
+          durationMinutes: durationTotalMinutes,
+          causeCategory,
+        });
+        await sadaqahFrame?.refetch();
+        onLogComplete?.({
+          type: "volunteering" as any,
+          goalId: goalData.id,
+          date: result.logDate ?? result.date ?? selectedDate,
+          amount: String(result.amount ?? displayHours),
+          startTime: result.startTime ?? startTime,
+          durationMinutes: result.durationMinutes ?? durationTotalMinutes,
+          volunteeringCategory: selectedCategory,
+        } as any);
+        resetFlow();
+      } catch {
+        // Toast handled in mutation onError
+      }
+    };
+
+    void run();
+  }, [
+    durationHours,
+    durationMinutes,
+    goalData.id,
+    isLogging,
+    logSadaqah,
+    onLogComplete,
+    resetFlow,
+    sadaqahFrame,
+    selectedCategory,
+    selectedDate,
+    startHour,
+    startMinute,
+    startPeriod,
+  ]);
 
   const handleBack = () => {
-    if (stepIndex > 0) setStepIndex(stepIndex - 1);
+    if (stepIndex === 0) {
+      resetFlow();
+      return;
+    }
+    setIsPeriodDropdownOpen(false);
+    setIsCategoryDropdownOpen(false);
+    setStepIndex((i) => i - 1);
   };
+
+  const isStepValid = (step: VolunteeringStepId) => {
+    switch (step) {
+      case "date":
+      case "category":
+      case "start-time":
+        return true;
+      case "time-spent": {
+        const hours = parseInt(durationHours || "0", 10) || 0;
+        const minutes = parseInt(durationMinutes || "0", 10) || 0;
+        return hours * 60 + minutes >= 1;
+      }
+      default:
+        return true;
+    }
+  };
+
+  const canGoForward =
+    !isLogging && !isLastStep && isStepValid(currentStep);
 
   const handleForward = () => {
-    if (!isLastStep) setStepIndex(stepIndex + 1);
+    if (!canGoForward) return;
+    setIsPeriodDropdownOpen(false);
+    setIsCategoryDropdownOpen(false);
+    setStepIndex((i) => i + 1);
   };
 
-  const handleConfirm = () => {
-    setHasLogged(true);
-    setFlowMode("collapsed");
-    setStepIndex(0);
+  const handleOpenFlow = useCallback(() => {
+    if (!canLog || goalCompleted) return;
+    setFlowMode("active");
+  }, [canLog, goalCompleted]);
 
-    const durationMins =
-      parseInt(durationHours || "0", 10) * 60 + parseInt(durationMinutes || "0", 10);
-
-    onLogComplete?.({
-      date: selectedDate,
-      count: 1,
-      durationMinutes: durationMins,
-      timeOfDay: `${startHour}:${startMinute} ${startPeriod}`,
-      volunteeringCategory: selectedCategory,
-    } as any);
+  const getStepHeader = (step: VolunteeringStepId) => {
+    switch (step) {
+      case "date":
+        return {
+          label: t("progressLogging.whichDay"),
+          icon: <CalendarFlippingIcon size={ms(24)} />,
+        };
+      case "category":
+        return {
+          label: "Select how you volunteered.",
+          icon: (
+            <Volunteeringservicesheart
+              size={ms(20)}
+              colors={Colors.light.white}
+            />
+          ),
+        };
+      case "start-time":
+        return {
+          label: t("progressLogging.enterStartTime"),
+          icon: <WhiteClockIcon size={ms(26)} />,
+        };
+      case "time-spent":
+        return {
+          label: t("progressLogging.enterTimeSpent"),
+          icon: <WhiteTimerIcon size={ms(24)} />,
+        };
+    }
   };
 
-  const renderStepContent = (step: StepType) => {
+  const renderStepContent = (step: VolunteeringStepId) => {
     switch (step) {
       case "date":
         return (
           <DateStep
+            dateLabel={dateLabel}
             selectedDate={selectedDate}
             todayString={todayString}
+            minSelectableDate={minSelectableDate}
+            maxSelectableDate={maxSelectableDate}
             onShiftDate={shiftDate}
             styles={commonStyles}
-            dateLabel={dateLabel}
           />
         );
       case "category":
@@ -202,122 +354,159 @@ export default function VolunteeringLoggingFlow({ goalData, onLogComplete }: Pro
   };
 
   const stepHeader = getStepHeader(currentStep);
+  const durationTotalMinutes =
+    (parseInt(durationHours || "0", 10) || 0) * 60 +
+    (parseInt(durationMinutes || "0", 10) || 0);
+  const canConfirm = isLastStep && !isLogging && durationTotalMinutes > 0;
+  const isDropdownOpen = isPeriodDropdownOpen || isCategoryDropdownOpen;
 
   return (
-    <View style={commonStyles.section}>
-      <Text style={commonStyles.sectionTitle}>{t("progressLogging.myProgress")}</Text>
+    <>
+      {flowMode === "active" && <LoggingBackdrop />}
+      {flowMode === "active" && (
+        <TouchableOpacity
+          style={commonStyles.cancelButton}
+          onPress={resetFlow}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
+        </TouchableOpacity>
+      )}
 
-      <View style={commonStyles.cardAnchor}>
-        {flowMode === "active" && (
-          <Pressable style={commonStyles.backdrop} />
-        )}
-        {flowMode === "active" && (
-          <TouchableOpacity style={commonStyles.cancelButton} onPress={resetFlow} activeOpacity={0.8}>
-            <Ionicons name="close" size={20} color={Colors.light.white} />
-          </TouchableOpacity>
-        )}
+      <View style={commonStyles.section}>
+        <Text style={commonStyles.sectionTitle}>
+          {t("progressLogging.myProgress")}
+        </Text>
 
-        {flowMode === "collapsed" ? (
-          <View style={localStyles.summaryCard}>
-            <View style={localStyles.summaryBody}>
-              <View style={[localStyles.summaryIconCircle]}>
-                <ThreeHeartIcon color={Colors.light.white} size={24} />
-              </View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <View
-                  style={[
-                    localStyles.badge,
-                    badgeStatus.type === "completed"
-                      ? localStyles.badgeCompleted
-                      : localStyles.badgeInProgress,
-                    { alignSelf: "flex-start" },
-                  ]}
-                >
-                  <Text
+        <View style={commonStyles.cardAnchor}>
+          {flowMode === "collapsed" ? (
+            <View style={localStyles.summaryCard}>
+              <View style={localStyles.summaryBody}>
+                <View style={localStyles.summaryIconCircle}>
+                  <VolunteeringServicesFlowCardIcon
+                    size={ms(20)}
+                    color={Colors.light.white}
+                  />
+                </View>
+                <View style={localStyles.summaryTextBlock}>
+                  <View
                     style={[
-                      localStyles.badgeText,
+                      localStyles.badge,
                       badgeStatus.type === "completed"
-                        ? localStyles.badgeTextCompleted
-                        : localStyles.badgeTextInProgress,
+                        ? localStyles.badgeCompleted
+                        : badgeStatus.type === "not-started"
+                          ? localStyles.badgeNotStarted
+                          : localStyles.badgeInProgress,
+                      { alignSelf: "flex-start" },
                     ]}
                   >
-                    {badgeStatus.text}
+                    <Text
+                      style={[
+                        localStyles.badgeText,
+                        badgeStatus.type === "completed"
+                          ? localStyles.badgeTextCompleted
+                          : badgeStatus.type === "not-started"
+                            ? localStyles.badgeTextNotStarted
+                            : localStyles.badgeTextInProgress,
+                      ]}
+                    >
+                      {badgeStatus.text}
+                    </Text>
+                  </View>
+                  <Text style={localStyles.summaryTitle} numberOfLines={2}>
+                    {summaryTitle}
                   </Text>
                 </View>
-                <Text style={[localStyles.summaryTitle]}>
-                  {mockTitle}
-                </Text>
               </View>
-            </View>
 
-            <View style={localStyles.footerRow}>
-              {isCompleted ? (
-                <TouchableOpacity style={localStyles.insightsBtn}>
-                  <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
-                  <Ionicons name="chevron-forward" size={22} color={Colors.light.white} />
+              <View style={localStyles.footerRow}>
+                {showInsights ? (
+                  <TouchableOpacity
+                    style={localStyles.insightsBtn}
+                    onPress={sadaqahFrame?.openInsights}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={ms(22)}
+                      color={Colors.light.white}
+                    />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+
+              {canLog && !goalCompleted ? (
+                <TouchableOpacity
+                  style={localStyles.addButton}
+                  onPress={handleOpenFlow}
+                  activeOpacity={0.8}
+                >
+                  <AddLoggingFlowIcon size={ms(31)} />
                 </TouchableOpacity>
-              ) : (
-                <View style={localStyles.spacer} />
-              )}
-
-              <TouchableOpacity style={localStyles.addButton} onPress={handleOpenFlow} activeOpacity={0.8}>
-                <Ionicons name="add" size={22} color={Colors.light.white} />
-              </TouchableOpacity>
+              ) : null}
             </View>
-          </View>
-        ) : (
-          <View style={commonStyles.flowCardLayer}>
-            <FlowCard
-              headerIcon={stepHeader.icon}
-              headerLabel={stepHeader.label}
-              onBack={handleBack}
-              onForward={handleForward}
-              onConfirm={handleConfirm}
-              canGoForward={!isLastStep}
-                canGoBack={stepIndex > 0}
-              styles={commonStyles}
+          ) : (
+            <View
               style={[
-                commonStyles.inPlaceFlowCard,
-                currentStep === "category" && isCategoryDropdownOpen ? { height: 210 } : {},
+                commonStyles.flowCardLayer,
+                isDropdownOpen && commonStyles.flowCardLayerDropdownOpen,
               ]}
             >
-              {renderStepContent(currentStep)}
-            </FlowCard>
-          </View>
-        )}
+              <FlowCard
+                headerIcon={stepHeader.icon}
+                headerLabel={stepHeader.label}
+                onBack={handleBack}
+                onForward={handleForward}
+                onConfirm={handleConfirm}
+                canGoForward={canGoForward}
+                canGoBack={stepIndex > 0}
+                canConfirm={canConfirm}
+                isConfirmLoading={isLogging}
+                showConfirmButton={isLastStep}
+                styles={commonStyles}
+                style={[
+                  commonStyles.inPlaceFlowCard,
+                  isDropdownOpen && commonStyles.flowCardDropdownOpen,
+                ]}
+                contentStyle={
+                  currentStep === "category"
+                    ? {
+                        justifyContent: "flex-start",
+                        overflow: "visible",
+                        zIndex: 30,
+                      }
+                    : isPeriodDropdownOpen
+                      ? commonStyles.flowContentDropdownOpen
+                      : undefined
+                }
+              >
+                {renderStepContent(currentStep)}
+              </FlowCard>
+            </View>
+          )}
+        </View>
       </View>
-    </View>
+    </>
   );
 }
 
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
+    height: FLOW_CARD_HEIGHT,
+    width: "100%",
+    justifyContent: "space-between",
     position: "relative",
-    overflow: "hidden",
-    height: 145,
-  },
-  summaryBody: {
-    flexDirection: "row",
-    gap: 12,
-    alignItems: "center",
-  },
-  summaryIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Colors.light.darkgrey,
-    alignItems: "center",
-    justifyContent: "center",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: -6,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -325,10 +514,14 @@ const localStyles = StyleSheet.create({
   badgeCompleted: {
     backgroundColor: Colors.light.lightgreenbadgecolor,
   },
+  badgeNotStarted: {
+    backgroundColor: Colors.light.paginationInactiveDot,
+  },
   badgeText: {
-    fontFamily: fonts.primary.semiBold,
-    fontSize: 10,
-    fontWeight: "600",
+    fontFamily: fonts.primary.medium,
+    fontSize: ms(12),
+    fontWeight: "500",
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -336,39 +529,57 @@ const localStyles = StyleSheet.create({
   badgeTextCompleted: {
     color: Colors.light.green,
   },
+  badgeTextNotStarted: {
+    color: Colors.light.notStartedTextColor,
+  },
+  summaryBody: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: ms(6),
+  },
+  summaryTextBlock: {
+    flex: 1,
+    gap: ms(9),
+  },
+  summaryIconCircle: {
+    width: ms(36),
+    height: ms(36),
+    borderRadius: ms(18),
+    backgroundColor: Colors.light.selectcategory,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: ms(33),
+  },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
+    fontWeight: "600",
+    lineHeight: ms(18),
+    letterSpacing: 0,
   },
   footerRow: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: "auto" as any,
-    paddingTop: 8,
+    alignItems: "flex-end",
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontSize: 13,
+    fontFamily: fonts.primary.bold,
+    fontSize: ms(14),
     fontWeight: "700",
-    letterSpacing: 0.5,
   },
-  spacer: { flex: 1 },
   addButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: Colors.light.white,
+    position: "absolute",
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: "auto" as any,
   },
 });

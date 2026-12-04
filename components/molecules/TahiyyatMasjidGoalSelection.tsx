@@ -1,14 +1,12 @@
-import React, { useState } from "react";
+import React from "react";
 import { useGoalSelectionOpenState } from "@/hooks/useGoalSelectionOpenState";
+import { useDiscardUnsavedOnCollapse } from "@/hooks/useDiscardUnsavedOnCollapse";
 import {
   StyleSheet,
   Text,
   View,
-  TouchableOpacity,
   LayoutAnimation,
-  Platform,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { Colors } from "../../constants/theme";
 import { fonts } from "../../assets/fonts";
 import CustomSlider from "../atoms/CustomSlider";
@@ -18,24 +16,30 @@ import { useLocaleNumber } from "../../hooks/useLocaleNumber";
 import { globalStyles } from "@/src/globalstyles/globalstyles";
 import { GoalSelectionOpenCloseButton } from "./GoalSelectionOpenCloseButton";
 import { Divider } from "../atoms/Divider";
+import { ms } from "@/src/utils/responsive";
 
 export default function TahiyyatMasjidGoalSelection({
   onSave,
   initialValue = 1,
   isSaving = false,
   openOnMount = false,
+  collapseSignal = 0,
   onInputFocus,
+  initiallySaved = false,
 }: {
   onSave?: (value: number, onDone?: () => void, onFail?: () => void) => void;
   isSaving?: boolean;
   openOnMount?: boolean;
-  onInputFocus?: () => void;
+  collapseSignal?: number;
+  onInputFocus?: (layout?: { windowY: number; inputHeight: number }) => void;
   initialValue?: number;
+  initiallySaved?: boolean;
 }) {
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
-  const [sliderValue, setSliderValue] = useState(initialValue);
-  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus);
+  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus, collapseSignal);
+  const [sliderValue, setSliderValue, commitSaved] =
+    useDiscardUnsavedOnCollapse(isOpen, initialValue);
 
   const toggleDropdown = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -71,19 +75,22 @@ export default function TahiyyatMasjidGoalSelection({
             <GoalSelectionSaveButton
               text={t("prayerGoals.save").toLocaleUpperCase()}
               onPress={(markSaved, markFailed) => {
-                const handleSaved = () => {
-                  markSaved?.();
-                  setTimeout(() => {
-                    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                    setIsOpen(false);
-                  }, 2000);
-                };
-                onSave?.(sliderValue, handleSaved, markFailed);
+                const toSave = sliderValue;
+                onSave?.(
+                  toSave,
+                  () => {
+                    commitSaved(toSave);
+                    markSaved();
+                  },
+                  markFailed,
+                );
               }}
               isLoading={isSaving}
               disabled={isSaving}
               style={styles.saveButton}
               textStyle={styles.saveButtonText}
+              initiallySaved={initiallySaved}
+              valueKey={sliderValue}
             />
           </View>
         </View>
@@ -94,17 +101,18 @@ export default function TahiyyatMasjidGoalSelection({
 
 const styles = StyleSheet.create({
   expandedContent: {
-    marginTop: 16,
+    marginTop: ms(16),
     alignItems: "center",
     width: "100%",
-    paddingBottom: 6,
+    paddingBottom: ms(6),
   },
   valueText: {
     color: Colors.light.green,
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
-    marginBottom: 25,
+    marginTop: ms(-9),
+    marginBottom: ms(25),
     textAlign: "center",
   },
   whiteText: {
@@ -112,14 +120,14 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     width: "100%",
-    marginTop: 6,
+    marginTop: ms(2),
     alignItems: "center",
   },
   saveButton: {
     width: "100%",
   },
   saveButtonText: {
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
   },

@@ -137,6 +137,169 @@ export function getQuranGoalTypeForMetric(
   return RECITATION_METRIC_TO_TYPE[metric];
 }
 
+/** Backend quranGoalType → UI metric chip (surah / juz / hizb / completion). */
+export function metricFromQuranGoalType(
+  quranGoalType: string,
+): "surah" | "juz" | "completion" | "hizb" | null {
+  switch (quranGoalType) {
+    case "MEMORIZATION_SURAH":
+    case "RECITATION_SURAH":
+      return "surah";
+    case "MEMORIZATION_JUZ":
+    case "RECITATION_JUZ":
+      return "juz";
+    case "MEMORIZATION_HIZB":
+      return "hizb";
+    case "RECITATION_COMPLETION":
+      return "completion";
+    default:
+      return null;
+  }
+}
+
+/**
+ * API goal rows that actually have saved items/targets → metric chips with a tick.
+ * Active-but-empty rows (toggle ON, nothing saved yet) must stay as plus.
+ */
+export function savedMetricsFromApiGoals(
+  apiGoals:
+    | Array<{
+        quranGoalType: string;
+        isActive?: boolean;
+        targetValue?: number | string | null;
+        items?: unknown[] | null;
+      }>
+    | null
+    | undefined,
+): Array<"surah" | "juz" | "completion" | "hizb"> {
+  if (!Array.isArray(apiGoals)) return [];
+  const metrics: Array<"surah" | "juz" | "completion" | "hizb"> = [];
+  for (const goal of apiGoals) {
+    if (goal?.isActive === false) continue;
+    const hasItems = Array.isArray(goal.items) && goal.items.length > 0;
+    const target = Number(goal.targetValue ?? 0);
+    const hasTarget = Number.isFinite(target) && target > 0;
+    if (!hasItems && !hasTarget) continue;
+    const metric = metricFromQuranGoalType(goal.quranGoalType);
+    if (metric && !metrics.includes(metric)) metrics.push(metric);
+  }
+  return metrics;
+}
+
+/** Whether a lifted metric value is complete enough to include in a bulk save. */
+export function isQuranMetricValueConfigured(
+  metric: "surah" | "juz" | "completion" | "hizb",
+  value: unknown,
+): boolean {
+  if (value == null) return false;
+  if (metric === "surah") {
+    const selected = (value as { selectedSurahs?: number[] }).selectedSurahs;
+    return Array.isArray(selected) && selected.length > 0;
+  }
+  if (metric === "hizb") {
+    const selected = (value as { selectedHizbs?: number[] }).selectedHizbs;
+    return Array.isArray(selected) && selected.length > 0;
+  }
+  if (metric === "juz") {
+    const juz = value as {
+      selectedJuzs?: number[];
+      start?: number;
+      end?: number;
+    };
+    if (Array.isArray(juz.selectedJuzs) && juz.selectedJuzs.length > 0) {
+      return true;
+    }
+    return Number(juz.start) > 0 || Number(juz.end) > 0;
+  }
+  if (metric === "completion") {
+    if (typeof value === "number") return value > 0;
+    return Number((value as { completion?: number }).completion) > 0;
+  }
+  return false;
+}
+
+/**
+ * Stable compare key for Save dirty-tracking.
+ * Child editors and API seeds use different shapes for the same selection
+ * (e.g. juz `{ start, end }` vs `{ selectedJuzs, start, end }`; surah may
+ * add display-only `surahNames`). Without normalizing, expanding a saved
+ * metric falsely flips SAVED! → Save.
+ */
+export function quranMetricSnapshotCompareKey(
+  metric: "surah" | "juz" | "completion" | "hizb",
+  value: unknown,
+): string {
+  if (value == null) return "";
+  if (metric === "completion") {
+    if (typeof value === "number") return String(value || 0);
+    return String(Number((value as { completion?: number }).completion) || 0);
+  }
+  if (metric === "hizb") {
+    const ids = Array.isArray((value as { selectedHizbs?: number[] }).selectedHizbs)
+      ? [...((value as { selectedHizbs: number[] }).selectedHizbs)]
+          .map(Number)
+          .filter((n) => n > 0)
+          .sort((a, b) => a - b)
+      : [];
+    return ids.join(",");
+  }
+  if (metric === "juz") {
+    const v = value as {
+      selectedJuzs?: number[];
+      start?: number;
+      end?: number;
+    };
+    if (Array.isArray(v.selectedJuzs) && v.selectedJuzs.length > 0) {
+      return [...v.selectedJuzs]
+        .map(Number)
+        .filter((n) => n > 0)
+        .sort((a, b) => a - b)
+        .join(",");
+    }
+    const start = Number(v.start ?? 0);
+    const end = Number(v.end ?? 0);
+    if (start > 0 && end >= start) {
+      return Array.from({ length: end - start + 1 }, (_, i) => start + i).join(
+        ",",
+      );
+    }
+    if (start > 0 || end > 0) return `${start}-${end}`;
+    return "";
+  }
+  if (metric === "surah") {
+    const v = value as {
+      selectedSurahs?: number[];
+      surahSettings?: Record<string | number, unknown>;
+    };
+    const ids = Array.isArray(v.selectedSurahs)
+      ? [...v.selectedSurahs]
+          .map(Number)
+          .filter((n) => n > 0)
+          .sort((a, b) => a - b)
+      : [];
+    const raw = v.surahSettings ?? {};
+    // Normalize cadence so list-seed vs detail / child emits compare equal.
+    const settings: Record<
+      number,
+      { frequency: "daily" | "weekly"; times: number }
+    > = {};
+    for (const id of ids) {
+      const entry = (raw[id] ?? raw[String(id)]) as
+        | { frequency?: string; times?: number | string }
+        | null
+        | undefined;
+      if (entry == null || typeof entry !== "object") continue;
+      const freq = String(entry.frequency ?? "daily").toLowerCase();
+      settings[id] = {
+        frequency: freq === "weekly" || freq === "week" ? "weekly" : "daily",
+        times: Number(entry.times ?? 0) || 0,
+      };
+    }
+    return JSON.stringify({ selectedSurahs: ids, surahSettings: settings });
+  }
+  return JSON.stringify(value);
+}
+
 /** Exact detail payload from GET quran-goals/:quranGoalType */
 export type QuranGoalDetailItem = {
   itemType: "SURAH" | "JUZ" | "HIZB" | string;
@@ -146,6 +309,8 @@ export type QuranGoalDetailItem = {
   verseEnd?: number | null;
   targetCount?: number | null;
   completedCount?: number | null;
+  /** Ayahs covered by this juz/hizb/surah item (RECITATION_JUZ). */
+  totalVerses?: number | null;
   status?: string | null;
   /** Per-item cadence echoed from config (RECITATION_SURAH). */
   frequency?: string | null;
@@ -245,10 +410,11 @@ export function mapSurahOptionsFromReference(
       row.verses,
     );
     const verses = verseCount != null ? `(${verseCount} verses)` : undefined;
+    // Transliteration only — verse count is shown separately (not English gloss).
     const label =
-      translit && english
-        ? `${translit} (${english})`
-        : translit ?? english ?? pickString(row.nameArabic) ?? `Surah ${id}`;
+      stripEnglishParenthetical(
+        translit ?? english ?? pickString(row.nameArabic) ?? `Surah ${id}`,
+      ) || `Surah ${id}`;
     options.push({
       id,
       surahName: label,
@@ -652,6 +818,7 @@ export function getHoursFromDetail(
   detail: QuranGoalDetail | null | undefined,
 ): number {
   if (!detail) return 0;
+  if (detail.isActive === false) return 0;
   if (String(detail.trackingMetric).toUpperCase() !== "HOURS") return 0;
   const n = Number(detail.targetValue ?? 0);
   return Number.isFinite(n) ? n : 0;
@@ -659,12 +826,80 @@ export function getHoursFromDetail(
 
 /** Completion goals store the value in targetValue */
 export function getCompletionFromDetail(
-  detail: QuranGoalDetail | null | undefined,
+  detail:
+    | (Partial<QuranGoalDetail> & {
+        quranGoalType?: string;
+        completionTarget?: number | string;
+      })
+    | null
+    | undefined,
 ): number {
   if (!detail) return 0;
-  if (String(detail.trackingMetric).toUpperCase() !== "COMPLETION") return 0;
-  const n = Number(detail.targetValue ?? 0);
+  const tracking = String(detail.trackingMetric ?? "").toUpperCase();
+  const type = String(detail.quranGoalType ?? "").toUpperCase();
+  const looksLikeCompletion =
+    tracking === "COMPLETION" || type.includes("COMPLETION");
+  if (tracking && !looksLikeCompletion) return 0;
+  if (!tracking && !looksLikeCompletion) return 0;
+  const n = Number(detail.targetValue ?? detail.completionTarget ?? 0);
   return Number.isFinite(n) ? n : 0;
+}
+
+/** Build a local metric value snapshot from a list/detail API goal row. */
+export function metricValueFromApiGoal(
+  metric: "surah" | "juz" | "completion" | "hizb",
+  goal:
+    | (Partial<QuranGoalDetail> & {
+        quranGoalType?: string;
+        items?: QuranGoalDetailItem[] | null;
+        targetValue?: number | string | null;
+      })
+    | null
+    | undefined,
+): unknown | null {
+  if (!goal) return null;
+  if (metric === "surah") {
+    const selectedSurahs = getSelectedSurahIdsFromDetail(goal as QuranGoalDetail);
+    if (selectedSurahs.length === 0) return null;
+    return {
+      selectedSurahs,
+      surahSettings: getSurahSettingsFromDetail(goal as QuranGoalDetail),
+      surahNames: getSurahNamesFromDetail(goal as QuranGoalDetail),
+    };
+  }
+  if (metric === "hizb") {
+    const selectedHizbs = getSelectedHizbIdsFromDetail(goal as QuranGoalDetail);
+    if (selectedHizbs.length === 0) return null;
+    return { selectedHizbs };
+  }
+  if (metric === "juz") {
+    const selectedJuzs = getSelectedJuzIdsFromDetail(goal as QuranGoalDetail);
+    if (selectedJuzs.length === 0) return null;
+    return {
+      selectedJuzs,
+      start: Math.min(...selectedJuzs),
+      end: Math.max(...selectedJuzs),
+    };
+  }
+  if (metric === "completion") {
+    const completion = getCompletionFromDetail(goal);
+    return completion > 0 ? completion : null;
+  }
+  return null;
+}
+
+export function findApiGoalForMetric(
+  apiGoals: Array<{ quranGoalType: string }> | null | undefined,
+  variant: "memorization" | "others" | "recitation",
+  metric: "surah" | "juz" | "completion" | "hizb",
+) {
+  if (!Array.isArray(apiGoals)) return null;
+  const type = getQuranGoalTypeForMetric(
+    variant === "memorization" ? "memorization" : "others",
+    metric,
+  );
+  if (!type) return null;
+  return apiGoals.find((g) => g.quranGoalType === type) ?? null;
 }
 
 export function buildHoursQuranPayload(
@@ -842,6 +1077,39 @@ export function buildBulkQuranGoalsForVariant(
   return goals;
 }
 
+const MULTI_METRIC_KEYS: Record<
+  "recitation" | "memorization",
+  Array<"surah" | "juz" | "completion" | "hizb">
+> = {
+  recitation: ["surah", "juz", "completion"],
+  memorization: ["surah", "juz", "hizb"],
+};
+
+/**
+ * True when every metric for the multi-metric card is present either in the
+ * current local bulk build or already persisted on the API for this card.
+ */
+export function hasAllMultiMetricQuranGoals(
+  variant: "recitation" | "memorization",
+  localMetrics: Record<string, any>,
+  persistedMetrics: Array<"surah" | "juz" | "completion" | "hizb"> | null | undefined,
+): boolean {
+  const required = MULTI_METRIC_KEYS[variant];
+  const localConfigured = new Set<"surah" | "juz" | "completion" | "hizb">();
+  for (const metric of required) {
+    if (buildQuranMetricUpsertPayload(variant, metric, localMetrics)) {
+      localConfigured.add(metric);
+    }
+  }
+  const union = new Set<"surah" | "juz" | "completion" | "hizb">([
+    ...localConfigured,
+    ...(persistedMetrics ?? []).filter((m): m is (typeof required)[number] =>
+      required.includes(m),
+    ),
+  ]);
+  return required.every((m) => union.has(m));
+}
+
 /** Stable display order for Quran cards */
 const QURAN_UI_ORDER = [
   "quran-listening",
@@ -862,8 +1130,9 @@ export type QuranGoalApiItem = {
   quranGoalType: string;
   isActive: boolean;
   trackingMetric?: string;
-  targetValue?: number;
-  completedValue?: number;
+  /** Backend may return number or numeric string */
+  targetValue?: number | string;
+  completedValue?: number | string;
   frequency?: string;
   items?: QuranGoalDetailItem[];
   title?: string;
@@ -923,7 +1192,9 @@ export function hasConfiguredQuranGoal(
 ): boolean {
   if (!item?.apiGoals?.length) return false;
   return item.apiGoals.some((goal) => {
-    if (typeof goal.targetValue === "number" && goal.targetValue > 0) {
+    if (goal.isActive === false) return false;
+    const target = Number(goal.targetValue ?? 0);
+    if (Number.isFinite(target) && target > 0) {
       return true;
     }
     if (Array.isArray(goal.items) && goal.items.length > 0) {

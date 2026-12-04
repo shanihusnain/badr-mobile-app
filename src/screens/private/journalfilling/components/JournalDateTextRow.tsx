@@ -3,13 +3,19 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
-import { getMonthShortUpper, getWeekdayShort, parseDateKey } from "../journalFillingDateUtils";
+import {
+  getMonthShortUpper,
+  getWeekdayShort,
+  isYesterday,
+  parseDateKey,
+} from "../journalFillingDateUtils";
 
 type JournalDateTextRowProps = {
   selectedDateKey: string;
   onPressDate: () => void;
   onPressPrevDay: () => void;
   onPressNextDay: () => void;
+  canGoNextDay: boolean;
 };
 
 function JournalDateTextRowComponent({
@@ -17,6 +23,7 @@ function JournalDateTextRowComponent({
   onPressDate,
   onPressPrevDay,
   onPressNextDay,
+  canGoNextDay,
 }: JournalDateTextRowProps) {
   const selectedDate = useMemo(
     () => parseDateKey(selectedDateKey),
@@ -24,10 +31,12 @@ function JournalDateTextRowComponent({
   );
 
   const label = useMemo(() => {
-    const weekday = getWeekdayShort(selectedDate).toUpperCase();
+    if (isYesterday(selectedDate, new Date())) return "YESTERDAY";
+
+    const dayLabel = getWeekdayShort(selectedDate).toUpperCase();
     const month = getMonthShortUpper(selectedDate);
     const day = selectedDate.getDate();
-    return `${weekday}, ${month} ${day}`;
+    return `${dayLabel}, ${month} ${day}`;
   }, [selectedDate]);
 
   return (
@@ -54,6 +63,7 @@ function JournalDateTextRowComponent({
 
       <Pressable
         onPress={onPressNextDay}
+        disabled={!canGoNextDay}
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel="Next day"
@@ -62,7 +72,9 @@ function JournalDateTextRowComponent({
         <Feather
           name="chevron-right"
           size={18}
-          color={Colors.light.white}
+          color={
+            canGoNextDay ? Colors.light.white : Colors.light.dullWhiteOpacity
+          }
         />
       </Pressable>
     </View>
@@ -73,20 +85,22 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
+    gap: 4,
     paddingTop: 8,
     paddingBottom: 6,
   },
   arrowBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
   centerBtn: {
-    flex: 1,
     alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 2,
   },
   dateText: {
     color: Colors.light.white,
@@ -98,4 +112,3 @@ const styles = StyleSheet.create({
 });
 
 export const JournalDateTextRow = memo(JournalDateTextRowComponent);
-

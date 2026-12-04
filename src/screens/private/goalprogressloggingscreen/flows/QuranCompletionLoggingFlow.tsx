@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -16,7 +16,10 @@ import { FlowCard } from "../components/FlowCard";
 import { CompletionTypeStep } from "../components/CompletionTypeStep";
 import { JuzRangeStep } from "../components/JuzRangeStep";
 import { JuzStepper } from "../components/JuzStepper";
-import { QuranAyatRangeSlider } from "../components/QuranAyatRangeSlider";
+import {
+  getDefaultEndAyat,
+  QuranAyatRangeSlider,
+} from "../components/QuranAyatRangeSlider";
 import { styles } from "../components/DailyProgressLogging.styles";
 import {
   CalendarFlippingIcon,
@@ -31,6 +34,7 @@ import {
   getJuzVerseMetadata,
 } from "../quranJuzVerseMap";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
+import { useWeeklyBrowseDispatch } from "../weeklyBrowseFrameContext";
 import {
   getQuranFrameCompletionProgress,
   getQuranFrameCompletionResumeCursor,
@@ -57,7 +61,15 @@ import {
   type QuranCompletionStepId,
 } from "../quranRecitationCompletionTarget";
 import type { QuranCompletionLogEntry } from "../types";
-import { getCurrentCompletionNumber } from "../quranRecitationCompletionData";
+import {
+  appendCompletionLog,
+  buildCompletionLogRecordFromEntry,
+  clearCompletionLogs,
+  getCurrentCompletionNumber,
+  getLocalCompletionLoggedJuz,
+} from "../quranRecitationCompletionData";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type FlowMode = "collapsed" | "active";
 
@@ -95,6 +107,7 @@ export default function QuranCompletionLoggingFlow({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
+  const browseDispatch = useWeeklyBrowseDispatch();
   const { mutateAsync: logRecitationCompletion, isPending: isLogging } =
     useLogQuranRecitationCompletionGoal();
 
@@ -104,7 +117,10 @@ export default function QuranCompletionLoggingFlow({
     return getQuranFrameCompletionProgress(frame);
   }, [quranFrame?.frame]);
 
-  const resumeCursor = useMemo((): CompletionResumeCursor => {
+  /** Bumps when optimistic local logs are appended or cleared. */
+  const [localLogTick, setLocalLogTick] = useState(0);
+
+  const frameResume = useMemo((): CompletionResumeCursor => {
     const frame = quranFrame?.frame;
     if (frame) {
       return getQuranFrameCompletionResumeCursor(
@@ -121,6 +137,72 @@ export default function QuranCompletionLoggingFlow({
     quranFrame?.completionCycleFrames,
     quranFrame?.frame,
   ]);
+
+  // Match Recitation by Juz: keep session-local completion exclusions in memory
+  // so a juz already logged in this flow remains unavailable on re-entry, even
+  // before the frame catches up with the API response.
+  const resumeCursor = useMemo((): CompletionResumeCursor => {
+    const fromFrame = frameResume;
+    // Optimistic only — cleared on refetch. Durable exclusions come from frame.
+    // Scope by open Khatm so C1/C2 locals do not poison C3+.
+    const openCompletion =
+      frameProgress != null
+        ? getCurrentCompletionNumber({
+            targetCompletions: frameProgress.targetCompletions,
+            completedCompletions: frameProgress.completedCompletions,
+          })
+        : null;
+    const local = getLocalCompletionLoggedJuz({
+      completionNumber: openCompletion,
+    });
+    if (
+      local.fullyLogged.length === 0 &&
+      local.openPartialJuz.length === 0
+    ) {
+      return fromFrame;
+    }
+
+    const excludedJuz = [
+      ...new Set([...fromFrame.excludedJuz, ...local.fullyLogged]),
+    ].sort((a, b) => a - b);
+    const fullExcludedJuz = [
+      ...new Set([...fromFrame.fullExcludedJuz, ...local.fullExcludedJuz]),
+    ].sort((a, b) => a - b);
+    const openPartialMinAyatByJuz = {
+      ...fromFrame.openPartialMinAyatByJuz,
+      ...local.openPartialMinAyatByJuz,
+    };
+    const openPartialJuz =
+      local.openPartialJuz.length > 0
+        ? local.openPartialJuz[local.openPartialJuz.length - 1]
+        : fromFrame.openPartialJuz;
+
+    const nextFull = snapJuzOffExcluded(
+      MIN_JUZ,
+      MIN_JUZ,
+      MAX_JUZ,
+      fullExcludedJuz,
+    );
+    const nextPartial = snapJuzOffExcluded(
+      MIN_JUZ,
+      MIN_JUZ,
+      MAX_JUZ,
+      excludedJuz,
+    );
+
+    return {
+      minFullStartJuz: fullExcludedJuz.length >= MAX_JUZ ? MAX_JUZ + 1 : nextFull,
+      minPartialJuz: excludedJuz.length >= MAX_JUZ ? MAX_JUZ + 1 : nextPartial,
+      minStartAyat:
+        openPartialJuz != null
+          ? openPartialMinAyatByJuz[openPartialJuz] ?? fromFrame.minStartAyat
+          : fromFrame.minStartAyat,
+      excludedJuz,
+      fullExcludedJuz,
+      openPartialJuz,
+      openPartialMinAyatByJuz,
+    };
+  }, [frameProgress, frameResume, localLogTick]);
 
   const flowDefinition = useMemo(() => {
     const base = getQuranCompletionFlowDefinition(goalData.id);
@@ -172,7 +254,9 @@ export default function QuranCompletionLoggingFlow({
   const [fullEndJuz, setFullEndJuz] = useState(resumeCursor.minFullStartJuz);
   const [partialJuz, setPartialJuz] = useState(resumeCursor.minPartialJuz);
   const [startAyat, setStartAyat] = useState(resumeCursor.minStartAyat);
-  const [endAyat, setEndAyat] = useState(resumeCursor.minStartAyat);
+  const [endAyat, setEndAyat] = useState(() =>
+    getDefaultEndAyat(resumeCursor.minStartAyat, resumeCursor.minStartAyat + 1),
+  );
   const [fullDuration, setFullDuration] = useState<CompletionDurationValue>(
     createDefaultDuration(),
   );
@@ -189,10 +273,9 @@ export default function QuranCompletionLoggingFlow({
   }, [quranFrame?.frame, selectedDate]);
 
   useEffect(() => {
-    if (selectedDateWeekNumber == null || !quranFrame) return;
-    if (quranFrame.weekNumber === selectedDateWeekNumber) return;
-    quranFrame.setWeekNumber(selectedDateWeekNumber);
-  }, [quranFrame, selectedDateWeekNumber]);
+    if (selectedDateWeekNumber == null || !browseDispatch) return;
+    browseDispatch.setWeekNumber(selectedDateWeekNumber);
+  }, [browseDispatch, selectedDateWeekNumber]);
 
   const steps = useMemo(
     () => buildCompletionSteps(committedCompletionType),
@@ -240,20 +323,45 @@ export default function QuranCompletionLoggingFlow({
     setStepIndex((index) => Math.min(index, Math.max(steps.length - 1, 0)));
   }, [steps.length]);
 
-  // Seed / clamp steppers whenever frame resume cursor advances.
+  // Seed / clamp steppers whenever exclusions advance (same as Juz).
+  // Fresh Khatm (empty exclusions after C1) reseeds to resume mins so a stale
+  // J30 does not stick on C2; otherwise only snap the current value off blocks.
   useEffect(() => {
     const fullExcluded = resumeCursor.fullExcludedJuz;
     const partialExcluded = resumeCursor.excludedJuz;
-    setFullStartJuz((prev) =>
-      snapJuzOffExcluded(prev, MIN_JUZ, MAX_JUZ, fullExcluded),
-    );
-    setFullEndJuz((prev) =>
-      snapJuzOffExcluded(prev, MIN_JUZ, MAX_JUZ, fullExcluded),
-    );
-    setPartialJuz((prev) =>
-      snapJuzOffExcluded(prev, MIN_JUZ, MAX_JUZ, partialExcluded),
-    );
-  }, [resumeCursor.excludedJuz, resumeCursor.fullExcludedJuz]);
+    const minFull = resumeCursor.minFullStartJuz;
+    const freshFullAttempt = fullExcluded.length === 0;
+    const freshPartialAttempt = partialExcluded.length === 0;
+
+    setFullStartJuz((prev) => {
+      const seed =
+        freshFullAttempt || fullExcluded.includes(prev) || prev < MIN_JUZ
+          ? minFull
+          : prev;
+      return snapJuzOffExcluded(seed, MIN_JUZ, MAX_JUZ, fullExcluded);
+    });
+    setFullEndJuz((prev) => {
+      const seed =
+        freshFullAttempt || fullExcluded.includes(prev) || prev < MIN_JUZ
+          ? minFull
+          : prev;
+      return snapJuzOffExcluded(seed, MIN_JUZ, MAX_JUZ, fullExcluded);
+    });
+    setPartialJuz((prev) => {
+      const seed =
+        freshPartialAttempt ||
+        partialExcluded.includes(prev) ||
+        prev < minPartialJuz
+          ? minPartialJuz
+          : prev;
+      return snapJuzOffExcluded(seed, minPartialJuz, MAX_JUZ, partialExcluded);
+    });
+  }, [
+    minPartialJuz,
+    resumeCursor.excludedJuz,
+    resumeCursor.fullExcludedJuz,
+    resumeCursor.minFullStartJuz,
+  ]);
 
   useEffect(() => {
     const maxAyat =
@@ -262,11 +370,7 @@ export default function QuranCompletionLoggingFlow({
         : Math.max(minAyatStart, 1);
     const nextStart = Math.min(Math.max(minAyatStart, 1), maxAyat);
     setStartAyat(nextStart);
-    setEndAyat(
-      minAyatStart > 1
-        ? maxAyat
-        : Math.min(Math.max(nextStart, 1), maxAyat),
-    );
+    setEndAyat(getDefaultEndAyat(nextStart, maxAyat));
   }, [partialJuz, minAyatStart, partialJuzVerseCount]);
 
   useEffect(() => {
@@ -299,14 +403,31 @@ export default function QuranCompletionLoggingFlow({
     setIsPeriodDropdownOpen(false);
     setCompletionType("full");
     setCommittedCompletionType("full");
-    setFullStartJuz(resumeCursor.minFullStartJuz);
-    setFullEndJuz(resumeCursor.minFullStartJuz);
-    setPartialJuz(resumeCursor.minPartialJuz);
+    const nextFull = snapJuzOffExcluded(
+      MIN_JUZ,
+      MIN_JUZ,
+      MAX_JUZ,
+      resumeCursor.fullExcludedJuz,
+    );
+    const nextPartial = snapJuzOffExcluded(
+      MIN_JUZ,
+      MIN_JUZ,
+      MAX_JUZ,
+      resumeCursor.excludedJuz,
+    );
+    setFullStartJuz(nextFull);
+    setFullEndJuz(nextFull);
+    setPartialJuz(nextPartial);
     setStartAyat(resumeCursor.minStartAyat);
-    setEndAyat(resumeCursor.minStartAyat);
+    setEndAyat(
+      getDefaultEndAyat(
+        resumeCursor.minStartAyat,
+        partialJuzVerseCount || resumeCursor.minStartAyat,
+      ),
+    );
     setFullDuration(createDefaultDuration());
     setPartialDuration(createDefaultDuration());
-  }, [resumeCursor, setFlowMode]);
+  }, [partialJuzVerseCount, resumeCursor, setFlowMode]);
 
   const currentStep = steps[stepIndex];
   const isLastStep = stepIndex === steps.length - 1;
@@ -321,11 +442,17 @@ export default function QuranCompletionLoggingFlow({
         case "completionType":
           return isValidCompletionType(completionType);
         case "fullJuzRange":
-          return isValidCompletionFullJuzRange(
-            fullStartJuz,
-            fullEndJuz,
-            MIN_JUZ,
-            resumeCursor.fullExcludedJuz,
+          // Same as Juz: any range in 1–30 that does not include excluded juz.
+          return (
+            isValidCompletionFullJuzRange(
+              fullStartJuz,
+              fullEndJuz,
+              MIN_JUZ,
+              resumeCursor.fullExcludedJuz,
+            ) &&
+            !resumeCursor.fullExcludedJuz.some(
+              (juz) => juz >= fullStartJuz && juz <= fullEndJuz,
+            )
           );
         case "partialJuz":
           return (
@@ -370,6 +497,7 @@ export default function QuranCompletionLoggingFlow({
       partialJuzVerseCount,
       resumeCursor.excludedJuz,
       resumeCursor.fullExcludedJuz,
+      resumeCursor.minFullStartJuz,
       selectedDate,
       startAyat,
       startHour,
@@ -508,11 +636,16 @@ export default function QuranCompletionLoggingFlow({
       }
 
       try {
+        // Optimistic hide until frame refetch finishes (then locals are cleared).
+        appendCompletionLog(buildCompletionLogRecordFromEntry(entry));
+        setLocalLogTick((tick) => tick + 1);
         await logRecitationCompletion(payload);
         await quranFrame?.refetch();
         onLogComplete?.(entry);
         resetFlow();
       } catch {
+        clearCompletionLogs();
+        setLocalLogTick((tick) => tick + 1);
         // Mutation onError already shows toast.
       }
     };
@@ -524,39 +657,39 @@ export default function QuranCompletionLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "completionType":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.completionTypeSelectTitle", {
             completion: formatNumber(currentCompletion),
           }),
         };
       case "fullJuzRange":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectFullJuz"),
         };
       case "partialJuz":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectPartialJuz"),
         };
       case "ayatRange":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectAyatRange"),
         };
       case "timeSpentFull":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label:
             committedCompletionType === "both"
               ? t("progressLogging.enterTimeSpentFullJuz")
@@ -564,7 +697,7 @@ export default function QuranCompletionLoggingFlow({
         };
       case "timeSpentPartial":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label:
             committedCompletionType === "partial"
               ? t("progressLogging.enterTimeSpent")
@@ -615,18 +748,20 @@ export default function QuranCompletionLoggingFlow({
             onChangeStartJuz={setFullStartJuz}
             onChangeEndJuz={setFullEndJuz}
             styles={styles}
+            // Same as Juz: full goal span; already-logged juz are skipped.
             minJuz={MIN_JUZ}
             maxJuz={MAX_JUZ}
+            // Fully logged + open partals — cannot re-select as Full.
             excludedJuz={resumeCursor.fullExcludedJuz}
           />
         );
       case "partialJuz":
         return (
-          <View style={{ marginTop: 20, width: "100%", gap: 2 }}>
+          <View style={{ marginTop: ms(20), width: "100%", gap: ms(2) }}>
             <View style={{ alignItems: "center" }}>
               <JuzStepper
                 value={partialJuz}
-                min={MIN_JUZ}
+                min={minPartialJuz}
                 max={MAX_JUZ}
                 // Fully logged only — open partals stay selectable to continue.
                 excluded={resumeCursor.excludedJuz}
@@ -641,9 +776,9 @@ export default function QuranCompletionLoggingFlow({
               style={{
                 width: "100%",
                 color: Colors.light.white,
-                fontSize: 9.5,
-                lineHeight: 14,
-                minHeight: 28,
+                fontSize: ms(9.5),
+                lineHeight: ms(14),
+                minHeight: ms(28),
                 fontFamily: fonts.primary.medium,
                 fontWeight: "500",
                 textAlign: "center",
@@ -723,7 +858,8 @@ export default function QuranCompletionLoggingFlow({
         canGoForward={canGoForward}
                 canGoBack={stepIndex > 0}
         canConfirm={canConfirm}
-        styles={styles}
+        isConfirmLoading={isLogging}
+                styles={styles}
         style={styles.inPlaceFlowCard}
         contentStyle={
           isAyahRangeStep ? styles.flowContentAyahRange : undefined
@@ -743,14 +879,14 @@ export default function QuranCompletionLoggingFlow({
 
   const flowLayer = (
     <>
-      {showOverlay && <Pressable style={styles.backdrop} />}
+      {showOverlay && <LoggingBackdrop />}
       {showOverlay && (
         <TouchableOpacity
           style={styles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -766,7 +902,7 @@ export default function QuranCompletionLoggingFlow({
             <View style={styles.summaryIconCircle}>
               <MaterialCommunityIcons
                 name="book-open-page-variant"
-                size={20}
+                size={ms(20)}
                 color={Colors.light.white}
               />
             </View>
@@ -797,7 +933,7 @@ export default function QuranCompletionLoggingFlow({
             onPress={() => setFlowMode("active")}
             activeOpacity={0.8}
           >
-            <Ionicons name="add" size={22} color={Colors.light.white} />
+            <Ionicons name="add" size={ms(22)} color={Colors.light.white} />
           </TouchableOpacity>
         </View>
       ) : (

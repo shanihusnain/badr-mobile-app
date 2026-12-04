@@ -3,29 +3,33 @@ import { Colors } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import {
-  MY_TEAMS_INITIAL_VISIBLE,
-  type MyTeam,
-} from "../myTeamsMockData";
+import { MY_TEAMS_INITIAL_VISIBLE, type MyTeam } from "../myTeamsMockData";
 import { MyTeamCard } from "./MyTeamCard";
 
 type MyTeamsListProps = {
   teams: MyTeam[];
+  /** How many teams to show before "SHOW MORE". Falls back to mock default. */
+  visibleTeamCount?: number;
   onTeamPress?: (team: MyTeam) => void;
+  onRankPress?: (team: MyTeam) => void;
 };
 
-export function MyTeamsList({ teams, onTeamPress }: MyTeamsListProps) {
+export function MyTeamsList({
+  teams,
+  visibleTeamCount = MY_TEAMS_INITIAL_VISIBLE,
+  onTeamPress,
+  onRankPress,
+}: MyTeamsListProps) {
   const [showAll, setShowAll] = useState(false);
-
+  const initialVisible = Math.max(1, visibleTeamCount);
   const visibleTeams = useMemo(() => {
-    if (showAll || teams.length <= MY_TEAMS_INITIAL_VISIBLE) {
+    if (showAll || teams.length <= initialVisible) {
       return teams;
     }
-    return teams.slice(0, MY_TEAMS_INITIAL_VISIBLE);
-  }, [showAll, teams]);
+    return teams.slice(0, initialVisible);
+  }, [initialVisible, showAll, teams]);
 
-  const canShowMore =
-    !showAll && teams.length > MY_TEAMS_INITIAL_VISIBLE;
+  const canShowMore = !showAll && teams.length > initialVisible;
 
   if (teams.length === 0) return null;
 
@@ -37,6 +41,7 @@ export function MyTeamsList({ teams, onTeamPress }: MyTeamsListProps) {
           key={team.id}
           team={team}
           onPress={onTeamPress}
+          onRankPress={onRankPress}
         />
       ))}
       {canShowMore ? (
@@ -45,11 +50,7 @@ export function MyTeamsList({ teams, onTeamPress }: MyTeamsListProps) {
           onPress={() => setShowAll(true)}
         >
           <Text style={styles.showMoreText}>SHOW MORE</Text>
-          <Ionicons
-            name="chevron-down"
-            size={16}
-            color={Colors.light.white}
-          />
+          <Ionicons name="chevron-down" size={16} color={Colors.light.white} />
         </Pressable>
       ) : null}
     </View>

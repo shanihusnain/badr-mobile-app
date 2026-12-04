@@ -18,10 +18,11 @@ import {
   type PointsArray,
 } from "victory-native";
 import { pastAchievementStyles as styles } from "./pastAchievementStyles";
+import { ms } from "@/src/utils/responsive";
 
 const DIMMED_BAR_OPACITY = 0.3;
-const BAR_HIT_WIDTH = 44;
-const BAR_CORNER_RADIUS = 2;
+const BAR_HIT_WIDTH = ms(44);
+const BAR_CORNER_RADIUS = ms(2);
 
 function getInnerPadding(barCount: number): number {
   if (barCount <= 3) return 0.48;
@@ -30,10 +31,10 @@ function getInnerPadding(barCount: number): number {
 }
 
 function getLabelWidth(barCount: number): number {
-  if (barCount <= 3) return 76;
-  if (barCount <= 4) return 62;
-  if (barCount <= 6) return 52;
-  return 48;
+  if (barCount <= 3) return ms(76);
+  if (barCount <= 4) return ms(62);
+  if (barCount <= 6) return ms(52);
+  return ms(48);
 }
 
 function getClampedLabelLeft(
@@ -188,7 +189,7 @@ function ChartStackedBars({
       colors={barColors}
       barCount={barCount}
       innerPadding={getInnerPadding(barCount)}
-      barWidth={30}
+      barWidth={ms(30)}
       barOptions={({ datumIndex, isBottom, isTop }) => ({
         opacity: getBarOpacity(datumIndex, selectedBarIndex),
         roundedCorners: getBarRoundedCorners(isBottom, isTop),
@@ -220,7 +221,7 @@ function BarConnectorLine({
 
   const chartHeight = chartBounds.bottom - chartBounds.top;
   const LINE_COLOR = Colors.light.barlinecolor;
-  const DOT_RADIUS = 4;
+  const DOT_RADIUS = ms(4);
 
   // Collect (x, y) points — line tracks `lineValue` (nights) or completed bar level
   const points: { x: number; y: number; value: number }[] = barCenterXs.map(
@@ -237,12 +238,13 @@ function BarConnectorLine({
   // No line when every point is empty (no nights / no completed data).
   if (!points.some((point) => point.value > 0)) return null;
 
-  // Build a path connecting all points
-  const linePath = Skia.Path.Make();
+  // Build a path connecting all points (Skia 2.14+: mutable ops via PathBuilder)
+  const lineBuilder = Skia.PathBuilder.Make();
   points.forEach(({ x, y }, i) => {
-    if (i === 0) linePath.moveTo(x, y);
-    else linePath.lineTo(x, y);
+    if (i === 0) lineBuilder.moveTo(x, y);
+    else lineBuilder.lineTo(x, y);
   });
+  const linePath = lineBuilder.build();
 
   return (
     <Canvas
@@ -261,7 +263,7 @@ function BarConnectorLine({
         path={linePath}
         color={LINE_COLOR}
         style="stroke"
-        strokeWidth={1.5}
+        strokeWidth={ms(1.5)}
         strokeCap="round"
         strokeJoin="round"
         opacity={selectedBarIndex !== null ? DIMMED_BAR_OPACITY : 1}
@@ -359,7 +361,7 @@ function BarValueLabels({
 
         const labelHeight = item.hours;
         const barTop =
-          chartBounds.bottom - (labelHeight / yMax) * chartHeight - 20;
+          chartBounds.bottom - (labelHeight / yMax) * chartHeight - ms(20);
         const isSelected = selectedBarIndex === index;
         const isDimmed =
           selectedBarIndex !== null && selectedBarIndex !== index;
@@ -440,7 +442,7 @@ export function QuranHoursPastAchievementChartBlock({
 
   const axisFont = useFont(
     require("@/assets/fonts/SF-Pro-Text-Regular.otf"),
-    10,
+    ms(10),
   );
 
   const syncBarLabelPositions = useCallback((xs: number[]) => {
@@ -501,9 +503,10 @@ export function QuranHoursPastAchievementChartBlock({
               data={plotChartData}
               xKey="xLabel"
               yKeys={["completedHours", "incompleteHours"]}
+              orientation="vertical"
               domain={{ y: [0, yMax] }}
-              padding={{ left: 0, right: 10, top: 22, bottom: 4 }}
-              domainPadding={{ left: 48, right: 28, top: 10 }}
+              padding={{ left: 0, right: ms(10), top: ms(22), bottom: ms(4) }}
+              domainPadding={{ left: ms(48), right: ms(28), top: ms(10) }}
               xAxis={{
                 font: axisFont,
                 formatXLabel: () => "",
@@ -623,9 +626,9 @@ export function QuranHoursPastAchievementChartBlock({
       ) : null}
 
       {showPagination && isPrayerGoal && selectedBarIndex !== null ? (
-        <View style={{ marginTop: 3, paddingHorizontal: 8 }}>
+        <View style={{ marginTop: ms(3), paddingHorizontal: ms(8) }}>
           <View
-            style={[styles.paginationRow, { marginTop: 0, marginBottom: 24 }]}
+            style={[styles.paginationRow, { marginTop: 0, marginBottom: ms(24) }]}
           >
             {Array.from({ length: chartData.length }, (_, index) => (
               <View

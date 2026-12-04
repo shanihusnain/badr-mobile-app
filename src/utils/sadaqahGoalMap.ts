@@ -72,9 +72,58 @@ export type SadaqahGoalListItem = SadaqahGoalApiItem & {
   image?: ImageSourcePropType;
 };
 
+/** Logging screen GoalId → backend sadaqahType */
+export const GOAL_ID_TO_SADAQAH_TYPE: Record<string, string> = {
+  "sadaqah-zakat": "MISSED_ZAKAT",
+  "sadaqah-kafarah": "KAFFARAH",
+  "sadaqah-fidya": "FIDYA",
+  "sadaqah-Lillah": "LILLAH",
+  "sadaqah-jariyah": "SADAQAH_JARIYAH",
+  "sadaqah-volunteering": "VOLUNTEERING",
+};
+
+/** Money-amount logging goals that use the sadaqah frame + currencyCode. */
+export const MONEY_SADAQAH_FRAME_GOAL_IDS = new Set([
+  "sadaqah-zakat",
+  "sadaqah-Lillah",
+  "sadaqah-jariyah",
+]);
+
+/** All sadaqah goals that mount `SadaqahGoalFrameProvider` on the logging screen. */
+export const SADAQAH_FRAME_GOAL_IDS = new Set([
+  ...MONEY_SADAQAH_FRAME_GOAL_IDS,
+  "sadaqah-kafarah",
+  "sadaqah-fidya",
+  "sadaqah-volunteering",
+]);
+
+export function isMoneySadaqahFrameGoalId(
+  goalId: string | null | undefined,
+): boolean {
+  return !!goalId && MONEY_SADAQAH_FRAME_GOAL_IDS.has(goalId);
+}
+
+export function isSadaqahFrameGoalId(
+  goalId: string | null | undefined,
+): boolean {
+  return !!goalId && SADAQAH_FRAME_GOAL_IDS.has(goalId);
+}
+
 export function resolveSadaqahType(goalKey: string): string {
   if (SADAQAH_TYPE_TO_UI_ID[goalKey]) return goalKey;
   return UI_ID_TO_SADAQAH_TYPE[goalKey] ?? goalKey;
+}
+
+/** Logging GoalId (e.g. sadaqah-zakat) → backend enum (MISSED_ZAKAT). */
+export function resolveSadaqahTypeFromGoalId(
+  goalId: string | null | undefined,
+): string | null {
+  if (!goalId) return null;
+  return (
+    GOAL_ID_TO_SADAQAH_TYPE[goalId] ??
+    UI_ID_TO_SADAQAH_TYPE[goalId] ??
+    (SADAQAH_TYPE_TO_UI_ID[goalId] ? goalId : null)
+  );
 }
 
 export function resolveSadaqahUiId(goalKey: string): string {
@@ -86,10 +135,14 @@ export function isSadaqahGoalKey(goalKey: string): boolean {
   return !!SADAQAH_TYPE_TO_UI_ID[goalKey] || !!UI_ID_TO_SADAQAH_TYPE[goalKey];
 }
 
+const SADAQAH_TYPE_ORDER = Object.keys(SADAQAH_TYPE_TO_UI_ID);
+
 export function mapSadaqahGoalsFromApi(
   goals: SadaqahGoalApiItem[] | undefined | null,
 ): SadaqahGoalListItem[] {
   if (!Array.isArray(goals)) return [];
+
+  const rank = new Map(SADAQAH_TYPE_ORDER.map((type, index) => [type, index]));
 
   return goals
     .map((goal) => {
@@ -103,7 +156,12 @@ export function mapSadaqahGoalsFromApi(
         image: SADAQAH_TYPE_IMAGES[goal.sadaqahType],
       };
     })
-    .filter(Boolean) as SadaqahGoalListItem[];
+    .filter(Boolean)
+    .sort((a, b) => {
+      const aRank = rank.get(a!.sadaqahType) ?? Number.MAX_SAFE_INTEGER;
+      const bRank = rank.get(b!.sadaqahType) ?? Number.MAX_SAFE_INTEGER;
+      return aRank - bRank;
+    }) as SadaqahGoalListItem[];
 }
 
 /** True when the sadaqah goal has saved target data (not merely isActive). */
@@ -111,6 +169,7 @@ export function hasConfiguredSadaqahGoal(
   goal: SadaqahGoalApiItem | undefined | null,
 ): boolean {
   if (!goal) return false;
+  if (goal.isActive === false) return false;
   if ((goal.targetAmount ?? 0) > 0) return true;
   if ((goal.kaffarahMealsTarget ?? 0) > 0) return true;
   if ((goal.kaffarahItemsTarget ?? 0) > 0) return true;
@@ -160,13 +219,22 @@ const PREFIX_CURRENCY_SYMBOLS = new Set([
   "RM",
 ]);
 
+/** Symbol for a currency code (`USD` → `$`). Falls back to the code itself. */
+export function getSadaqahCurrencySymbol(
+  currencyCode: string | null | undefined,
+  fallbackCode = "SAR",
+): string {
+  const code = (currencyCode || fallbackCode).trim().toUpperCase();
+  return CURRENCY_SYMBOL_BY_CODE[code] ?? code;
+}
+
 /** Review UI: "$1,000" / "£1,000" / "ر.س 1,000" */
 export function formatReviewCurrencyAmount(
   currencyCode: string | null | undefined,
   amount: number | null | undefined,
 ): string {
   const code = (currencyCode || "SAR").trim().toUpperCase();
-  const symbol = CURRENCY_SYMBOL_BY_CODE[code] ?? code;
+  const symbol = getSadaqahCurrencySymbol(code);
   const numeric = Number(amount) || 0;
   const formatted = Math.round(numeric).toLocaleString("en-US");
 

@@ -1,3 +1,4 @@
+import { ms } from "@/src/utils/responsive";
 import type { ReactNode } from "react";
 
 export type SinglePrayerDayProgress = {
@@ -13,6 +14,8 @@ export type SinglePrayerDayProgress = {
   durationLabel?: string;
   /** When false, long-press delete is disabled for this day. */
   canDelete?: boolean;
+  /** Optional override for today’s chip border (rarely used; fasting uses ring border). */
+  todayChipBorderColor?: string;
 };
 
 export type SinglePrayerDayRingRenderArgs = {
@@ -32,6 +35,8 @@ export type SinglePrayerWeeklyProgressDashboardProps = {
   weekFraction?: string;
   totalPrayersThisWeek?: number;
   streakDays?: number;
+  /** When set, replaces the default "{{count}}-day streak" copy (e.g. week streaks). */
+  streakLabelText?: string | null;
   /**
    * Prayer delta vs the previous week.
    * `null` / omitted on week 1 (no comparison slot). Present from week 2 onward.
@@ -66,11 +71,18 @@ export type SinglePrayerWeeklyProgressDashboardProps = {
    */
   greenActivityCaptions?: boolean;
   /**
+   * When true, only digits in streak / vs-last-week footer copy are bold
+   * (sadaqah dashboards).
+   */
+  boldStatDigitsOnly?: boolean;
+  /**
    * When true, captions use the same colors as the weekday label
    * (selected → white, else → subtext); best day stays green.
    * Used by RECITATION_COMPLETION.
    */
   activityCaptionsMatchDayLabel?: boolean;
+  /** Font size for recitation count captions. */
+  recitationCountFontSize?: number;
   comparisonVariant?:
     | "onTime"
     | "prayers"
@@ -78,7 +90,20 @@ export type SinglePrayerWeeklyProgressDashboardProps = {
     | "quranRecitations"
     | "quranJuz"
     | "quranMemorizations"
-    | "hours";
+    | "quranHours"
+    | "hours"
+    | "fasts";
+  /**
+   * Week-1 only: wrap the motivational quote to ~3 lines and nudge it
+   * slightly away from the streak (no card size change).
+   */
+  compactWeekOneQuote?: boolean;
+  /**
+   * When false, today’s grey rectangular chip behind the day is hidden
+   * (e.g. Mon/Thu fasting — Figma uses the ring’s own round border only).
+   * Default true.
+   */
+  showTodayChip?: boolean;
 };
 
 export const LOADING_WEEK: SinglePrayerDayProgress[] = [
@@ -95,6 +120,6 @@ export const LOADING_WEEK: SinglePrayerDayProgress[] = [
   isLogged: false,
 }));
 
-export const CARD_HORIZONTAL_PADDING = 16;
+export const CARD_HORIZONTAL_PADDING = ms(16);
 export const WRAPPER_WIDTH_RATIO = 0.92;
-export const RING_SIZE_MAX = 24;
+export const RING_SIZE_MAX = ms(24);

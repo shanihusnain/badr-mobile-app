@@ -5,7 +5,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { AddLoggingFlowIcon, QuranMemorizationIcon } from "@/assets/icons";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
-import { quranFrameCycleEnded, quranFrameShowsInsights } from "@/src/utils/quranGoalFrameMap";
+import { quranFrameCycleEnded } from "@/src/utils/quranGoalFrameMap";
 import { GoalData } from "../../home/components/goalsData";
 import QuranMemorisationHizbLoggingFlow from "../flows/QuranMemorisationHizbLoggingFlow";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
@@ -14,6 +14,7 @@ import type { QuranMemorisationHizbLogEntry } from "../types";
 import { FLOW_CARD_HEIGHT, styles } from "./DailyProgressLogging.styles";
 import { resolveQuranGoalCardStatusLabel } from "./resolveQuranGoalCardStatusLabel";
 import { surahGoalStyles } from "./SurahRecitationGoals.styles";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goal: HizbMemorisationGoal;
@@ -43,9 +44,7 @@ export function HizbMemorisationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const showInsights = quranFrame?.frame
-    ? quranFrameShowsInsights(quranFrame.frame)
-    : false;
+  const showInsights = false;
   const isFullyAchieved =
     (quranFrame?.frame?.goal.achievementPct ?? 0) >= 100 ||
     goal.completed === true;
@@ -69,6 +68,7 @@ export function HizbMemorisationGoalCard({
       goal.pillLabel,
       goal.progressPercentage,
       goal.status,
+      isInView,
       quranFrame?.frame,
       t,
     ],
@@ -144,13 +144,14 @@ export function HizbMemorisationGoalCard({
           >
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
-                <QuranMemorizationIcon color={Colors.light.white} size={26} />
+                <QuranMemorizationIcon color={Colors.light.white} size={ms(26)} />
               </View>
 
               <View style={surahGoalStyles.textColumn}>
                 <View
                   style={[
                     surahGoalStyles.statusChip,
+                    statusChip.isNotStarted && surahGoalStyles.statusChipNotStarted,
                     statusChip.showPercent &&
                       surahGoalStyles.statusChipAchieved,
                   ]}
@@ -158,6 +159,7 @@ export function HizbMemorisationGoalCard({
                   <Text
                     style={[
                       surahGoalStyles.statusChipText,
+                      statusChip.isNotStarted && surahGoalStyles.statusChipTextNotStarted,
                       statusChip.showPercent &&
                         surahGoalStyles.statusChipTextAchieved,
                     ]}
@@ -172,7 +174,7 @@ export function HizbMemorisationGoalCard({
                   </Text>
                   {showTotalAyahs ? (
                     <Text style={surahGoalStyles.metaRegular}>
-                      {`(total `}
+                      {`(`}
                       <Text style={surahGoalStyles.metaBold}>
                         {totalAyahsLabel}
                       </Text>
@@ -189,14 +191,14 @@ export function HizbMemorisationGoalCard({
                   style={surahGoalStyles.insightsBtn}
                   onPress={() => quranFrame?.openInsights?.()}
                   activeOpacity={0.8}
-                  hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                  hitSlop={{ top: ms(12), bottom: ms(12), left: ms(8), right: ms(8) }}
                 >
                   <Text style={surahGoalStyles.insightsText}>
                     {t("progressLogging.viewInsights")}
                   </Text>
                   <Ionicons
                     name="chevron-forward"
-                    size={22}
+                    size={ms(22)}
                     color={Colors.light.white}
                   />
                 </TouchableOpacity>
@@ -213,7 +215,7 @@ export function HizbMemorisationGoalCard({
                 activeOpacity={0.8}
                 disabled={isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             ) : null}
           </View>

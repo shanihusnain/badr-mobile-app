@@ -5,6 +5,7 @@ import {
   Blur,
   Canvas,
   Circle as SkiaCircle,
+  Group,
 } from "@shopify/react-native-skia";
 import { Colors } from "@/constants/theme";
 
@@ -27,31 +28,39 @@ const RING_PATH =
 const PLUS_PATH =
   "M47.745 38.945c-.81 0-1.466.657-1.466 1.467v5.867h-5.867a1.467 1.467 0 0 0 0 2.933h5.867v5.867a1.467 1.467 0 1 0 2.933 0v-5.867h5.867a1.467 1.467 0 1 0 0-2.933h-5.867v-5.867c0-.81-.657-1.467-1.467-1.467Z";
 
-function SoftGoldenRingGlow() {
+function SoftGoldenRingGlow({ size }: { size: number }) {
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      {GLOW_LAYERS.map((layer) => (
-        <SkiaCircle
-          key={`fab-glow-${layer.blur}`}
-          cx={CX}
-          cy={CY}
-          r={RING_R}
-          color={Colors.light.golden}
-          style="stroke"
-          strokeWidth={layer.strokeWidth}
-          opacity={layer.opacity}
-        >
-          <Blur blur={layer.blur} mode="decal" />
-        </SkiaCircle>
-      ))}
+      <Group transform={[{ scale: size / SIZE }]}>
+        {GLOW_LAYERS.map((layer) => (
+          <SkiaCircle
+            key={`fab-glow-${layer.blur}`}
+            cx={CX}
+            cy={CY}
+            r={RING_R}
+            color={Colors.light.golden}
+            style="stroke"
+            strokeWidth={layer.strokeWidth}
+            opacity={layer.opacity}
+          >
+            <Blur blur={layer.blur} mode="decal" />
+          </SkiaCircle>
+        ))}
+      </Group>
     </Canvas>
   );
 }
 
-export const PlusGlowyIcon = () => (
-  <View style={styles.wrap}>
-    <SoftGoldenRingGlow />
-    <Svg width={SIZE} height={SIZE} fill="none" style={styles.icon}>
+export const PlusGlowyIcon = ({ size = SIZE }: { size?: number }) => (
+  <View style={[styles.wrap, { width: size, height: size }]}>
+    <SoftGoldenRingGlow size={size} />
+    <Svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${SIZE} ${SIZE}`}
+      fill="none"
+      style={styles.icon}
+    >
       <Path fill="#fff" d={PLUS_PATH} />
       <Path fill="#fff" d={RING_PATH} />
       <Path stroke="#fff" d={RING_PATH} />
@@ -61,8 +70,6 @@ export const PlusGlowyIcon = () => (
 
 const styles = StyleSheet.create({
   wrap: {
-    width: SIZE,
-    height: SIZE,
     overflow: "visible",
   },
   icon: {

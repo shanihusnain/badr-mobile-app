@@ -294,7 +294,7 @@ function mapFiveDailyStatusesFromCounts(
 }
 
 /**
- * Five Daily frame week: always 5 arcs from FAJR→ISHA slots.
+ * Map one Five Daily frame/home day → weekly ring progress.
  * Colors (Figma):
  * - menstruation → red (only when `slot.isMenstruationSlot` is true)
  * - qadha → orange (missed)
@@ -302,63 +302,75 @@ function mapFiveDailyStatusesFromCounts(
  * - on-time → white today / green past (ring chooses via isToday)
  * - empty → dim arc
  */
-export function mapFiveDailyFrameWeekDays(
-  frame: PrayerGoalFrameData,
-): DayProgress[] {
-  return frame.week.days.map((day) => {
-    const isFuture = resolveIsFutureDay(day);
-    const isToday = Boolean(day.isToday);
+export function mapFiveDailyFrameDayProgress(
+  day: PrayerGoalFrameDay,
+): DayProgress {
+  const isFuture = resolveIsFutureDay(day);
+  const isToday = Boolean(day.isToday);
 
-    if (day.slots) {
-      const statuses = FIVE_DAILY_SLOT_ORDER.map((key) =>
-        mapFiveDailySlotToStatus(day.slots?.[key]),
-      );
-      const hasUserLog = FIVE_DAILY_SLOT_ORDER.some(
-        (key) => day.slots?.[key]?.logged === true,
-      );
-      const hasMenstruationArc = statuses.some((s) => s === "menstruation");
-
-      return {
-        day: day.dayLabel,
-        date: day.date,
-        // Per-slot statuses only — never paint all 5 red from day.isMenstruationDay.
-        statuses,
-        hasUserLog,
-        isToday,
-        isFuture,
-        isMenstruating: hasMenstruationArc,
-      };
-    }
-
-    if (isFuture) {
-      return {
-        day: day.dayLabel,
-        date: day.date,
-        statuses: ["none", "none", "none", "none", "none"],
-        hasUserLog: false,
-        isToday: false,
-        isFuture: true,
-        isMenstruating: false,
-      };
-    }
-
-    const onTime = clampSlotCount(day.slotsOnTime);
-    const autoQadha = clampSlotCount(day.slotsAutoQadha);
-    const qadha = clampSlotCount(day.slotsQadha);
-    // User-logged qadha is typically slotsQadha beyond auto-qadha.
-    const hasUserLog =
-      Boolean(day.allFiveOnTime) || onTime > 0 || qadha > autoQadha;
+  if (day.slots) {
+    const statuses = FIVE_DAILY_SLOT_ORDER.map((key) =>
+      mapFiveDailySlotToStatus(day.slots?.[key]),
+    );
+    const hasUserLog = FIVE_DAILY_SLOT_ORDER.some(
+      (key) => day.slots?.[key]?.logged === true,
+    );
+    const hasMenstruationArc = statuses.some((s) => s === "menstruation");
 
     return {
       day: day.dayLabel,
       date: day.date,
-      statuses: mapFiveDailyStatusesFromCounts(day),
+      // Per-slot statuses only — never paint all 5 red from day.isMenstruationDay.
+      statuses,
       hasUserLog,
       isToday,
-      isFuture: false,
+      isFuture,
+      isMenstruating: hasMenstruationArc,
+    };
+  }
+
+  if (isFuture) {
+    return {
+      day: day.dayLabel,
+      date: day.date,
+      statuses: ["none", "none", "none", "none", "none"],
+      hasUserLog: false,
+      isToday: false,
+      isFuture: true,
       isMenstruating: false,
     };
-  });
+  }
+
+  const onTime = clampSlotCount(day.slotsOnTime);
+  const autoQadha = clampSlotCount(day.slotsAutoQadha);
+  const qadha = clampSlotCount(day.slotsQadha);
+  // User-logged qadha is typically slotsQadha beyond auto-qadha.
+  const hasUserLog =
+    Boolean(day.allFiveOnTime) || onTime > 0 || qadha > autoQadha;
+
+  return {
+    day: day.dayLabel,
+    date: day.date,
+    statuses: mapFiveDailyStatusesFromCounts(day),
+    hasUserLog,
+    isToday,
+    isFuture: false,
+    isMenstruating: false,
+  };
+}
+
+/** Five Daily frame week: always 5 arcs from FAJR→ISHA slots. */
+export function mapFiveDailyFrameWeekDays(
+  frame: PrayerGoalFrameData,
+): DayProgress[] {
+  return frame.week.days.map(mapFiveDailyFrameDayProgress);
+}
+
+/** Home `obligatoryPrayers.card.days` — same shape as prayer frame days. */
+export function mapFiveDailyDaysToWeekProgress(
+  days: PrayerGoalFrameDay[],
+): DayProgress[] {
+  return days.map(mapFiveDailyFrameDayProgress);
 }
 
 function sunnahPrayersPerDayToWeight(prayersPerDay: number): 1 | 2 {
@@ -443,46 +455,79 @@ const SUNNAH_UI_TO_API_SLOT: Record<SunnahPrayerId, string> = {
   after_isha: "AFTER_ISHA",
 };
 
-function readSunnahSlotUnits(
+type SunnahSlotFrameRead = {
+  /** User-logged prayer units when known (0 = none). */
+  userUnits: number | undefined;
+  /** System marked this window as missed/qadha. */
+  isAutoQadha: boolean;
+  isMenstruation: boolean;
+};
+
+function readSunnahSlotFrameState(
   slots: PrayerGoalFrameDay["slots"],
   prayerId: SunnahPrayerId,
-): number | undefined {
-  if (!slots) return undefined;
+): SunnahSlotFrameRead {
+  if (!slots) {
+    return { userUnits: undefined, isAutoQadha: false, isMenstruation: false };
+  }
   const apiKey = SUNNAH_UI_TO_API_SLOT[prayerId];
   const raw = (slots as Record<string, unknown>)[apiKey];
   if (typeof raw === "number" && Number.isFinite(raw)) {
-    return Math.max(0, raw);
+    return {
+      userUnits: Math.max(0, raw),
+      isAutoQadha: false,
+      isMenstruation: false,
+    };
   }
   if (raw && typeof raw === "object") {
     const slot = raw as {
       logged?: boolean;
+      loggedCount?: number;
       count?: number;
       completed?: number;
+      wasQadha?: boolean;
+      isAutoQadha?: boolean;
       isMenstruationSlot?: boolean;
     };
-    // Menstruation windows are not "logged" prayer units.
-    if (slot.isMenstruationSlot) return undefined;
-    if (typeof slot.count === "number" && Number.isFinite(slot.count)) {
-      return Math.max(0, slot.count);
+    if (slot.isMenstruationSlot) {
+      return {
+        userUnits: undefined,
+        isAutoQadha: false,
+        isMenstruation: true,
+      };
     }
-    if (typeof slot.completed === "number" && Number.isFinite(slot.completed)) {
-      return Math.max(0, slot.completed);
+    let userUnits: number | undefined;
+    if (
+      typeof slot.loggedCount === "number" &&
+      Number.isFinite(slot.loggedCount)
+    ) {
+      userUnits = Math.max(0, slot.loggedCount);
+    } else if (typeof slot.count === "number" && Number.isFinite(slot.count)) {
+      userUnits = Math.max(0, slot.count);
+    } else if (
+      typeof slot.completed === "number" &&
+      Number.isFinite(slot.completed)
+    ) {
+      userUnits = Math.max(0, slot.completed);
+    } else if (slot.logged === true) {
+      userUnits = 1;
+    } else if (slot.logged === false) {
+      userUnits = 0;
     }
-    if (slot.logged === true) return 1;
-    if (slot.logged === false) return 0;
+    return {
+      userUnits,
+      isAutoQadha: Boolean(slot.wasQadha || slot.isAutoQadha),
+      isMenstruation: false,
+    };
   }
-  return undefined;
+  return { userUnits: undefined, isAutoQadha: false, isMenstruation: false };
 }
 
 function readSunnahIsMenstruationSlot(
   slots: PrayerGoalFrameDay["slots"],
   prayerId: SunnahPrayerId,
 ): boolean {
-  if (!slots) return false;
-  const apiKey = SUNNAH_UI_TO_API_SLOT[prayerId];
-  const raw = (slots as Record<string, unknown>)[apiKey];
-  if (!raw || typeof raw !== "object") return false;
-  return Boolean((raw as { isMenstruationSlot?: boolean }).isMenstruationSlot);
+  return readSunnahSlotFrameState(slots, prayerId).isMenstruation;
 }
 
 function readSunnahAutoQadhaUnits(
@@ -500,10 +545,13 @@ function readSunnahAutoQadhaUnits(
 
 /**
  * Map frame day `slots` + `autoQadhaSlots` → ring `logged` units (1 unit = one 2-rak'ah prayer).
- * - Future: empty → dim arcs (menstruation handled separately)
+ * - Future days: empty → dim arcs (menstruation handled separately)
  * - Menstruation day: no qadha fill (red arcs come from menstruationByPrayer)
- * - Today: logged slots green; autoQadha slots yellow; remaining → bright white
- * - Past: logged slots green; autoQadha / unlogged slots → yellow (qadha)
+ * - Today: logged → green; auto-qadha (window passed) → yellow; not-yet-due → bright white
+ * - Past: logged → green; auto-qadha / unlogged → yellow (qadha)
+ *
+ * Important: `logged: false` / `count: 0` alone is NOT qadha on today —
+ * future windows (e.g. Maghrib/Isha while it is still Asr) stay upcoming.
  */
 function mapSunnahLoggedFromDay(
   day: PrayerGoalFrameDay,
@@ -517,25 +565,30 @@ function mapSunnahLoggedFromDay(
   const logged: Partial<Record<SunnahPrayerId, number>> = {};
 
   for (const prayer of goal) {
-    if (readSunnahIsMenstruationSlot(day.slots, prayer.id)) {
+    const slotState = readSunnahSlotFrameState(day.slots, prayer.id);
+    if (slotState.isMenstruation) {
       continue;
     }
 
-    const slotUnits = readSunnahSlotUnits(day.slots, prayer.id);
     const autoQadhaUnits = readSunnahAutoQadhaUnits(
       day.autoQadhaSlots,
       prayer.id,
     );
+    const isAutoQadha =
+      slotState.isAutoQadha ||
+      (autoQadhaUnits !== undefined && autoQadhaUnits > 0);
+    const userUnits = slotState.userUnits;
 
-    if (slotUnits !== undefined) {
-      logged[prayer.id] = Math.min(prayer.weight, slotUnits);
-    } else if (autoQadhaUnits !== undefined && autoQadhaUnits > 0) {
-      // Backend auto-marked this window as qadha (missed).
+    if (userUnits !== undefined && userUnits > 0) {
+      logged[prayer.id] = Math.min(prayer.weight, userUnits);
+    } else if (isAutoQadha) {
+      // Window already passed / system miss — yellow qadha.
       logged[prayer.id] = 0;
     } else if (!day.isToday) {
       // Past day — unlogged slots use qadha color (including no-activity days).
       logged[prayer.id] = 0;
     }
+    // Today + not logged + not auto-qadha → leave undefined (upcoming bright arc).
   }
 
   return logged;
@@ -588,7 +641,7 @@ export function mapSunnahFrameWeekDays(
     const menstruationByPrayer = mapSunnahMenstruationFromDay(day, goal);
 
     return {
-      day: day.dayLabel,
+    day: day.dayLabel,
       date: day.date,
       isToday: Boolean(day.isToday),
       isFuture,
@@ -654,17 +707,17 @@ export function getPrayerFrameAchievementLabel(
   const completed = frame.goal.completedCount ?? 0;
 
   if (status === "COMPLETED" || pct >= 100) {
-    return {
-      text: t("progressLogging.fullyAchieved"),
-      type: "completed",
-    };
-  }
+        return {
+          text: t("progressLogging.fullyAchieved"),
+          type: "completed",
+        };
+      }
 
   if (completed > 0 || pct > 0) {
-    return {
-      text: t("progressLogging.inProgress"),
-      type: "in-progress",
-    };
+      return {
+        text: t("progressLogging.inProgress"),
+        type: "in-progress",
+      };
   }
 
   return {
@@ -701,5 +754,6 @@ export function getPrayerFrameRingGoalCountLabel(
   unitLabel: string,
 ): string {
   const count = frame.goal.targetCount ?? 0;
-  return `${count} ${unitLabel}`;
+  const label = count === 1 ? unitLabel.replace(/s$/, "") : unitLabel;
+  return `${count} ${label}`;
 }

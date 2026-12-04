@@ -1,9 +1,11 @@
 import React, { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   Animated,
+  Modal,
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -12,6 +14,9 @@ import { styles } from "../styles";
 import { FabButtonShootIcon } from "@/assets/icons/FabButtonShootIcon";
 import { JournalBookIconGoldenFabButtonIcon } from "@/assets/icons/JournalBookIconGoldenFabButtonIcon";
 import { HomeScreenGlowyMinusIcon, PlusGlowyIcon } from "@/assets/icons";
+import { ms, s } from "@/src/utils/responsive";
+
+const FAB_CLOSE_DURATION_MS = 180;
 
 const FAB_SPRING_CONFIG = {
   friction: 6,
@@ -19,12 +24,20 @@ const FAB_SPRING_CONFIG = {
   useNativeDriver: true as const,
 };
 
-const FAB_SIZE = 95;
-const FAB_RIGHT = 9;
-const FAB_BOTTOM_OFFSET = 9;
-const OPTION_SIZE = 44;
-const MENU_GAP_ABOVE_FAB = -3;
-const MENU_ROW_GAP = 17;
+/** Must match `goldenFab` / `fabOptionIconContainer` sizes in home styles. */
+const FAB_SIZE = s(95);
+/** BlackScreenWrapper horizontal padding (FAB is positioned inside it). */
+const SCREEN_PAD_H = 16;
+/** Bottom tabs split the width equally; the last (More) tab is centred at 7/8. */
+const TAB_COUNT = 4;
+const FAB_BOTTOM_OFFSET = ms(9);
+const OPTION_SIZE = s(44);
+const MENU_GAP_ABOVE_FAB = ms(-3);
+const MENU_ROW_GAP = ms(17);
+/** Left edge of the menu in window coords (screen padding 16 + original menu inset). */
+const MENU_LEFT = 16 + ms(16);
+
+type FabFrame = { x: number; y: number };
 
 type Props = {
   bottomInset: number;
@@ -43,37 +56,98 @@ function HomeFabSpeedDialComponent({
   const fabAnimation = useRef(new Animated.Value(0)).current;
   const [isMenuMounted, setIsMenuMounted] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [fabWindowFrame, setFabWindowFrame] = useState<FabFrame | null>(null);
+  /** Window position of the Modal's root, measured with the same API as the FAB. */
+  const [modalOrigin, setModalOrigin] = useState<FabFrame | null>(null);
+  const fabRef = useRef<View>(null);
+  const overlayRootRef = useRef<View>(null);
+  const { width: windowWidth } = useWindowDimensions();
+
+  /**
+   * FAB position in the Modal's own coordinates. Android's measureInWindow can
+   * exclude the status bar while a translucent Modal starts at the very top, so
+   * subtract the Modal root's measured origin to cancel any platform offset.
+   */
+  const fabFrame = useMemo<FabFrame | null>(
+    () =>
+      fabWindowFrame && modalOrigin
+        ? {
+            x: fabWindowFrame.x - modalOrigin.x,
+            y: fabWindowFrame.y - modalOrigin.y,
+          }
+        : null,
+    [fabWindowFrame, modalOrigin],
+  );
+
+  const handleOverlayLayout = useCallback(() => {
+    overlayRootRef.current?.measureInWindow((x, y) => {
+      setModalOrigin((prev) =>
+        prev && prev.x === x && prev.y === y ? prev : { x, y },
+      );
+    });
+  }, []);
 
   const fabTranslateY = useMemo(
     () =>
       fabAnimation.interpolate({
         inputRange: [0, 1],
-        outputRange: [30, 0],
+        outputRange: [ms(30), 0],
       }),
     [fabAnimation],
   );
 
-  const menuBottomStyle = useMemo(
-    () => ({
-      bottom: bottomInset + FAB_BOTTOM_OFFSET + FAB_SIZE + MENU_GAP_ABOVE_FAB,
-      right: FAB_RIGHT + (FAB_SIZE - OPTION_SIZE) / 2,
-    }),
-    [bottomInset],
+  /** Area above the FAB (window coords); the menu is pinned to its bottom edge. */
+  const menuAreaStyle = useMemo(
+    () =>
+      fabFrame
+        ? {
+            position: "absolute" as const,
+            top: 0,
+            left: 0,
+            right: 0,
+            height: fabFrame.y - MENU_GAP_ABOVE_FAB,
+          }
+        : null,
+    [fabFrame],
+  );
+
+  const menuPositionStyle = useMemo(
+    () =>
+      fabFrame
+        ? {
+            bottom: 0,
+            left: MENU_LEFT,
+            right:
+              windowWidth -
+              (fabFrame.x + FAB_SIZE) +
+              (FAB_SIZE - OPTION_SIZE) / 2,
+          }
+        : null,
+    [fabFrame, windowWidth],
+  );
+
+  const overlayFabStyle = useMemo(
+    () => (fabFrame ? { left: fabFrame.x, top: fabFrame.y } : null),
+    [fabFrame],
   );
 
   const fabBottomStyle = useMemo(
     () => ({
       bottom: bottomInset + FAB_BOTTOM_OFFSET,
-      right: FAB_RIGHT,
+      // Centre the FAB on the More tab icon: centreX = width * (2n-1)/2n.
+      right: windowWidth / (2 * TAB_COUNT) - FAB_SIZE / 2 - SCREEN_PAD_H,
     }),
-    [bottomInset],
+    [bottomInset, windowWidth],
   );
 
   const closeMenu = useCallback(() => {
     setIsExpanded(false);
-    Animated.spring(fabAnimation, {
-      ...FAB_SPRING_CONFIG,
+    // Short timing (not the bouncy spring): the Modal swallows every touch until
+    // it unmounts, so a slow-settling close made the next FAB tap look ignored.
+    Animated.timing(fabAnimation, {
       toValue: 0,
+      duration: FAB_CLOSE_DURATION_MS,
+      useNativeDriver: true,
     }).start(({ finished }) => {
       if (finished) {
         setIsMenuMounted(false);
@@ -82,15 +156,22 @@ function HomeFabSpeedDialComponent({
   }, [fabAnimation]);
 
   const openMenu = useCallback(() => {
-    setIsMenuMounted(true);
-    setIsExpanded(true);
-    fabAnimation.setValue(0);
-    requestAnimationFrame(() => {
-      Animated.spring(fabAnimation, {
-        ...FAB_SPRING_CONFIG,
-        toValue: 1,
-      }).start();
-    });
+    const start = (frame: FabFrame) => {
+      setFabWindowFrame(frame);
+      setIsMenuMounted(true);
+      setIsExpanded(true);
+      fabAnimation.setValue(0);
+      requestAnimationFrame(() => {
+        Animated.spring(fabAnimation, {
+          ...FAB_SPRING_CONFIG,
+          toValue: 1,
+        }).start();
+      });
+    };
+    const node = fabRef.current;
+    if (!node) return;
+    // The overlay renders in a full-window Modal, so anchor it to the FAB's window position.
+    node.measureInWindow((x, y) => start({ x, y }));
   }, [fabAnimation]);
 
   const toggleFabMenu = useCallback(() => {
@@ -118,7 +199,14 @@ function HomeFabSpeedDialComponent({
 
   return (
     <>
-      {isMenuMounted ? (
+      <Modal
+        visible={isMenuMounted}
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={closeMenu}
+      >
         <Animated.View style={[styles.backdrop, { opacity: fabAnimation }]}>
           <TouchableOpacity
             style={StyleSheet.absoluteFill}
@@ -126,80 +214,116 @@ function HomeFabSpeedDialComponent({
             onPress={closeMenu}
           />
         </Animated.View>
-      ) : null}
 
-      {isMenuMounted ? (
-        <Animated.View
+        <View
+          ref={overlayRootRef}
+          onLayout={handleOverlayLayout}
           pointerEvents="box-none"
-          style={[
-            styles.fabMenuContainer,
-            menuBottomStyle,
-            {
-              opacity: fabAnimation,
-              transform: [{ translateY: fabTranslateY }],
-              gap: MENU_ROW_GAP,
-            },
-          ]}
+          // Hidden until both positions are known so nothing flashes at (0, 0).
+          style={[StyleSheet.absoluteFill, { opacity: fabFrame ? 1 : 0 }]}
         >
-          <TouchableOpacity
-            style={styles.fabOptionRow}
-            activeOpacity={0.8}
-            onPress={handleSetNextMonthsGoals}
-          >
-            <Text style={styles.fabOptionLabel}>
-              {t("homeScreen.setNextMonthsGoals")}
-            </Text>
-            <View style={styles.fabOptionIconContainer}>
-              <FabButtonShootIcon size={22} color="white" />
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.fabOptionRow}
-            activeOpacity={0.8}
-            onPress={handleCompleteJournal}
-          >
-            <Text style={styles.fabOptionLabel}>
-              {t("homeScreen.completeYourJournal")}
-            </Text>
-            <View style={styles.fabOptionIconContainer}>
-              <View
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  transform: [{ translateX: 3 }],
-                }}
+          <View pointerEvents="box-none" style={menuAreaStyle}>
+            <Animated.View
+              pointerEvents="box-none"
+              style={[
+                styles.fabMenuContainer,
+                menuPositionStyle,
+                {
+                  opacity: fabAnimation,
+                  transform: [{ translateY: fabTranslateY }],
+                  gap: MENU_ROW_GAP,
+                },
+              ]}
+            >
+              <TouchableOpacity
+                style={styles.fabOptionRow}
+                activeOpacity={0.8}
+                onPress={handleSetNextMonthsGoals}
               >
-                <JournalBookIconGoldenFabButtonIcon size={23} color="white" />
-              </View>
-            </View>
-          </TouchableOpacity>
+                <Text style={styles.fabOptionLabel}>
+                  {t("homeScreen.setNextMonthsGoals")}
+                </Text>
+                <View style={styles.fabOptionIconContainer}>
+                  <FabButtonShootIcon size={ms(25)} color="white" />
+                </View>
+              </TouchableOpacity>
 
+              <TouchableOpacity
+                style={styles.fabOptionRow}
+                activeOpacity={0.8}
+                onPress={handleCompleteJournal}
+              >
+                <Text style={styles.fabOptionLabel}>
+                  {t("homeScreen.completeYourJournal")}
+                </Text>
+                <View style={styles.fabOptionIconContainer}>
+                  <View
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      transform: [{ translateX: ms(3) }],
+                    }}
+                  >
+                    <JournalBookIconGoldenFabButtonIcon
+                      size={ms(23)}
+                      color="white"
+                    />
+                  </View>
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.fabOptionRow}
+                activeOpacity={0.8}
+                onPress={handleAddDailyProgress}
+              >
+                <Text style={styles.fabOptionLabel}>
+                  {t("homeScreen.addDailyProgress")}
+                </Text>
+                <View style={styles.fabOptionIconContainer}>
+                  <MaterialCommunityIcons
+                    name="plus"
+                    size={ms(26)}
+                    color="white"
+                  />
+                </View>
+              </TouchableOpacity>
+            </Animated.View>
+          </View>
+
+          {/* Overlay copy of the FAB so it stays above the backdrop. */}
           <TouchableOpacity
-            style={styles.fabOptionRow}
             activeOpacity={0.8}
-            onPress={handleAddDailyProgress}
+            // Toggle (not just close) so a tap during the close fade reopens the menu.
+            onPress={toggleFabMenu}
+            style={[styles.goldenFab, overlayFabStyle]}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isExpanded }}
           >
-            <Text style={styles.fabOptionLabel}>
-              {t("homeScreen.addDailyProgress")}
-            </Text>
-            <View style={styles.fabOptionIconContainer}>
-              <MaterialCommunityIcons name="plus" size={26} color="white" />
-            </View>
+            {isExpanded ? (
+              <HomeScreenGlowyMinusIcon size={FAB_SIZE} />
+            ) : (
+              <PlusGlowyIcon size={FAB_SIZE} />
+            )}
           </TouchableOpacity>
-        </Animated.View>
-      ) : null}
+        </View>
+      </Modal>
 
       <TouchableOpacity
+        ref={fabRef}
         activeOpacity={0.8}
         onPress={toggleFabMenu}
         style={[styles.goldenFab, fabBottomStyle]}
         accessibilityRole="button"
         accessibilityState={{ expanded: isExpanded }}
       >
-        {!isExpanded ? <PlusGlowyIcon /> : <HomeScreenGlowyMinusIcon />}
+        {!isExpanded ? (
+          <PlusGlowyIcon size={FAB_SIZE} />
+        ) : (
+          <HomeScreenGlowyMinusIcon size={FAB_SIZE} />
+        )}
       </TouchableOpacity>
     </>
   );

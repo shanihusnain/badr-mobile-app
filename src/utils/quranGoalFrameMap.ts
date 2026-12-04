@@ -54,30 +54,43 @@ function normalizeFrameDate(value?: string | null): string | null {
   return parsed.isValid() ? parsed.format("YYYY-MM-DD") : null;
 }
 
+function getLocalTodayDateKey(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 function resolveIsToday(day: QuranGoalFrameDay): boolean {
   const dateKey = normalizeFrameDate(day.date);
-  if (dateKey) return dateKey === moment().format("YYYY-MM-DD");
+  // Prefer device-local calendar day (avoid moment-hijri format quirks).
+  if (dateKey) return dateKey === getLocalTodayDateKey();
   return Boolean(day.isToday);
 }
 
 function hasQuranFrameDayActivity(day: QuranGoalFrameDay): boolean {
   const state = String(day.state ?? "").toUpperCase();
+  const fulfilment = String(day.fulfilment ?? "").toUpperCase();
   // MISSED / UPCOMING / EMPTY / NONE are not logged activity — do not paint green.
+  // Also honour fulfilment when state is missing/ambiguous (e.g. valueDisplay "0/1").
   if (
     state === "MISSED" ||
     state === "UPCOMING" ||
     state === "EMPTY" ||
-    state === "NONE"
+    state === "NONE" ||
+    fulfilment === "MISSED" ||
+    fulfilment === "UPCOMING" ||
+    fulfilment === "EMPTY" ||
+    fulfilment === "NONE"
   ) {
     return false;
   }
+  const value = getQuranFrameDayMinutes(day);
+  if (value > 0) return true;
+  // valueDisplay like "0/1" is a target caption, not progress — never treat as logged.
   return (
-    getQuranFrameDayMinutes(day) > 0 ||
     state === "LOGGED" ||
     state === "COMPLETE" ||
     state === "BEST_DAY" ||
-    state === "PARTIAL" ||
-    Boolean(day.valueDisplay?.trim())
+    state === "PARTIAL"
   );
 }
 
@@ -135,16 +148,22 @@ export function mapQuranMemorisationFrameWeekDays(
   return frame.week.days.map((day) => {
     const ayahsLogged = getQuranFrameDayMinutes(day);
     const isToday = resolveIsToday(day);
-    const isFuture = resolveIsFutureDay(day);
+    // Today is never "future" — keeps SinglePrayerDayRing on solid dark
+    // today-empty (`greybuttonBackground`) for UPCOMING / 0 progress.
+    const isFuture = isToday ? false : resolveIsFutureDay(day);
     const state = String(day.state ?? "").toUpperCase();
     const isMissed = state === "MISSED";
-    const isLogged = !isFuture && !isMissed && hasQuranFrameDayActivity(day);
-    const countLabel = day.valueDisplay?.trim() || undefined;
+    const isLogged =
+      !isFuture && !isMissed && ayahsLogged > 0 && hasQuranFrameDayActivity(day);
+    const countLabel =
+      isLogged && day.valueDisplay?.trim()
+        ? day.valueDisplay.trim()
+        : undefined;
 
     return {
       day: day.dayLabel,
       date: normalizeFrameDate(day.date) ?? day.date,
-      ayahsLogged,
+      ayahsLogged: isLogged ? ayahsLogged : 0,
       isLogged,
       isBestDay: false,
       isToday,
@@ -161,12 +180,15 @@ export function mapQuranRecitationFrameWeekDays(
   frame: QuranGoalFrameData,
 ): QuranRecitationDayProgress[] {
   return frame.week.days.map((day) => {
-    const recitationsCompleted = getQuranFrameDayMinutes(day);
+    const value = getQuranFrameDayMinutes(day);
     const isToday = resolveIsToday(day);
-    const isFuture = resolveIsFutureDay(day);
+    // Today is never future — keeps today-empty on solid dark ring styling.
+    const isFuture = isToday ? false : resolveIsFutureDay(day);
     const state = String(day.state ?? "").toUpperCase();
     const isMissed = state === "MISSED";
-    const isLogged = !isFuture && !isMissed && hasQuranFrameDayActivity(day);
+    const isLogged =
+      !isFuture && !isMissed && value > 0 && hasQuranFrameDayActivity(day);
+    const recitationsCompleted = isLogged ? value : 0;
 
     return {
       day: day.dayLabel,
@@ -323,7 +345,7 @@ function parseCompletionDayCaptions(valueDisplay: string | null | undefined): {
     .trim();
 
   const juzParts = withoutAttempt
-    .split(/[,|\n]+/)
+    .split(/[,/|\n]+/)
     .map((part) => normalizeJuzCaption(part.trim()))
     .filter(Boolean);
 
@@ -594,12 +616,8 @@ export function getQuranFrameCompletionProgress(frame: QuranGoalFrameData): {
     targetCompletions,
     Math.floor(completedJuz / 30),
   );
-  const achievementPct = Math.round(
-    toFiniteNumber(frame.goal.achievementPct) ??
-      (targetCompletions > 0
-        ? (completedJuz / (targetCompletions * 30)) * 100
-        : 0),
-  );
+  const rawAchievementPct = toFiniteNumber(frame.goal.achievementPct) ?? 0;
+  const achievementPct = Math.min(100, Math.max(0, Math.round(rawAchievementPct)));
 
   return {
     targetCompletions,
@@ -643,12 +661,13 @@ export function collectCompletionLoggedJuzFromFrame(
         if (!dayAttempts.includes(attemptFilter)) continue;
       } else {
         // Day has juz but no attempt tag — only include when week totalLabel
-        // implies this attempt (legacy payloads).
+        // explicitly matches this attempt. Untagged prior-Khatm days must not
+        // leak into C2/C3+ or every juz looks excluded again (stepper → J30).
         const weekAttempt = parseCompletionAttemptNumber(
           null,
           frame.week.totalLabel,
         );
-        if (weekAttempt != null && weekAttempt !== attemptFilter) continue;
+        if (weekAttempt !== attemptFilter) continue;
       }
     }
 
@@ -787,22 +806,12 @@ export function getQuranFrameCompletionResumeCursor(
     safeCompleted >= 30 ? { attemptNumber: openAttempt } : undefined;
 
   const sources = cycleFrames && cycleFrames.length > 0 ? cycleFrames : [frame];
-  let { fullyLogged, openPartialJuz } = mergeCompletionLoggedJuzFromFrames(
+  // When attempt-scoped (C2/C3/…), keep empty results empty — a finished prior
+  // Khatm must not re-import juz 1–30 as exclusions or the stepper clamps to J30.
+  const { fullyLogged, openPartialJuz } = mergeCompletionLoggedJuzFromFrames(
     sources,
     attemptOptions,
   );
-
-  // Fallback: if attempt-scoped merge found nothing, retry unscoped so a
-  // partial like j2* still excludes juz 2 from Full.
-  if (
-    attemptOptions &&
-    fullyLogged.length === 0 &&
-    openPartialJuz.length === 0
-  ) {
-    const unscoped = mergeCompletionLoggedJuzFromFrames(sources);
-    fullyLogged = unscoped.fullyLogged;
-    openPartialJuz = unscoped.openPartialJuz;
-  }
 
   const openPartialMinAyatByJuz = computeOpenPartialMinAyatByJuz(
     sources,
@@ -828,15 +837,23 @@ export function getQuranFrameCompletionResumeCursor(
 /**
  * RECITATION_JUZ — which juz are already fully logged / open partial across
  * weeks 1‥active (from `j5` / `j6-7` / `j8*` day captions).
+ *
+ * Same dual-exclusion model as Completion:
+ * - `excludedJuz` → Partial (fully logged only; open partals stay selectable)
+ * - `fullExcludedJuz` → Full (fully logged + open partals)
  */
 export function getQuranFrameJuzRecitationResume(
   frame: QuranGoalFrameData,
   cycleFrames?: ReadonlyArray<QuranGoalFrameData | null | undefined>,
 ): {
   excludedJuz: number[];
+  /** Fully logged + open partials — blocked on Full only. */
+  fullExcludedJuz: number[];
   openPartialJuz: number | null;
   /** First selectable ayah when continuing the open partial juz. */
   minStartAyat: number;
+  /** Per-juz locked start ayah for every open partial (resume). */
+  openPartialMinAyatByJuz: Record<number, number>;
 } {
   const sources = cycleFrames && cycleFrames.length > 0 ? cycleFrames : [frame];
   const { fullyLogged, openPartialJuz: openPartialList } =
@@ -853,10 +870,16 @@ export function getQuranFrameJuzRecitationResume(
   const minStartAyat =
     openPartialJuz != null ? openPartialMinAyatByJuz[openPartialJuz] ?? 1 : 1;
 
+  const fullExcludedJuz = [
+    ...new Set([...fullyLogged, ...openPartialList]),
+  ].sort((a, b) => a - b);
+
   return {
     excludedJuz: fullyLogged,
+    fullExcludedJuz,
     openPartialJuz,
     minStartAyat,
+    openPartialMinAyatByJuz,
   };
 }
 
@@ -919,17 +942,13 @@ export function getQuranFrameMemorisationProgress(
     Math.round(toFiniteNumber(item?.completed) ?? 0),
   );
   const totalAyahs = Math.max(0, Math.round(toFiniteNumber(item?.target) ?? 0));
-  const progressPercent = Math.max(
-    0,
-    Math.min(
-      100,
-      Math.round(
-        toFiniteNumber(item?.achievementPct) ??
-          (totalAyahs > 0
-            ? (memorizedAyahs / totalAyahs) * 100
-            : (toFiniteNumber(frame.goal.achievementPct) ?? 0)),
-      ),
-    ),
+  const rawProgressPercent =
+    toFiniteNumber(item?.achievementPct) ??
+    toFiniteNumber(frame.goal.achievementPct) ??
+    0;
+  const progressPercent = Math.min(
+    100,
+    Math.max(0, Math.round(rawProgressPercent)),
   );
   const remainingAyahs = Math.max(0, totalAyahs - memorizedAyahs);
   const completed =
@@ -1014,10 +1033,7 @@ export function getQuranFrameMemorisationProgressFromCycle(
   );
   const safeTotal = Math.max(totalAyahs, base.totalAyahs);
   const remainingAyahs = Math.max(0, safeTotal - memorizedAyahs);
-  const progressPercent =
-    safeTotal > 0
-      ? Math.min(100, Math.round((memorizedAyahs / safeTotal) * 100))
-      : base.progressPercent;
+  const progressPercent = base.progressPercent;
   const completed =
     progressPercent >= 100 || (safeTotal > 0 && memorizedAyahs >= safeTotal);
 
@@ -1217,7 +1233,13 @@ export function getQuranFrameVsLastWeekDisplay(
   const raw = frame.week.vsLastWeek;
   if (raw == null || typeof raw === "number") return null;
   const display = raw.display?.trim();
-  if (display) return display;
+  if (display) {
+    const numericDisplay = Number(display);
+    if (Number.isFinite(numericDisplay)) {
+      return String(Number(numericDisplay.toFixed(2)));
+    }
+    return display;
+  }
   const value = toFiniteNumber(raw.value);
   if (value == null || value <= 0) return null;
   const hours = Math.floor(value / 60);
@@ -1276,7 +1298,8 @@ export function getQuranFrameRingGoalCountLabel(
   unitLabel: string,
 ): string {
   const count = getQuranFrameTargetHours(frame);
-  return `${count} ${unitLabel}`;
+  const label = count === 1 ? unitLabel.replace(/s$/, "") : unitLabel;
+  return `${count} ${label}`;
 }
 
 /**

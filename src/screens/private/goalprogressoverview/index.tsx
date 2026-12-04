@@ -1,15 +1,14 @@
+import { useMemo } from "react";
 import { BlackScreenWrapper } from "@/components/atoms/BlackScreenWrapper";
 import { StyleSheet, Text, TextStyle, View, ScrollView } from "react-native";
 import { TaperedCircleBorder } from "@/components/atoms/TaperedCircleBorder";
+import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { fonts } from "@/assets/fonts";
 import { useTranslation } from "react-i18next";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { useRouter } from "expo-router";
-import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import {
   DetailedIbadahsProgressCard,
   getDetailedIbadahIcon,
@@ -19,12 +18,22 @@ import {
   OVERVIEW_FASTING_TRACK_TABS,
 } from "@/src/screens/private/home/components/FastingOverviewCalendarSection";
 import { GoalData } from "@/src/screens/private/home/components/goalsData";
+import { useGetGoalCycleCategories } from "@/src/api/queries/useGetGoalCycleCategories";
+import { useGetGoalCycleCategoryGoals } from "@/src/api/queries/useGetGoalCycleCategoryGoals";
+import { useGetHomeMoon } from "@/src/api/queries/useGetHomeMoon";
 import {
-  CATEGORY_ICON_COLOR,
-  getCategoryProgressOverview,
+  startOfDay,
+  toDateKey,
+} from "@/src/screens/private/journalfilling/journalFillingDateUtils";
+import {
+  buildCategoryProgressOverview,
+  findCategorySummary,
   getProgressMessageTier,
-  GoalCategorySlug,
+  resolveCategorySlug,
+  type GoalCategorySlug,
 } from "./goalCategoryOverview";
+import { ms, s } from "@/src/utils/responsive";
+import { progressSectionHeadingText } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 
 type TextPart = { text: string; bold: boolean };
 
@@ -74,19 +83,11 @@ const CATEGORY_LABEL_KEYS: Record<
   sadaqah: "goalProgressOverview.categorySadaqah",
 };
 
-const renderCategoryIcon = (category: GoalData["category"], color: string) => {
-  switch (category) {
-    case "PRAYER":
-      return <FontAwesome6 name="person-praying" size={18} color={color} />;
-    case "QURAN":
-      return <Ionicons name="book" size={18} color={color} />;
-    case "FASTING":
-      return <MaterialCommunityIcons name="food-off" size={18} color={color} />;
-    case "SADAQAH":
-      return <FontAwesome6 name="hand-holding-heart" size={18} color={color} />;
-    default:
-      return null;
-  }
+const SLUG_TO_CATEGORY: Record<GoalCategorySlug, GoalData["category"]> = {
+  prayer: "PRAYER",
+  quran: "QURAN",
+  fasting: "FASTING",
+  sadaqah: "SADAQAH",
 };
 
 interface GoalProgressOverViewProps {
@@ -97,15 +98,56 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
   const { t } = useTranslation();
   const router = useRouter();
   const formatNumber = useLocaleNumber();
-  const overview = getCategoryProgressOverview(goal);
 
-  if (!overview) {
+  const slug = resolveCategorySlug(goal ?? "");
+  const category = slug ? SLUG_TO_CATEGORY[slug] : null;
+
+  const { data: categorySummaries = [], isLoading: isCategoriesLoading } =
+    useGetGoalCycleCategories({ enabled: !!slug });
+  const { data: categoryGoals, isLoading: isCategoryGoalsLoading } =
+    useGetGoalCycleCategoryGoals(slug, { enabled: !!slug });
+
+  const todayDateKey = useMemo(() => toDateKey(startOfDay(new Date())), []);
+  const { data: moonData } = useGetHomeMoon(todayDateKey, {
+    enabled: !!slug,
+  });
+  const cycleDaysLeft = moonData?.cycle?.daysLeft;
+  const cycleTotalDays = moonData?.cycle?.totalDays;
+
+  const summary = useMemo(
+    () => (slug ? findCategorySummary(categorySummaries, slug) : null),
+    [categorySummaries, slug],
+  );
+
+  const isLoading = !!slug && (isCategoriesLoading || isCategoryGoalsLoading);
+
+  const overview = useMemo(() => {
+    if (!slug || !category || isLoading) return null;
+
+    return buildCategoryProgressOverview({
+      slug,
+      summary,
+      goals: categoryGoals?.goals ?? [],
+    });
+  }, [category, categoryGoals?.goals, isLoading, slug, summary]);
+
+  if (!slug) {
     return (
-      <BlackScreenWrapper>
+      <BlackScreenWrapper edges={["bottom", "left", "right"]}>
         <View style={styles.emptyState}>
           <Text style={styles.emptyStateText}>
             {t("goalProgressOverview.notFound")}
           </Text>
+        </View>
+      </BlackScreenWrapper>
+    );
+  }
+
+  if (isLoading || !overview) {
+    return (
+      <BlackScreenWrapper edges={["bottom", "left", "right"]}>
+        <View style={styles.loadingState}>
+          <LoadingComponent size="large" />
         </View>
       </BlackScreenWrapper>
     );
@@ -128,8 +170,6 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
     messageParams,
   );
 
-  const categoryIconColor = CATEGORY_ICON_COLOR[overview.category];
-
   const handleGoalPress = (goalId: string) => {
     router.push({
       pathname: "/goalprogressloggingscreen/[goalId]",
@@ -138,18 +178,35 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
   };
 
   return (
-    <BlackScreenWrapper>
+    <BlackScreenWrapper edges={["left", "right"]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.card}>
+          <Text style={styles.daysLeftRow}>
+            {typeof cycleDaysLeft === "number" &&
+            typeof cycleTotalDays === "number" ? (
+              <>
+                <Text style={styles.daysLeftBold}>
+                  {formatNumber(cycleDaysLeft)}
+                </Text>
+                {t("daysTracker.daysLeft", {
+                  total: formatNumber(cycleTotalDays),
+                })}
+              </>
+            ) : (
+              " "
+            )}
+          </Text>
+          <TopSpace top={ms(18)} />
           <TaperedCircleBorder
             percentage={`${overview.averagePercentage}%`}
             progressColor={overview.progressColor}
-            size={220}
+            size={s(220)}
             style={{ alignSelf: "center" }}
             borderColor={Colors.light.dullWhiteOpacity}
+            variant="illuminated"
           >
             <Text style={styles.goalsCountText}>{goalsCountLabel}</Text>
 
@@ -160,31 +217,29 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
               <Text style={styles.percentSymbol}>%</Text>
             </View>
           </TaperedCircleBorder>
-          <TopSpace top={30} />
+          <TopSpace top={ms(30)} />
           <Text style={styles.headline}>{headline}</Text>
-          <TopSpace top={10} />
+          <TopSpace top={ms(10)} />
           <Text style={styles.description}>
             {renderTextWithBoldDigits(description, styles.description)}
           </Text>
         </View>
-        <TopSpace top={26} />
+        <TopSpace top={ms(26)} />
         <Text style={styles.sectionTitle}>
           {t("progressLogging.myProgress")}
         </Text>
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
         <View style={styles.goalsList}>
           {overview.goals.map((goalItem) => (
             <DetailedIbadahsProgressCard
               key={goalItem.id}
+              category={overview.category}
               title={goalItem.title}
               subtitleCount={goalItem.count}
               subtitleLabel={goalItem.label}
-              icon={
-                overview.category === "PRAYER" || overview.category === "QURAN"
-                  ? getDetailedIbadahIcon(goalItem.id, Colors.light.white)
-                  : renderCategoryIcon(overview.category, categoryIconColor)
-              }
-              iconBgColor={categoryIconColor + "22"}
+              centerIconOnMultiLine={overview.category === "QURAN"}
+              icon={getDetailedIbadahIcon(goalItem.id, Colors.light.white)}
+              iconBgColor={Colors.light.ibadahIconCircleBg}
               percentage={goalItem.percentage}
               progressColor={goalItem.progressColor}
               onPress={() => handleGoalPress(goalItem.id)}
@@ -194,7 +249,7 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
         </View>
         {overview.slug === "fasting" ? (
           <>
-            <TopSpace top={16} />
+            <TopSpace top={ms(16)} />
             <FastingOverviewCalendarSection
               trackTabs={OVERVIEW_FASTING_TRACK_TABS}
             />
@@ -207,30 +262,50 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 32,
+    paddingTop: ms(12),
+    paddingBottom: ms(32),
   },
   card: {
-    paddingHorizontal: 10,
-    paddingTop: 50,
-    paddingBottom: 34,
-    borderRadius: 10,
+    paddingHorizontal: ms(10),
+    paddingTop: ms(20),
+    paddingBottom: ms(16),
+    borderRadius: ms(10),
     backgroundColor: Colors.light.darkgrey,
+  },
+  daysLeftRow: {
+    textAlign: "center",
+    color: Colors.light.white,
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
+    fontSize: ms(12),
+    lineHeight: ms(16),
+    paddingTop: ms(-8),
+    paddingBottom: ms(4),
+  },
+  daysLeftBold: {
+    fontFamily: fonts.primary.bold,
+    fontWeight: "600",
   },
   emptyState: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
+    padding: ms(24),
+  },
+  loadingState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   emptyStateText: {
     color: Colors.light.subtext,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     textAlign: "center",
   },
   goalsCountText: {
     fontWeight: "400",
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.regular,
     color: Colors.light.white,
     textAlign: "center",
@@ -238,24 +313,24 @@ const styles = StyleSheet.create({
   headline: {
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     color: Colors.light.white,
   },
   description: {
     fontWeight: "400",
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: ms(14),
     color: Colors.light.white,
     opacity: 0.9,
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
   boldDigits: {
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     opacity: 1,
-    fontSize: 14,
+    fontSize: ms(14),
     color: Colors.light.white,
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
   percentTextContainer: {
     flexDirection: "row",
@@ -264,23 +339,20 @@ const styles = StyleSheet.create({
   },
   percentText: {
     fontWeight: "400",
-    fontSize: 60,
+    fontSize: s(60),
     fontFamily: fonts.primary.regular,
     color: Colors.light.white,
   },
   percentSymbol: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 30,
+    fontSize: s(30),
     fontWeight: "400",
   },
   sectionTitle: {
-    fontWeight: "500",
-    fontFamily: fonts.primary.medium,
-    fontSize: 18,
-    color: Colors.light.white,
+    ...progressSectionHeadingText,
   },
   goalsList: {
-    paddingBottom: 8,
+    paddingBottom: ms(8),
   },
 });

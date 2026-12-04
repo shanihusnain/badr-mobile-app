@@ -1,18 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import moment from "moment-hijri";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import {
-
   CalendarFlippingIcon,
   WhiteClockIcon,
   WhitePrayerMatIcon,
@@ -26,7 +19,9 @@ import {
   StartTimeStep,
   DurationStep,
   getCurrentStartTimeParts,
+  getPrayerWindowFromTimeline,
   isDurationEntered,
+  type StartTimeParts,
 } from "../components/TimePickerSteps";
 import { OptionSelectStep } from "../components/OptionSelectStep";
 import { FlowCard } from "../components/FlowCard";
@@ -43,11 +38,10 @@ import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import {
   getSunnahAfterDhuhrPrayersPerDay,
   getSunnahBeforeAsrPrayersPerDay,
-  formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
-  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
+import { useGetDashboardDataForDate } from "@/src/api/queries/useGetDashboardDataForDate";
 import { useGetPrayerGoalFrame } from "@/src/api/queries/useGetPrayerGoalFrame";
 import type { PrayerGoalFrameData } from "@/src/api/queries/useGetPrayerGoalFrame";
 import {
@@ -70,6 +64,8 @@ import {
 } from "@/src/api/mutations/useLogSunnahRawatibGoal";
 import { getApiErrorMessage } from "@/src/config/toastConfig";
 import { AddLoggingFlowIcon } from "@/assets/icons";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -181,6 +177,80 @@ export default function SunnahRawatibLoggingFlow({
     setStartTimeInvalid(false);
   }, []);
 
+  const applyStartTimeParts = useCallback((parts: StartTimeParts) => {
+    setStartHour(parts.hour);
+    setStartMinute(parts.minute);
+    setStartPeriod(parts.period);
+  }, []);
+
+  const { data: dashboardForDate } = useGetDashboardDataForDate(
+    flowMode === "active" ? selectedDate : "",
+  );
+
+  const getSunnahPrayerTimelineKey = useCallback(
+    (prayer: SunnahPrayerId | null): string | null => {
+      switch (prayer) {
+        case "before_fajr":
+          return "fajr";
+        case "before_dhuhr":
+        case "after_dhuhr":
+          return "dhuhr";
+        case "before_asr":
+          return "asr";
+        case "after_maghrib":
+          return "maghrib";
+        case "after_isha":
+          return "isha";
+        default:
+          return null;
+      }
+    },
+    [],
+  );
+
+  const onTimePrayerWindow = useMemo(() => {
+    if (!selectedPrayer) return null;
+    const key = getSunnahPrayerTimelineKey(selectedPrayer);
+    if (!key) return null;
+    return getPrayerWindowFromTimeline(
+      dashboardForDate?.prayerTimesCard?.timeline,
+      key,
+    );
+  }, [
+    dashboardForDate?.prayerTimesCard?.timeline,
+    getSunnahPrayerTimelineKey,
+    selectedPrayer,
+  ]);
+
+  const applyOnTimeWindowStart = useCallback(
+    (prayer: SunnahPrayerId) => {
+      const key = getSunnahPrayerTimelineKey(prayer);
+      const window = key
+        ? getPrayerWindowFromTimeline(
+            dashboardForDate?.prayerTimesCard?.timeline,
+            key,
+          )
+        : null;
+      if (window) {
+        applyStartTimeParts(window.startParts);
+        setStartTimeInvalid(false);
+        return;
+      }
+      const now = getCurrentStartTimeParts();
+      applyStartTimeParts(now);
+    },
+    [
+      applyStartTimeParts,
+      dashboardForDate?.prayerTimesCard?.timeline,
+      getSunnahPrayerTimelineKey,
+    ],
+  );
+
+  useEffect(() => {
+    if (!selectedPrayer) return;
+    applyOnTimeWindowStart(selectedPrayer);
+  }, [applyOnTimeWindowStart, selectedPrayer]);
+
   const handleSetStartHour = useCallback(
     (h: string) => {
       clearStartTimeInvalid();
@@ -257,21 +327,10 @@ export default function SunnahRawatibLoggingFlow({
   );
 
   const goalLabelParts = useMemo(() => {
-    const rawLabel = formatPrayerGoalFlowCardLabel(frame?.goal.label ?? "");
-    const targetCount = frame?.goal.targetCount;
-    const match = rawLabel.match(/^(.*?)\s*(\(total\s+\d+\s+prayers?\))\s*$/i);
-
-    const totalSuffix =
-      match?.[2] ??
-      (targetCount != null
-        ? `(total ${targetCount} ${targetCount === 1 ? "prayer" : "prayers"})`
-        : null);
-
     return {
-      title: t("progressLogging.sunnahRawatibPrayers"),
-      totalSuffix,
+      title: frame?.goal.label ?? t("progressLogging.sunnahRawatibPrayers"),
     };
-  }, [frame?.goal.label, frame?.goal.targetCount, t]);
+  }, [frame?.goal.label, t]);
 
   const badgeStatus = useMemo(() => {
     if (!frame) {
@@ -283,7 +342,7 @@ export default function SunnahRawatibLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
 
   const todayString = toDateString(new Date());
@@ -782,12 +841,12 @@ export default function SunnahRawatibLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "select-prayer":
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: t("progressLogging.selectPrayer"),
         };
       case "rakahs-quantity": {
@@ -796,7 +855,7 @@ export default function SunnahRawatibLoggingFlow({
             ? "progressLogging.sunnahPrayerBeforeAsr"
             : "progressLogging.sunnahPrayerAfterDhuhr";
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: t("progressLogging.sunnahDidYouPray1Or2", {
             prayer: t(prayerNameKey),
           }),
@@ -804,12 +863,12 @@ export default function SunnahRawatibLoggingFlow({
       }
       case "start-time":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "time-spent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
     }
@@ -896,16 +955,14 @@ export default function SunnahRawatibLoggingFlow({
 
   return (
     <>
-      {flowMode === "active" && (
-        <Pressable style={commonStyles.backdrop} />
-      )}
+      {flowMode === "active" && <LoggingBackdrop />}
       {flowMode === "active" && (
         <TouchableOpacity
           style={commonStyles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -918,13 +975,7 @@ export default function SunnahRawatibLoggingFlow({
           {flowMode === "collapsed" ? (
             <View style={localStyles.summaryCard}>
               <View style={localStyles.summaryBody}>
-                <View style={localStyles.summaryIconCircle}>
-                  <SunnahRawatibDetailedIbadhasIcon
-                    color={Colors.light.white}
-                    size={25}
-                  />
-                </View>
-                <View style={localStyles.summaryTextBlock}>
+                <View style={localStyles.summaryColumn}>
                   <View
                     style={[
                       localStyles.badge,
@@ -933,7 +984,7 @@ export default function SunnahRawatibLoggingFlow({
                         : badgeStatus.type === "not-started"
                           ? localStyles.badgeNotStarted
                           : localStyles.badgeInProgress,
-                      { alignSelf: "flex-start" },
+                      localStyles.badgeAlignedWithTitle,
                     ]}
                   >
                     <Text
@@ -949,28 +1000,18 @@ export default function SunnahRawatibLoggingFlow({
                       {badgeStatus.text}
                     </Text>
                   </View>
-                  <View style={localStyles.summaryTitleBlock}>
-                    <Text style={localStyles.summaryTitle} numberOfLines={2}>
-                      {goalLabelParts.title}
-                    </Text>
-                    {goalLabelParts.totalSuffix ? (
-                      <Text style={localStyles.summaryTotalLine} numberOfLines={1}>
-                        {goalLabelParts.totalSuffix
-                          .split(/(\d+)/)
-                          .map((part, index) =>
-                            /^\d+$/.test(part) ? (
-                              <Text
-                                key={`${part}-${index}`}
-                                style={localStyles.summaryTotalCount}
-                              >
-                                {part}
-                              </Text>
-                            ) : (
-                              part
-                            ),
-                          )}
+                  <View style={localStyles.summaryTitleRow}>
+                    <View style={localStyles.summaryIconCircle}>
+                      <SunnahRawatibDetailedIbadhasIcon
+                        color={Colors.light.white}
+                        size={ms(22)}
+                      />
+                    </View>
+                    <View style={localStyles.summaryTitleBlock}>
+                      <Text style={localStyles.summaryTitle} numberOfLines={2}>
+                        {goalLabelParts.title}
                       </Text>
-                    ) : null}
+                    </View>
                   </View>
                 </View>
               </View>
@@ -985,7 +1026,7 @@ export default function SunnahRawatibLoggingFlow({
                     <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -1001,7 +1042,7 @@ export default function SunnahRawatibLoggingFlow({
                 activeOpacity={0.8}
                 disabled={isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -1015,7 +1056,8 @@ export default function SunnahRawatibLoggingFlow({
                 canGoForward={
                   !isLastStep &&
                   !(
-                    currentStep === "select-prayer" && !canProceedFromPrayerSelect
+                    currentStep === "select-prayer" &&
+                    !canProceedFromPrayerSelect
                   )
                 }
                 canGoBack={stepIndex > 0}
@@ -1026,6 +1068,7 @@ export default function SunnahRawatibLoggingFlow({
                   !isPrayerFullyLogged(selectedPrayer) &&
                   isDurationEntered(durationHours, durationMinutes)
                 }
+                isConfirmLoading={isLogging}
                 styles={commonStyles}
                 style={commonStyles.inPlaceFlowCard}
               >
@@ -1044,19 +1087,18 @@ export default function SunnahRawatibLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -1069,9 +1111,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -1084,63 +1126,77 @@ const localStyles = StyleSheet.create({
   },
   summaryBody: {
     flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  /** One column: badge above, then icon + title row. */
+  summaryColumn: {
+    flex: 1,
+    gap: ms(6),
+    minWidth: 0,
+  },
+  /** Icon circle (38) + gap (6) so badge left-aligns with title text. */
+  badgeAlignedWithTitle: {
+    alignSelf: "flex-start",
+    marginLeft: ms(44),
+  },
+  summaryTitleRow: {
+    flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
+    minWidth: 0,
   },
   summaryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(38),
+    height: ms(38),
+    borderRadius: ms(19),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 17,
-  },
-  summaryTextBlock: {
-    flex: 1,
-    gap: 9,
   },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
+    flexWrap: "wrap",
   },
   summaryTitleBlock: {
-    gap: 2,
+    flex: 1,
+    minWidth: 0,
+    gap: ms(2),
   },
   summaryTotalLine: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "400",
-    lineHeight: 14,
-    marginTop: 4,
+    lineHeight: ms(14),
+    marginTop: ms(4),
   },
   summaryTotalCount: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "600",
-    lineHeight: 14,
+    lineHeight: ms(14),
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   spacer: {
@@ -1148,8 +1204,8 @@ const localStyles = StyleSheet.create({
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },

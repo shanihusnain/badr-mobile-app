@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import moment from "moment-hijri";
@@ -12,12 +12,19 @@ import {
   formatProgressLoggingDateLabel,
   getQuranLoggingSelectableDateBounds,
 } from "../progressLoggingConfig";
-import { DurationStep, StartTimeStep, getCurrentStartTimeParts } from "../components/TimePickerSteps";
+import {
+  DurationStep,
+  StartTimeStep,
+  getCurrentStartTimeParts,
+} from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
 import { JuzLoggingTypeStep } from "../components/JuzLoggingTypeStep";
 import { JuzRangeStep } from "../components/JuzRangeStep";
 import { JuzStepper } from "../components/JuzStepper";
-import { QuranAyatRangeSlider } from "../components/QuranAyatRangeSlider";
+import {
+  getDefaultEndAyat,
+  QuranAyatRangeSlider,
+} from "../components/QuranAyatRangeSlider";
 import { styles } from "../components/DailyProgressLogging.styles";
 import { surahGoalStyles } from "../components/SurahRecitationGoals.styles";
 import {
@@ -34,7 +41,11 @@ import {
 } from "@/src/api/mutations/useLogQuranRecitationJuzGoal";
 import { useGetQuranGoalByType } from "@/src/api/queries/useGetQuranGoalByType";
 import { getQuranJuzFlowDefinition } from "../loggingFlowRegistry";
-import { resolveApiJuzVerseCount } from "../quranApiVerseSpan";
+import {
+  resolveApiJuzVerseCount,
+  resolveJuzPartialSubtitle,
+  resolveJuzTotalVersesForFullLog,
+} from "../quranApiVerseSpan";
 import {
   getJuzVerseCountFromMap,
   getJuzVerseMetadata,
@@ -45,6 +56,7 @@ import {
   type JuzCompletionType,
 } from "../quranRecitationJuzData";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
+import { useWeeklyBrowseDispatch } from "../weeklyBrowseFrameContext";
 import {
   getQuranFrameCycleEnd,
   getQuranFrameCycleStart,
@@ -75,6 +87,8 @@ import {
 } from "../quranRecitationJuzTarget";
 import { snapJuzOffExcluded } from "../quranRecitationCompletionTarget";
 import type { QuranJuzLogEntry } from "../types";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 function splitDurationMinutes(total: number, parts: number): number[] {
   if (parts <= 0) return [];
@@ -112,6 +126,7 @@ export default function QuranJuzLoggingFlow({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
+  const browseDispatch = useWeeklyBrowseDispatch();
   const { data: juzGoalDetail } = useGetQuranGoalByType("RECITATION_JUZ");
   const { mutateAsync: logRecitationJuz, isPending: isLogging } =
     useLogQuranRecitationJuzGoal();
@@ -178,7 +193,7 @@ export default function QuranJuzLoggingFlow({
   const [fullEndJuz, setFullEndJuz] = useState(goalMinJuz);
   const [partialJuz, setPartialJuz] = useState(goalMinJuz);
   const [startAyat, setStartAyat] = useState(1);
-  const [endAyat, setEndAyat] = useState(1);
+  const [endAyat, setEndAyat] = useState(2);
   const [fullDuration, setFullDuration] = useState<CompletionDurationValue>(
     createDefaultDuration(),
   );
@@ -201,10 +216,9 @@ export default function QuranJuzLoggingFlow({
   }, [quranFrame?.frame, selectedDate]);
 
   useEffect(() => {
-    if (selectedDateWeekNumber == null || !quranFrame) return;
-    if (quranFrame.weekNumber === selectedDateWeekNumber) return;
-    quranFrame.setWeekNumber(selectedDateWeekNumber);
-  }, [quranFrame, selectedDateWeekNumber]);
+    if (selectedDateWeekNumber == null || !browseDispatch) return;
+    browseDispatch.setWeekNumber(selectedDateWeekNumber);
+  }, [browseDispatch, selectedDateWeekNumber]);
   const { minSelectableDate, maxSelectableDate } =
     getQuranLoggingSelectableDateBounds(cycleStart, cycleEnd, todayString);
 
@@ -224,8 +238,10 @@ export default function QuranJuzLoggingFlow({
     if (!frame) {
       return {
         excludedJuz: [] as number[],
+        fullExcludedJuz: [] as number[],
         openPartialJuz: null as number | null,
         minStartAyat: 1,
+        openPartialMinAyatByJuz: {} as Record<number, number>,
       };
     }
     return getQuranFrameJuzRecitationResume(
@@ -256,12 +272,17 @@ export default function QuranJuzLoggingFlow({
 
   const minAyatStart = useMemo(() => {
     const localMin = getMinAyatStartForJuz(partialJuz);
+    const fromOpenPartialMap = frameResume.openPartialMinAyatByJuz[partialJuz];
+    if (fromOpenPartialMap != null) {
+      return Math.max(localMin, fromOpenPartialMap);
+    }
     if (
       frameResume.openPartialJuz != null &&
       partialJuz === frameResume.openPartialJuz
     ) {
       return Math.max(localMin, frameResume.minStartAyat);
     }
+    // Fully logged juz — block ayat selection (same as Completion).
     if (frameResume.excludedJuz.includes(partialJuz)) {
       return (partialJuzVerseCount > 0 ? partialJuzVerseCount : 9999) + 1;
     }
@@ -293,17 +314,38 @@ export default function QuranJuzLoggingFlow({
   useEffect(() => {
     const clampToGoal = (value: number) =>
       Math.min(goalMaxJuz, Math.max(goalMinJuz, value));
-    const excluded = frameResume.excludedJuz;
+    const fullExcluded = frameResume.fullExcludedJuz;
+    const partialExcluded = frameResume.excludedJuz;
     setFullStartJuz((prev) =>
-      snapJuzOffExcluded(clampToGoal(prev), goalMinJuz, goalMaxJuz, excluded),
+      snapJuzOffExcluded(
+        clampToGoal(prev),
+        goalMinJuz,
+        goalMaxJuz,
+        fullExcluded,
+      ),
     );
     setFullEndJuz((prev) =>
-      snapJuzOffExcluded(clampToGoal(prev), goalMinJuz, goalMaxJuz, excluded),
+      snapJuzOffExcluded(
+        clampToGoal(prev),
+        goalMinJuz,
+        goalMaxJuz,
+        fullExcluded,
+      ),
     );
     setPartialJuz((prev) =>
-      snapJuzOffExcluded(clampToGoal(prev), goalMinJuz, goalMaxJuz, excluded),
+      snapJuzOffExcluded(
+        clampToGoal(prev),
+        goalMinJuz,
+        goalMaxJuz,
+        partialExcluded,
+      ),
     );
-  }, [frameResume.excludedJuz, goalMaxJuz, goalMinJuz]);
+  }, [
+    frameResume.excludedJuz,
+    frameResume.fullExcludedJuz,
+    goalMaxJuz,
+    goalMinJuz,
+  ]);
 
   useEffect(() => {
     setStepIndex((index) => Math.min(index, Math.max(steps.length - 1, 0)));
@@ -316,20 +358,32 @@ export default function QuranJuzLoggingFlow({
         : Math.max(minAyatStart, 1);
     const nextStart = Math.min(Math.max(minAyatStart, 1), maxAyat);
     setStartAyat(nextStart);
-    // After prior progress, park end at max so the back chevron slides left.
-    setEndAyat(
-      minAyatStart > 1
-        ? maxAyat
-        : Math.min(Math.max(nextStart, 1), maxAyat),
-    );
+    // First log: 1→2. After prior progress, park end at max so user slides left.
+    setEndAyat(getDefaultEndAyat(nextStart, maxAyat));
   }, [partialJuz, minAyatStart, partialJuzVerseCount]);
 
   useEffect(() => {
     if (committedLoggingType !== "both") return;
-    if (partialJuz < minPartialJuz) {
-      setPartialJuz(minPartialJuz);
+    if (
+      partialJuz < minPartialJuz ||
+      frameResume.excludedJuz.includes(partialJuz)
+    ) {
+      setPartialJuz(
+        snapJuzOffExcluded(
+          minPartialJuz,
+          minPartialJuz,
+          goalMaxJuz,
+          frameResume.excludedJuz,
+        ),
+      );
     }
-  }, [committedLoggingType, minPartialJuz, partialJuz]);
+  }, [
+    committedLoggingType,
+    frameResume.excludedJuz,
+    goalMaxJuz,
+    minPartialJuz,
+    partialJuz,
+  ]);
 
   const resetFlow = useCallback(() => {
     setFlowMode("collapsed");
@@ -355,7 +409,7 @@ export default function QuranJuzLoggingFlow({
     setFullEndJuz(goalMinJuz);
     setPartialJuz(goalMinJuz);
     setStartAyat(1);
-    setEndAyat(1);
+    setEndAyat(2);
     setFullDuration(createDefaultDuration());
     setPartialDuration(createDefaultDuration());
   }, [goalMinJuz, quranFrame?.frame, setFlowMode]);
@@ -379,7 +433,7 @@ export default function QuranJuzLoggingFlow({
               goalMinJuz,
               goalMaxJuz,
             ) &&
-            !frameResume.excludedJuz.some(
+            !frameResume.fullExcludedJuz.some(
               (juz) => juz >= fullStartJuz && juz <= fullEndJuz,
             )
           );
@@ -418,6 +472,7 @@ export default function QuranJuzLoggingFlow({
       committedLoggingType,
       endAyat,
       frameResume.excludedJuz,
+      frameResume.fullExcludedJuz,
       fullDuration.hours,
       fullDuration.minutes,
       fullEndJuz,
@@ -438,8 +493,7 @@ export default function QuranJuzLoggingFlow({
     ],
   );
 
-  const canGoForward =
-    !isLastStep && isStepValid(currentStep) && !isLogging;
+  const canGoForward = !isLastStep && isStepValid(currentStep) && !isLogging;
   const canConfirm =
     !isLogging && isLastStep && steps.every((step) => isStepValid(step));
 
@@ -526,12 +580,9 @@ export default function QuranJuzLoggingFlow({
               startJuz: clampJuz(fullStartJuz),
               endJuz: clampJuz(fullEndJuz),
             },
-      partialJuz:
-        committedLoggingType === "full" ? null : clampJuz(partialJuz),
+      partialJuz: committedLoggingType === "full" ? null : clampJuz(partialJuz),
       ayatRange:
-        committedLoggingType === "full"
-          ? null
-          : { startAyat, endAyat },
+        committedLoggingType === "full" ? null : { startAyat, endAyat },
       fullTimeSpentMinutes:
         committedLoggingType === "partial" ? null : fullMinutes,
       partialTimeSpentMinutes:
@@ -557,15 +608,10 @@ export default function QuranJuzLoggingFlow({
         const durations = splitDurationMinutes(fullMinutes, juzNumbers.length);
         juzNumbers.forEach((juz, index) => {
           const toAyah =
-            resolveApiJuzVerseCount({
+            resolveJuzTotalVersesForFullLog({
               juzNumber: juz,
-              items: quranFrame?.frame?.items,
-            }) ||
-            resolveApiJuzVerseCount({
-              juzNumber: juz,
-              items: juzGoalDetail?.items,
-            }) ||
-            getJuzVerseCountFromMap(juz);
+              itemsLists: [juzGoalDetail?.items, quranFrame?.frame?.items],
+            }) || getJuzVerseCountFromMap(juz);
           payloads.push({
             quranGoalType: "RECITATION_JUZ",
             date: selectedDate,
@@ -616,42 +662,42 @@ export default function QuranJuzLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "startTime":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: t("progressLogging.enterStartTime"),
         };
       case "completionType":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.completionTypeTitle"),
         };
       case "fullJuzRange":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectFullJuz"),
         };
       case "partialJuz":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectPartialJuz"),
         };
       case "ayatRange":
         return {
-          icon: <QuranImageIcon color={Colors.light.white} size={24} />,
+          icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
           label: t("progressLogging.selectAyatRange"),
         };
       case "timeSpentFull":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
       case "timeSpentPartial":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: t("progressLogging.enterTimeSpent"),
         };
     }
@@ -703,17 +749,18 @@ export default function QuranJuzLoggingFlow({
             styles={styles}
             minJuz={goalMinJuz}
             maxJuz={goalMaxJuz}
-            excludedJuz={frameResume.excludedJuz}
+            excludedJuz={frameResume.fullExcludedJuz}
           />
         );
       case "partialJuz":
         return (
-          <View style={{ marginTop: 20, width: "100%", gap: 2 }}>
+          <View style={{ marginTop: ms(20), width: "100%", gap: ms(2) }}>
             <View style={{ alignItems: "center" }}>
               <JuzStepper
                 value={partialJuz}
                 min={minPartialJuz}
                 max={goalMaxJuz}
+                // Fully logged only — open partals stay selectable to continue.
                 excluded={frameResume.excludedJuz}
                 onChange={setPartialJuz}
                 styles={styles}
@@ -726,11 +773,11 @@ export default function QuranJuzLoggingFlow({
               style={{
                 width: "100%",
                 color: Colors.light.white,
-                fontSize: 9.5,
-                lineHeight: 14,
+                fontSize: ms(9.5),
+                lineHeight: ms(14),
                 // Always reserve 2-line height so the stepper doesn't shift
                 // when the range label fits on one line (e.g. j11 vs j10).
-                minHeight: 28,
+                minHeight: ms(28),
                 fontFamily: fonts.primary.medium,
                 fontWeight: "500",
                 textAlign: "center",
@@ -738,8 +785,17 @@ export default function QuranJuzLoggingFlow({
               }}
             >
               {(() => {
+                const fromApi = resolveJuzPartialSubtitle({
+                  juzNumber: partialJuz,
+                  itemsLists: [juzGoalDetail?.items, quranFrame?.frame?.items],
+                });
                 const meta = getJuzVerseMetadata(partialJuz);
-                return `${meta.rangeLabel} (${formatNumber(meta.totalVerses)} ${t(
+                const rangeLabel = fromApi?.rangeLabel || meta.rangeLabel;
+                const totalVerses =
+                  fromApi?.totalVerses != null
+                    ? fromApi.totalVerses
+                    : meta.totalVerses;
+                return `${rangeLabel} (${formatNumber(totalVerses)} ${t(
                   "progressLogging.versesCountLabel",
                 )})`;
               })()}
@@ -810,14 +866,11 @@ export default function QuranJuzLoggingFlow({
         canGoForward={canGoForward}
         canGoBack={stepIndex > 0 && !isLogging}
         canConfirm={canConfirm}
-        styles={styles}
+        isConfirmLoading={isLogging}
+                styles={styles}
         style={styles.inPlaceFlowCard}
-        contentStyle={
-          isAyahRangeStep ? styles.flowContentAyahRange : undefined
-        }
-        headerStyle={
-          isAyahRangeStep ? styles.flowHeaderAyahRange : undefined
-        }
+        contentStyle={isAyahRangeStep ? styles.flowContentAyahRange : undefined}
+        headerStyle={isAyahRangeStep ? styles.flowHeaderAyahRange : undefined}
       >
         {renderStepContent(currentStep)}
       </FlowCard>
@@ -830,14 +883,14 @@ export default function QuranJuzLoggingFlow({
 
   const flowLayer = (
     <>
-      {showOverlay && <Pressable style={styles.backdrop} />}
+      {showOverlay && <LoggingBackdrop />}
       {showOverlay && (
         <TouchableOpacity
           style={styles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -846,7 +899,7 @@ export default function QuranJuzLoggingFlow({
           <View style={surahGoalStyles.bodyRow}>
             <View style={surahGoalStyles.iconCircle}>
               <QuranRecitationBySurahFlowCardImage
-                size={25}
+                size={ms(25)}
                 color={Colors.light.white}
               />
             </View>
@@ -865,7 +918,7 @@ export default function QuranJuzLoggingFlow({
                   })}
                 </Text>
                 <Text style={surahGoalStyles.metaRegular}>
-                  {`(total `}
+                  {`(`}
                   <Text style={surahGoalStyles.metaBold}>
                     {formatNumber(config.targetJuzCount)}
                   </Text>
@@ -882,7 +935,7 @@ export default function QuranJuzLoggingFlow({
             onPress={() => setFlowMode("active")}
             activeOpacity={0.8}
           >
-            <AddLoggingFlowIcon size={32} />
+            <AddLoggingFlowIcon size={ms(31)} />
           </TouchableOpacity>
         </View>
       ) : (

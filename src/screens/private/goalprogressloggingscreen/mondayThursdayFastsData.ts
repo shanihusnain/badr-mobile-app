@@ -31,6 +31,11 @@ export type MondayThursdayFastDateOption = {
   id: string;
   date: string;
   plannedDate?: string;
+  /** From loggable-dates; default true when omitted. */
+  enabled?: boolean;
+  isBookedForAnotherGoal?: boolean;
+  alreadyLoggedFastingGoal?: boolean;
+  description?: string;
 };
 
 export type MondayThursdayFastSubmitPayload =
@@ -133,10 +138,12 @@ let progressState: MondayThursdayFastProgress = {
 };
 
 export function normalizeDateString(date: string): string {
+  // API dates may arrive as non-strings; Hermes also lacks replaceAll.
+  let normalized = String(date ?? "");
+  if (!normalized) return "";
   const arabicIndic = "٠١٢٣٤٥٦٧٨٩";
-  let normalized = date;
   for (let index = 0; index < arabicIndic.length; index += 1) {
-    normalized = normalized.replaceAll(arabicIndic[index], String(index));
+    normalized = normalized.split(arabicIndic[index]).join(String(index));
   }
   return normalized;
 }
@@ -146,7 +153,11 @@ function normalizeDates(dates: string[]): string[] {
 }
 
 export function getTodayDateString(): string {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return normalizeDateString(`${year}-${month}-${day}`);
 }
 
 export function getMondayThursdayFastProgress(): MondayThursdayFastProgress {
@@ -270,7 +281,7 @@ export function getMondayThursdayFastRingSegments(
   const remaining = Math.max(0, total - completed);
 
   return [
-    { value: completed, color: Colors.light.green },
+    { value: completed, color: Colors.light.seagreen },
     { value: remaining, color: Colors.light.ringRamadan },
   ].filter((segment) => segment.value > 0);
 }
@@ -373,8 +384,12 @@ export function isMondayThursdayFastLoggingDisabledToday(): boolean {
 }
 
 function formatOptionDate(date: string, today: string): string {
-  if (date === today) return "Today";
-  return moment(date, "YYYY-MM-DD").format("ddd MMM D");
+  if (normalizeDateString(date).slice(0, 10) === normalizeDateString(today).slice(0, 10)) {
+    return "Today";
+  }
+  return moment(normalizeDateString(date).slice(0, 10), "YYYY-MM-DD").format(
+    "ddd, MMM D",
+  );
 }
 
 export function formatMondayThursdayFastDateLabel(

@@ -1,11 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import {
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import moment from "moment-hijri";
@@ -14,7 +8,12 @@ import { GoalData } from "../../home/components/goalsData";
 import { DateStep } from "../components/DateStep";
 import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
 import { PrayerQuantityInputStep } from "../components/PrayerQuantityInputStep";
-import { StartTimeStep, DurationStep, getCurrentStartTimeParts, isDurationEntered } from "../components/TimePickerSteps";
+import {
+  StartTimeStep,
+  DurationStep,
+  getCurrentStartTimeParts,
+  isDurationEntered,
+} from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
 import {
   styles as commonStyles,
@@ -26,7 +25,6 @@ import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
-  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
 import { useLogDuhaPrayerGoal } from "@/src/api/mutations/useLogDuhaPrayerGoal";
@@ -40,6 +38,8 @@ import {
   WhitePrayerMatIcon,
   WhiteTimerIcon,
 } from "@/assets/icons";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type DuhaPrayerStepId =
   | "date"
@@ -134,7 +134,7 @@ export default function DuhaPrayerLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
   const quantityValue = parseInt(prayersCount || "0", 10) || 0;
 
@@ -225,15 +225,15 @@ export default function DuhaPrayerLoggingFlow({
         await logDuha(payload);
         await prayerFrame?.refetch();
 
-    onLogComplete?.({
-      type: "duha-prayer",
-      goalId: goalData.id,
-      date: selectedDate,
-      prayersCount,
+        onLogComplete?.({
+          type: "duha-prayer",
+          goalId: goalData.id,
+          date: selectedDate,
+          prayersCount,
           startTime: payload.startTime,
           durationMinutes: payload.durationMinutes,
-    } as any);
-    resetFlow();
+        } as any);
+        resetFlow();
       } catch {
         // onError handler already shows toast.
       }
@@ -265,22 +265,22 @@ export default function DuhaPrayerLoggingFlow({
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: "Which day are you logging for?",
         };
       case "prayers-quantity":
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: "How many 2-rak'ah prayers did you pray?",
         };
       case "start-time":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: "Enter start time.",
         };
       case "time-spent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: "Enter time spent.",
         };
     }
@@ -339,18 +339,16 @@ export default function DuhaPrayerLoggingFlow({
 
   return (
     <>
-        {flowMode === "active" && (
-          <Pressable style={commonStyles.backdrop} />
-        )}
-        {flowMode === "active" && (
+      {flowMode === "active" && <LoggingBackdrop />}
+      {flowMode === "active" && (
         <TouchableOpacity
           style={commonStyles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-            <Ionicons name="close" size={20} color={Colors.light.white} />
-          </TouchableOpacity>
-        )}
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
+        </TouchableOpacity>
+      )}
 
       <View style={commonStyles.section}>
         <Text style={commonStyles.sectionTitle}>
@@ -358,16 +356,9 @@ export default function DuhaPrayerLoggingFlow({
         </Text>
 
         <View style={commonStyles.cardAnchor}>
-        {flowMode === "collapsed" ? (
-          <View style={localStyles.summaryCard}>
-            <View style={localStyles.summaryBody}>
-              <View style={localStyles.summaryIconCircle}>
-                <FlowCardDuhaPrayerIcon
-                  color={Colors.light.white}
-                  size={25}
-                />
-              </View>
-              <View style={{ flex: 1, gap: 9 }}>
+          {flowMode === "collapsed" ? (
+            <View style={localStyles.summaryCard}>
+              <View style={localStyles.summaryBody}>
                 <View
                   style={[
                     localStyles.badge,
@@ -392,57 +383,63 @@ export default function DuhaPrayerLoggingFlow({
                     {badgeStatus.text}
                   </Text>
                 </View>
-                <Text
-                  style={[
-                    localStyles.summaryTitle,
-                    { flex: undefined },
-                    frameLoading && localStyles.loadingPlaceholderText,
-                  ]}
-                  numberOfLines={2}
-                >
-                  {goalLabel}
-                </Text>
+                <View style={localStyles.summaryTitleRow}>
+                  <View style={localStyles.summaryIconCircle}>
+                    <FlowCardDuhaPrayerIcon
+                      color={Colors.light.white}
+                      size={ms(22)}
+                    />
+                  </View>
+                  <Text
+                    style={[
+                      localStyles.summaryTitle,
+                      frameLoading && localStyles.loadingPlaceholderText,
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {goalLabel}
+                  </Text>
+                </View>
               </View>
-            </View>
 
-            <View style={localStyles.footerRow}>
-              {showInsights ? (
-                <TouchableOpacity
-                  style={localStyles.insightsBtn}
-                  onPress={prayerFrame?.openInsights}
-                  activeOpacity={0.8}
-                >
-                  <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={22}
-                    color={Colors.light.white}
-                  />
-                </TouchableOpacity>
-              ) : null}
-            </View>
+              <View style={localStyles.footerRow}>
+                {showInsights ? (
+                  <TouchableOpacity
+                    style={localStyles.insightsBtn}
+                    onPress={prayerFrame?.openInsights}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={ms(22)}
+                      color={Colors.light.white}
+                    />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
 
-            <TouchableOpacity
-              style={[
-                localStyles.addButton,
-                (frameLoading || isFullyAchieved) &&
-                  localStyles.addButtonDisabled,
-              ]}
-              onPress={handleOpenFlow}
-              activeOpacity={0.8}
-              disabled={frameLoading || isFullyAchieved}
-            >
-              <AddLoggingFlowIcon size={32} />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={commonStyles.flowCardLayer}>
-            <FlowCard
-              headerIcon={stepHeader.icon}
-              headerLabel={stepHeader.label}
-              onBack={handleBack}
-              onForward={handleForward}
-              onConfirm={handleConfirm}
+              <TouchableOpacity
+                style={[
+                  localStyles.addButton,
+                  (frameLoading || isFullyAchieved) &&
+                    localStyles.addButtonDisabled,
+                ]}
+                onPress={handleOpenFlow}
+                activeOpacity={0.8}
+                disabled={frameLoading || isFullyAchieved}
+              >
+                <AddLoggingFlowIcon size={ms(31)} />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={commonStyles.flowCardLayer}>
+              <FlowCard
+                headerIcon={stepHeader.icon}
+                headerLabel={stepHeader.label}
+                onBack={handleBack}
+                onForward={handleForward}
+                onConfirm={handleConfirm}
                 canGoForward={
                   !dayDetailLoadingState &&
                   !isLastStep &&
@@ -456,15 +453,16 @@ export default function DuhaPrayerLoggingFlow({
                   quantityValue >= 1 &&
                   isDurationEntered(durationHours, durationMinutes)
                 }
-              styles={commonStyles}
-              style={commonStyles.inPlaceFlowCard}
-            >
-              {renderStepContent(currentStep)}
-            </FlowCard>
-          </View>
-        )}
+                isConfirmLoading={isLogging}
+                styles={commonStyles}
+                style={commonStyles.inPlaceFlowCard}
+              >
+                {renderStepContent(currentStep)}
+              </FlowCard>
+            </View>
+          )}
+        </View>
       </View>
-    </View>
     </>
   );
 }
@@ -472,19 +470,21 @@ export default function DuhaPrayerLoggingFlow({
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
+    marginTop: ms(3),
+    // Align with title text (icon 38 + row gap 6).
+    marginLeft: ms(44),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -497,9 +497,9 @@ const localStyles = StyleSheet.create({
   },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -511,27 +511,29 @@ const localStyles = StyleSheet.create({
     color: Colors.light.notStartedTextColor,
   },
   summaryBody: {
+    gap: ms(9),
+  },
+  summaryTitleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   summaryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(38),
+    height: ms(38),
+    borderRadius: ms(19),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
   },
   summaryTitle: {
+    flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
-    flex: 1,
   },
   loadingPlaceholderText: {
     opacity: 0.35,
@@ -539,24 +541,24 @@ const localStyles = StyleSheet.create({
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },

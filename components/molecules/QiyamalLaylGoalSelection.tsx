@@ -1,13 +1,12 @@
-import React, { useState } from "react";
+import React, { useMemo } from "react";
 import { useGoalSelectionOpenState } from "@/hooks/useGoalSelectionOpenState";
+import { useDiscardUnsavedOnCollapse } from "@/hooks/useDiscardUnsavedOnCollapse";
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
   LayoutAnimation,
-  type TextLayoutEventData,
-  type NativeSyntheticEvent,
 } from "react-native";
 import { Colors } from "../../constants/theme";
 import { fonts } from "../../assets/fonts";
@@ -19,15 +18,24 @@ import { globalStyles } from "@/src/globalstyles/globalstyles";
 import { GoalSelectionOpenCloseButton } from "./GoalSelectionOpenCloseButton";
 import { Divider } from "../atoms/Divider";
 import { useAuth } from "@/provider/useAuth";
+import { useGetMe } from "@/src/api/queries/useGetMe";
 import { TopSpace } from "../atoms/TopSpace";
 import { PRAYER_CYCLE_DAYS } from "@/src/utils/prayerCycleUtils";
+import { ms } from "@/src/utils/responsive";
+
+type QiyamDraft = {
+  commitment: "every_night" | "flexible";
+  sliderValue: number;
+};
 
 export default function QiyamalLaylGoalSelection({
   onSave,
   initialValues,
   isSaving = false,
   openOnMount = false,
+  collapseSignal = 0,
   onInputFocus,
+  initiallySaved = false,
 }: {
   onSave?: (
     value: {
@@ -46,31 +54,26 @@ export default function QiyamalLaylGoalSelection({
   };
   isSaving?: boolean;
   openOnMount?: boolean;
-  onInputFocus?: () => void;
+  collapseSignal?: number;
+  onInputFocus?: (layout?: { windowY: number; inputHeight: number }) => void;
+  initiallySaved?: boolean;
 }) {
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
-  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus);
-  const [commitment, setCommitment] = useState<"every_night" | "flexible">(
-    initialValues?.isFlexible ? "flexible" : "every_night",
+  const [isOpen, setIsOpen] = useGoalSelectionOpenState(openOnMount, onInputFocus, collapseSignal);
+  const seed = useMemo<QiyamDraft>(
+    () => ({
+      commitment: initialValues?.isFlexible ? "flexible" : "every_night",
+      sliderValue: initialValues?.unitTarget ?? 1,
+    }),
+    [initialValues?.isFlexible, initialValues?.unitTarget],
   );
-  const [sliderValue, setSliderValue] = useState(
-    initialValues?.unitTarget ?? 1,
+  const [draft, setDraft, commitSaved] = useDiscardUnsavedOnCollapse(
+    isOpen,
+    seed,
   );
-  const [summaryTextWidth, setSummaryTextWidth] = useState<number | null>(null);
-
-  const handleSummaryTextLayout = (
-    event: NativeSyntheticEvent<TextLayoutEventData>,
-  ) => {
-    const maxLineWidth = Math.max(
-      0,
-      ...event.nativeEvent.lines.map((line) => line.width),
-    );
-
-    if (maxLineWidth > 0) {
-      setSummaryTextWidth(maxLineWidth);
-    }
-  };
+  const commitment = draft.commitment;
+  const sliderValue = draft.sliderValue;
 
   const toggleDropdown = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -78,24 +81,33 @@ export default function QiyamalLaylGoalSelection({
   };
 
   const handleSave = (markSaved: () => void, markFailed?: () => void) => {
-    const handleSavedSuccess = () => {
-      markSaved();
-      setTimeout(() => {
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        setIsOpen(false);
-      }, 2000);
-    };
+    const toSave = draft;
     onSave?.(
       {
-        commitment,
-        twoRakahPrayers: sliderValue,
-        witrPrayers: 28,
+        commitment: toSave.commitment,
+        twoRakahPrayers: toSave.sliderValue,
+        // Every-night includes locked cycle Witr; flexible does not.
+        witrPrayers:
+          toSave.commitment === "every_night" ? PRAYER_CYCLE_DAYS : 0,
       },
-      handleSavedSuccess,
+      () => {
+        commitSaved(toSave);
+        markSaved();
+      },
       markFailed,
     );
   };
   const { user } = useAuth();
+  const { data: me } = useGetMe();
+  const normalizeGender = (value?: string | null) =>
+    value?.toString().trim().toUpperCase();
+  const isFemaleUser = [
+    me?.gender,
+    user?.gender,
+    user?.user?.gender,
+    user?.data?.gender,
+  ].some((value) => normalizeGender(value) === "FEMALE");
+
   return (
     <View style={globalStyles.goalSelectionWrapper}>
       <GoalSelectionOpenCloseButton
@@ -108,15 +120,15 @@ export default function QiyamalLaylGoalSelection({
 
       {isOpen && (
         <View style={styles.expandedContent}>
-          {user?.gender !== "MALE" && (
+          {isFemaleUser && commitment === "every_night" ? (
             <>
               <Text style={styles.greyDescription}>
-                The target number of Witr prayers will automatically adjust if
-                menstruation is logged from the home screen.
+                The target number of Witr prayers will automatically adjust
+                if menstruation is logged from the home screen.
               </Text>
-              <TopSpace top={10} />
+              <TopSpace top={ms(10)} />
             </>
-          )}
+          ) : null}
           {/* STEP 1 */}
           <View style={styles.stepBadge}>
             <Text style={styles.stepBadgeText}>{t("prayerGoals.step1")}</Text>
@@ -127,7 +139,9 @@ export default function QiyamalLaylGoalSelection({
           <View style={styles.radioRow}>
             <TouchableOpacity
               style={styles.radioOption}
-              onPress={() => setCommitment("every_night")}
+              onPress={() =>
+                setDraft({ ...draft, commitment: "every_night" })
+              }
               activeOpacity={0.7}
             >
               <View style={styles.radioOuter}>
@@ -142,7 +156,7 @@ export default function QiyamalLaylGoalSelection({
 
             <TouchableOpacity
               style={styles.radioOption}
-              onPress={() => setCommitment("flexible")}
+              onPress={() => setDraft({ ...draft, commitment: "flexible" })}
               activeOpacity={0.7}
             >
               <View style={styles.radioOuter}>
@@ -165,53 +179,52 @@ export default function QiyamalLaylGoalSelection({
           </Text>
           <View style={styles.sliderContainer}>
             <CustomSlider
-              maxDays={150}
+              maxDays={500}
               initialDays={sliderValue}
-              onChange={(val) => setSliderValue(val)}
+              onChange={(val) => setDraft({ ...draft, sliderValue: val })}
             />
           </View>
 
           {/* Result / Save area */}
           <View style={styles.resultContainer}>
             <View style={styles.summaryTextBlock}>
-              <Text
-                style={styles.valueText}
-                onTextLayout={handleSummaryTextLayout}
-              >
-                {formatNumber(sliderValue)}
-                <Text style={styles.whiteText}>
-                  {sliderValue === 1
-                    ? t("prayerGoals.rakahPrayer")
-                    : t("prayerGoals.rakahPrayers")}
-                </Text>
-                {commitment === "every_night" ? (
-                  <Text style={styles.whiteText}>
-                    {t("prayerGoals.and28WitrBefore")}
-                    <Text style={styles.greenCount}>
-                      {formatNumber(PRAYER_CYCLE_DAYS)}
-                    </Text>
-                    {t("prayerGoals.and28WitrAfter")}
-                  </Text>
-                ) : (
-                  <Text style={styles.whiteText}>
-                    {t("prayerGoals.plusWitrFlexible")}
-                  </Text>
-                )}
-              </Text>
               {commitment === "every_night" ? (
-                <Text
-                  style={[
-                    styles.witrDescription,
-                    summaryTextWidth != null && {
-                      width: summaryTextWidth,
-                      alignSelf: "center",
-                    },
-                  ]}
-                >
-                  {t("prayerGoals.witrDesc")}
-                </Text>
+                <>
+                  <Text style={styles.valueText}>
+                    {formatNumber(sliderValue)}
+                    <Text style={styles.whiteText}>
+                      {sliderValue === 1
+                        ? t("prayerGoals.rakahPrayer")
+                        : t("prayerGoals.rakahPrayers")}
+                    </Text>
+                    <Text style={styles.whiteText}>
+                      {t("prayerGoals.and28WitrBefore")}
+                      <Text style={styles.greenCount}>
+                        {formatNumber(PRAYER_CYCLE_DAYS)}
+                      </Text>
+                      {t("prayerGoals.and28WitrAfter")}
+                    </Text>
+                  </Text>
+                  <Text style={styles.witrDescription}>
+                    {t("prayerGoals.witrDescLine1")}
+                    {"\n"}
+                    {t("prayerGoals.witrDescLine2")}
+                  </Text>
+                </>
               ) : (
-                <View style={styles.summarySpacer} />
+                <Text style={styles.valueText}>
+                  {formatNumber(sliderValue)}
+                  <Text style={styles.whiteText}>
+                    {sliderValue === 1
+                      ? t("prayerGoals.rakahPrayer")
+                      : t("prayerGoals.rakahPrayers")}
+                    {t("prayerGoals.plusWitrFlexibleShort")}
+                  </Text>
+                  {"\n"}
+                  <Text style={styles.whiteText}>
+                    {t("prayerGoals.plusWitrFlexibleDesc")}
+                  </Text>
+                </Text>
               )}
             </View>
 
@@ -223,6 +236,8 @@ export default function QiyamalLaylGoalSelection({
                 textStyle={styles.saveButtonText}
                 isLoading={isSaving}
                 disabled={isSaving}
+                initiallySaved={initiallySaved}
+                valueKey={`${commitment}-${sliderValue}`}
               />
             </View>
           </View>
@@ -234,106 +249,104 @@ export default function QiyamalLaylGoalSelection({
 
 const styles = StyleSheet.create({
   expandedContent: {
-    marginTop: 10,
+    marginTop: ms(10),
     width: "100%",
-    paddingBottom: 6,
+    paddingBottom: ms(6),
   },
   stepBadge: {
     backgroundColor: Colors.light.darkgrey,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 5,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(3),
+    borderRadius: ms(5),
     alignSelf: "flex-start",
-    marginBottom: 6,
-    marginTop: 10,
+    marginBottom: ms(6),
+    marginTop: ms(10),
   },
   stepBadgeText: {
     color: "white",
-    fontSize: 10,
+    fontSize: ms(10),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
   },
   stepTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
-    lineHeight: 15,
-    marginBottom: 10,
+    fontSize: ms(12),
+    lineHeight: ms(15),
+    marginBottom: ms(10),
     // letterSpacing: 0.1,
   },
   sliderContainer: {
-    // marginTop: -9,
-    // marginBottom: -13,
-    paddingHorizontal: 10,
+    // marginTop: ms(-9),
+    // marginBottom: ms(-13),
+    paddingHorizontal: ms(10),
   },
   radioRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginVertical: 8,
+    marginVertical: ms(8),
     width: "100%",
-    paddingRight: 20,
+    paddingRight: ms(20),
   },
   radioOption: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingLeft: 8,
+    paddingLeft: ms(8),
   },
   radioOuter: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: ms(14),
+    height: ms(14),
+    borderRadius: ms(7),
     borderWidth: 1,
     borderColor: Colors.light.grey,
     backgroundColor: Colors.light.calendarBg,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 7,
+    marginRight: ms(7),
   },
   radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 8,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(8),
     backgroundColor: Colors.light.green,
   },
   radioText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
   },
   greyDescription: {
     color: Colors.light.dullDescriptionText,
     fontFamily: fonts.primary.regular,
-    fontSize: 10,
-    // lineHeight: 15,
+    fontSize: ms(10),
+    lineHeight: ms(14),
     fontWeight: "400",
   },
   resultContainer: {
     width: "100%",
-    marginTop: 10,
+    marginTop: ms(10),
   },
   summaryTextBlock: {
     width: "100%",
     alignItems: "center",
-  },
-  summarySpacer: {
-    height: 30,
+    justifyContent: "flex-start",
+    marginBottom: ms(20),
   },
   valueText: {
     color: Colors.light.green,
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
-    // lineHeight: 20,
-    marginBottom: 8,
+    lineHeight: ms(20),
     textAlign: "center",
   },
   greenCount: {
     color: Colors.light.green,
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
   },
   whiteText: {
@@ -342,10 +355,11 @@ const styles = StyleSheet.create({
   witrDescription: {
     color: Colors.light.grey,
     fontFamily: fonts.primary.regular,
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: ms(10),
+    lineHeight: ms(15),
     textAlign: "left",
-    marginBottom: 20,
+    alignSelf: "center",
+    marginTop: ms(8),
     fontWeight: "400",
   },
   buttonContainer: {
@@ -356,7 +370,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   saveButtonText: {
-    fontSize: 16,
+    fontSize: ms(16),
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
   },

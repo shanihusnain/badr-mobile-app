@@ -6,6 +6,7 @@ import { fonts } from "@/assets/fonts";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import type { CompletionAnalyticsView } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationCompletionPastAchievementData";
 import type { CompletionProgressRailRow } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationCompletionPastAchievementData";
+import { ms } from "@/src/utils/responsive";
 
 type RecitationCompletionDetailCardProps = {
   row: CompletionProgressRailRow;
@@ -92,39 +93,39 @@ export function RecitationCompletionDetailCard({
 
 const styles = StyleSheet.create({
   card: {
-    gap: 12,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    gap: ms(12),
+    borderRadius: ms(12),
+    paddingHorizontal: ms(14),
+    paddingVertical: ms(14),
   },
   metaRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: 10,
-    marginTop: 4,
+    gap: ms(10),
+    marginTop: ms(4),
   },
   metaTitle: {
     flex: 1,
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   metaRange: {
     color: Colors.light.subtext,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
   activeBadge: {
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.white,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(4),
   },
   activeBadgeText: {
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.4,
@@ -137,8 +138,8 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     width: "100%",
-    height: 6,
-    borderRadius: 3,
+    height: ms(6),
+    borderRadius: ms(3),
     backgroundColor: Colors.light.calendarBg,
     overflow: "hidden",
     flexDirection: "row",
@@ -157,7 +158,7 @@ const styles = StyleSheet.create({
   },
   verseCount: {
     color: Colors.light.white,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },

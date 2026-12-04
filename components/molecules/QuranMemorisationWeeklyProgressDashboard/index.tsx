@@ -11,6 +11,7 @@ import {
 } from "@/components/molecules/SinglePrayerWeeklyProgressDashboard";
 import type { MemorisationDayProgress } from "@/src/screens/private/goalprogressloggingscreen/quranMemorisationWeeklyData";
 import { useDeleteQuranHoursLog } from "@/src/api/mutations/useDeleteQuranHoursLog";
+import { ms } from "@/src/utils/responsive";
 
 export type QuranMemorisationWeeklyProgressDashboardProps = {
   weekDays: MemorisationDayProgress[];
@@ -57,21 +58,27 @@ function normalizeDayDate(value?: string): string | null {
 function mapMemorisationDayToSinglePrayerDay(
   day: MemorisationDayProgress,
   formatNumber: (value: number) => string,
+  useRangeLabelOnly = false,
 ): SinglePrayerDayProgress {
   const dateKey = normalizeDayDate(day.date);
   const isToday = dateKey ? dateKey === getLocalTodayString() : !!day.isToday;
+  // Same as single-prayer: today with no progress → solid dark ring
+  // (`ringInnerSelectedEmpty`), not green and not a future outline.
+  const hasProgress = !!day.isLogged && day.ayahsLogged > 0;
 
-  // Prefer API ayah count under the circle; fall back to logged count.
-  const ayatLabel =
-    day.ayahsLogged > 0
-      ? formatNumber(day.ayahsLogged)
-      : day.countLabel?.trim() || undefined;
+  // Surah memorisation dashboards should prefer the backend ayah range label
+  // (e.g. "1-4" / "5-15") over the plain total count when it is available.
+  // Skip captions like "0/1" when nothing was logged (matches single prayer).
+  const ayatLabel = hasProgress
+    ? day.countLabel?.trim() ||
+      (useRangeLabelOnly ? undefined : formatNumber(day.ayahsLogged))
+    : undefined;
 
   return {
     day: day.day,
     date: dateKey ?? day.date,
-    prayersLogged: day.ayahsLogged,
-    isLogged: !!day.isLogged || day.ayahsLogged > 0,
+    prayersLogged: hasProgress ? day.ayahsLogged : 0,
+    isLogged: hasProgress,
     // Memorisation never surfaces BEST DAY — ignore backend flag.
     isBestDay: false,
     isToday,
@@ -124,9 +131,13 @@ export function QuranMemorisationWeeklyProgressDashboard({
   const mappedWeekDays = useMemo(
     () =>
       weekDays.map((day) =>
-        mapMemorisationDayToSinglePrayerDay(day, formatNumber),
+        mapMemorisationDayToSinglePrayerDay(
+          day,
+          formatNumber,
+          quranGoalType === "MEMORIZATION_SURAH",
+        ),
       ),
-    [weekDays, formatNumber],
+    [weekDays, formatNumber, quranGoalType],
   );
 
   const resolvedWeekFraction =
@@ -152,7 +163,7 @@ export function QuranMemorisationWeeklyProgressDashboard({
       comparisonVariant="quranMemorizations"
       statsRow={
         <View style={styles.statsRow}>
-          <QuranBlueIcon size={23} />
+          <QuranBlueIcon size={ms(23)} />
           <Text style={styles.statsText} numberOfLines={1}>
             <Text style={styles.statsCount}>
               {loading ? "---" : formatNumber(totalAyahsThisWeek)}
@@ -170,13 +181,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
-    paddingLeft: 7,
+    paddingLeft: ms(7),
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -185,8 +196,8 @@ const styles = StyleSheet.create({
   statsCount: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 20,
-    fontFamily: fonts.primary.bold,
-    letterSpacing: 0.1,
+    fontSize: ms(20),
+    fontFamily: fonts.primary.semiBold,
+    letterSpacing: 0.12,
   },
 });

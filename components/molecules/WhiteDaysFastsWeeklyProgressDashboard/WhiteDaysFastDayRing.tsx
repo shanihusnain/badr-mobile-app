@@ -9,12 +9,18 @@ type RingVisual =
       variant: "outline";
       color: string;
       showWarning?: boolean;
+      borderWidth?: number;
     }
   | {
       variant: "solid";
       color: string;
       /** Slightly smaller than outline diameter (design). */
       scale?: number;
+    }
+  | {
+      variant: "solidWithBorder";
+      fillColor: string;
+      borderColor: string;
     }
   | {
       /** Today completed: white ring + smaller white fill */
@@ -28,17 +34,13 @@ type RingVisual =
       /** Non–White Day + menstruating: solid red */
       variant: "menstruatingUnplanned";
       scale?: number;
-    }
-  | {
-      /** Today, not a White Day — filled muted grey */
-      variant: "todayDisabled";
     };
 
 function getRingVisual(
   state: WhiteDaysFastDayState,
   isMenstruating: boolean,
   isWhiteDay: boolean,
-  isToday: boolean,
+  isFuture: boolean,
 ): RingVisual {
   if (isMenstruating && state !== "completed") {
     if (isWhiteDay) {
@@ -48,20 +50,51 @@ function getRingVisual(
   }
 
   switch (state) {
+    case "today":
     case "todayDisabled":
-      return { variant: "todayDisabled" };
-    case "inactive":
-      return { variant: "outline", color: Colors.light.graylightshade };
-    case "planned":
     case "plannedToday":
-      return { variant: "outline", color: Colors.light.white };
-    case "completed":
-      // Today completed: white ring + slightly smaller white fill.
-      // Past completed: solid white (slightly smaller).
-      if (isToday) {
-        return { variant: "completedToday" };
+      // Same today UI (#213144 fill + border). todayDisabled keeps this UI.
+      // Only border differs: planned → white; not planned / disabled → grey.
+      // Future planned White Days: dashboard bg + white accent (same as planned).
+      if (state === "plannedToday" && isFuture) {
+        return {
+          variant: "solidWithBorder",
+          fillColor: Colors.light.greybuttonBackground,
+          borderColor: Colors.light.white,
+        };
       }
-      return { variant: "solid", color: Colors.light.white, scale: 0.82 };
+      return {
+        variant: "solidWithBorder",
+        fillColor: Colors.light.ibadahProgressCardBg,
+        borderColor:
+          state === "plannedToday" ? Colors.light.white : Colors.light.grey,
+      };
+    case "inactive":
+      // Future (enabled or disabled/booked): dashboard bg + grey ring.
+      // Past non–White Day — solid muted grey.
+      if (isFuture) {
+        return {
+          variant: "solidWithBorder",
+          fillColor: Colors.light.greybuttonBackground,
+          borderColor: Colors.light.grey,
+        };
+      }
+      return {
+        variant: "solid",
+        color: Colors.light.selectcategory,
+        scale: 0.92,
+      };
+    case "planned":
+      // Future planned White Day: dashboard bg + white accent border.
+      return {
+        variant: "solidWithBorder",
+        fillColor: Colors.light.greybuttonBackground,
+        borderColor: Colors.light.white,
+      };
+    case "completed":
+      // Past + today: white ring + fill (same structure as Mon/Thu completed,
+      // White Days accent = white).
+      return { variant: "completedToday" };
     case "missed":
       return {
         variant: "outline",
@@ -69,7 +102,11 @@ function getRingVisual(
         showWarning: true,
       };
     default:
-      return { variant: "outline", color: Colors.light.graylightshade };
+      return {
+        variant: "solid",
+        color: Colors.light.selectcategory,
+        scale: 0.92,
+      };
   }
 }
 
@@ -79,6 +116,7 @@ type Props = {
   isMenstruating?: boolean;
   isWhiteDay?: boolean;
   isToday?: boolean;
+  isFuture?: boolean;
 };
 
 export function WhiteDaysFastDayRing({
@@ -86,28 +124,16 @@ export function WhiteDaysFastDayRing({
   state,
   isMenstruating = false,
   isWhiteDay = false,
-  isToday = false,
+  isToday: _isToday = false,
+  isFuture = false,
 }: Props) {
-  const visual = getRingVisual(state, isMenstruating, isWhiteDay, isToday);
-  const borderWidth = 1.5;
+  const visual = getRingVisual(state, isMenstruating, isWhiteDay, isFuture);
+  const borderWidth = 1;
+  const outlineBorderWidth =
+    visual.variant === "outline" && visual.borderWidth != null
+      ? visual.borderWidth
+      : borderWidth;
   const wrapperStyle = [styles.wrapper, { width: size + 4, height: size + 4 }];
-
-  if (visual.variant === "todayDisabled") {
-    const fillSize = size * 0.88;
-    return (
-      <View style={wrapperStyle}>
-        <View
-          style={{
-            width: fillSize,
-            height: fillSize,
-            borderRadius: fillSize / 2,
-            backgroundColor: Colors.light.selectcategory,
-            opacity: 0.85,
-          }}
-        />
-      </View>
-    );
-  }
 
   if (visual.variant === "solid") {
     const fillSize = size * (visual.scale ?? 1);
@@ -119,6 +145,23 @@ export function WhiteDaysFastDayRing({
             height: fillSize,
             borderRadius: fillSize / 2,
             backgroundColor: visual.color,
+          }}
+        />
+      </View>
+    );
+  }
+
+  if (visual.variant === "solidWithBorder") {
+    return (
+      <View style={wrapperStyle}>
+        <View
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: visual.fillColor,
+            borderWidth,
+            borderColor: visual.borderColor,
           }}
         />
       </View>
@@ -208,7 +251,7 @@ export function WhiteDaysFastDayRing({
             width: size,
             height: size,
             borderRadius: size / 2,
-            borderWidth,
+            borderWidth: outlineBorderWidth,
             borderColor: visual.color,
           },
         ]}
@@ -216,7 +259,7 @@ export function WhiteDaysFastDayRing({
         {visual.showWarning ? (
           <FontAwesome
             name="warning"
-            size={Math.max(size * 0.42, 8)}
+            size={Math.max(size * 0.5, 9)}
             color={Colors.light.yellow}
           />
         ) : null}

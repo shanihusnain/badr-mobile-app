@@ -10,6 +10,7 @@ export type QuranGoalCardStatusChip = {
   label: string;
   /** True when the chip shows a percentage (green theme). */
   showPercent: boolean;
+  isNotStarted: boolean;
 };
 
 /**
@@ -31,23 +32,26 @@ export function resolveQuranGoalCardStatusLabel(options: {
     options.status === "completed" ||
     options.status === "achieved" ||
     pct >= 100;
-  const showPercent = isItemComplete || options.cycleEnded;
+  const showPercent = (pct >= 100 || options.cycleEnded) && isItemComplete;
 
   if (!showPercent) {
-    if (options.status === "not-started") {
+    const hasAnyProgress = pct > 0 || options.completed === true;
+    if (options.status === "not-started" && !hasAnyProgress) {
       return {
         label: options.t("progressLogging.surahStatusNotStarted"),
         showPercent: false,
+        isNotStarted: true,
       };
     }
     return {
       label: options.t("progressLogging.surahStatusInProgress"),
       showPercent: false,
+      isNotStarted: false,
     };
   }
 
   const pill = options.pillLabel?.trim();
-  if (pill) return { label: pill, showPercent: true };
+  if (pill) return { label: pill, showPercent: true, isNotStarted: false };
 
   if (options.formatNumber) {
     return {
@@ -55,6 +59,7 @@ export function resolveQuranGoalCardStatusLabel(options: {
         percent: options.formatNumber(Math.min(100, pct)),
       }),
       showPercent: true,
+      isNotStarted: false,
     };
   }
 
@@ -62,11 +67,13 @@ export function resolveQuranGoalCardStatusLabel(options: {
     return {
       label: options.t("progressLogging.surahStatusCompleted"),
       showPercent: true,
+      isNotStarted: false,
     };
   }
 
   return {
     label: options.t("progressLogging.surahStatusInProgress"),
     showPercent: false,
+    isNotStarted: false,
   };
 }

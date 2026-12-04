@@ -26,9 +26,10 @@ export const EnterInviteCodeScreen = () => {
 
   const handleSubmit = () => {
     if (!canSubmit) return;
+    const code = inviteCode.trim().toUpperCase();
     router.push({
       pathname: "/jointeam",
-      params: { inviteCode: inviteCode.trim().toUpperCase() },
+      params: { inviteCode: code },
     });
   };
 

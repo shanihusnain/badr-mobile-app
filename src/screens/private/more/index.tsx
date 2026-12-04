@@ -28,7 +28,6 @@ import { TopSpace } from "@/components/atoms/TopSpace";
 
 export default function MoreScreen() {
   const router = useRouter();
-
   const { mutateAsync: logoutMutation, isPending: loggingOut } = useLogout();
   const { signOut } = useAuth();
   console.log("is logging out", loggingOut);
@@ -73,6 +72,10 @@ export default function MoreScreen() {
 
   const handleAbout = () => {
     router.push("/(private)/about");
+  };
+
+  const handleTutorial = () => {
+    router.push("/(private)/tutorials");
   };
 
   const DATA = [
@@ -141,6 +144,7 @@ export default function MoreScreen() {
       key: "tutorial",
       title: "TUTORIAL",
       icon: <TutorialIcon size={24} color={Colors.light.subtext} />,
+      onPress: handleTutorial,
     },
     {
       type: "item",
@@ -180,7 +184,7 @@ export default function MoreScreen() {
 
   return (
     <BlackScreenWrapper edges={["top"]}>
-      {/* <FlatList
+      <FlatList
         data={DATA}
         keyExtractor={(item) => item.key}
         renderItem={renderItem}
@@ -189,26 +193,7 @@ export default function MoreScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.contentContainer}
         style={styles.container}
-      /> */}
-      <View style={styles.logoutContainer}>
-        <PrimaryButton
-          text="testing button"
-          onPress={() => {
-            router.push("/(private)/monthlygoalplanner");
-          }}
-        />
-        <TopSpace top={16} />
-        <SecondaryButton
-          text="LOGOUT"
-          onPress={handleLogout}
-          variant="green"
-          disabled={loggingOut}
-          isLoading={loggingOut}
-        />
-        <Text style={styles.versionText}>
-          APP VERSION: 1.2.197 (BUILD 1938)
-        </Text>
-      </View>
+      />
     </BlackScreenWrapper>
   );
 }

@@ -20,6 +20,7 @@ import type { QuranCompletionDayProgress } from "@/src/screens/private/goalprogr
 import { useDeleteQuranHoursLog } from "@/src/api/mutations/useDeleteQuranHoursLog";
 import { QuranRecitationDayRing } from "./QuranRecitationDayRing";
 import { QuranRecitationWeeklyDayCircle } from "./QuranRecitationWeeklyDayCircle";
+import { ms } from "@/src/utils/responsive";
 
 export type QuranWeeklyRecitationProgressDashboardProps = {
   weekDays: QuranRecitationDayProgress[];
@@ -81,15 +82,16 @@ function normalizeDayDate(value?: string): string | null {
 function mapRecitationDayToSinglePrayerDay(
   day: QuranRecitationDayProgress,
   formatNumber: (value: number) => string,
-  /** Weekly solid circles show a count; daily multi-arc rings do not. */
+  /** Show X/Y only for the single-surah Quran recitation dashboard. */
   showDayCount: boolean,
+  dailyTarget: number,
 ): SinglePrayerDayProgress {
   const dateKey = normalizeDayDate(day.date);
   const isToday = dateKey
     ? dateKey === getLocalTodayString()
     : day.dayType === "today";
-  const isFuture = day.dayType === "future";
   const logged = day.recitationsCompleted > 0;
+  const denominator = Math.max(1, Math.round(dailyTarget) || 1);
 
   return {
     day: day.day,
@@ -99,13 +101,13 @@ function mapRecitationDayToSinglePrayerDay(
     // Recitation never surfaces BEST DAY — ignore backend flag.
     isBestDay: false,
     isToday,
-    isFuture: isToday ? false : isFuture,
+    // Today is never future — SinglePrayerDayRing + recitation ring both
+    // need this for solid dark today-empty (not future outline).
+    isFuture: isToday ? false : day.dayType === "future",
     canDelete: day.canDelete,
-    // Absolute count under solid weekly circles only (arcs already show progress).
-    // Use "" (not undefined) so SinglePrayerDashboard does not fall back to prayersLogged.
     durationLabel:
       showDayCount && day.recitationsCompleted > 0
-        ? formatNumber(day.recitationsCompleted)
+        ? `${formatNumber(day.recitationsCompleted)}/${formatNumber(denominator)}`
         : "",
   };
 }
@@ -150,12 +152,19 @@ function mapWeeklySurahDayToSinglePrayerDay(
   day: WeeklySurahDashboardItem["weekDays"][number],
   frameDay: QuranRecitationDayProgress | undefined,
   formatNumber: (value: number) => string,
+  targetCount: number,
 ): SinglePrayerDayProgress {
   const count = Math.max(
     0,
     frameDay?.recitationsCompleted ?? (day.status === "completed" ? 1 : 0),
   );
   const isLogged = day.status === "completed" || count > 0;
+  const denominator = Math.max(1, Math.round(targetCount) || 1);
+
+  const dateKey = normalizeDayDate(frameDay?.date);
+  const isToday = dateKey
+    ? dateKey === getLocalTodayString()
+    : frameDay?.dayType === "today";
 
   return {
     day: day.day,
@@ -163,10 +172,11 @@ function mapWeeklySurahDayToSinglePrayerDay(
     prayersLogged: count,
     isLogged,
     isBestDay: false,
-    isFuture: day.status === "pending",
-    isToday: frameDay?.dayType === "today",
+    isToday,
+    isFuture: isToday ? false : day.status === "pending",
     canDelete: frameDay?.canDelete,
-    durationLabel: count > 0 ? formatNumber(count) : undefined,
+    durationLabel:
+      count > 0 ? `${formatNumber(count)}/${formatNumber(denominator)}` : undefined,
   };
 }
 
@@ -195,6 +205,7 @@ export function QuranWeeklyRecitationProgressDashboard({
   onPrevWeek,
   onNextWeek,
   selectedSurahId,
+  surahContextLabel,
   loading = false,
   isGoalCompleted = false,
   quranGoalType = null,
@@ -254,10 +265,21 @@ export function QuranWeeklyRecitationProgressDashboard({
     weeklySurahItems,
   ]);
 
+  const isSingleSurahDashboard =
+    Boolean(selectedSurahId || surahContextLabel) ||
+    (quranGoalType === "RECITATION_SURAH" &&
+      visualizationMode === "daily" &&
+      dailyTarget > 1);
+
   const mappedWeekDays = useMemo((): SinglePrayerDayProgress[] => {
     if (isWeeklySurahCarouselMode && activeWeeklySurah) {
       return activeWeeklySurah.weekDays.map((day, index) =>
-        mapWeeklySurahDayToSinglePrayerDay(day, weekDays[index], formatNumber),
+        mapWeeklySurahDayToSinglePrayerDay(
+          day,
+          weekDays[index],
+          formatNumber,
+          activeWeeklySurah.weeklyTarget || dailyTarget,
+        ),
       );
     }
     if (isCompletionStyleMode) {
@@ -266,16 +288,25 @@ export function QuranWeeklyRecitationProgressDashboard({
       );
     }
     return weekDays.map((day) =>
-      mapRecitationDayToSinglePrayerDay(day, formatNumber, isWeeklyMode),
+      mapRecitationDayToSinglePrayerDay(
+        day,
+        formatNumber,
+        isSingleSurahDashboard,
+        dailyTarget,
+      ),
     );
   }, [
     activeWeeklySurah,
     completionWeekDays,
+    dailyTarget,
     formatNumber,
     isCompletionStyleMode,
     isJuzMode,
+    isSingleSurahDashboard,
     isWeeklyMode,
     isWeeklySurahCarouselMode,
+    selectedSurahId,
+    surahContextLabel,
     weekDays,
   ]);
 
@@ -406,11 +437,16 @@ export function QuranWeeklyRecitationProgressDashboard({
       }
       greenActivityCaptions={isJuzMode}
       activityCaptionsMatchDayLabel={isCompletionMode}
+      recitationCountFontSize={
+        visualizationMode === "daily" && isSingleSurahDashboard && dailyTarget > 1
+          ? 11
+          : undefined
+      }
       renderDayRing={isCompletionStyleMode ? undefined : renderDayRing}
       statsRow={
         <View style={styles.statsRow}>
           <QuranRecitationBySurahFlowCardImage
-            size={28}
+            size={ms(28)}
             color={Colors.light.lightblue}
           />
           <Text
@@ -455,13 +491,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
-    paddingLeft: 7,
+    paddingLeft: ms(7),
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -470,14 +506,14 @@ const styles = StyleSheet.create({
   statsCountBold: {
     color: Colors.light.white,
     fontWeight: "700",
-    fontSize: 20,
+    fontSize: ms(20),
     fontFamily: fonts.primary.bold,
     letterSpacing: 0.1,
   },
   statsCountRegular: {
     color: Colors.light.white,
     fontWeight: "400",
-    fontSize: 20,
+    fontSize: ms(20),
     fontFamily: fonts.primary.regular,
     letterSpacing: 0.1,
   },

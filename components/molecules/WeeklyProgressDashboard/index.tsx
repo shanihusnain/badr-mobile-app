@@ -19,10 +19,11 @@ import { useDeletePrayerLog } from "@/src/api/mutations/useDeletePrayerLog";
 import { useOptionalPrayerGoalFrameContext } from "@/src/screens/private/goalprogressloggingscreen/prayerGoalFrameContext";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { PrayerWeeklyDashboardBody } from "@/components/molecules/PrayerWeeklyDashboardBody";
+import { ms } from "@/src/utils/responsive";
 
 // Layout spacing matches SinglePrayerWeeklyProgressDashboard.
 // Arc rings need a larger size than the solid 24px single-prayer circles.
-const TOTAL_HORIZONTAL_PADDING = 24;
+const TOTAL_HORIZONTAL_PADDING = ms(24);
 const FIVE_DAILY_RING_SCALE = 0.75;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -184,9 +185,7 @@ export const WeeklyProgressDashboard: React.FC<
                 const isFuture = isFutureDayProgress(day);
                 const canDelete = dayAllowsDelete(day);
                 const isMarkedForDeletion =
-                  canDelete &&
-                  !!day.date &&
-                  selectForDeletion === day.date;
+                  canDelete && !!day.date && selectForDeletion === day.date;
                 const ringDay: DayProgress = { ...day, isFuture };
 
                 return (
@@ -198,7 +197,8 @@ export const WeeklyProgressDashboard: React.FC<
                       isMarkedForDeletion && styles.dayColumnMarkedForDeletion,
                     ]}
                     onLongPress={() => {
-                      if (loading || isFuture || !day.date || !canDelete) return;
+                      if (loading || isFuture || !day.date || !canDelete)
+                        return;
                       setSelectForDeletion((prev) =>
                         prev === day.date ? "" : (day.date ?? ""),
                       );
@@ -232,7 +232,7 @@ export const WeeklyProgressDashboard: React.FC<
                       >
                         {renderRing(ringDay, ringSize)}
                       </View>
-                      <TopSpace top={8} />
+                      <TopSpace top={ms(8)} />
                       <Text
                         style={[
                           styles.dayLabel,
@@ -293,7 +293,9 @@ export const WeeklyProgressDashboard: React.FC<
                   <PrayerMatIcon />
                   <Text style={styles.statsText} numberOfLines={1}>
                     <Text style={styles.statsCount}>{onTimePrayersCount}</Text>
-                    {` ${t("homeScreen.weeklyProgress_onTimePrayers")}`}
+                    {onTimePrayersCount === 1
+                      ? ` ${t("homeScreen.weeklyProgress_onTimePrayers_one")}`
+                      : ` ${t("homeScreen.weeklyProgress_onTimePrayers")}`}
                   </Text>
                 </View>
               }
@@ -314,11 +316,11 @@ export const WeeklyProgressDashboard: React.FC<
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 14,
+    borderRadius: ms(14),
     backgroundColor: Colors.light.greybuttonBackground,
-    paddingHorizontal: 8,
-    paddingVertical: 16,
-    gap: 24,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(16),
+    gap: ms(4),
     width: "100%",
     alignSelf: "stretch",
   },
@@ -326,6 +328,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     overflow: "visible",
+    paddingTop: ms(17),
   },
   dayColumn: {
     flex: 1,
@@ -335,34 +338,34 @@ const styles = StyleSheet.create({
   dayColumnMarkedForDeletion: {
     borderWidth: 1,
     borderColor: Colors.light.red,
-    borderRadius: 6,
+    borderRadius: ms(6),
     backgroundColor: Colors.light.dullRed,
   },
   deleteButton: {
-    height: 20,
-    width: 24,
+    height: ms(20),
+    width: ms(24),
     backgroundColor: Colors.light.red,
-    borderRadius: 5,
+    borderRadius: ms(5),
     zIndex: 1000,
     alignSelf: "center",
     justifyContent: "center",
     alignItems: "center",
     position: "absolute",
-    bottom: -10,
+    bottom: ms(-10),
   },
   dayItemWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: 4,
-    paddingTop: 3,
-    paddingBottom: 18,
-    borderRadius: 8,
+    paddingHorizontal: ms(4),
+    paddingTop: ms(3),
+    paddingBottom: ms(18),
+    borderRadius: ms(8),
     width: "100%",
     overflow: "visible",
   },
   dayItemSelected: {
     backgroundColor: Colors.light.dayProgressCardBg,
-    borderRadius: 6,
+    borderRadius: ms(6),
   },
   dayItemFutureBlur: {
     opacity: 0.45,
@@ -373,29 +376,29 @@ const styles = StyleSheet.create({
   },
   dayLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    marginTop: 4,
+    marginTop: ms(4),
     textAlign: "center",
   },
   durationSlot: {
-    height: 18,
+    height: ms(18),
     justifyContent: "flex-start",
     alignItems: "center",
     width: "100%",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: ms(8),
     flexWrap: "nowrap",
   },
   statsText: {
     color: Colors.light.white,
-    fontSize: 13,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     flexShrink: 1,
     fontWeight: "500",
@@ -403,8 +406,9 @@ const styles = StyleSheet.create({
   },
   statsCount: {
     color: Colors.light.white,
-    fontWeight: "700",
-    fontSize: 20,
-    fontFamily: fonts.primary.bold,
+    fontWeight: "600",
+    fontSize: ms(20),
+    fontFamily: fonts.primary.semiBold,
+    letterSpacing: 0.12,
   },
 });

@@ -2,6 +2,7 @@ import React, {
   useMemo,
   useState,
   useLayoutEffect,
+  useEffect,
   useRef,
   useCallback,
 } from "react";
@@ -13,17 +14,22 @@ import {
   type ImageSourcePropType,
   Platform,
 } from "react-native";
+import { Image as ExpoImage } from "expo-image";
 import {
   TaperedCircleBorder,
   parsePercent,
 } from "@/components/atoms/TaperedCircleBorder";
 import { Colors } from "@/constants/theme";
 import { getResolvedGoalById, GoalId } from "../home/components/goalsData";
-import { styles } from "./styles";
+import { LOGGING_SCREEN_SPACING, styles } from "./styles";
 import { router, useNavigation } from "expo-router";
 import { HeaderWithCrossTitleDynamicIcon } from "@/components/atoms/HeaderWithCrossTitleDynamicIcon";
 import { useTranslation } from "react-i18next";
 import { LoggingFlowSlot } from "./components/LoggingFlowSlot";
+import {
+  LoggingOverlayProvider,
+  useLoggingOverlay,
+} from "./loggingOverlayContext";
 import { getLoggingFlowTemplate } from "./loggingFlowRegistry";
 import type { LoggingFlowTemplate } from "./types";
 import { WeeklyProgressSection } from "./components/WeeklyProgressSection";
@@ -52,6 +58,20 @@ import {
   useOptionalQuranGoalFrameContext,
 } from "./quranGoalFrameContext";
 import {
+  FastingGoalFrameProvider,
+  useOptionalFastingGoalFrameContext,
+} from "./fastingGoalFrameContext";
+import {
+  SadaqahGoalFrameProvider,
+  useOptionalSadaqahGoalFrameContext,
+} from "./sadaqahGoalFrameContext";
+import {
+  WeeklyBrowseDispatchProvider,
+  WeeklyBrowseStateProvider,
+} from "./weeklyBrowseFrameContext";
+import { isWhiteDaysFastsGoalId } from "./whiteDaysFastsTarget";
+import { isProphetDawoodFastsGoalId } from "./prophetDawoodFastsTarget";
+import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameRingGoalCountLabel,
 } from "@/src/utils/prayerGoalFrameMap";
@@ -72,8 +92,8 @@ import {
   tahiyyatmasjiddetailimage,
   missedprayerdetailimage,
   duhaprayerdetailimage,
-  tawbahprayerdetailimage,
-  istikharaprayerdetailimage,
+  tawbahprayerbackgroundimagenew,
+  istikharaprayerbackgroundimagenew,
   shukarprayerdetailimage,
   qiyamallaylflowbackgroundimage,
   sunnahrawatibdetailimage,
@@ -82,15 +102,26 @@ import {
   quranlisteningbackgroundimage,
   qurantajweedbackgroundimage,
   quranmemorizationbottomsheetimage,
+  istikharaprayerdetailimage,
 } from "@/assets/images";
 import { InformationSheet } from "@/components/molecules/informationsheet";
 import { QuranHoursInformationSheet } from "@/components/molecules/QuranHoursInformationSheet";
+import { FastingGoalInformationSheet } from "@/components/molecules/FastingGoalInformationSheet";
+import { SadaqahGoalInformationSheet } from "@/components/molecules/SadaqahGoalInformationSheet";
 import { DeletePrayerGoalOptions } from "@/components/molecules/DeletePrayerLogOptions";
+import { resolveFastingTypeFromGoalId } from "@/src/utils/fastingGoalMap";
+import {
+  isSadaqahFrameGoalId,
+  resolveSadaqahTypeFromGoalId,
+} from "@/src/utils/sadaqahGoalMap";
+import { getFastingFrameAchievementPct } from "@/src/utils/fastingGoalFrameMap";
+import { getSadaqahFrameAchievementPct } from "@/src/utils/sadaqahGoalFrameMap";
 import { HeaderInfoIcon } from "@/assets/icons";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { setDailyProgressSheetReturn } from "@/src/screens/private/home/dailyProgressSheetReturn";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
+import { ms } from "@/src/utils/responsive";
 
 /** Hero background per prayer / Quran / fasting / sadaqah logging goal. */
 function getLoggingBackgroundSource(
@@ -109,7 +140,7 @@ function getLoggingBackgroundSource(
     case "duha-prayer":
       return duhaprayerdetailimage;
     case "tawbah-prayer":
-      return tawbahprayerdetailimage;
+      return tawbahprayerbackgroundimagenew;
     case "istikhara-prayer":
       return istikharaprayerdetailimage;
     case "shukr-prayer":
@@ -135,7 +166,7 @@ function getLoggingBackgroundSource(
     case "missed-ramadan-fasts":
       return require("@/assets/images/missedramadanfastsbackgroundimage.png");
     case "white-days-fasts":
-      return require("@/assets/images/whitedaysfastsbackgroundimage.jpg");
+      return require("@/assets/images/whitedaysimage.png");
     case "monday-thursday-fasts":
       return require("@/assets/images/mondays&thursdaysfastsbackgroundimage.jpg");
     case "prophet-dawood-fasts":
@@ -181,10 +212,19 @@ function GoalProgressLoggingBody({
   const [weekViewPercent, setWeekViewPercent] = useState<number | null>(null);
   const template = getLoggingFlowTemplate(goalId);
   const hasHeroBackground = backgroundSource != null;
-  const needsHeroDarkScrim = template === "missed-prayers";
+  const needsHeroDarkScrim =
+    template === "missed-prayers" ||
+    template === "istikhara-prayer" ||
+    template === "tawbah-prayer";
+  const heroScrimStyle =
+    template === "istikhara-prayer" || template === "tawbah-prayer"
+      ? styles.heroBackgroundScrimSoft
+      : styles.heroBackgroundScrim;
   const [heroBottom, setHeroBottom] = useState(0);
   const prayerFrame = useOptionalPrayerGoalFrameContext();
   const quranFrame = useOptionalQuranGoalFrameContext();
+  const fastingFrame = useOptionalFastingGoalFrameContext();
+  const sadaqahFrame = useOptionalSadaqahGoalFrameContext();
   const isQiyamTemplate = template === "qiyam-al-layl";
   const isPrayerFrameRingGoal =
     template === "tahiyat-ul-wudhu" ||
@@ -219,21 +259,47 @@ function GoalProgressLoggingBody({
     isSurahRecitationFrameGoal ||
     isJuzRecitationFrameGoal ||
     isCompletionRecitationFrameGoal;
+  const isWhiteDaysFrameGoal = isWhiteDaysFastsGoalId(goalId);
+  const isMissedRamadanFrameGoal = isMissedRamadanFastsGoalId(goalId);
+  const isMondayThursdayFrameGoal = isMondayThursdayFastsGoalId(goalId);
+  const isProphetDawoodFrameGoal = isProphetDawoodFastsGoalId(goalId);
+  const isFastingFrameGoal =
+    isWhiteDaysFrameGoal ||
+    isMissedRamadanFrameGoal ||
+    isMondayThursdayFrameGoal ||
+    isProphetDawoodFrameGoal;
+  const isMissedZakatFrameGoal = goalId === "sadaqah-zakat";
+  const isSadaqahFrameGoal = isSadaqahFrameGoalId(goalId);
   const frameLoading =
     (isPrayerFrameRingGoal &&
       (prayerFrame?.isLoading ||
         (!prayerFrame?.frame && !prayerFrame?.isError))) ||
     (isQuranFrameGoal &&
-      (quranFrame?.isLoading || (!quranFrame?.frame && !quranFrame?.isError)));
+      (quranFrame?.isLoading ||
+        (!quranFrame?.frame && !quranFrame?.isError))) ||
+    (isFastingFrameGoal &&
+      (fastingFrame?.isLoading ||
+        (!fastingFrame?.frame && !fastingFrame?.isError))) ||
+    (isSadaqahFrameGoal &&
+      (sadaqahFrame?.isLoading ||
+        (!sadaqahFrame?.frame && !sadaqahFrame?.isError)));
   const liveGoalData = useMemo(
     () => getResolvedGoalById(goalId) ?? goalData,
     [goalData, goalId, weeklyRefreshKey],
   );
 
   const isMondayThursdayFasts = isMondayThursdayFastsGoalId(goalId);
+  const fastingFrameAchievementPct = isFastingFrameGoal
+    ? getFastingFrameAchievementPct(fastingFrame?.frame)
+    : null;
+  const sadaqahFrameAchievementPct = isSadaqahFrameGoal
+    ? getSadaqahFrameAchievementPct(sadaqahFrame?.frame)
+    : null;
   const frameAchievementPct =
     prayerFrame?.frame?.goal.achievementPct ??
-    quranFrame?.frame?.goal.achievementPct;
+    quranFrame?.frame?.goal.achievementPct ??
+    fastingFrameAchievementPct ??
+    sadaqahFrameAchievementPct;
   const displayPercentage = isPrayerFrameRingGoal
     ? frameAchievementPct != null
       ? `${frameAchievementPct}%`
@@ -242,17 +308,30 @@ function GoalProgressLoggingBody({
       ? frameAchievementPct != null
         ? `${frameAchievementPct}%`
         : "0%"
-      : isMondayThursdayFasts && weekViewPercent !== null
-        ? `${weekViewPercent}%`
-        : frameAchievementPct != null
-          ? `${frameAchievementPct}%`
-          : liveGoalData.percentage;
+      : isFastingFrameGoal
+        ? `${fastingFrameAchievementPct ?? 0}%`
+        : isSadaqahFrameGoal
+          ? `${sadaqahFrameAchievementPct ?? 0}%`
+          : frameAchievementPct != null
+            ? `${frameAchievementPct}%`
+            : "0%";
   const mondayThursdayCompletedCount = useMemo(() => {
     if (!isMondayThursdayFasts) return 0;
-    const total = getMondayThursdayFastGoalTarget();
+    const fromFrame = fastingFrame?.frame?.goal?.completed;
+    if (typeof fromFrame === "number" && Number.isFinite(fromFrame)) {
+      return Math.max(0, Math.round(fromFrame));
+    }
+    const total =
+      fastingFrame?.frame?.goal?.target ?? getMondayThursdayFastGoalTarget();
     const percent = parsePercent(displayPercentage);
     return Math.min(total, Math.round((percent / 100) * total));
-  }, [isMondayThursdayFasts, displayPercentage, weeklyRefreshKey]);
+  }, [
+    isMondayThursdayFasts,
+    displayPercentage,
+    fastingFrame?.frame?.goal?.completed,
+    fastingFrame?.frame?.goal?.target,
+    weeklyRefreshKey,
+  ]);
   const mondayThursdayRingSegments = useMemo(() => {
     if (!isMondayThursdayFasts) return undefined;
     return getMondayThursdayFastRingSegments(mondayThursdayCompletedCount);
@@ -264,7 +343,9 @@ function GoalProgressLoggingBody({
     ? formatPrayerGoalFlowCardLabel(prayerFrame.frame.goal.label)
     : quranFrame?.frame
       ? getQuranFrameGoalTitle(quranFrame.frame)
-      : undefined;
+      : fastingFrame?.frame?.title?.trim()
+        ? fastingFrame.frame.title.trim()
+        : undefined;
   const cleanLabel = frameGoalLabel
     ? frameGoalLabel
     : liveGoalData.target
@@ -308,24 +389,66 @@ function GoalProgressLoggingBody({
                 ),
               })
             : "---"
-        : isSurahRecitationFrameGoal
-          ? quranFrame?.frame
-            ? t("homeScreen.weeklyProgress_goalLabel", {
-                label: getQuranFrameRecitationRingLabel(
-                  quranFrame.frame,
-                  t("progressLogging.unitRecitations"),
-                ),
-              })
-            : "---"
-          : isMissedRamadanFastsGoalId(goalId)
-            ? t("progressLogging.missedRamadanRingGoal", {
-                count: liveGoalData.target ?? cleanLabel,
-              })
-            : isMondayThursdayFastsGoalId(goalId)
-              ? t("progressLogging.mondayThursdayRingGoal", {
-                  count: liveGoalData.target ?? cleanLabel,
+          : isSurahRecitationFrameGoal
+            ? quranFrame?.frame
+              ? t("homeScreen.weeklyProgress_goalLabel", {
+                  label: getQuranFrameRecitationRingLabel(
+                    quranFrame.frame,
+                    t("progressLogging.unitRecitations"),
+                  ),
                 })
-              : t("homeScreen.weeklyProgress_goalLabel", { label: cleanLabel });
+              : "---"
+            : isMissedRamadanFrameGoal
+              ? fastingFrame?.frame
+                ? fastingFrame.frame.goal?.targetLabel?.trim() ||
+                  t("progressLogging.missedRamadanRingGoal", {
+                    count:
+                      fastingFrame.frame.goal?.target ??
+                      liveGoalData.target ??
+                      cleanLabel,
+                  })
+                : "---"
+              : isMondayThursdayFrameGoal
+                ? fastingFrame?.frame
+                  ? fastingFrame.frame.goal?.targetLabel?.trim() ||
+                    t("progressLogging.mondayThursdayRingGoal", {
+                      count:
+                        fastingFrame.frame.goal?.target ??
+                        liveGoalData.target ??
+                        cleanLabel,
+                    })
+                  : "---"
+                : isWhiteDaysFrameGoal
+                  ? fastingFrame?.frame
+                    ? fastingFrame.frame.goal?.targetLabel?.trim() ||
+                      t("progressLogging.whiteDaysRingGoal", {
+                        count:
+                          fastingFrame.frame.goal?.target ??
+                          liveGoalData.target ??
+                          cleanLabel,
+                      })
+                    : "---"
+                  : isProphetDawoodFrameGoal
+                    ? fastingFrame?.frame
+                      ? fastingFrame.frame.goal?.targetLabel?.trim() ||
+                        t("progressLogging.dawoodRingGoal", {
+                          count:
+                            fastingFrame.frame.goal?.target ??
+                            liveGoalData.target ??
+                            cleanLabel,
+                        })
+                      : "---"
+                    : isSadaqahFrameGoal
+                      ? sadaqahFrame?.frame
+                        ? sadaqahFrame.frame.goal?.targetLabel?.trim() ||
+                          sadaqahFrame.frame.goal?.targetDisplay?.trim() ||
+                          t("homeScreen.weeklyProgress_goalLabel", {
+                            label: cleanLabel,
+                          })
+                        : "---"
+                      : t("homeScreen.weeklyProgress_goalLabel", {
+                          label: cleanLabel,
+                        });
 
   const ringGoalLineCount =
     isSurahRecitationFrameGoal || isCompletionRecitationFrameGoal ? 2 : 1;
@@ -340,86 +463,118 @@ function GoalProgressLoggingBody({
           pointerEvents="none"
           collapsable={false}
         >
-          <Image
-            source={backgroundSource}
-            style={styles.heroBackgroundImage}
-            resizeMode="cover"
-          />
+          {isMissedRamadanFrameGoal || isMondayThursdayFrameGoal ? (
+            // Anchor crop to the top of the asset so sky / architecture sits above
+            // the pillar corner (Figma), instead of centering which pins mid-crop.
+            <ExpoImage
+              source={backgroundSource}
+              style={styles.heroBackgroundImage}
+              contentFit="cover"
+              contentPosition="top"
+            />
+          ) : template === "istikhara-prayer" ? (
+            // Lift the dome so the center “Allah” circle stays above the green card.
+            <Image
+              source={backgroundSource}
+              style={styles.heroBackgroundImageIstikhara}
+              resizeMode="cover"
+            />
+          ) : (
+            <Image
+              source={backgroundSource}
+              style={styles.heroBackgroundImage}
+              resizeMode="cover"
+            />
+          )}
           {needsHeroDarkScrim ? (
-            <View style={styles.heroBackgroundScrim} pointerEvents="none" />
+            <View style={heroScrimStyle} pointerEvents="none" />
           ) : null}
         </View>
       ) : null}
 
-      <View style={styles.scrollForeground} collapsable={false}>
-        <View style={styles.goalInfoContainer}>
-          <TaperedCircleBorder
-            percentage={displayPercentage}
-            borderColor={Colors.light.unfilledTaperred}
-            size={110}
-            variant="illuminated"
-          >
-            <View style={styles.largeCircleInner}>
-              <Text
-                style={[
-                  styles.circleGoalText,
-                  frameLoading && styles.loadingPlaceholderText,
-                ]}
-                numberOfLines={ringGoalLineCount}
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-              >
-                {frameLoading ? "---" : ringGoalLabel}
-              </Text>
-              <View style={styles.circlePercentRow}>
+      {/*
+        Shared browse dispatch for flows that jump the dashboard week.
+        Browse state (week-scoped fetch) wraps only the weekly dashboard so
+        hero / logging / past achievements do not re-render on week arrows.
+      */}
+      <WeeklyBrowseDispatchProvider>
+        <View style={styles.scrollForeground} collapsable={false}>
+          <View style={styles.goalInfoContainer}>
+            <TaperedCircleBorder
+              percentage={displayPercentage}
+              borderColor={Colors.light.unfilledTaperred}
+              size={ms(110)}
+              variant="illuminated"
+            >
+              <View style={styles.largeCircleInner}>
                 <Text
                   style={[
-                    styles.circlePercentNumber,
+                    styles.circleGoalText,
                     frameLoading && styles.loadingPlaceholderText,
                   ]}
+                  numberOfLines={ringGoalLineCount}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
                 >
-                  {percentageNum}
+                  {frameLoading ? "---" : ringGoalLabel}
                 </Text>
-                {!frameLoading ? (
-                  <Text style={styles.circlePercentSymbol}>%</Text>
-                ) : null}
+                <View style={styles.circlePercentRow}>
+                  <Text
+                    style={[
+                      styles.circlePercentNumber,
+                      frameLoading && styles.loadingPlaceholderText,
+                    ]}
+                  >
+                    {percentageNum}
+                  </Text>
+                  {!frameLoading ? (
+                    <Text style={styles.circlePercentSymbol}>%</Text>
+                  ) : null}
+                </View>
               </View>
-            </View>
-          </TaperedCircleBorder>
+            </TaperedCircleBorder>
+          </View>
+          <TopSpace top={LOGGING_SCREEN_SPACING.afterRing} />
+          <LoggingFlowSlot
+            goalData={liveGoalData}
+            onDropdownOpenChange={onDropdownOpenChange}
+            onLogComplete={() => {
+              setWeeklyRefreshKey((current) => current + 1);
+            }}
+          />
         </View>
-        <TopSpace top={20} />
-        <LoggingFlowSlot
-          goalData={liveGoalData}
-          onDropdownOpenChange={onDropdownOpenChange}
-          onLogComplete={() => {
-            setWeeklyRefreshKey((current) => current + 1);
-          }}
-        />
-      </View>
 
-      <TopSpace top={2} />
+        <TopSpace top={LOGGING_SCREEN_SPACING.afterMyProgress} />
+        <View style={styles.weeklyDashboardWrapper}>
+          <WeeklyBrowseStateProvider
+            goalId={goalId}
+            refreshKey={weeklyRefreshKey}
+          >
+            <WeeklyProgressSection
+              goalData={liveGoalData}
+              refreshKey={weeklyRefreshKey}
+              onDeleted={() => setWeeklyRefreshKey((current) => current + 1)}
+              onWeekProgressPercentChange={
+                isMondayThursdayFasts ? setWeekViewPercent : undefined
+              }
+            />
+          </WeeklyBrowseStateProvider>
+        </View>
+      </WeeklyBrowseDispatchProvider>
+      <TopSpace top={LOGGING_SCREEN_SPACING.afterDashboard} />
+
       <View
-        style={styles.weeklyDashboardWrapper}
+        style={styles.pastAchievementsWrapper}
         onLayout={
           hasHeroBackground
             ? (event) => {
-                const { y, height } = event.nativeEvent.layout;
-                setHeroBottom(y + height);
+                // End hero at the top of Past Achievements so the image
+                // does not sit behind that section.
+                setHeroBottom(event.nativeEvent.layout.y);
               }
             : undefined
         }
       >
-        <WeeklyProgressSection
-          goalData={liveGoalData}
-          refreshKey={weeklyRefreshKey}
-          onDeleted={() => setWeeklyRefreshKey((current) => current + 1)}
-          onWeekProgressPercentChange={
-            isMondayThursdayFasts ? setWeekViewPercent : undefined
-          }
-        />
-      </View>
-
-      <View style={styles.pastAchievementsWrapper}>
         <PastAchievementsSection
           goalData={liveGoalData}
           refreshKey={weeklyRefreshKey}
@@ -469,6 +624,105 @@ function GoalProgressLoggingQuranHoursLoadingGate({
   }
 
   return <>{children}</>;
+}
+
+function GoalProgressLoggingFastingLoadingGate({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const fastingFrame = useOptionalFastingGoalFrameContext();
+  const isGoalDataLoading =
+    fastingFrame != null &&
+    (fastingFrame.isLoading || (!fastingFrame.frame && !fastingFrame.isError));
+
+  if (isGoalDataLoading) {
+    return (
+      <View style={[styles.container, styles.loadingContainer]}>
+        <LoadingComponent size="large" />
+      </View>
+    );
+  }
+
+  return <>{children}</>;
+}
+
+function GoalProgressLoggingSadaqahLoadingGate({
+  children,
+  goalId,
+}: {
+  children: React.ReactNode;
+  goalId: GoalId;
+}) {
+  const sadaqahFrame = useOptionalSadaqahGoalFrameContext();
+  /**
+   * Wait for the first settled fetch for this goal — not only `isLoading`.
+   * With React Query cache, `isLoading` is false while a stale frame refetches,
+   * which skipped the full-screen loader on Kaffarah / other sadaqah goals.
+   */
+  const [hasSettledForGoal, setHasSettledForGoal] = useState(false);
+
+  useEffect(() => {
+    setHasSettledForGoal(false);
+  }, [goalId]);
+
+  useEffect(() => {
+    if (!sadaqahFrame) return;
+    if (sadaqahFrame.isError) {
+      setHasSettledForGoal(true);
+      return;
+    }
+    // Settle after the in-flight request finishes (cached or network),
+    // even when the API returns a null frame.
+    if (!sadaqahFrame.isLoading && !sadaqahFrame.isFetching) {
+      setHasSettledForGoal(true);
+    }
+  }, [
+    sadaqahFrame,
+    sadaqahFrame?.isLoading,
+    sadaqahFrame?.isFetching,
+    sadaqahFrame?.isError,
+  ]);
+
+  const expectedType = resolveSadaqahTypeFromGoalId(goalId);
+  const frameType = String(sadaqahFrame?.frame?.sadaqahType ?? "")
+    .trim()
+    .toUpperCase();
+  const frameTypeMismatch =
+    !!expectedType && !!frameType && frameType !== expectedType;
+
+  const isGoalDataLoading =
+    sadaqahFrame != null &&
+    (!hasSettledForGoal ||
+      sadaqahFrame.isLoading ||
+      sadaqahFrame.isPlaceholderData ||
+      frameTypeMismatch ||
+      (!sadaqahFrame.frame &&
+        !sadaqahFrame.isError &&
+        (sadaqahFrame.isLoading || sadaqahFrame.isFetching)));
+
+  if (isGoalDataLoading) {
+    return (
+      <View style={[styles.container, styles.loadingContainer]}>
+        <LoadingComponent size="large" />
+      </View>
+    );
+  }
+
+  return <>{children}</>;
+}
+
+function LoggingAwareHeader(
+  props: React.ComponentProps<typeof HeaderWithCrossTitleDynamicIcon>,
+) {
+  const isLoggingOverlayActive =
+    useLoggingOverlay()?.isLoggingOverlayActive ?? false;
+  return (
+    <HeaderWithCrossTitleDynamicIcon
+      {...props}
+      forloggingFlow={isLoggingOverlayActive}
+    />
+  );
 }
 
 function GoalProgressLoggingContent({
@@ -537,7 +791,7 @@ export const GoalProgressLoggingScreen = ({
 
   const goalData = goalId ? getResolvedGoalById(goalId) : null;
   const [weeklyRefreshKey, setWeeklyRefreshKey] = useState(0);
-  const [screenScrollEnabled, setScreenScrollEnabled] = useState(true);
+  const scrollViewRef = useRef<ScrollView>(null);
   const navigation = useNavigation();
   const infoSheetRef = useRef<BottomSheet>(null);
   const deletePrayerSheetRef = useRef<BottomSheet>(null);
@@ -557,6 +811,8 @@ export const GoalProgressLoggingScreen = ({
   const pendingDeleteSheetOpenRef = useRef(false);
   const prayerType = resolvePrayerTypeFromGoalId(goalId);
   const quranInsightsType = resolveQuranTypeFromGoalId(goalId);
+  const fastingInsightsType = resolveFastingTypeFromGoalId(goalId);
+  const sadaqahInsightsType = resolveSadaqahTypeFromGoalId(goalId);
   const template = getLoggingFlowTemplate(goalId);
   const backgroundSource = getLoggingBackgroundSource(goalId, template);
   const shouldUseBackground = backgroundSource != null;
@@ -564,14 +820,35 @@ export const GoalProgressLoggingScreen = ({
   const supportsDeletePrayerOptions =
     prayerType === "FIVE_DAILY_PRAYERS" || prayerType === "SUNNAH_RAWATIB";
 
+  // Pre-mount insights sheet closed on screen entry so the first View Insights
+  // tap expands a ready sheet (lazy mount+expand opened at a tiny height).
+  useLayoutEffect(() => {
+    if (
+      prayerType ||
+      quranInsightsType ||
+      fastingInsightsType ||
+      sadaqahInsightsType
+    ) {
+      setInsightsSheetMounted(true);
+    }
+  }, [prayerType, quranInsightsType, fastingInsightsType, sadaqahInsightsType]);
+
+  const expandInsightsSheet = useCallback(() => {
+    infoSheetRef.current?.expand();
+    // Re-expand after layout settles — first snap after cold mount can stick short.
+    return setTimeout(() => {
+      infoSheetRef.current?.expand();
+    }, 150);
+  }, []);
+
   const openInsightsSheet = useCallback(() => {
     if (insightsSheetMounted) {
-      infoSheetRef.current?.expand();
+      expandInsightsSheet();
       return;
     }
     pendingInsightsOpenRef.current = true;
     setInsightsSheetMounted(true);
-  }, [insightsSheetMounted]);
+  }, [expandInsightsSheet, insightsSheetMounted]);
 
   const goalDescriptionParam =
     resolveGoalDescriptionParamFromLoggingGoalId(goalId);
@@ -584,18 +861,26 @@ export const GoalProgressLoggingScreen = ({
     });
   }, [goalDescriptionParam]);
 
+  /** Lock page scroll while a flow dropdown is open — no React state (avoids full-tree re-render). */
+  const handleDropdownOpenChange = useCallback((open: boolean) => {
+    scrollViewRef.current?.setNativeProps({ scrollEnabled: !open });
+  }, []);
+
   useLayoutEffect(() => {
     if (!insightsSheetMounted || !pendingInsightsOpenRef.current) return;
     pendingInsightsOpenRef.current = false;
-    const frame = requestAnimationFrame(() => {
-      infoSheetRef.current?.expand();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [insightsSheetMounted]);
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const timer = setTimeout(() => {
+      retryTimer = expandInsightsSheet();
+    }, 100);
+    return () => {
+      clearTimeout(timer);
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, [expandInsightsSheet, insightsSheetMounted]);
 
   useLayoutEffect(() => {
-    if (!deletePrayerSheetMounted || !pendingDeleteSheetOpenRef.current)
-      return;
+    if (!deletePrayerSheetMounted || !pendingDeleteSheetOpenRef.current) return;
     pendingDeleteSheetOpenRef.current = false;
     const frame = requestAnimationFrame(() => {
       deletePrayerSheetRef.current?.expand();
@@ -655,6 +940,27 @@ export const GoalProgressLoggingScreen = ({
   const dawoodHeaderSecondTitle =
     goalId === "fasting-Dawwod" ? "DAWOOD (AS)" : undefined;
 
+  const shortenedPrayerHeaderTitle =
+    goalId === "prayer-duha"
+      ? "DUHA"
+      : goalId === "prayer-tawbah"
+        ? "TAWBAH"
+        : goalId === "prayer-istikhara"
+          ? "ISTIKHARA"
+          : goalId === "prayer-shukr"
+            ? "SHUKR"
+            : null;
+
+  const whiteDaysHeaderTitle = isWhiteDaysFastsGoalId(goalId)
+    ? "THE WHITE DAYS"
+    : null;
+
+  /** Two-line header (Figma) — avoid single-line shrink of the long title. */
+  const kaffarahHeaderTitle =
+    goalId === "sadaqah-kafarah" ? "KAFFARAH FOR BREAKING" : null;
+  const kaffarahHeaderSecondTitle =
+    goalId === "sadaqah-kafarah" ? "FASTS OR OATHS" : undefined;
+
   const memorisationTitleOptions = isMemorisationGoal
     ? [
         {
@@ -692,12 +998,12 @@ export const GoalProgressLoggingScreen = ({
           label: "QURAN RECITATION BY SURAH",
         },
         {
-          value: "quran-recitationByCompletion",
-          label: "QURAN RECITATION BY COMPLETION",
-        },
-        {
           value: "quran-recitationByJuz",
           label: "QURAN RECITATION BY JUZ",
+        },
+        {
+          value: "quran-recitationByCompletion",
+          label: "QURAN RECITATION BY COMPLETION",
         },
       ]
     : undefined;
@@ -751,6 +1057,7 @@ export const GoalProgressLoggingScreen = ({
       setDailyProgressSheetReturn({
         view: "detail",
         category: dailyProgressCategory,
+        goalId: typeof goalId === "string" ? goalId : undefined,
       });
     }
     navigation.goBack();
@@ -762,14 +1069,18 @@ export const GoalProgressLoggingScreen = ({
 
   useLayoutEffect(() => {
     if (!fromDailyProgress || !dailyProgressCategory) return;
-    const unsubscribe = navigation.addListener("beforeRemove", () => {
+    // SDK 58: `beforeRemove` removed — observe completed removal instead.
+    const unsubscribe = navigation.addListener("removed", () => {
       setDailyProgressSheetReturn({
         view: "detail",
         category: dailyProgressCategory,
+        goalId: typeof goalId === "string" ? goalId : undefined,
       });
     });
-    return unsubscribe;
-  }, [navigation, fromDailyProgress, dailyProgressCategory]);
+    return () => {
+      queueMicrotask(unsubscribe);
+    };
+  }, [navigation, fromDailyProgress, dailyProgressCategory, goalId]);
 
   if (!goalId) {
     return (
@@ -796,6 +1107,7 @@ export const GoalProgressLoggingScreen = ({
   const screenShell = (
     <View style={styles.container}>
       <ScrollView
+        ref={scrollViewRef}
         style={[
           styles.scrollView,
           shouldUseBackground && styles.transparentBackground,
@@ -806,7 +1118,7 @@ export const GoalProgressLoggingScreen = ({
         ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        scrollEnabled={screenScrollEnabled}
+        scrollEnabled
         nestedScrollEnabled
         bounces={false}
         removeClippedSubviews={false}
@@ -820,7 +1132,7 @@ export const GoalProgressLoggingScreen = ({
               ]}
               pointerEvents="box-none"
             >
-              <HeaderWithCrossTitleDynamicIcon
+              <LoggingAwareHeader
                 title={
                   memorisationHeaderTitle
                     ? memorisationHeaderTitle
@@ -828,13 +1140,20 @@ export const GoalProgressLoggingScreen = ({
                       ? recitationHeaderTitle
                       : dawoodHeaderTitle
                         ? dawoodHeaderTitle
-                        : (goalData.title?.toUpperCase() ??
-                          goalData.label.toUpperCase())
+                        : shortenedPrayerHeaderTitle
+                          ? shortenedPrayerHeaderTitle
+                          : whiteDaysHeaderTitle
+                            ? whiteDaysHeaderTitle
+                            : kaffarahHeaderTitle
+                              ? kaffarahHeaderTitle
+                              : (goalData.title?.toUpperCase() ??
+                                goalData.label.toUpperCase())
                 }
                 secondTitle={
                   memorisationHeaderSecondTitle ??
                   recitationHeaderSecondTitle ??
-                  dawoodHeaderSecondTitle
+                  dawoodHeaderSecondTitle ??
+                  kaffarahHeaderSecondTitle
                 }
                 titleDropdownOptions={
                   memorisationTitleOptions ?? recitationTitleOptions
@@ -854,6 +1173,7 @@ export const GoalProgressLoggingScreen = ({
                       : undefined
                 }
                 titleOffsetY={template.startsWith("quran-") ? 4 : 0}
+                dropdownOffsetY={template.startsWith("quran-") ? 8 : 0}
                 navigation={navigation}
                 bgcolor="transparent"
                 iconName="chevron-left"
@@ -869,7 +1189,7 @@ export const GoalProgressLoggingScreen = ({
           <GoalProgressLoggingContent
             goalData={goalData}
             goalId={goalId}
-            onDropdownOpenChange={(open) => setScreenScrollEnabled(!open)}
+            onDropdownOpenChange={handleDropdownOpenChange}
             weeklyRefreshKey={weeklyRefreshKey}
             setWeeklyRefreshKey={setWeeklyRefreshKey}
             backgroundSource={backgroundSource}
@@ -890,6 +1210,27 @@ export const GoalProgressLoggingScreen = ({
           onClose={closeInsightsSheet}
         />
       ) : null}
+      {insightsSheetMounted &&
+      fastingInsightsType &&
+      !prayerType &&
+      !quranInsightsType ? (
+        <FastingGoalInformationSheet
+          ref={infoSheetRef}
+          fastingType={fastingInsightsType}
+          onClose={closeInsightsSheet}
+        />
+      ) : null}
+      {insightsSheetMounted &&
+      sadaqahInsightsType &&
+      !prayerType &&
+      !quranInsightsType &&
+      !fastingInsightsType ? (
+        <SadaqahGoalInformationSheet
+          ref={infoSheetRef}
+          sadaqahType={sadaqahInsightsType}
+          onClose={closeInsightsSheet}
+        />
+      ) : null}
       {supportsDeletePrayerOptions && deletePrayerSheetMounted ? (
         <DeletePrayerGoalOptions
           ref={deletePrayerSheetRef}
@@ -903,18 +1244,20 @@ export const GoalProgressLoggingScreen = ({
 
   if (isPrayerGoal) {
     return (
-      <PrayerGoalFrameProvider
-        goalId={goalId}
-        refreshKey={weeklyRefreshKey}
-        onOpenInsights={openInsightsSheet}
-        onOpenDeletePrayerLogOptions={
-          supportsDeletePrayerOptions ? openDeletePrayerLogOptions : undefined
-        }
-      >
-        <GoalProgressLoggingPrayerLoadingGate>
-          {screenShell}
-        </GoalProgressLoggingPrayerLoadingGate>
-      </PrayerGoalFrameProvider>
+      <LoggingOverlayProvider>
+        <PrayerGoalFrameProvider
+          goalId={goalId}
+          refreshKey={weeklyRefreshKey}
+          onOpenInsights={openInsightsSheet}
+          onOpenDeletePrayerLogOptions={
+            supportsDeletePrayerOptions ? openDeletePrayerLogOptions : undefined
+          }
+        >
+          <GoalProgressLoggingPrayerLoadingGate>
+            {screenShell}
+          </GoalProgressLoggingPrayerLoadingGate>
+        </PrayerGoalFrameProvider>
+      </LoggingOverlayProvider>
     );
   }
 
@@ -928,17 +1271,56 @@ export const GoalProgressLoggingScreen = ({
     isCompletionGoalId(goalId)
   ) {
     return (
-      <QuranGoalFrameProvider
-        goalId={goalId}
-        refreshKey={weeklyRefreshKey}
-        onOpenInsights={openInsightsSheet}
-      >
-        <GoalProgressLoggingQuranHoursLoadingGate>
-          {screenShell}
-        </GoalProgressLoggingQuranHoursLoadingGate>
-      </QuranGoalFrameProvider>
+      <LoggingOverlayProvider>
+        <QuranGoalFrameProvider
+          goalId={goalId}
+          refreshKey={weeklyRefreshKey}
+          onOpenInsights={openInsightsSheet}
+        >
+          <GoalProgressLoggingQuranHoursLoadingGate>
+            {screenShell}
+          </GoalProgressLoggingQuranHoursLoadingGate>
+        </QuranGoalFrameProvider>
+      </LoggingOverlayProvider>
     );
   }
 
-  return screenShell;
+  if (
+    isWhiteDaysFastsGoalId(goalId) ||
+    isMissedRamadanFastsGoalId(goalId) ||
+    isMondayThursdayFastsGoalId(goalId) ||
+    isProphetDawoodFastsGoalId(goalId)
+  ) {
+    return (
+      <LoggingOverlayProvider>
+        <FastingGoalFrameProvider
+          goalId={goalId}
+          refreshKey={weeklyRefreshKey}
+          onOpenInsights={openInsightsSheet}
+        >
+          <GoalProgressLoggingFastingLoadingGate>
+            {screenShell}
+          </GoalProgressLoggingFastingLoadingGate>
+        </FastingGoalFrameProvider>
+      </LoggingOverlayProvider>
+    );
+  }
+
+  if (isSadaqahFrameGoalId(goalId)) {
+    return (
+      <LoggingOverlayProvider>
+        <SadaqahGoalFrameProvider
+          goalId={goalId}
+          refreshKey={weeklyRefreshKey}
+          onOpenInsights={openInsightsSheet}
+        >
+          <GoalProgressLoggingSadaqahLoadingGate goalId={goalId}>
+            {screenShell}
+          </GoalProgressLoggingSadaqahLoadingGate>
+        </SadaqahGoalFrameProvider>
+      </LoggingOverlayProvider>
+    );
+  }
+
+  return <LoggingOverlayProvider>{screenShell}</LoggingOverlayProvider>;
 };

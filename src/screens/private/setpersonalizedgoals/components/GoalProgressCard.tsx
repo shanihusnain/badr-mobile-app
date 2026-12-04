@@ -1,26 +1,14 @@
 import { fonts } from "@/assets/fonts";
-import MoonProgress from "@/components/atoms/MoonProgress";
+import { GlowingProgressPercent } from "@/components/atoms/GlowingProgressPercent";
+import { MoonProgress } from "@/components/atoms/MoonProgress";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { Colors } from "@/constants/theme";
-import {
-  getProgressGlow,
-  PROGRESS_GLOW_LAYERS,
-} from "@/src/utils/progressGlow";
 import { globalStyles } from "@/src/globalstyles/globalstyles";
-import {
-  BlurMask,
-  Canvas,
-  Text as SkiaText,
-  useFont,
-} from "@shopify/react-native-skia";
 import { ImageSource } from "expo-image";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import {
-  heightPercentageToDP,
-  widthPercentageToDP,
-} from "react-native-responsive-screen";
+import { ms } from "@/src/utils/responsive";
 
 interface GoalProgressCardProps {
   currentDay: number;
@@ -40,68 +28,12 @@ interface GoalProgressCardProps {
 
 const DEFAULT_ANIMATION_MS = 18000;
 
+/** Card stays ms(420); moon fills space above the stats so bottom padding is kept. */
+const CARD_HEIGHT = 420;
+const CARD_PADDING = 16;
+
 function easeOutCubic(t: number) {
   return 1 - Math.pow(1 - t, 3);
-}
-
-const PERCENT_FONT_SIZE = 18;
-/** Extra canvas padding so the glyph blur is never clipped into a box. */
-const GLOW_PAD = 22;
-
-function GlowingProgressPercent({ percent }: { percent: number }) {
-  const font = useFont(
-    require("@/assets/fonts/SF-Pro-Text-Semibold.otf"),
-    PERCENT_FONT_SIZE,
-  );
-  const label = `${percent}%`;
-  const { glow, radius } = getProgressGlow(percent);
-
-  if (!font) {
-    return <Text style={styles.statValue}>{label}</Text>;
-  }
-
-  // Keep canvas size and glyph x locked to "100%" so 0% → 100% never shifts.
-  const maxBounds = font.measureText("100%");
-  const bounds = font.measureText(label);
-  const metrics = font.getMetrics();
-  const width = Math.ceil(maxBounds.width + GLOW_PAD * 2);
-  const height = Math.ceil(-metrics.ascent + metrics.descent + GLOW_PAD * 2);
-  const x = GLOW_PAD + (maxBounds.width - bounds.width) / 2 - bounds.x;
-  const y = GLOW_PAD - metrics.ascent;
-
-  return (
-    <Canvas
-      opaque={false}
-      style={[
-        styles.percentCanvas,
-        {
-          width,
-          height,
-        },
-      ]}
-    >
-      {PROGRESS_GLOW_LAYERS.map((layer) => (
-        <SkiaText
-          key={`glow-${layer.blurMul}`}
-          text={label}
-          x={x}
-          y={y}
-          font={font}
-          color={glow}
-          opacity={layer.opacity}
-        >
-          <BlurMask blur={radius * layer.blurMul} style="solid" />
-        </SkiaText>
-      ))}
-      <SkiaText
-        text={label}
-        x={x}
-        y={y}
-        font={font}
-        color={Colors.light.white}
-      />
-    </Canvas>
-  );
 }
 
 export const GoalProgressCard = ({
@@ -200,6 +132,7 @@ export const GoalProgressCard = ({
   ]);
 
   const daysLeftDisplay = animate ? animatedDaysLeft : staticDaysLeft;
+  const [moonSide, setMoonSide] = useState(ms(320));
 
   return (
     <View style={styles.card}>
@@ -211,21 +144,23 @@ export const GoalProgressCard = ({
         </Text>
       </Text>
 
-      <TopSpace top={20} />
+      <TopSpace top={ms(4)} />
 
-      {/* ── Image ── */}
+      {/* Moon grows into the middle only — stats + card bottom padding stay intact. */}
       <View
-        style={{
-          height: heightPercentageToDP(35),
-          width: "100%",
-          alignItems: "center",
-          justifyContent: "center",
+        style={styles.moonArea}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          const side = Math.floor(Math.min(width, height));
+          if (side > 0) setMoonSide(side);
         }}
       >
-        <MoonProgress
-          progressPercent={moonProgress}
-          onReady={animate ? handleMoonReady : undefined}
-        />
+        <View style={{ width: moonSide, height: moonSide }}>
+          <MoonProgress
+            progressPercent={moonProgress}
+            onReady={animate ? handleMoonReady : undefined}
+          />
+        </View>
       </View>
 
       {/* ── Stats row ── */}
@@ -248,15 +183,18 @@ export const GoalProgressCard = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12,
+    borderRadius: ms(12),
     backgroundColor: Colors.light.darkgrey,
-    padding: 16,
-    marginTop: 16,
+    height: ms(CARD_HEIGHT),
+    paddingTop: ms(CARD_PADDING),
+    paddingHorizontal: ms(CARD_PADDING),
+    // Keep Day / Overall Progress clear of the card edge.
+    paddingBottom: ms(CARD_PADDING),
   },
   currentDayText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 16,
+    fontSize: ms(16),
     textAlign: "center",
     fontWeight: "600",
     letterSpacing: 0.5,
@@ -264,14 +202,17 @@ const styles = StyleSheet.create({
   daysLeftText: {
     fontWeight: "400",
     fontFamily: fonts.primary.regular,
-    fontSize: 16,
+    fontSize: ms(16),
     color: Colors.light.white,
     opacity: 0.8,
     letterSpacing: 0.5,
   },
-  image: {
-    width: widthPercentageToDP(90),
-    height: heightPercentageToDP(30),
+  moonArea: {
+    flex: 1,
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    overflow: "hidden",
   },
   statsRow: {
     justifyContent: "space-between",
@@ -283,19 +224,15 @@ const styles = StyleSheet.create({
   statLabel: {
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     color: Colors.light.white,
     letterSpacing: 0.5,
-    marginBottom: 4,
+    marginBottom: ms(4),
   },
   statValue: {
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    fontSize: 18,
+    fontSize: ms(18),
     color: Colors.light.white,
-  },
-  percentCanvas: {
-    marginVertical: -GLOW_PAD + 2,
-    marginHorizontal: -GLOW_PAD / 3,
   },
 });

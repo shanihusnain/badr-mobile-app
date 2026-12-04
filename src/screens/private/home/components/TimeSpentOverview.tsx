@@ -1,43 +1,75 @@
 import { TopSpace } from "@/components/atoms/TopSpace";
+import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
 import { AntDesign, Entypo } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import {
-  buildCategoryBreakdown,
-  buildCycleWeeklyChartData,
-  buildWeeklyChartData,
+  buildTimeSpentYAxis,
   formatTotalTime,
   getPeriodRangeLabel,
+  transformBackendChartData,
+  transformBackendRows,
 } from "../timeSpentData";
 import { styles } from "../styles";
 import { TimeSpentCategoryRow } from "./TimeSpentCategoryRow";
 import { TimeSpentChartBlock } from "./TimeSpentChartBlock";
 import { TimeSpentMoreTabDashboardIcon } from "@/assets/icons/TimeSpentMoreTabDashboardIcon";
+import { useGetHomeScreenTimeSpent } from "@/src/api/queries/useGetHomeScreenTimeSpent";
+import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 
 type Props = {
   onExpandPress?: () => void;
+  selectedDate: string;
+  showChartHint: boolean;
+  /** Hide the card expand chevron (used on the full-screen Time Spent view). */
+  showExpandControl?: boolean;
 };
 
-export function TimeSpentOverview({ onExpandPress }: Props) {
+export function TimeSpentOverview({
+  onExpandPress,
+  selectedDate,
+  showChartHint,
+  showExpandControl = true,
+}: Props) {
   const { t, i18n } = useTypedTranslation();
   const [selectedPeriod, setSelectedPeriod] = useState<"week" | "month">(
     "week",
   );
+  const [currentEndDate, setCurrentEndDate] = useState<string>(selectedDate);
   const [weekOffset, setWeekOffset] = useState(0);
   const [cycleOffset, setCycleOffset] = useState(0);
   const [selectedBarIndex, setSelectedBarIndex] = useState<number | null>(null);
   const [hintDismissed, setHintDismissed] = useState(false);
+  const formatNumber = useLocaleNumber();
 
-  const showChartHint = !hintDismissed && selectedBarIndex === null;
+  useEffect(() => {
+    setCurrentEndDate(selectedDate);
+  }, [selectedDate]);
+
+  const {
+    data: timeSpentData,
+    isLoading,
+    isFetching,
+  } = useGetHomeScreenTimeSpent({
+    period: selectedPeriod === "week" ? "W" : "M",
+    category: "ALL",
+    endDate: currentEndDate || selectedDate,
+  });
+
+  const isChartLoading = isLoading || (isFetching && !timeSpentData);
+
+  const showDeltaChip = Boolean(timeSpentData?.badge?.label);
+  const deltaIsPositive = timeSpentData?.badge?.direction === "UP";
 
   const chartData = useMemo(
     () =>
-      selectedPeriod === "week"
-        ? buildWeeklyChartData(weekOffset, "All")
-        : buildCycleWeeklyChartData(cycleOffset, "All"),
-    [selectedPeriod, weekOffset, cycleOffset],
+      timeSpentData?.bars && timeSpentData.bars.length > 0
+        ? transformBackendChartData(timeSpentData.bars, selectedPeriod)
+        : [],
+    [timeSpentData?.bars, selectedPeriod],
   );
 
   const handleBarPress = useCallback((index: number) => {
@@ -47,11 +79,14 @@ export function TimeSpentOverview({ onExpandPress }: Props) {
   useEffect(() => {
     setSelectedBarIndex(null);
     setHintDismissed(false);
-  }, [selectedPeriod, weekOffset, cycleOffset]);
+  }, [selectedPeriod, currentEndDate, weekOffset, cycleOffset]);
 
   const totalHours = useMemo(
-    () => chartData.reduce((sum, item) => sum + item.hours, 0),
-    [chartData],
+    () =>
+      timeSpentData?.totalMinutes != null
+        ? timeSpentData.totalMinutes / 60
+        : chartData.reduce((sum, item) => sum + item.hours, 0),
+    [timeSpentData?.totalMinutes, chartData],
   );
 
   const displayHours =
@@ -59,49 +94,58 @@ export function TimeSpentOverview({ onExpandPress }: Props) {
       ? (chartData[selectedBarIndex]?.hours ?? 0)
       : totalHours;
 
-  const categoryRows = useMemo(
-    () =>
-      buildCategoryBreakdown(
-        "All",
-        displayHours,
-        selectedBarIndex,
-        selectedPeriod,
-      ),
-    [displayHours, selectedBarIndex, selectedPeriod],
-  );
+  const categoryRows = useMemo(() => {
+    if (timeSpentData?.rows && timeSpentData.rows.length > 0) {
+      return transformBackendRows(
+        timeSpentData.rows,
+        selectedBarIndex !== null ? displayHours : null,
+      );
+    }
+    return [];
+  }, [timeSpentData?.rows, displayHours, selectedBarIndex]);
 
   const periodRangeLabel = useMemo(
     () => getPeriodRangeLabel(selectedPeriod, weekOffset, cycleOffset),
     [selectedPeriod, weekOffset, cycleOffset],
   );
 
-  const yMax =
-    selectedPeriod === "week"
-      ? 15
-      : Math.max(
-          15,
-          Math.ceil(Math.max(...chartData.map((item) => item.hours), 0)),
-        );
+  const maxBarHours =
+    chartData.length > 0
+      ? Math.max(...chartData.map((item) => item.hours), 0)
+      : 0;
+  const { yMax, yTicks } = buildTimeSpentYAxis(maxBarHours);
 
-  const yTicks =
-    selectedPeriod === "week"
-      ? [0, 5, 10, 15]
-      : Array.from({ length: 4 }, (_, index) => Math.round((yMax / 3) * index));
+  const canGoPrevious = Boolean(
+    timeSpentData?.navigation?.previousEndDate != null,
+  );
+  const canGoNext = Boolean(timeSpentData?.navigation?.nextEndDate != null);
 
   const onPreviousPeriod = () => {
-    if (selectedPeriod === "week") {
+    if (timeSpentData?.navigation?.previousEndDate) {
+      setCurrentEndDate(timeSpentData.navigation.previousEndDate);
+      setSelectedBarIndex(null);
+    } else if (selectedPeriod === "week") {
       setWeekOffset((current) => current - 1);
-      return;
+    } else {
+      setCycleOffset((current) => current - 1);
     }
-    setCycleOffset((current) => current - 1);
   };
 
   const onNextPeriod = () => {
-    if (selectedPeriod === "week") {
+    if (timeSpentData?.navigation?.nextEndDate) {
+      setCurrentEndDate(timeSpentData.navigation.nextEndDate);
+      setSelectedBarIndex(null);
+    } else if (selectedPeriod === "week") {
       setWeekOffset((current) => current + 1);
-      return;
+    } else {
+      setCycleOffset((current) => current + 1);
     }
-    setCycleOffset((current) => current + 1);
+  };
+
+  const handlePeriodChange = (period: "week" | "month") => {
+    setSelectedPeriod(period);
+    setCurrentEndDate(selectedDate);
+    setSelectedBarIndex(null);
   };
 
   return (
@@ -109,19 +153,58 @@ export function TimeSpentOverview({ onExpandPress }: Props) {
       <View style={styles.timeSpentHeaderRow}>
         <View style={styles.timeSpentTitleRow}>
           <TimeSpentMoreTabDashboardIcon size={30} color="#A0A0A0" />
-          <Text style={styles.timeSpentTitle}>{t("homeScreen.timeSpent")}</Text>
+          <Text style={styles.timeSpentTitle}>
+            {t("homeScreen.timeSpent").toLocaleUpperCase()}
+          </Text>
         </View>
-        <Pressable
-          onPress={onExpandPress}
-          disabled={!onExpandPress}
-          hitSlop={8}
-        >
-          <Entypo name={i18n.language === "ar" ? "chevron-left" : "chevron-right"} size={24} color={Colors.light.white} />
-        </Pressable>
+        {showExpandControl ? (
+          <Pressable
+            onPress={onExpandPress}
+            disabled={!onExpandPress}
+            hitSlop={8}
+          >
+            <Entypo
+              name={i18n.language === "ar" ? "chevron-left" : "chevron-right"}
+              size={24}
+              color={Colors.light.white}
+            />
+          </Pressable>
+        ) : (
+          <View style={{ width: 24 }} />
+        )}
       </View>
       <TopSpace top={16} />
       <View style={styles.timeSpentPercentRow}>
-        <Text style={styles.timeSpentPercentText}>30%</Text>
+        <View style={styles.timeSpentPercentBlock}>
+          <Text style={styles.timeSpentPercentText}>
+            {timeSpentData?.percentLabel?.replace(/%$/, "")}
+            {timeSpentData?.percentLabel?.endsWith("%") ? (
+              <Text style={styles.timeSpentPercentSymbol}>%</Text>
+            ) : null}
+          </Text>
+
+          <View style={styles.deltaSlot}>
+            {showDeltaChip ? (
+              <View style={styles.deltaBadge}>
+                <AntDesign
+                  name={deltaIsPositive ? "caret-up" : "caret-down"}
+                  size={14}
+                  color={
+                    deltaIsPositive
+                      ? Colors.light.green
+                      : Colors.light.graylightshade
+                  }
+                />
+                <Text style={styles.deltaText}>
+                  {timeSpentData?.badge.label}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.deltaBadgePlaceholder} />
+            )}
+          </View>
+        </View>
+
         <View style={styles.timeSpentPeriodToggle}>
           {(["week", "month"] as const).map((period) => {
             const isSelected = selectedPeriod === period;
@@ -129,7 +212,7 @@ export function TimeSpentOverview({ onExpandPress }: Props) {
             return (
               <Pressable
                 key={period}
-                onPress={() => setSelectedPeriod(period)}
+                onPress={() => handlePeriodChange(period)}
                 style={[
                   styles.timeSpentPeriodButton,
                   isSelected
@@ -145,7 +228,9 @@ export function TimeSpentOverview({ onExpandPress }: Props) {
                       : styles.timeSpentPeriodButtonTextUnselected,
                   ]}
                 >
-                  {period === "week" ? t("homeScreen.timeSpent_toggle_W") : t("homeScreen.timeSpent_toggle_M")}
+                  {period === "week"
+                    ? t("homeScreen.timeSpent_toggle_W")
+                    : t("homeScreen.timeSpent_toggle_M")}
                 </Text>
               </Pressable>
             );
@@ -156,18 +241,19 @@ export function TimeSpentOverview({ onExpandPress }: Props) {
         {showChartHint ? (
           <View style={styles.timeSpentChartHint}>
             <View style={styles.timeSpentChartHintBubble}>
-              <Text style={styles.timeSpentChartHintText}>
-                {t("homeScreen.tapBarHint")}
-              </Text>
-              <Pressable
-                onPress={() => setHintDismissed(true)}
-                hitSlop={8}
-              >
-                <Text style={styles.timeSpentChartHintAction}>{t("homeScreen.okGotIt")}</Text>
-              </Pressable>
-            </View>
-            <View style={styles.timeSpentChartHintPointerRow}>
-              <View style={styles.timeSpentChartHintPointer} />
+              <View style={styles.timeSpentChartHintBubbleInner}>
+                <Text style={styles.timeSpentChartHintText}>
+                  {timeSpentData?.tooltip?.text ?? t("homeScreen.tapBarHint")}
+                </Text>
+                <Pressable onPress={() => setHintDismissed(true)} hitSlop={8}>
+                  <Text style={styles.timeSpentChartHintAction}>
+                    {timeSpentData?.tooltip?.button ?? t("homeScreen.okGotIt")}
+                  </Text>
+                </Pressable>
+              </View>
+              <View style={styles.timeSpentChartHintPointerRow}>
+                <View style={styles.timeSpentChartHintPointer} />
+              </View>
             </View>
           </View>
         ) : null}
@@ -178,56 +264,77 @@ export function TimeSpentOverview({ onExpandPress }: Props) {
           ]}
         >
           <View style={styles.timeSpentNavRow}>
-            <Pressable onPress={onPreviousPeriod} hitSlop={8}>
-              <Entypo name={i18n.language === "ar" ? "chevron-right" : "chevron-left"} size={18} color={Colors.light.white} />
+            <Pressable
+              onPress={onPreviousPeriod}
+              disabled={!canGoPrevious}
+              hitSlop={8}
+              style={{ opacity: canGoPrevious ? 1 : 0.3 }}
+            >
+              <Feather
+                name={i18n.language === "ar" ? "chevron-right" : "chevron-left"}
+                size={22}
+                color={Colors.light.white}
+              />
             </Pressable>
-            <Text style={styles.timeSpentNavLabel}>{periodRangeLabel}</Text>
-            <Pressable onPress={onNextPeriod} hitSlop={8}>
-              <Entypo name={i18n.language === "ar" ? "chevron-left" : "chevron-right"} size={18} color={Colors.light.white} />
+            <Text style={styles.timeSpentNavLabel}>
+              {timeSpentData?.rangeLabel ?? periodRangeLabel}
+            </Text>
+            <Pressable
+              onPress={onNextPeriod}
+              disabled={!canGoNext}
+              hitSlop={8}
+              style={{ opacity: canGoNext ? 1 : 0.3 }}
+            >
+              <Feather
+                name={i18n.language === "ar" ? "chevron-left" : "chevron-right"}
+                size={22}
+                color={Colors.light.white}
+              />
             </Pressable>
           </View>
           <View style={styles.timeSpentTotalBlock}>
-            <Text style={styles.timeSpentTotalCaption}>{t("homeScreen.timeSpentTitle")}</Text>
+            <Text style={styles.timeSpentTotalCaption}>
+              {t("homeScreen.timeSpentTitle")}
+            </Text>
             <Text style={styles.timeSpentTotalValue}>
-              {formatTotalTime(displayHours)}
+              {selectedBarIndex !== null
+                ? formatTotalTime(displayHours)
+                : (timeSpentData?.totalLabel ?? formatTotalTime(totalHours))}
             </Text>
           </View>
         </View>
       </View>
 
-      <TimeSpentChartBlock
-        chartData={chartData}
-        selectedPeriod={selectedPeriod}
-        selectedBarIndex={selectedBarIndex}
-        onBarPress={handleBarPress}
-        chartKey={`dashboard-${selectedPeriod}-${weekOffset}-${cycleOffset}`}
-        yMax={yMax}
-        yTicks={yTicks}
-      />
-
-      <View style={styles.timeSpentDisclaimerRow}>
-        <AntDesign
-          name="info-circle"
-          size={14}
-          color={Colors.light.grey}
-          style={styles.timeSpentDisclaimerIcon}
+      {isChartLoading ? (
+        <View style={styles.timeSpentChartLoading}>
+          <LoadingComponent size="medium" />
+        </View>
+      ) : (
+        <TimeSpentChartBlock
+          chartData={chartData}
+          selectedPeriod={selectedPeriod}
+          selectedBarIndex={selectedBarIndex}
+          onBarPress={handleBarPress}
+          chartKey={`dashboard-${selectedPeriod}-${currentEndDate}-${selectedBarIndex}`}
+          yMax={yMax}
+          yTicks={yTicks}
         />
-        <Text style={styles.timeSpentDisclaimerText}>
-          {t("homeScreen.timeSpentDisclaimer")}
-        </Text>
-      </View>
+      )}
+
       <TopSpace top={24} />
-      <View style={styles.timeSpentCategoryList}>
-        {categoryRows.map((category) => (
-          <TimeSpentCategoryRow
-            key={category.label}
-            label={category.label}
-            percent={category.percent}
-            timeLabel={category.timeLabel}
-            progressPercent={category.progressPercent}
-          />
-        ))}
-      </View>
+      {isChartLoading ? null : (
+        <View style={styles.timeSpentCategoryList}>
+          {categoryRows.map((category) => (
+            <TimeSpentCategoryRow
+              key={category.label}
+              label={category.label}
+              percent={category.percent}
+              timeLabel={category.timeLabel}
+              progressPercent={category.progressPercent}
+            />
+          ))}
+        </View>
+      )}
       <TopSpace top={16} />
     </View>
   );

@@ -1,25 +1,35 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "@/components/atoms/Tabs";
-import { TopSpace } from "@/components/atoms/TopSpace";
 import { Colors } from "@/constants/theme";
+import { useGetHomeFastingCalendar } from "@/src/api/queries/useGetHomeFastingCalendar";
 import {
-  FASTING_CALENDAR_FILTER_TABS,
-  type FastingCalendarFilterTab,
-} from "../fastingCalendar";
-import { PLANNED_FASTS } from "../plannedFasts";
+  toDateKey,
+  startOfDay,
+} from "@/src/screens/private/journalfilling/journalFillingDateUtils";
+import {
+  mapHomeFastingDaysToMarkers,
+  normalizeFastingViewKey,
+  resolveHomeFastingCalendarLabels,
+  resolveHomeFastingTabs,
+  resolveHomeFastingViews,
+  resolveHomeFastingWindow,
+  viewKeyToTrackVariant,
+} from "../mapHomeFastingCalendar";
 import { styles } from "../styles";
 import { FastingCalendarTrack } from "./FastingCalendarTrack";
 import { FastingGoalTotalCard } from "./FastingGoalTotalCard";
 import { FastingCalenderDashboardIcon } from "@/assets/icons/FastingCalenderDashboardIcon";
+import { resolveFastingLegendEntries } from "../fastingLegend";
 
 export type FastingTrackTab = {
   label: string;
   variant: "planned" | "progress";
 };
 
+/** @deprecated Prefer API `views`; kept for overview screen callers. */
 export const HOME_FASTING_TRACK_TABS: FastingTrackTab[] = [
   { label: "Planned", variant: "planned" },
   { label: "Planned vs. Progress", variant: "progress" },
@@ -30,65 +40,119 @@ export const OVERVIEW_FASTING_TRACK_TABS: FastingTrackTab[] = [
   { label: "Progress", variant: "progress" },
 ];
 
-function getFastingTrackTabTranslationKey(label: string): any {
-  if (label === "Planned") return "homeScreen.fastingTabPlanned";
-  if (label === "Planned vs. Progress" || label === "Progress") return "homeScreen.fastingTabProgress";
-  return label;
-}
-
-function getFastingFilterTranslationKey(label: string): any {
-  const map: Record<string, string> = {
-    "All": "homeScreen.fastingFilter_All",
-    "Missed Ramadan Fasts": "homeScreen.fastingFilter_MissedRamadanFasts",
-    "Monday & Thursday Fasts": "homeScreen.fastingFilter_MondayThursdayFasts",
-    "Dawood Fasts": "homeScreen.fastingFilter_DawoodFasts",
-    "White Days Fasts": "homeScreen.fastingFilter_WhiteDaysFasts",
-  };
-  return map[label] ?? label;
-}
-
 type Props = {
-  trackTabs: FastingTrackTab[];
+  /** @deprecated API supplies views; ignored when fetching home fasting calendar. */
+  trackTabs?: FastingTrackTab[];
   title?: string;
   showInfoBanner?: boolean;
+  /** YYYY-MM-DD — defaults to today. */
+  date?: string;
 };
 
 export function FastingOverviewCalendarSection({
-  trackTabs,
   title,
   showInfoBanner = true,
+  date,
 }: Props) {
   const { t } = useTypedTranslation();
-  const resolvedTitle = title ?? t("homeScreen.yourFastingCalendar");
-  const [filterTab, setFilterTab] =
-    useState<FastingCalendarFilterTab>("All");
-  const [selectedTrackLabel, setSelectedTrackLabel] = useState(
-    trackTabs[0]?.label ?? "Planned",
+  const todayKey = useMemo(() => toDateKey(startOfDay(new Date())), []);
+  const queryDate = date?.trim() || todayKey;
+  const [selectedTabKey, setSelectedTabKey] = useState("ALL");
+
+  const [selectedView, setSelectedView] = useState<"PLANNED" | "PROGRESS">(
+    "PROGRESS",
   );
   const [showLegendCard, setShowLegendCard] = useState(true);
   const [showInfoBannerVisible, setShowInfoBannerVisible] =
     useState(showInfoBanner);
 
-  const selectedTrack =
-    trackTabs.find((tab) => tab.label === selectedTrackLabel) ?? trackTabs[0];
+  const { data: fastingCalendar } = useGetHomeFastingCalendar(
+    selectedTabKey,
+    selectedView,
+    queryDate,
+  );
+  // Persist last API tab list so a tab switch doesn't briefly fall back to
+  // ALL-only and get reset by the sync effect.
+  const [optedTabs, setOptedTabs] = useState(() =>
+    resolveHomeFastingTabs(undefined),
+  );
+  useEffect(() => {
+    if (
+      Array.isArray(fastingCalendar?.tabs) &&
+      fastingCalendar.tabs.length > 0
+    ) {
+      setOptedTabs(resolveHomeFastingTabs(fastingCalendar.tabs));
+    }
+  }, [fastingCalendar?.tabs]);
+
+  const tabs = optedTabs;
+  const selectedTab =
+    tabs.find((tab) => tab.key === selectedTabKey) ?? tabs[0] ?? null;
+  const views = useMemo(
+    () => resolveHomeFastingViews(fastingCalendar?.views),
+    [fastingCalendar?.views],
+  );
+  const labels = useMemo(
+    () => resolveHomeFastingCalendarLabels(fastingCalendar),
+    [fastingCalendar],
+  );
+  const window = useMemo(
+    () => resolveHomeFastingWindow(fastingCalendar?.days),
+    [fastingCalendar?.days],
+  );
+  const markers = useMemo(
+    () =>
+      mapHomeFastingDaysToMarkers(fastingCalendar?.days, selectedTabKey),
+    [fastingCalendar?.days, selectedTabKey],
+  );
+  const legendEntries = useMemo(
+    () => resolveFastingLegendEntries(fastingCalendar?.days, selectedTabKey),
+    [fastingCalendar?.days, selectedTabKey],
+  );
+
+  const resolvedTitle = title ?? labels.title;
+  const trackVariant = viewKeyToTrackVariant(selectedView);
+  const selectedViewLabel =
+    views.find((view) => view.key === selectedView)?.label ?? selectedView;
 
   useEffect(() => {
-    setShowLegendCard(true);
-  }, [selectedTrackLabel]);
+    if (fastingCalendar?.introDismissed) {
+      setShowInfoBannerVisible(false);
+    }
+  }, [fastingCalendar?.introDismissed]);
 
-  if (!selectedTrack) return null;
+  useEffect(() => {
+    setShowLegendCard(!(fastingCalendar?.legendDismissed ?? false));
+  }, [selectedView, fastingCalendar?.legendDismissed]);
+
+  useEffect(() => {
+    // Only auto-correct once we know the user's opted tabs (more than ALL).
+    const hasOptedGoalTabs = tabs.some((tab) => tab.key !== "ALL");
+    if (
+      hasOptedGoalTabs &&
+      !tabs.some((tab) => tab.key === selectedTabKey) &&
+      tabs[0]
+    ) {
+      setSelectedTabKey(tabs[0].key);
+    }
+  }, [tabs, selectedTabKey]);
+
+  useEffect(() => {
+    if (!views.some((view) => view.key === selectedView) && views[0]) {
+      setSelectedView(normalizeFastingViewKey(views[0].key));
+    }
+  }, [views, selectedView]);
 
   return (
     <View style={styles.fastingCalendarSection}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View style={styles.fastingCalendarSectionHeader}>
         <FastingCalenderDashboardIcon size={32} />
         <Text style={styles.dashboardText}>{resolvedTitle}</Text>
       </View>
-      <TopSpace top={16} />
-      {showInfoBannerVisible ? (
+      {/* {showInfoBannerVisible ? (
         <View style={styles.fastingInfoBanner}>
           <Text style={styles.fastingInfoBannerText}>
-            {t("homeScreen.fastingInfoBanner")}
+            {labels.description || t("homeScreen.fastingInfoBanner")}
           </Text>
           <TouchableOpacity
             style={styles.fastingInfoBannerClose}
@@ -96,54 +160,69 @@ export function FastingOverviewCalendarSection({
             activeOpacity={0.7}
             onPress={() => setShowInfoBannerVisible(false)}
           >
-            <Ionicons name="close" size={18} color={Colors.light.white} />
+            <Ionicons name="close" size={14} color={Colors.light.white} />
           </TouchableOpacity>
         </View>
-      ) : null}
+      ) : null} */}
       <ScrollView
         horizontal
         style={styles.fastingCalendarTabsScroll}
-        contentContainerStyle={styles.categoryFilterContent}
+        contentContainerStyle={styles.fastingCalendarTabsContent}
         showsHorizontalScrollIndicator={false}
         nestedScrollEnabled
         scrollEventThrottle={16}
       >
-        {FASTING_CALENDAR_FILTER_TABS.map((label) => (
+        {tabs.map((tab) => (
           <Tabs
-            key={label}
-            label={t(getFastingFilterTranslationKey(label))}
-            onPress={() => setFilterTab(label)}
-            selectedTab={t(getFastingFilterTranslationKey(filterTab))}
+            key={tab.key}
+            label={tab.label}
+            onPress={() => setSelectedTabKey(tab.key)}
+            selectedTab={selectedTab?.label ?? tabs[0]?.label ?? "ALL"}
             bgColor={Colors.light.blackBackground}
+            inactiveTextColor="#D7D7D7"
           />
         ))}
       </ScrollView>
-      <TopSpace top={16} />
-      <FastingGoalTotalCard label={t("homeScreen.fastingGoalTotal")} count={PLANNED_FASTS.goalTotal} />
-      <TopSpace top={16} />
+      <FastingGoalTotalCard
+        label={labels.goalLabel}
+        count={labels.goalValue}
+        unit={labels.goalUnit}
+      />
       <ScrollView
         horizontal
         style={styles.fastingCalendarTabsScroll}
-        contentContainerStyle={styles.categoryFilterContent}
+        contentContainerStyle={styles.fastingCalendarTabsContent}
         showsHorizontalScrollIndicator={false}
         nestedScrollEnabled
         scrollEventThrottle={16}
       >
-        {trackTabs.map(({ label }) => (
+        {views.map((view) => (
           <Tabs
-            key={label}
-            label={t(getFastingTrackTabTranslationKey(label))}
-            onPress={() => setSelectedTrackLabel(label)}
-            selectedTab={t(getFastingTrackTabTranslationKey(selectedTrackLabel))}
+            key={view.key}
+            label={view.label}
+            onPress={() => setSelectedView(normalizeFastingViewKey(view.key))}
+            selectedTab={selectedViewLabel}
             bgColor={Colors.light.blackBackground}
+            tabStyle={styles.fastingViewTab}
+            inactiveTextColor="#D7D7D7"
           />
         ))}
       </ScrollView>
       <FastingCalendarTrack
-        variant={selectedTrack.variant}
-        filterTab={filterTab}
+        variant={trackVariant}
         showLegendCard={showLegendCard}
         onCloseLegendCard={() => setShowLegendCard(false)}
+        markers={markers}
+        legendEntries={legendEntries}
+        windowStartDate={window?.startDate}
+        windowEndDate={window?.endDate}
+        rangeLabel={labels.rangeLabel}
+        hijriRangeLabel={labels.hijriRangeLabel}
+        completedLabel={labels.completedLabel}
+        completedCount={labels.completedValue}
+        completedUnit={labels.completedUnit}
+        footnote={labels.footnote}
+        hasCalendar={Boolean(window)}
       />
     </View>
   );

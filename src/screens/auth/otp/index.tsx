@@ -14,18 +14,29 @@ import {
 } from "react-native";
 import { ImageBackground } from "expo-image";
 
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import {
+  useLocalSearchParams,
+  useNavigation,
+  usePreventRemove,
+  useRouter,
+} from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "./style";
 import { useTranslation } from "react-i18next";
 import { useVerifyOtp } from "@/src/api/mutations/useVerifyOtp";
 import { useResendOtp } from "@/src/api/mutations/useResendOtp";
 import { useForgotPasswordOtpValidation } from "@/src/api/mutations/useForgotPasswordOtpValidation";
+import { useResetPassword } from "@/src/api/mutations/useResetPassword";
 import { useAuth } from "@/provider/useAuth";
+import {
+  clearPendingPasswordReset,
+  getPendingPasswordReset,
+} from "@/src/utils/pendingPasswordReset";
 
 type OtpScreenParams = {
   fromsignup?: string | string[];
   email?: string | string[];
+  fromChangePassword?: string | string[];
 };
 
 const getParam = (value?: string | string[]) =>
@@ -35,39 +46,98 @@ export default function OtpScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<OtpScreenParams>();
   const fromsignup = getParam(params.fromsignup);
-  const email = getParam(params.email);
+  const fromChangePassword = getParam(params.fromChangePassword) === "true";
   const { t } = useTranslation();
-  const { updateUser, user: authUser, isAuthenticated } = useAuth();
+  const { updateUser, user: authUser } = useAuth();
+  const email =
+    getParam(params.email)?.trim() ||
+    authUser?.email?.trim() ||
+    undefined;
   const { mutateAsync: verifyOtp, isPending } = useVerifyOtp();
 
   const {
     mutateAsync: forgotPasswordOtpValidation,
     isPending: isForgotPasswordOtpValidationPending,
   } = useForgotPasswordOtpValidation();
+  const {
+    mutateAsync: resetPassword,
+    isPending: isResetPasswordPending,
+  } = useResetPassword();
   const { mutateAsync: resendOtp } = useResendOtp();
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [timer, setTimer] = useState(60);
   const [error, setError] = useState<string | null>(null);
 
   const inputRefs = useRef<(TextInput | null)[]>([]);
+  const isLeavingVerifyRef = useRef(false);
+  const disableBackPreventionRef = useRef<() => void>(() => {});
+  const [blockBackNav, setBlockBackNav] = useState(true);
+  const navigation = useNavigation();
+
+  const allowLeaveAndNavigate = (navigate: () => void) => {
+    if (isLeavingVerifyRef.current) return;
+    isLeavingVerifyRef.current = true;
+    setBlockBackNav(false);
+    disableBackPreventionRef.current();
+    navigate();
+  };
+
+  // Hardware / gesture back: same destinations as header.
+  disableBackPreventionRef.current = usePreventRemove(blockBackNav, () => {
+    if (isLeavingVerifyRef.current) return;
+    allowLeaveAndNavigate(() => {
+      if (fromsignup === "true") {
+        router.replace("/(auth)/createaccount");
+        return;
+      }
+      if (fromChangePassword) {
+        clearPendingPasswordReset();
+        router.replace("/(private)/changepassword");
+        return;
+      }
+      router.replace("/(auth)/forgotpassword");
+    });
+  });
 
   const handleOtpChange = (value: string, index: number) => {
-    if (value.length > 1) value = value.slice(-1);
-
-    const newOtp = [...otp];
-    newOtp[index] = value;
-    setOtp(newOtp);
+    const digits = value.replace(/\D/g, "");
     setError(null);
 
-    if (value && index < 5) {
+    // SMS autofill / paste often dumps the full code into one box.
+    if (digits.length > 1) {
+      setOtp((prev) => {
+        const next = [...prev];
+        for (let i = 0; i < 6; i += 1) {
+          next[i] = digits[i] ?? "";
+        }
+        return next;
+      });
+      const focusIndex = Math.min(digits.length, 6) - 1;
+      inputRefs.current[Math.max(0, focusIndex)]?.focus();
+      return;
+    }
+
+    const digit = digits.slice(-1);
+    setOtp((prev) => {
+      const next = [...prev];
+      next[index] = digit;
+      return next;
+    });
+
+    if (digit && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
   };
 
   const handleKeyPress = (e: any, index: number) => {
-    if (e.nativeEvent.key === "Backspace" && !otp[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
+    if (e.nativeEvent.key !== "Backspace") return;
+    setOtp((prev) => {
+      if (prev[index]) return prev;
+      if (index > 0) {
+        inputRefs.current[index - 1]?.focus();
+      }
+      return prev;
+    });
   };
 
   const handleResend = () => {
@@ -113,11 +183,13 @@ export default function OtpScreen() {
 
     setError(null);
 
+    const code = otp.join("");
+
     try {
       if (fromsignup === "true") {
-        await verifyOtp({ otp: otp.join(""), email });
+        await verifyOtp({ otp: code, email });
       } else {
-        await forgotPasswordOtpValidation({ email, otp: otp.join("") });
+        await forgotPasswordOtpValidation({ email, otp: code });
       }
 
       if (fromsignup === "true") {
@@ -125,20 +197,39 @@ export default function OtpScreen() {
           await updateUser({ ...authUser, emailVerified: true });
         }
 
-        // Already signed in after register → enter private stack.
-        // Otherwise fall back to login (e.g. verify opened without session).
-        if (isAuthenticated) {
+        // Skip blocked back → createaccount; go forward into private flow.
+        allowLeaveAndNavigate(() => {
           router.replace("/(private)/greetingsscreen");
-        } else {
-          router.replace("/(auth)/login");
+        });
+      } else if (fromChangePassword) {
+        const pending = getPendingPasswordReset();
+        if (
+          !pending ||
+          pending.source !== "change-password" ||
+          pending.email !== email
+        ) {
+          setError(t("validations.passwordRequired"));
+          return;
         }
+        await resetPassword({
+          email,
+          code,
+          newPassword: pending.newPassword,
+          confirmNewPassword: pending.confirmNewPassword,
+          redirectTo: "none",
+        });
+        allowLeaveAndNavigate(() => {
+          router.replace("/(private)/myaccount");
+        });
       } else {
-        router.push({
-          pathname: "/(auth)/confirmpassword",
-          params: {
-            email: email as string,
-            code: otp.join("") as string,
-          },
+        allowLeaveAndNavigate(() => {
+          router.push({
+            pathname: "/(auth)/confirmpassword",
+            params: {
+              email,
+              code,
+            },
+          });
         });
       }
     } catch {
@@ -146,17 +237,19 @@ export default function OtpScreen() {
     }
   };
 
-  const navigation = useNavigation();
-  const isLeavingVerifyRef = useRef(false);
-
   const leaveVerifyEmail = () => {
-    if (isLeavingVerifyRef.current) return;
-    isLeavingVerifyRef.current = true;
-    if (fromsignup === "true") {
-      router.replace("/(auth)/createaccount");
-      return;
-    }
-    router.replace("/(auth)/forgotpassword");
+    allowLeaveAndNavigate(() => {
+      if (fromsignup === "true") {
+        router.replace("/(auth)/createaccount");
+        return;
+      }
+      if (fromChangePassword) {
+        clearPendingPasswordReset();
+        router.replace("/(private)/changepassword");
+        return;
+      }
+      router.replace("/(auth)/forgotpassword");
+    });
   };
 
   useEffect(() => {
@@ -164,20 +257,11 @@ export default function OtpScreen() {
       title:
         fromsignup === "true"
           ? t("otpScreen.verifyEmailTitle")
-          : t("otpScreen.forgotPasswordTitle"),
+          : fromChangePassword
+            ? t("otpScreen.verifyEmailTitle")
+            : t("otpScreen.forgotPasswordTitle"),
     });
-  }, [navigation, fromsignup, t]);
-
-  // Hardware / gesture back: same destinations as header (createaccount / forgotpassword).
-  useEffect(() => {
-    const unsubscribe = navigation.addListener("beforeRemove", (event) => {
-      if (isLeavingVerifyRef.current) return;
-      event.preventDefault();
-      leaveVerifyEmail();
-    });
-
-    return unsubscribe;
-  }, [navigation, fromsignup]);
+  }, [navigation, fromsignup, fromChangePassword, t]);
 
   return (
     <View style={styles.container}>
@@ -216,7 +300,11 @@ export default function OtpScreen() {
                         onChangeText={(value) => handleOtpChange(value, index)}
                         onKeyPress={(e) => handleKeyPress(e, index)}
                         keyboardType="number-pad"
-                        maxLength={1}
+                        // Allow full-code paste/autofill into the focused box.
+                        maxLength={index === 0 ? 6 : 1}
+                        textContentType="oneTimeCode"
+                        autoComplete="sms-otp"
+                        importantForAutofill="yes"
                       />
                     ))}
                   </View>
@@ -249,9 +337,15 @@ export default function OtpScreen() {
                       text={getBtnTitle()}
                       onPress={handleVerify}
                       disabled={
-                        isPending || isForgotPasswordOtpValidationPending
+                        isPending ||
+                        isForgotPasswordOtpValidationPending ||
+                        isResetPasswordPending
                       }
-                      isLoading={isPending || isForgotPasswordOtpValidationPending}
+                      isLoading={
+                        isPending ||
+                        isForgotPasswordOtpValidationPending ||
+                        isResetPasswordPending
+                      }
                     />
                   </View>
                 </ScrollView>

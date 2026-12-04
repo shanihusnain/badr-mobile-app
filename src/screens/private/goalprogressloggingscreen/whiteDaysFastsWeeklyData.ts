@@ -12,15 +12,17 @@ import {
  * Backend can drive these via white-day plan dates, logs, and menstruation days.
  */
 export type WhiteDaysFastDayState =
-  /** Today, not a White Day — filled muted grey + today chip */
+  /** Today, not a White Day — today disc (grey fill + grey border) */
+  | "today"
+  /** Today booked for another goal — solid grey + today chip */
   | "todayDisabled"
-  /** Non–White Day (past/future) — faint grey outline */
+  /** Non–White Day (past/future) — faint grey outline / solid past */
   | "inactive"
   /** Future planned White Day — white outline */
   | "planned"
-  /** Today's planned White Day, not yet logged — white outline + today chip */
+  /** Today's planned White Day, not yet logged — today disc + white border */
   | "plannedToday"
-  /** Logged completed White Day fast — solid white (today chip if today) */
+  /** Logged completed White Day fast — white ring + fill */
   | "completed"
   /** Past planned White Day skipped — white outline + warning */
   | "missed";
@@ -41,6 +43,10 @@ export type WhiteDaysFastDayProgress = {
   isMenstruating: boolean;
   /** Completed White Day log that can show delete chrome (today or past). */
   canDelete: boolean;
+  /** Other fasting goal holding this date (`MONDAY_THURSDAY`, …). */
+  bookedFor?: string | null;
+  /** Status of that other goal’s booking (`PLANNED`, `MISSED`, …). */
+  bookedStatus?: string | null;
 };
 
 export type WhiteDaysFastWeekSummary = {
@@ -51,11 +57,18 @@ export type WhiteDaysFastWeekSummary = {
   completedFastsThisWeek: number;
   monthlyStreak: number;
   motivationalQuoteKey:
+    | "approaching"
     | "upcoming"
     | "completed"
     | "missed"
     | "allCompleted";
-  motivationalQuoteParams?: { day?: number };
+  motivationalQuoteParams?: { day?: number; count?: number };
+  /** Optional API message; UI prefers local 3-line copy when key is set. */
+  motivationalQuote?: string;
+  /** Frame `comparison` signed delta; `null` = week 1 / no comparison. */
+  vsLastWeek: number | null;
+  /** Frame `comparison.label` for the footer badge. */
+  vsLastWeekDisplay: string | null;
 };
 
 export type WhiteDaysFastCycleSummary = {
@@ -166,7 +179,7 @@ function resolveDayState(date: string, today: string): WhiteDaysFastDayState {
   }
 
   if (normalized === normalizedToday) {
-    return "todayDisabled";
+    return "today";
   }
 
   return "inactive";
@@ -219,7 +232,7 @@ function computeMonthlyStreak(today: string): number {
   return streak;
 }
 
-function buildMotivationalQuoteMeta(today: string): Pick<
+export function buildWhiteDaysMotivationalQuoteMeta(today: string): Pick<
   WhiteDaysFastWeekSummary,
   "motivationalQuoteKey" | "motivationalQuoteParams"
 > {
@@ -265,6 +278,17 @@ function buildMotivationalQuoteMeta(today: string): Pick<
     );
   });
   if (nextUpcoming) {
+    const normalizedNext = normalizeDateString(nextUpcoming);
+    const daysUntil = moment(normalizedNext, "YYYY-MM-DD").diff(
+      moment(normalizedToday, "YYYY-MM-DD"),
+      "days",
+    );
+    if (daysUntil > 0) {
+      return {
+        motivationalQuoteKey: "approaching",
+        motivationalQuoteParams: { count: daysUntil },
+      };
+    }
     return {
       motivationalQuoteKey: "upcoming",
       motivationalQuoteParams: { day: getWhiteDayNumber(nextUpcoming) },
@@ -335,7 +359,9 @@ function buildWeekSummary(
     weekIndex,
     completedFastsThisWeek: countCompletedWhiteDaysInWeek(weekStart, weekEnd),
     monthlyStreak: computeMonthlyStreak(today),
-    ...buildMotivationalQuoteMeta(today),
+    ...buildWhiteDaysMotivationalQuoteMeta(today),
+    vsLastWeek: null,
+    vsLastWeekDisplay: null,
   };
 }
 

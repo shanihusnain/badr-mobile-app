@@ -8,13 +8,17 @@ import {
   QuranRecitationBySurahFlowCardImage,
 } from "@/assets/icons";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
-import { quranFrameShowsInsights } from "@/src/utils/quranGoalFrameMap";
+import {
+  quranFrameCycleEnded,
+} from "@/src/utils/quranGoalFrameMap";
 import { GoalData } from "../../home/components/goalsData";
 import QuranJuzLoggingFlow from "../flows/QuranJuzLoggingFlow";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
 import type { QuranJuzLogEntry } from "../types";
 import { styles } from "./DailyProgressLogging.styles";
+import { resolveQuranGoalCardStatusLabel } from "./resolveQuranGoalCardStatusLabel";
 import { surahGoalStyles } from "./SurahRecitationGoals.styles";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalData: GoalData;
@@ -44,9 +48,7 @@ export function JuzRecitationGoalCard({
   const frameTitle = frameItem?.title?.trim() || frame?.title?.trim() || "";
 
   const parsedRange = useMemo(() => {
-    const match = frameTitle.match(
-      /^From\s+Juz\s+(\d+)\s+to\s+Juz\s+(\d+)/i,
-    );
+    const match = frameTitle.match(/^From\s+Juz\s+(\d+)\s+to\s+Juz\s+(\d+)/i);
     if (!match) return null;
     return {
       start: Number(match[1]),
@@ -54,21 +56,16 @@ export function JuzRecitationGoalCard({
     };
   }, [frameTitle]);
 
-  const rangeTitle =
-    frameTitle ||
-    t("progressLogging.juzCardTitleFallback");
+  const rangeTitle = frameTitle || t("progressLogging.juzCardTitleFallback");
 
-  const totalFromTitle = frameTitle.match(
-    /\(\s*total\s+(\d+)\s+juz\s*\)/i,
-  );
+  const totalFromTitle = frameTitle.match(/\(\s*total\s+(\d+)\s+juz\s*\)/i);
   // Prefer title / range count. Frame `target` is often ayahs (e.g. 4362), not juz.
   const totalFromRange =
     parsedRange && parsedRange.end >= parsedRange.start
       ? parsedRange.end - parsedRange.start + 1
       : 0;
   const totalFromTarget = (() => {
-    const raw =
-      Number(frameItem?.target) || Number(frame?.goal?.target) || 0;
+    const raw = Number(frameItem?.target) || Number(frame?.goal?.target) || 0;
     return raw >= 1 && raw <= 30 ? raw : 0;
   })();
   const totalJuz =
@@ -81,7 +78,6 @@ export function JuzRecitationGoalCard({
     frameItem?.achievementPct ?? frame?.goal?.achievementPct ?? 0,
   );
 
-  const pillLabel = frameItem?.pill?.label?.trim();
   const pillState = String(frameItem?.pill?.state ?? "").toUpperCase();
   const goalStatus = String(frame?.goal?.status ?? "").toUpperCase();
   const isComplete =
@@ -90,27 +86,32 @@ export function JuzRecitationGoalCard({
     goalStatus === "COMPLETED" ||
     achievementPct >= 100;
 
-  const statusLabel = useMemo(() => {
-    if (pillLabel) return pillLabel;
-    if (isComplete) return t("progressLogging.fullyAchieved");
-    if (
-      goalStatus === "IN_PROGRESS" ||
-      achievementPct > 0 ||
-      Number(frame?.goal?.completed ?? 0) > 0
-    ) {
-      return t("progressLogging.surahStatusInProgress");
-    }
-    return t("progressLogging.surahStatusNotStarted");
-  }, [
-    achievementPct,
-    frame?.goal?.completed,
-    goalStatus,
-    isComplete,
-    pillLabel,
-    t,
-  ]);
+  const statusChip = useMemo(
+    () =>
+      resolveQuranGoalCardStatusLabel({
+        status:
+          goalStatus === "COMPLETED" || isComplete ? "completed" : "in-progress",
+        pillLabel: frameItem?.pill?.label?.trim(),
+        progressPercent: achievementPct,
+        completed: isComplete,
+        cycleEnded: quranFrame?.frame
+          ? quranFrameCycleEnded(quranFrame.frame)
+          : false,
+        t,
+        formatNumber,
+      }),
+    [
+      achievementPct,
+      formatNumber,
+      frameItem?.pill?.label,
+      goalStatus,
+      isComplete,
+      quranFrame?.frame,
+      t,
+    ],
+  );
 
-  const showInsights = frame ? quranFrameShowsInsights(frame) : false;
+  const showInsights = false;
 
   const handleFlowModeChange = (mode: "collapsed" | "active") => {
     if (mode === "collapsed") {
@@ -130,7 +131,7 @@ export function JuzRecitationGoalCard({
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
                 <QuranRecitationBySurahFlowCardImage
-                  size={25}
+                  size={ms(25)}
                   color={Colors.light.white}
                 />
               </View>
@@ -139,16 +140,19 @@ export function JuzRecitationGoalCard({
                 <View
                   style={[
                     surahGoalStyles.statusChip,
-                    isComplete && surahGoalStyles.statusChipAchieved,
+                    statusChip.isNotStarted && surahGoalStyles.statusChipNotStarted,
+                    statusChip.showPercent && surahGoalStyles.statusChipAchieved,
                   ]}
                 >
                   <Text
                     style={[
                       surahGoalStyles.statusChipText,
-                      isComplete && surahGoalStyles.statusChipTextAchieved,
+                      statusChip.isNotStarted && surahGoalStyles.statusChipTextNotStarted,
+                      statusChip.showPercent &&
+                        surahGoalStyles.statusChipTextAchieved,
                     ]}
                   >
-                    {statusLabel}
+                    {statusChip.label}
                   </Text>
                 </View>
 
@@ -164,12 +168,14 @@ export function JuzRecitationGoalCard({
                     </>
                   ) : (
                     <Text style={surahGoalStyles.surahName} numberOfLines={2}>
-                      {rangeTitle.replace(/\s*\(\s*total\b[^)]*\)\s*$/i, "").trim()}
+                      {rangeTitle
+                        .replace(/\s*\(\s*total\b[^)]*\)\s*$/i, "")
+                        .trim()}
                     </Text>
                   )}
                   {totalLabel ? (
                     <Text style={surahGoalStyles.metaRegular}>
-                      {`(total `}
+                      {`(`}
                       <Text style={surahGoalStyles.metaBold}>{totalLabel}</Text>
                       {` ${t("progressLogging.unitJuzSingular")})`}
                     </Text>
@@ -190,7 +196,7 @@ export function JuzRecitationGoalCard({
                   </Text>
                   <Ionicons
                     name="chevron-forward"
-                    size={22}
+                    size={ms(22)}
                     color={Colors.light.white}
                   />
                 </TouchableOpacity>
@@ -203,7 +209,7 @@ export function JuzRecitationGoalCard({
                 onPress={onStartFlow}
                 activeOpacity={0.8}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             ) : null}
           </View>

@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -18,18 +18,18 @@ import { PrayerQuantityInputStep } from "../components/PrayerQuantityInputStep";
 import {
   StartTimeStep,
   DurationStep,
-  getCurrentStartTimeParts,
   isDurationEntered,
+  parseFlexibleTimeToStartTimeParts,
+  type StartTimeParts,
 } from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
 import { OptionSelectStep } from "../components/OptionSelectStep";
 import { useGetMe } from "@/src/api/queries/useGetMe";
+import { useGetDashboardDataForDate } from "@/src/api/queries/useGetDashboardDataForDate";
 import { getQiyamInitial } from "@/src/utils/prayerGoalMap";
 import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import {
-  formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
-  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import {
   isPrayerGoalDayDetailForDate,
@@ -60,6 +60,8 @@ import { QiyamFemaleUserIcon } from "@/assets/icons/QiyamFemaleUser";
 import { QiyamMaleUserIcon } from "@/assets/icons/QiyamMaleUser";
 import { QiyamWhenDidYouPrayIcon } from "@/assets/icons/QiyamWhenDidYouPrayIcon";
 import type { ProgressLogEntry } from "../types";
+import { LoggingBackdrop } from "../components/LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type QiyamLoggedTime = "after-isha" | "before-fajr";
 
@@ -75,8 +77,8 @@ const getQiyamTimingOptions = (isFemale: boolean): QiyamTimingOption[] => [
     value: "after-isha",
     label: "After Isha",
     description:
-      "(Concluding your day with Qiyam after the\nIsha prayer and before going to sleep.)",
-    renderIcon: () => <QiyamAfterIshaIcon size={16} outline />,
+      "(Concluding your day with Qiyam after the Isha prayer and before going to sleep.)",
+    renderIcon: () => <QiyamAfterIshaIcon size={ms(16)} outline />,
   },
   {
     value: "before-fajr",
@@ -85,9 +87,9 @@ const getQiyamTimingOptions = (isFemale: boolean): QiyamTimingOption[] => [
       "(Rising from sleep in the final third of the night to pray before the Fajr Adhan.)",
     renderIcon: () =>
       isFemale ? (
-        <QiyamFemaleUserIcon size={16} outline />
+        <QiyamFemaleUserIcon size={ms(16)} outline />
       ) : (
-        <QiyamMaleUserIcon size={16} outline />
+        <QiyamMaleUserIcon size={ms(16)} outline />
       ),
   },
 ];
@@ -117,7 +119,7 @@ const QiyamTimingStep = ({
   return (
     <View style={timingStepStyles.container}>
       <View
-        style={[commonStyles.flowDropdownWrapper, isOpen && { zIndex: 30 }]}
+        style={[timingStepStyles.dropdownWrapper, isOpen && { zIndex: 30 }]}
       >
         <TouchableOpacity
           style={[commonStyles.flowDropdownSelector, timingStepStyles.selector]}
@@ -130,7 +132,7 @@ const QiyamTimingStep = ({
               {selectedOption.label}
             </Text>
           </View>
-          <Ionicons name="chevron-down" size={12} color={Colors.light.white} />
+          <Ionicons name="chevron-down" size={ms(12)} color={Colors.light.white} />
         </TouchableOpacity>
 
         {isOpen ? (
@@ -177,7 +179,7 @@ const QiyamTimingStep = ({
       </View>
 
       {!isOpen ? (
-        <Text style={timingStepStyles.description} numberOfLines={2}>
+        <Text style={timingStepStyles.description} numberOfLines={3}>
           {selectedOption.description}
         </Text>
       ) : null}
@@ -188,13 +190,21 @@ const QiyamTimingStep = ({
 const timingStepStyles = StyleSheet.create({
   container: {
     width: "100%",
-    gap: 2,
-    paddingTop: 8,
+    gap: ms(6),
+    paddingTop: 0,
+    // Clear the "When did you pray?" header before the timing chip + description.
+    marginTop: ms(12),
+  },
+  /** Same width for selector + open menu (no asymmetric shared wrapper insets). */
+  dropdownWrapper: {
+    width: "100%",
+    position: "relative",
+    alignSelf: "stretch",
   },
   selector: {
-    minHeight: 26,
-    height: 26,
-    paddingHorizontal: 8,
+    minHeight: ms(26),
+    height: ms(26),
+    paddingHorizontal: ms(8),
     paddingVertical: 0,
     borderColor: Colors.light.dullWhite + "66",
   },
@@ -202,45 +212,50 @@ const timingStepStyles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
     minWidth: 0,
-    marginRight: 6,
+    marginRight: ms(6),
   },
   selectorLabel: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "500",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: -0.3,
   },
   dropdownMenu: {
-    marginTop: 2,
-    paddingVertical: 4,
-    paddingHorizontal: 4,
+    left: 0,
+    right: 0,
+    width: "100%",
+    marginTop: ms(2),
+    paddingVertical: ms(4),
+    paddingHorizontal: ms(4),
   },
   dropdownOption: {
-    gap: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    minHeight: 26,
+    gap: ms(6),
+    paddingHorizontal: ms(6),
+    paddingVertical: ms(4),
+    minHeight: ms(26),
   },
   dropdownLabel: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 16,
+    lineHeight: ms(16),
     letterSpacing: -0.3,
   },
   description: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 10,
+    fontSize: ms(10),
+    lineHeight: ms(10),
+    fontWeight: "400",
     opacity: 0.8,
     textAlign: "left",
-    alignSelf: "stretch",
+    // alignSelf: "stretch",
     width: "100%",
   },
 });
@@ -287,6 +302,40 @@ function buildQiyamFlowSteps(
 
 function mapQiyamSessionType(loggedTime: QiyamLoggedTime): QiyamSessionType {
   return loggedTime === "before-fajr" ? "TAHAJJUD" : "AFTER_ISHA";
+}
+
+/**
+ * Tahajjud → AM only.
+ * After Isha → AM|PM (user may edit into AM; default still shows Isha/PM).
+ * When Tahajjud is not tracked, session is always After Isha → AM|PM.
+ */
+function getQiyamAllowedPeriods(
+  loggedTime: QiyamLoggedTime,
+  trackTahajjud: boolean,
+): ReadonlyArray<"am" | "pm"> {
+  if (!trackTahajjud) return ["am", "pm"];
+  return loggedTime === "before-fajr" ? ["am"] : ["am", "pm"];
+}
+
+const QIYAM_TAHAJJUD_DEFAULT: StartTimeParts = {
+  hour: "12",
+  minute: "00",
+  period: "am",
+};
+
+const QIYAM_AFTER_ISHA_FALLBACK: StartTimeParts = {
+  hour: "08",
+  minute: "00",
+  period: "pm",
+};
+
+/** Default start time by session — avoids seeding device "now" outside the night window. */
+function getQiyamDefaultStartTimeParts(
+  loggedTime: QiyamLoggedTime,
+  ishaParts: StartTimeParts | null,
+): StartTimeParts {
+  if (loggedTime === "before-fajr") return QIYAM_TAHAJJUD_DEFAULT;
+  return ishaParts ?? QIYAM_AFTER_ISHA_FALLBACK;
 }
 
 /** API 400 when startTime / night window is invalid for Qiyam logging. */
@@ -345,18 +394,14 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(getDefaultQiyamLogDate);
   const [prayersCount, setPrayersCount] = useState("0");
-  const [loggedTime, setLoggedTime] = useState<"after-isha" | "before-fajr">(
-    "before-fajr",
-  );
+  const [loggedTime, setLoggedTimeState] = useState<
+    "after-isha" | "before-fajr"
+  >("before-fajr");
   const [isTimingDropdownOpen, setIsTimingDropdownOpen] = useState(false);
-  const [startHour, setStartHour] = useState(
-    () => getCurrentStartTimeParts().hour,
-  );
-  const [startMinute, setStartMinute] = useState(
-    () => getCurrentStartTimeParts().minute,
-  );
+  const [startHour, setStartHour] = useState(QIYAM_TAHAJJUD_DEFAULT.hour);
+  const [startMinute, setStartMinute] = useState(QIYAM_TAHAJJUD_DEFAULT.minute);
   const [startPeriod, setStartPeriod] = useState<"am" | "pm">(
-    () => getCurrentStartTimeParts().period,
+    QIYAM_TAHAJJUD_DEFAULT.period,
   );
   const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
   const [durationHours, setDurationHours] = useState("0");
@@ -366,13 +411,22 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     "Yes",
   );
   const [startTimeInvalid, setStartTimeInvalid] = useState(false);
+  /** When true, session defaults must not overwrite Witr-edit / manual prefill. */
+  const startTimeLockedRef = useRef(false);
 
   const clearStartTimeInvalid = useCallback(() => {
     setStartTimeInvalid(false);
   }, []);
 
+  const applyStartTimeParts = useCallback((parts: StartTimeParts) => {
+    setStartHour(parts.hour);
+    setStartMinute(parts.minute);
+    setStartPeriod(parts.period);
+  }, []);
+
   const handleSetStartHour = useCallback(
     (h: string) => {
+      startTimeLockedRef.current = true;
       clearStartTimeInvalid();
       setStartHour(h);
     },
@@ -380,6 +434,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
   );
   const handleSetStartMinute = useCallback(
     (m: string) => {
+      startTimeLockedRef.current = true;
       clearStartTimeInvalid();
       setStartMinute(m);
     },
@@ -387,6 +442,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
   );
   const handleSetStartPeriod = useCallback(
     (p: "am" | "pm") => {
+      startTimeLockedRef.current = true;
       clearStartTimeInvalid();
       setStartPeriod(p);
     },
@@ -401,6 +457,43 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
   } = useGetPrayerGoalDayDetail("QIYAM_AL_LAYL", selectedDate, {
     enabled: flowMode === "active" && !!selectedDate,
   });
+
+  const { data: dashboardForDate } = useGetDashboardDataForDate(
+    flowMode === "active" ? selectedDate : "",
+  );
+
+  const ishaStartTimeParts = useMemo(() => {
+    const timeline = dashboardForDate?.prayerTimesCard?.timeline;
+    if (!Array.isArray(timeline)) return null;
+    const ishaItem = timeline.find(
+      (item) => String(item?.key ?? "").toLowerCase() === "isha",
+    );
+    return parseFlexibleTimeToStartTimeParts(ishaItem?.time ?? null);
+  }, [dashboardForDate?.prayerTimesCard?.timeline]);
+
+  const applySessionStartTimeDefault = useCallback(
+    (session: QiyamLoggedTime) => {
+      if (startTimeLockedRef.current) return;
+      applyStartTimeParts(
+        getQiyamDefaultStartTimeParts(session, ishaStartTimeParts),
+      );
+      clearStartTimeInvalid();
+    },
+    [applyStartTimeParts, clearStartTimeInvalid, ishaStartTimeParts],
+  );
+
+  const setLoggedTime = useCallback(
+    (next: QiyamLoggedTime) => {
+      setLoggedTimeState(next);
+      // Switching After Isha ↔ Tahajjud always reseeds the picker for that session.
+      startTimeLockedRef.current = false;
+      applyStartTimeParts(
+        getQiyamDefaultStartTimeParts(next, ishaStartTimeParts),
+      );
+      clearStartTimeInvalid();
+    },
+    [applyStartTimeParts, clearStartTimeInvalid, ishaStartTimeParts],
+  );
 
   const dayDetail = useMemo(() => {
     if (!isPrayerGoalDayDetailForDate(dayDetailRaw, selectedDate)) return null;
@@ -418,6 +511,23 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     dayDetail?.trackTahajjud ??
     trackTahajjud ??
     true;
+
+  /** When Tahajjud isn't tracked, night is always After Isha for defaults + API. */
+  const effectiveLoggedTime: QiyamLoggedTime = trackTahajjudForFlow
+    ? loggedTime
+    : "after-isha";
+
+  const allowedStartPeriods = useMemo(
+    () => getQiyamAllowedPeriods(effectiveLoggedTime, trackTahajjudForFlow),
+    [effectiveLoggedTime, trackTahajjudForFlow],
+  );
+
+  useEffect(() => {
+    if (!allowedStartPeriods.includes(startPeriod)) {
+      setStartPeriod(allowedStartPeriods[0] ?? "am");
+      setIsPeriodDropdownOpen(false);
+    }
+  }, [allowedStartPeriods, startPeriod]);
 
   const prayersCountValue = parsePrayersCount(prayersCount);
   const isZeroPrayersFlow = prayersCountValue === 0;
@@ -451,8 +561,20 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     ? toCalendarDate(frame.cycle.cycleEnd)
     : undefined;
 
-  const goalLabel = formatPrayerGoalFlowCardLabel(frame?.goal.label ?? "---");
-  const summaryTitle = goalLabel !== "---" ? goalLabel : mockTitleFallback();
+  // Qiyam only: ensure "2-Rak'ah" appears before Prayers (API may omit it).
+  function withTwoRakahLabel(label: string): string {
+    const trimmed = label.trim();
+    if (!trimmed) return trimmed;
+    if (/\b2[\s-]*[Rr]ak['’]?ahs?\b/i.test(trimmed)) return trimmed;
+    return trimmed
+      .replace(/\bPrayers\b/i, "2-Rak'ah Prayers")
+      .replace(/\bPrayer\b/i, "2-Rak'ah Prayer");
+  }
+
+  const rawGoalLabel = (frame?.goal.label ?? "").trim();
+  const summaryTitle = rawGoalLabel
+    ? withTwoRakahLabel(rawGoalLabel)
+    : mockTitleFallback();
 
   function mockTitleFallback() {
     const unitTarget = qiyamGoalConfig.unitTarget;
@@ -475,7 +597,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
+  const showInsights = false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
   const todayString = toDateString(new Date());
   const maxSelectableDate = cycleEnd
@@ -517,9 +639,9 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
           ? "AFTER_ISHA"
           : null);
     if (sessionType === "TAHAJJUD" || sessionType === "BEFORE_FAJR") {
-      setLoggedTime("before-fajr");
+      setLoggedTimeState("before-fajr");
     } else if (sessionType === "AFTER_ISHA") {
-      setLoggedTime("after-isha");
+      setLoggedTimeState("after-isha");
     }
 
     const duration =
@@ -537,36 +659,25 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
 
     const startRaw =
       dayDetail.witr?.startTime ?? dayDetail.night?.startTime ?? null;
-    if (startRaw) {
-      const match = String(startRaw)
-        .trim()
-        .match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
-      if (match) {
-        let hourNum = Number.parseInt(match[1], 10);
-        const minuteNum = Number.parseInt(match[2], 10);
-        let period: "am" | "pm" =
-          match[3]?.toLowerCase() === "pm"
-            ? "pm"
-            : match[3]?.toLowerCase() === "am"
-              ? "am"
-              : "am";
-        if (!match[3] && hourNum >= 0 && hourNum <= 23) {
-          period = hourNum >= 12 ? "pm" : "am";
-          hourNum = hourNum % 12 || 12;
-        }
-        if (
-          hourNum >= 1 &&
-          hourNum <= 12 &&
-          minuteNum >= 0 &&
-          minuteNum <= 59
-        ) {
-          setStartHour(String(hourNum).padStart(2, "0"));
-          setStartMinute(String(minuteNum).padStart(2, "0"));
-          setStartPeriod(period);
-        }
-      }
+    const parsed = parseFlexibleTimeToStartTimeParts(startRaw);
+    if (parsed) {
+      startTimeLockedRef.current = true;
+      applyStartTimeParts(parsed);
     }
-  }, [isZeroPrayersWitrEdit, dayDetail]);
+  }, [applyStartTimeParts, isZeroPrayersWitrEdit, dayDetail]);
+
+  // Once Isha loads for After Isha, upgrade from the 8:00 PM fallback (unless locked).
+  useEffect(() => {
+    if (flowMode !== "active") return;
+    if (effectiveLoggedTime !== "after-isha") return;
+    if (!ishaStartTimeParts) return;
+    applySessionStartTimeDefault("after-isha");
+  }, [
+    applySessionStartTimeDefault,
+    effectiveLoggedTime,
+    flowMode,
+    ishaStartTimeParts,
+  ]);
 
   useEffect(() => {
     if (stepIndex >= flowSteps.length) {
@@ -575,25 +686,36 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
   }, [flowSteps.length, stepIndex]);
   const currentStep = flowSteps[stepIndex] ?? flowSteps[0];
   const isLastStep = stepIndex === flowSteps.length - 1;
+
+  // Re-apply session default the first time user lands on start-time for this session/date.
+  const lastStartTimeStepSessionRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (flowMode !== "active") {
+      lastStartTimeStepSessionRef.current = null;
+      return;
+    }
+    if (currentStep !== "start-time") return;
+    const key = `${selectedDate}:${effectiveLoggedTime}`;
+    if (lastStartTimeStepSessionRef.current === key) return;
+    lastStartTimeStepSessionRef.current = key;
+    applySessionStartTimeDefault(effectiveLoggedTime);
+  }, [
+    applySessionStartTimeDefault,
+    currentStep,
+    effectiveLoggedTime,
+    flowMode,
+    selectedDate,
+  ]);
   const canGoForward = !dayDetailLoadingState && !isLastStep;
-  const dateLabel = useMemo(() => {
-    const datePart = moment(selectedDate, "YYYY-MM-DD").format("MMM D");
-    if (selectedDate === todayString) {
-      return `${t("progressLogging.today")}, ${datePart}`;
-    }
-    const yesterdayString = moment(todayString, "YYYY-MM-DD")
-      .subtract(1, "day")
-      .format("YYYY-MM-DD");
-    if (selectedDate === yesterdayString) {
-      return `${t("progressLogging.yesterday")}, ${datePart}`;
-    }
-    return formatProgressLoggingDateLabel(
-      selectedDate,
-      todayString,
-      t("progressLogging.today"),
-      t("progressLogging.tomorrow"),
-    );
-  }, [selectedDate, todayString, t]);
+  const dateLabel = useMemo(
+    () =>
+      formatProgressLoggingDateLabel(
+        selectedDate,
+        todayString,
+        t("progressLogging.today"),
+      ),
+    [selectedDate, todayString, t],
+  );
 
   const formatStartTimeForApi = () => {
     const hourNum = parseInt(startHour || "0", 10) || 0;
@@ -628,18 +750,18 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     setStepIndex(0);
     setSelectedDate(getDefaultQiyamLogDate());
     setPrayersCount("0");
-    setLoggedTime("before-fajr");
+    setLoggedTimeState("before-fajr");
     setIsTimingDropdownOpen(false);
-    setStartHour("02");
-    setStartMinute("00");
-    setStartPeriod("am");
+    startTimeLockedRef.current = false;
+    lastStartTimeStepSessionRef.current = null;
+    applyStartTimeParts(QIYAM_TAHAJJUD_DEFAULT);
     setDurationHours("0");
     setDurationMinutes("0");
     setPrayedWitr("No");
     setConcludedWithWitr("Yes");
     setIsPeriodDropdownOpen(false);
     setStartTimeInvalid(false);
-  }, []);
+  }, [applyStartTimeParts]);
 
   const goToStartTimeStepWithError = useCallback(() => {
     const startTimeIndex = flowSteps.indexOf("start-time");
@@ -727,12 +849,21 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
   };
   const handleOpenFlow = useCallback(() => {
     if (frameLoading || isFullyAchieved) return;
-    const now = getCurrentStartTimeParts();
-    setStartHour(now.hour);
-    setStartMinute(now.minute);
-    setStartPeriod(now.period);
+    startTimeLockedRef.current = false;
+    lastStartTimeStepSessionRef.current = null;
+    const session: QiyamLoggedTime = trackTahajjud ? loggedTime : "after-isha";
+    applyStartTimeParts(
+      getQiyamDefaultStartTimeParts(session, ishaStartTimeParts),
+    );
     setFlowMode("active");
-  }, [frameLoading, isFullyAchieved]);
+  }, [
+    applyStartTimeParts,
+    frameLoading,
+    isFullyAchieved,
+    ishaStartTimeParts,
+    loggedTime,
+    trackTahajjud,
+  ]);
 
   const isDropdownOpen =
     flowMode === "active" &&
@@ -743,43 +874,37 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     switch (step) {
       case "date":
         return {
-          icon: <CalendarFlippingIcon size={24} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: "Which night are you logging for?",
         };
       case "prayers-quantity":
         return {
-          icon: (
-            <MaterialCommunityIcons
-              name="star-crescent"
-              size={26}
-              color={Colors.light.white}
-            />
-          ),
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: "How many 2-rak'ah prayers did you pray?",
         };
       case "start-time":
         return {
-          icon: <WhiteClockIcon size={26} />,
+          icon: <WhiteClockIcon size={ms(26)} />,
           label: "Enter start time.",
         };
       case "time-spent":
         return {
-          icon: <WhiteTimerIcon size={26} />,
+          icon: <WhiteTimerIcon size={ms(26)} />,
           label: "Enter time spent.",
         };
       case "when-pray":
         return {
-          icon: <QiyamWhenDidYouPrayIcon size={20} />,
+          icon: <QiyamWhenDidYouPrayIcon size={ms(20)} />,
           label: "When did you pray?",
         };
       case "prayed-witr":
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: "Did you pray Witr?",
         };
       case "witr":
         return {
-          icon: <WhitePrayerMatIcon size={26} />,
+          icon: <WhitePrayerMatIcon size={ms(26)} />,
           label: "Did you conclude with Witr?",
         };
     }
@@ -821,6 +946,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
             setIsPeriodDropdownOpen={setIsPeriodDropdownOpen}
             styles={commonStyles}
             hasError={startTimeInvalid}
+            allowedPeriods={allowedStartPeriods}
           />
         );
       case "time-spent":
@@ -873,16 +999,14 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
 
   return (
     <>
-      {flowMode === "active" && (
-        <Pressable style={commonStyles.backdrop} />
-      )}
+      {flowMode === "active" && <LoggingBackdrop />}
       {flowMode === "active" && (
         <TouchableOpacity
           style={commonStyles.cancelButton}
           onPress={resetFlow}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       )}
 
@@ -900,17 +1024,16 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
           {flowMode === "collapsed" ? (
             <View style={localStyles.summaryCard}>
               <View style={localStyles.summaryBody}>
-                <View style={localStyles.summaryIconCircle}>
-                  <QiyamMainFlowCardIcon size={28} color={Colors.light.white} />
-                </View>
-                <View style={localStyles.summaryTextBlock}>
+                <View style={localStyles.summaryColumn}>
                   <View
                     style={[
                       localStyles.badge,
                       badgeStatus.type === "completed"
                         ? localStyles.badgeCompleted
-                        : localStyles.badgeInProgress,
-                      { alignSelf: "flex-start" },
+                        : badgeStatus.type === "not-started"
+                          ? localStyles.badgeNotStarted
+                          : localStyles.badgeInProgress,
+                      localStyles.badgeAlignedWithTitle,
                     ]}
                   >
                     <Text
@@ -918,13 +1041,27 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
                         localStyles.badgeText,
                         badgeStatus.type === "completed"
                           ? localStyles.badgeTextCompleted
-                          : localStyles.badgeTextInProgress,
+                          : badgeStatus.type === "not-started"
+                            ? localStyles.badgeTextNotStarted
+                            : localStyles.badgeTextInProgress,
                       ]}
                     >
                       {badgeStatus.text}
                     </Text>
                   </View>
-                  <Text style={localStyles.summaryTitle}>{summaryTitle}</Text>
+                  <View style={localStyles.summaryTitleRow}>
+                    <View style={localStyles.summaryIconCircle}>
+                      <QiyamMainFlowCardIcon
+                        size={ms(22)}
+                        color={Colors.light.white}
+                      />
+                    </View>
+                    <View style={localStyles.summaryTitleBlock}>
+                      <Text style={localStyles.summaryTitle} numberOfLines={2}>
+                        {summaryTitle}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
               </View>
 
@@ -938,7 +1075,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
                     <Text style={localStyles.insightsText}>VIEW INSIGHTS</Text>
                     <Ionicons
                       name="chevron-forward"
-                      size={22}
+                      size={ms(22)}
                       color={Colors.light.white}
                     />
                   </TouchableOpacity>
@@ -955,7 +1092,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
                 activeOpacity={0.8}
                 disabled={frameLoading || isFullyAchieved}
               >
-                <AddLoggingFlowIcon size={32} />
+                <AddLoggingFlowIcon size={ms(31)} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -982,6 +1119,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
                     isDurationEntered(durationHours, durationMinutes)) &&
                   (prayersCountValue >= 1 || isZeroPrayersFlow)
                 }
+                isConfirmLoading={isLogging}
                 showConfirmButton={
                   isLastStep ||
                   (currentStep !== "when-pray" && currentStep !== "prayed-witr")
@@ -989,7 +1127,8 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
                 styles={commonStyles}
                 style={[
                   commonStyles.inPlaceFlowCard,
-                  isDropdownOpen && commonStyles.flowCardDropdownOpen,
+                  (isDropdownOpen || currentStep === "when-pray") &&
+                    commonStyles.flowCardDropdownOpen,
                 ]}
                 contentStyle={
                   currentStep === "when-pray"
@@ -1015,19 +1154,18 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
 const localStyles = StyleSheet.create({
   summaryCard: {
     backgroundColor: Colors.light.green,
-    borderRadius: 8,
-    padding: 16,
-    gap: 12,
+    borderRadius: ms(8),
+    padding: ms(16),
+    gap: ms(12),
     height: FLOW_CARD_HEIGHT,
     width: "100%",
     justifyContent: "space-between",
     position: "relative",
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 3,
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(4),
+    borderRadius: ms(4),
   },
   badgeInProgress: {
     backgroundColor: Colors.light.lightpurple,
@@ -1035,11 +1173,14 @@ const localStyles = StyleSheet.create({
   badgeCompleted: {
     backgroundColor: Colors.light.lightgreenbadgecolor,
   },
+  badgeNotStarted: {
+    backgroundColor: Colors.light.paginationInactiveDot,
+  },
   badgeText: {
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "500",
-    lineHeight: 12.5,
+    lineHeight: ms(12.5),
   },
   badgeTextInProgress: {
     color: Colors.light.darkblue,
@@ -1047,53 +1188,71 @@ const localStyles = StyleSheet.create({
   badgeTextCompleted: {
     color: Colors.light.green,
   },
+  badgeTextNotStarted: {
+    color: Colors.light.notStartedTextColor,
+  },
   summaryBody: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 6,
   },
-  summaryTextBlock: {
+  /** One column: badge above, then icon + title row. */
+  summaryColumn: {
     flex: 1,
-    gap: 9,
+    gap: ms(6),
+    minWidth: 0,
+  },
+  /** Icon circle (38) + gap (6) so badge left-aligns with title text. */
+  badgeAlignedWithTitle: {
+    alignSelf: "flex-start",
+    marginLeft: ms(44),
+  },
+  summaryTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ms(6),
+    minWidth: 0,
   },
   summaryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: ms(38),
+    height: ms(38),
+    borderRadius: ms(19),
     backgroundColor: Colors.light.selectcategory,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 33,
+  },
+  summaryTitleBlock: {
+    flex: 1,
+    minWidth: 0,
   },
   summaryTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     fontWeight: "600",
-    lineHeight: 18,
+    lineHeight: ms(18),
     letterSpacing: 0,
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 4,
+    marginTop: ms(4),
   },
   insightsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingBottom: 4,
+    gap: ms(2),
+    paddingBottom: ms(2),
   },
   insightsText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.bold,
-    fontSize: 16,
+    fontSize: ms(14),
     fontWeight: "700",
   },
   addButton: {
     position: "absolute",
-    right: 16,
-    bottom: 15,
+    right: ms(16),
+    bottom: ms(15),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1102,7 +1261,7 @@ const localStyles = StyleSheet.create({
   },
   badgeRow: {
     flexDirection: "row",
-    marginLeft: 14,
+    marginLeft: ms(14),
   },
   spacer: {
     flex: 1,
@@ -1110,6 +1269,7 @@ const localStyles = StyleSheet.create({
   whenPrayFlowContent: {
     justifyContent: "flex-start",
     paddingTop: 0,
+    marginTop: ms(3),
     marginBottom: 0,
     paddingBottom: 0,
   },

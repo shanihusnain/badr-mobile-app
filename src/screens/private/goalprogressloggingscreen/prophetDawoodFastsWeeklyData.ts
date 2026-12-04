@@ -17,9 +17,11 @@ export type ProphetDawoodFastDayState =
   | "future"
   /** Today, not a planned fast (incl. today-disable) — grey outline + today chip */
   | "today"
-  /** Today, not a planned fast (semantic alias; same visuals as `today`) */
+  /** Today booked for another goal — ringRamadan outline at 35% opacity */
   | "todayDisabled"
-  /** Past non-fast / no activity — solid muted grey */
+  /** Past booked for another goal — solid muted grey */
+  | "disabledPast"
+  /** Past non-fast / no activity — ringRamadan outline at 40% opacity */
   | "pastNeutral"
   /** Planned Dawood fast (future) — blue outline */
   | "planned"
@@ -43,6 +45,10 @@ export type ProphetDawoodFastDayProgress = {
   showCycleRestartIcon: boolean;
   /** Completed log that can show delete chrome (today or past). */
   canDelete: boolean;
+  /** Other fasting goal holding this date (`MONDAY_THURSDAY`, …). */
+  bookedFor?: string | null;
+  /** Status of that other goal’s booking (`PLANNED`, `MISSED`, …). */
+  bookedStatus?: string | null;
 };
 
 export type ProphetDawoodFastWeekSummary = {
@@ -58,6 +64,12 @@ export type ProphetDawoodFastWeekSummary = {
     | "completedToday"
     | "missed"
     | "streakGrowing";
+  /** When set (frame API), overrides key-based copy. */
+  motivationalQuote?: string;
+  /** Frame `comparison` signed delta; `null` = week 1 / no comparison. */
+  vsLastWeek: number | null;
+  /** Frame `comparison.label` for the footer badge. */
+  vsLastWeekDisplay: string | null;
 };
 
 export type ProphetDawoodFastCycleSummary = {
@@ -492,6 +504,8 @@ function buildWeekSummary(
     streakDays,
     hasMissedDawoodFast: history.hasMissedDawoodFast,
     ...buildMotivationalQuoteMeta(today, history, streakDays),
+    vsLastWeek: null,
+    vsLastWeekDisplay: null,
   };
 }
 

@@ -1,57 +1,61 @@
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
   heading: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontSize: 16,
+    fontSize: ms(16),
     fontFamily: fonts.primary.semiBold,
   },
   subheading: {
     color: Colors.light.white,
     fontWeight: "400",
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.regular,
-    lineHeight: 20,
+    lineHeight: ms(20),
   },
   stepsList: {
-    marginTop: 24,
+    marginTop: ms(32),
     flexGrow: 0,
   },
   stepsContent: {
-    paddingBottom: 8,
-    gap: 6,
+    paddingBottom: ms(8),
+    gap: ms(10),
+  },
+  screenBody: {
+    flex: 1,
   },
   beginNowButton: {
     alignSelf: "center",
-    marginTop: 115,
-    marginBottom: 24,
+    marginTop: ms(52),
+    marginBottom: 0,
   },
   stepRow: {
     backgroundColor: Colors.light.greybuttonBackground,
-    borderRadius: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    borderRadius: ms(4),
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(9),
     flexDirection: "row",
     alignItems: "center",
   },
   stepRowLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: ms(8),
     flex: 1,
   },
   categoryBadge: {
     backgroundColor: Colors.light.calendarBg,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    borderRadius: 4,
+    paddingHorizontal: ms(5),
+    paddingVertical: ms(2),
+    borderRadius: ms(4),
   },
   categoryText: {
     color: Colors.light.dullWhite,
-    fontSize: 12,
+    fontSize: ms(12),
     fontWeight: "400",
     fontFamily: fonts.primary.regular,
   },
@@ -59,13 +63,22 @@ export const styles = StyleSheet.create({
     color: Colors.light.dullWhite,
     fontWeight: "500",
     fontFamily: fonts.primary.medium,
-    fontSize: 14,
+    fontSize: ms(14),
     letterSpacing: 0.1,
   },
   stepsHeading: {
     color: Colors.light.white,
-    fontSize: 14,
+    fontSize: ms(14),
     fontFamily: fonts.primary.regular,
-    lineHeight: 20,
+    lineHeight: ms(20),
+  },
+  stepTick: {
+    width: ms(16),
+    height: ms(16),
+    borderRadius: ms(16),
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderColor: Colors.light.white,
   },
 });

@@ -4,36 +4,94 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Colors } from "@/constants/theme";
 import type { MondayThursdayFastDayState } from "@/src/screens/private/goalprogressloggingscreen/mondayThursdayFastsWeeklyData";
 
-type RingVisual = {
-  variant: "outline" | "solid";
-  color: string;
-  opacity?: number;
-  showWarning?: boolean;
-};
+type RingVisual =
+  | {
+      variant: "outline";
+      color: string;
+      opacity?: number;
+      borderWidth?: number;
+    }
+  | { variant: "solid"; color: string; scale?: number; opacity?: number }
+  | {
+      variant: "outlineWithFill";
+      borderColor: string;
+      fillColor: string;
+      fillScale: number;
+    }
+  /** Solid disc + border on the same view (today / today-disabled). */
+  | {
+      variant: "solidWithBorder";
+      fillColor: string;
+      borderColor: string;
+    }
+  | { variant: "completed" }
+  | { variant: "skippedWarning" }
+  | { variant: "menstruatingPlanned" }
+  | { variant: "menstruatingUnplanned" };
 
-function getRingVisual(state: MondayThursdayFastDayState): RingVisual {
+/**
+ * Mon & Thu Fasts day rings — Figma 17 states.
+ * Seagreen for planned/completed; yellow skip; red menstruating.
+ */
+function getRingVisual(
+  state: MondayThursdayFastDayState,
+  isMenstruating: boolean,
+  isPlanned: boolean,
+  isToday: boolean,
+): RingVisual {
+  if (isMenstruating && state !== "completed" && state !== "goalAchieved") {
+    if (isPlanned || isToday) {
+      return { variant: "menstruatingPlanned" };
+    }
+    return { variant: "menstruatingUnplanned" };
+  }
+
   switch (state) {
-    case "inactive":
-      return { variant: "outline", color: Colors.light.graylightshade };
-    case "today":
-      return { variant: "outline", color: Colors.light.white };
-    case "todayDisabled":
-      return { variant: "outline", color: Colors.light.grey, opacity: 0.45 };
-    case "planned":
-      return { variant: "outline", color: Colors.light.green };
-    case "missed":
+    case "future":
+      // Unplanned future (enabled or disabled): dashboard bg + grey ring.
       return {
-        variant: "outline",
-        color: Colors.light.green,
-        showWarning: true,
+        variant: "solidWithBorder",
+        fillColor: Colors.light.greybuttonBackground,
+        borderColor: Colors.light.grey,
+      };
+    case "pastNeutral":
+    case "disabledPast":
+      // NOT_PLANNED past or booked for another goal (past) — solid grey disc.
+      return {
+        variant: "solid",
+        color: Colors.light.selectcategory,
+        scale: 0.92,
+      };
+    case "today":
+    case "todayDisabled":
+    case "plannedToday":
+      // Same today UI (#213144 fill + border). todayDisabled keeps this UI.
+      // Border: planned → seagreen; not planned / disabled → grey.
+      return {
+        variant: "solidWithBorder",
+        fillColor: Colors.light.ibadahProgressCardBg,
+        borderColor:
+          state === "plannedToday" || isPlanned
+            ? Colors.light.seagreen
+            : Colors.light.grey,
+      };
+    case "planned":
+      // Future planned Mon/Thu: dashboard bg + seagreen accent border.
+      return {
+        variant: "solidWithBorder",
+        fillColor: Colors.light.greybuttonBackground,
+        borderColor: Colors.light.seagreen,
       };
     case "completed":
-      return { variant: "solid", color: Colors.light.green };
+      // #7 / #8 — seagreen ring + solid mid fill
+      return { variant: "completed" };
+    case "missed":
+      return { variant: "skippedWarning" };
     case "goalAchieved":
       return {
         variant: "outline",
         color: Colors.light.calendarBg,
-        opacity: 0.55,
+        opacity: 0.35,
       };
     default:
       return { variant: "outline", color: Colors.light.dullWhiteOpacity };
@@ -43,25 +101,158 @@ function getRingVisual(state: MondayThursdayFastDayState): RingVisual {
 type Props = {
   size: number;
   state: MondayThursdayFastDayState;
+  isMenstruating?: boolean;
+  isPlanned?: boolean;
+  isToday?: boolean;
 };
 
-export function MondayThursdayFastDayRing({ size, state }: Props) {
-  const visual = getRingVisual(state);
-  const borderWidth = 1.5;
+export function MondayThursdayFastDayRing({
+  size,
+  state,
+  isMenstruating = false,
+  isPlanned = false,
+  isToday = false,
+}: Props) {
+  const visual = getRingVisual(state, isMenstruating, isPlanned, isToday);
+  const borderWidth = 1;
+  const outlineBorderWidth =
+    visual.variant === "outline" && visual.borderWidth != null
+      ? visual.borderWidth
+      : borderWidth;
+  const wrapperStyle = [styles.wrapper, { width: size + 4, height: size + 4 }];
 
-  if (visual.variant === "solid") {
+  if (visual.variant === "skippedWarning") {
+    return (
+      <View style={wrapperStyle}>
+        <View
+          style={[
+            styles.ring,
+            {
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              borderWidth,
+              borderColor: Colors.light.seagreen,
+            },
+          ]}
+        >
+          <FontAwesome
+            name="warning"
+            size={Math.max(size * 0.5, 9)}
+            color={Colors.light.yellow}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  if (visual.variant === "menstruatingPlanned") {
+    const fillSize = size * 0.88;
     return (
       <View
         style={[
-          styles.wrapper,
-          { width: size + 4, height: size + 4, opacity: visual.opacity },
+          wrapperStyle,
+          {
+            borderWidth: 1,
+            borderColor: Colors.light.seagreen,
+            borderRadius: (size + 4) / 2,
+          },
         ]}
       >
+        <View
+          style={{
+            width: fillSize,
+            height: fillSize,
+            borderRadius: fillSize / 2,
+            backgroundColor: Colors.light.red,
+          }}
+        />
+      </View>
+    );
+  }
+
+  if (visual.variant === "menstruatingUnplanned") {
+    const fillSize = size * 0.58;
+    return (
+      <View style={wrapperStyle}>
+        <View
+          style={{
+            width: fillSize,
+            height: fillSize,
+            borderRadius: fillSize / 2,
+            backgroundColor: Colors.light.red,
+          }}
+        />
+      </View>
+    );
+  }
+
+  if (visual.variant === "solidWithBorder") {
+    // One view — fill + border; matches Figma today / today-disabled.
+    return (
+      <View style={wrapperStyle}>
         <View
           style={{
             width: size,
             height: size,
             borderRadius: size / 2,
+            backgroundColor: visual.fillColor,
+            borderWidth,
+            borderColor: visual.borderColor,
+          }}
+        />
+      </View>
+    );
+  }
+
+  if (visual.variant === "completed" || visual.variant === "outlineWithFill") {
+    // Nested fill inside bordered ring — RN centers in the padding box.
+    const borderColor =
+      visual.variant === "completed"
+        ? Colors.light.seagreen
+        : visual.borderColor;
+    const fillColor =
+      visual.variant === "completed" ? Colors.light.seagreen : visual.fillColor;
+    const innerSize = size - borderWidth * 2;
+    const fillScale = visual.variant === "completed" ? 0.85 : visual.fillScale;
+    const fillSize = Math.max(innerSize * fillScale, 1);
+
+    return (
+      <View style={wrapperStyle}>
+        <View
+          style={[
+            styles.ring,
+            {
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              borderWidth,
+              borderColor,
+            },
+          ]}
+        >
+          <View
+            style={{
+              width: fillSize,
+              height: fillSize,
+              borderRadius: fillSize / 2,
+              backgroundColor: fillColor,
+            }}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  if (visual.variant === "solid") {
+    const fillSize = size * (visual.scale ?? 1);
+    return (
+      <View style={[wrapperStyle, { opacity: visual.opacity }]}>
+        <View
+          style={{
+            width: fillSize,
+            height: fillSize,
+            borderRadius: fillSize / 2,
             backgroundColor: visual.color,
           }}
         />
@@ -70,16 +261,7 @@ export function MondayThursdayFastDayRing({ size, state }: Props) {
   }
 
   return (
-    <View
-      style={[
-        styles.wrapper,
-        {
-          width: size + 4,
-          height: size + 4,
-          opacity: visual.opacity,
-        },
-      ]}
-    >
+    <View style={[wrapperStyle, { opacity: visual.opacity }]}>
       <View
         style={[
           styles.ring,
@@ -87,19 +269,11 @@ export function MondayThursdayFastDayRing({ size, state }: Props) {
             width: size,
             height: size,
             borderRadius: size / 2,
-            borderWidth,
+            borderWidth: outlineBorderWidth,
             borderColor: visual.color,
           },
         ]}
-      >
-        {visual.showWarning ? (
-          <FontAwesome
-            name="warning"
-            size={Math.max(size * 0.42, 8)}
-            color={Colors.light.yellow}
-          />
-        ) : null}
-      </View>
+      />
     </View>
   );
 }

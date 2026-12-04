@@ -1,4 +1,4 @@
-import React, { useState, type ReactNode } from "react";
+import React, { useCallback, useRef, useState, type ReactNode } from "react";
 import {
   View,
   Text,
@@ -6,39 +6,29 @@ import {
   Modal,
   StyleSheet,
   TouchableOpacity,
+  type LayoutChangeEvent,
+  type View as RNView,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
 
 /** Some goal titles embed `\n` for multi-line cards; headers always stay one line. */
 const toSingleLine = (value: string) => value.replace(/\s*\n\s*/g, " ").trim();
+
+const DROPDOWN_GAP = ms(2);
 
 export type HeaderTitleDropdownOption = {
   value: string;
   label: string;
 };
 
-export const HeaderWithCrossTitleDynamicIcon = ({
-  title,
-  navigation,
-  letterSpacing = 0,
-  iconName = "x",
-  bgcolor = Colors.light.blackBackground,
-  secondTitle = "",
-  titleHighlight,
-  onBackPress,
-  rightIconName,
-  rightIcon,
-  onRightPress,
-  leftButtonBackground,
-  forloggingFlow = false,
-  titleDropdownOptions,
-  selectedTitleValue,
-  onTitleOptionSelect,
-  /** Nudge the centered title down (e.g. Quran hero headers). */
-  titleOffsetY = 0,
-}: {
+export type HeaderWithCrossTitleDynamicIconProps = {
   title: string;
   navigation: any;
   letterSpacing?: number;
@@ -58,13 +48,77 @@ export const HeaderWithCrossTitleDynamicIcon = ({
   titleDropdownOptions?: HeaderTitleDropdownOption[];
   selectedTitleValue?: string;
   onTitleOptionSelect?: (value: string) => void;
+  /** Nudge the centered title down (e.g. Quran hero headers). */
   titleOffsetY?: number;
-}) => {
+  /** Small downward offset for the dropdown menu so it sits beneath the header. */
+  dropdownOffsetY?: number;
+  /** Left-aligned step header: large green `titleHighlight`, small `title`, large `secondTitle`. */
+  stepLayout?: boolean;
+};
+
+type HeaderWindowRect = {
+  y: number;
+  height: number;
+};
+
+export const HeaderWithCrossTitleDynamicIcon = ({
+  title,
+  navigation,
+  letterSpacing = 0,
+  iconName = "x",
+  bgcolor = Colors.light.blackBackground,
+  secondTitle = "",
+  titleHighlight,
+  onBackPress,
+  rightIconName,
+  rightIcon,
+  onRightPress,
+  leftButtonBackground,
+  forloggingFlow = false,
+  titleDropdownOptions,
+  selectedTitleValue,
+  onTitleOptionSelect,
+  titleOffsetY = 0,
+  dropdownOffsetY = 0,
+  stepLayout = false,
+}: HeaderWithCrossTitleDynamicIconProps) => {
   const singleLineTitle = toSingleLine(title);
   const singleLineSecondTitle = secondTitle ? toSingleLine(secondTitle) : "";
   const hasTitleDropdown =
     Array.isArray(titleDropdownOptions) && titleDropdownOptions.length > 0;
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [headerRect, setHeaderRect] = useState<HeaderWindowRect | null>(null);
+  const headerRef = useRef<RNView | null>(null);
+
+  const measureHeader = useCallback(() => {
+    headerRef.current?.measureInWindow((_x, y, _width, height) => {
+      if (!Number.isFinite(y) || !Number.isFinite(height)) return;
+      setHeaderRect({ y, height });
+    });
+  }, []);
+
+  const openDropdown = useCallback(() => {
+    measureHeader();
+    setDropdownOpen(true);
+  }, [measureHeader]);
+
+  const closeDropdown = useCallback(() => {
+    setDropdownOpen(false);
+  }, []);
+
+  const handleHeaderLayout = useCallback(
+    (_event: LayoutChangeEvent) => {
+      if (dropdownOpen) {
+        measureHeader();
+      }
+    },
+    [dropdownOpen, measureHeader],
+  );
+
+  const dropdownTop =
+    headerRect != null
+      ? headerRect.y + headerRect.height + DROPDOWN_GAP + dropdownOffsetY
+      : undefined;
 
   const titleBlock = (
     <>
@@ -80,13 +134,13 @@ export const HeaderWithCrossTitleDynamicIcon = ({
           style={[
             styles.titleText,
             { letterSpacing },
-            hasTitleDropdown && !singleLineSecondTitle && styles.titleWithChevron,
+            hasTitleDropdown &&
+              !singleLineSecondTitle &&
+              styles.titleWithChevron,
           ]}
         >
           {!!titleHighlight && (
-            <Text style={{ color: Colors.light.green }}>
-              {titleHighlight}{" "}
-            </Text>
+            <Text style={{ color: Colors.light.green }}>{titleHighlight} </Text>
           )}
           {singleLineTitle}
           {hasTitleDropdown && !singleLineSecondTitle ? (
@@ -105,7 +159,7 @@ export const HeaderWithCrossTitleDynamicIcon = ({
           {hasTitleDropdown ? (
             <Feather
               name="chevron-down"
-              size={14}
+              size={ms(14)}
               color={Colors.light.white}
               style={styles.secondTitleChevron}
             />
@@ -117,22 +171,43 @@ export const HeaderWithCrossTitleDynamicIcon = ({
 
   return (
     <View
+      ref={headerRef}
+      onLayout={handleHeaderLayout}
       style={{
-        height: 100,
+        height: ms(100),
         position: "relative",
-        paddingTop: 40,
+        paddingTop: ms(40),
         backgroundColor: bgcolor ?? Colors.light.blackBackground,
         zIndex: dropdownOpen ? 40 : 11,
         elevation: dropdownOpen ? 40 : 0,
       }}
     >
-      {/* Centered title — inset so it clears the side buttons */}
+      {stepLayout ? (
+        <View style={styles.stepRow} pointerEvents="none">
+          {!!titleHighlight && (
+            <Text style={styles.stepNumber}>{titleHighlight}</Text>
+          )}
+          <View style={styles.stepTextColumn}>
+            {!!singleLineTitle && (
+              <Text numberOfLines={1} style={styles.stepSmallTitle}>
+                {prepareFigmaForcedSmallCapsText(singleLineTitle)}
+              </Text>
+            )}
+            {!!singleLineSecondTitle && (
+              <Text numberOfLines={1} style={styles.stepLargeTitle}>
+                {prepareFigmaForcedSmallCapsText(singleLineSecondTitle)}
+              </Text>
+            )}
+          </View>
+        </View>
+      ) : (
+      /* Centered title — inset so it clears the side buttons */
       <View
         style={{
           position: "absolute",
-          left: 52,
-          right: 52,
-          top: 40,
+          left: ms(52),
+          right: ms(52),
+          top: ms(40),
           bottom: 0,
           justifyContent: "center",
           alignItems: "center",
@@ -144,7 +219,13 @@ export const HeaderWithCrossTitleDynamicIcon = ({
       >
         {hasTitleDropdown ? (
           <Pressable
-            onPress={() => setDropdownOpen((open) => !open)}
+            onPress={() => {
+              if (dropdownOpen) {
+                closeDropdown();
+              } else {
+                openDropdown();
+              }
+            }}
             hitSlop={8}
             style={styles.titlePressable}
           >
@@ -154,50 +235,57 @@ export const HeaderWithCrossTitleDynamicIcon = ({
           titleBlock
         )}
       </View>
+      )}
 
       {/* Close button — fixed top-left position */}
       <Pressable
         style={{
           position: "absolute",
-          left: 18,
-          top: 52,
-          width: 36,
-          height: 36,
-          borderRadius: 18,
+          left: ms(18),
+          top: ms(52),
+          width: ms(36),
+          height: ms(36),
+          borderRadius: ms(18),
           backgroundColor:
             leftButtonBackground ?? Colors.light.greybuttonBackground,
           justifyContent: "center",
           alignItems: "center",
           zIndex: 10,
+          opacity: forloggingFlow ? 0.35 : 1,
         }}
         onPress={() => (onBackPress ? onBackPress() : navigation.goBack())}
+        disabled={forloggingFlow}
+        pointerEvents={forloggingFlow ? "none" : "auto"}
       >
-        <Feather name={iconName} size={24} color={Colors.light.white} />
+        <Feather name={iconName} size={ms(24)} color={Colors.light.white} />
       </Pressable>
 
       {rightIcon || rightIconName ? (
         <Pressable
           style={{
             position: "absolute",
-            right: 18,
-            top: 52,
-            width: 36,
-            height: 36,
-            borderRadius: 18,
+            right: ms(18),
+            top: ms(52),
+            width: ms(36),
+            height: ms(36),
+            borderRadius: ms(18),
             backgroundColor: rightIcon
               ? Colors.light.dullestWhite
               : Colors.light.greybuttonBackground,
             justifyContent: "center",
             alignItems: "center",
             zIndex: 10,
+            opacity: forloggingFlow ? 0.35 : 1,
           }}
           onPress={onRightPress}
           hitSlop={8}
+          disabled={forloggingFlow}
+          pointerEvents={forloggingFlow ? "none" : "auto"}
         >
           {rightIcon ?? (
             <Feather
               name={rightIconName!}
-              size={18}
+              size={ms(18)}
               color={Colors.light.white}
             />
           )}
@@ -209,14 +297,21 @@ export const HeaderWithCrossTitleDynamicIcon = ({
           visible={dropdownOpen}
           transparent
           animationType="fade"
-          onRequestClose={() => setDropdownOpen(false)}
+          onRequestClose={closeDropdown}
+          onShow={measureHeader}
         >
           <View style={styles.dropdownBackdrop}>
             <Pressable
               style={StyleSheet.absoluteFill}
-              onPress={() => setDropdownOpen(false)}
+              onPress={closeDropdown}
             />
-            <View style={styles.dropdownAnchor} pointerEvents="box-none">
+            <View
+              style={[
+                styles.dropdownAnchor,
+                dropdownTop != null ? { top: dropdownTop } : null,
+              ]}
+              pointerEvents="box-none"
+            >
               <View style={styles.dropdownMenu}>
                 {titleDropdownOptions!.map((option) => {
                   const isSelected = option.value === selectedTitleValue;
@@ -226,7 +321,7 @@ export const HeaderWithCrossTitleDynamicIcon = ({
                       style={styles.dropdownOption}
                       activeOpacity={0.8}
                       onPress={() => {
-                        setDropdownOpen(false);
+                        closeDropdown();
                         if (option.value !== selectedTitleValue) {
                           onTitleOptionSelect?.(option.value);
                         }
@@ -264,49 +359,96 @@ const styles = StyleSheet.create({
   titleText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
+    lineHeight: ms(18),
+    fontWeight: "600",
     textAlign: "center",
     width: "100%",
   },
   titleWithChevron: {
-    paddingHorizontal: 4,
+    paddingHorizontal: ms(4),
   },
   inlineChevron: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
   },
   secondTitleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 2,
-    gap: 4,
+    marginTop: ms(2),
+    gap: ms(4),
   },
   secondTitleText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
+    fontSize: ms(14),
     //textTransform: "uppercase",
   },
   secondTitleChevron: {
-    marginTop: 1,
+    marginTop: ms(1),
+  },
+  stepRow: {
+    position: "absolute",
+    left: ms(66),
+    right: ms(18),
+    top: ms(52),
+    height: ms(36),
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: ms(6),
+  },
+  stepNumber: {
+    color: Colors.light.green,
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    fontSize: ms(26),
+    lineHeight: ms(26),
+    letterSpacing: 0,
+    textTransform: "uppercase",
+  },
+  stepTextColumn: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  stepSmallTitle: {
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(12),
+      lineHeight: ms(12),
+      letterSpacing: 0,
+      color: Colors.light.white,
+    }),
+    opacity: 0.8,
+    fontWeight: "600",
+  },
+  stepLargeTitle: {
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(18),
+      lineHeight: ms(18),
+      letterSpacing: 0,
+      color: Colors.light.white,
+    }),
+    fontWeight: "500",
+    marginTop: ms(4),
   },
   dropdownBackdrop: {
     flex: 1,
     backgroundColor: "transparent",
   },
   dropdownAnchor: {
-    marginTop: 66,
+    position: "absolute",
+    left: 0,
+    right: 0,
     alignItems: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: ms(18),
   },
   dropdownMenu: {
     width: "100%",
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    borderRadius: ms(12),
+    paddingVertical: ms(10),
+    paddingHorizontal: ms(14),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.35,
@@ -316,14 +458,14 @@ const styles = StyleSheet.create({
   dropdownOption: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+    gap: ms(12),
+    paddingVertical: ms(10),
+    paddingHorizontal: ms(4),
   },
   radioOuter: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: ms(18),
+    height: ms(18),
+    borderRadius: ms(9),
     borderWidth: 1.5,
     borderColor: Colors.light.grey,
     alignItems: "center",
@@ -333,16 +475,16 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.grey,
   },
   radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
     backgroundColor: Colors.light.green,
   },
   dropdownOptionText: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 13,
+    fontSize: ms(13),
     fontWeight: "600",
     letterSpacing: 0.2,
     textTransform: "uppercase",

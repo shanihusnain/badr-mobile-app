@@ -1,15 +1,14 @@
 import { BlackScreenWrapper } from "@/components/atoms/BlackScreenWrapper";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { Colors } from "@/constants/theme";
-import { Ionicons } from "@expo/vector-icons";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQueryClient } from "@tanstack/react-query";
 import type { GoalCardData } from "./components/GoalCard";
 import { GoalCardCarousel } from "./components/GoalCardCarousel";
 import { styles } from "./styles";
 import { useTranslation } from "react-i18next";
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { GoalPlannerSheet } from "./components/GoalPlannerSheet";
 import type { Tab } from "./components/GoalPlannerSheet";
 import { GreenArrowFilledIcon } from "@/assets/icons/GreenArrowFilledIcon";
 import { MagnifierIcon } from "@/assets/icons/MagnifierIcon";
@@ -20,6 +19,10 @@ import { globalStyles } from "@/src/globalstyles/globalstyles";
 import { TickIconWithCircle } from "@/assets/icons/TickIconWithCircle";
 import { WhiteTick } from "@/assets/icons";
 import { setPendingOnboardingRoute } from "@/src/storage/onboardingRouteStorage";
+import { router } from "expo-router";
+import { ms, s } from "@/src/utils/responsive";
+import { getMe, useGetMe } from "@/src/api/queries/useGetMe";
+import { getGoalCycleById } from "@/src/api/queries/useGetGoalCycleById";
 
 type StepItem = {
   id: number;
@@ -46,56 +49,60 @@ const StepRow = ({
       )}
       <Text style={styles.stepTitle}>{item.title}</Text>
     </View>
-    {/* {item.status === "completed" ? ( */}
-    <View
-      style={{
-        width: 12,
-        height: 12,
-        borderRadius: 12,
-        borderWidth: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        borderColor: Colors.light.white,
-      }}
-    >
-      {/* <TickWithCircleIcon /> */}
+    <View style={styles.stepTick}>
       <WhiteTick />
     </View>
-    {/* ) : (
-      <Ionicons name="chevron-forward" size={20} color={Colors.light.grey} />
-    )} */}
   </Pressable>
 );
 
 const keyExtractor = (item: StepItem) => String(item.id);
-const ItemSeparator = () => <TopSpace top={12} />;
+
+const STEP_TAB_MAP: Record<number, Tab> = {
+  1: "cycle",
+  2: "prayer",
+  3: "quran",
+  4: "fasting",
+  5: "sadaqah",
+  6: "review",
+};
+
+function openGoalPlanner(tab?: Tab) {
+  router.push({
+    pathname: "/(private)/goalplanner",
+    params: tab ? { tab } : {},
+  });
+}
 
 export const MonthlyGoalPlannerScreen = () => {
   const { t } = useTranslation();
-
-  const bottomSheetRef = useRef<BottomSheetModal>(null);
-  const [selectedTab, setSelectedTab] = useState<Tab>("cycle");
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const { data: meUser } = useGetMe();
 
   useEffect(() => {
     void setPendingOnboardingRoute("/(private)/monthlygoalplanner");
   }, []);
 
-  // Map each step id to its corresponding sheet tab
-  const STEP_TAB_MAP: Record<number, Tab> = {
-    1: "cycle",
-    2: "prayer",
-    3: "quran",
-    4: "fasting",
-    5: "sadaqah",
-    6: "review",
-  };
+  // Warm me + goal-cycle so GoalPlannerSheet opens with less bootstrap flash.
+  useEffect(() => {
+    void queryClient.prefetchQuery({
+      queryKey: ["me"],
+      queryFn: getMe,
+    });
+  }, [queryClient]);
+
+  useEffect(() => {
+    const goalCycleId = meUser?.goalCycleId;
+    if (!goalCycleId) return;
+    void queryClient.prefetchQuery({
+      queryKey: ["goal-cycle", goalCycleId],
+      queryFn: () => getGoalCycleById(goalCycleId),
+    });
+  }, [meUser?.goalCycleId, queryClient]);
 
   const handleStepPress = useCallback((stepId: number) => {
-    setSelectedTab(STEP_TAB_MAP[stepId] ?? "cycle");
-    bottomSheetRef.current?.present();
+    openGoalPlanner(STEP_TAB_MAP[stepId] ?? "cycle");
   }, []);
-
-  const handleSheetClose = useCallback(() => {}, []);
 
   const renderItem = useCallback(
     ({ item }: { item: StepItem }) => (
@@ -109,19 +116,19 @@ export const MonthlyGoalPlannerScreen = () => {
       id: "1",
       title: t("monthlyGoalPlanner.card1Title"),
       description: t("monthlyGoalPlanner.card1Desc"),
-      icon: <GreenArrowFilledIcon size={34} color={Colors.light.green} />,
+      icon: <GreenArrowFilledIcon size={s(34)} color={Colors.light.green} />,
     },
     {
       id: "2",
       title: t("monthlyGoalPlanner.card2Title"),
       description: t("monthlyGoalPlanner.card2Desc"),
-      icon: <MagnifierIcon size={34} color={Colors.light.green} />,
+      icon: <MagnifierIcon size={s(34)} color={Colors.light.green} />,
     },
     {
       id: "3",
       title: t("monthlyGoalPlanner.card3Title"),
       description: t("monthlyGoalPlanner.card3Desc"),
-      icon: <BookMarkIcon size={34} color={Colors.light.green} />,
+      icon: <BookMarkIcon size={s(34)} color={Colors.light.green} />,
     },
     {
       id: "4",
@@ -135,7 +142,7 @@ export const MonthlyGoalPlannerScreen = () => {
       description: t("monthlyGoalPlanner.card5Desc"),
       icon: (
         <MonthlyGoalPlannerComittedCardIcon
-          size={34}
+          size={s(34)}
           color={Colors.light.green}
         />
       ),
@@ -144,7 +151,9 @@ export const MonthlyGoalPlannerScreen = () => {
       id: "6",
       title: t("monthlyGoalPlanner.card6Title"),
       description: t("monthlyGoalPlanner.card6Desc"),
-      icon: <MonthlyGoalPlannerPlanIcon size={36} color={Colors.light.green} />,
+      icon: (
+        <MonthlyGoalPlannerPlanIcon size={s(36)} color={Colors.light.green} />
+      ),
     },
   ];
 
@@ -174,43 +183,44 @@ export const MonthlyGoalPlannerScreen = () => {
       category: t("monthlyGoalPlanner.step5Category"),
       status: "completed",
     },
-    { id: 6, title: t("monthlyGoalPlanner.step6Title"), status: "completed" },
+    {
+      id: 6,
+      title: t("monthlyGoalPlanner.step6Title"),
+      category: t("monthlyGoalPlanner.step6Category"),
+      status: "completed",
+    },
   ];
 
   const handleBeginNowPress = useCallback(() => {
-    //open the bottom sheet
-    bottomSheetRef.current?.present();
-  }, [bottomSheetRef]);
+    openGoalPlanner("cycle");
+  }, []);
 
   return (
-    <View style={{ flex: 1 }}>
-      <BlackScreenWrapper edges={["left", "right"]}>
+    <BlackScreenWrapper edges={["left", "right"]}>
+      <View
+        style={[
+          styles.screenBody,
+          { paddingBottom: Math.max(insets.bottom, ms(24)) },
+        ]}
+      >
         <FlatList
           data={steps}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
-          ItemSeparatorComponent={ItemSeparator}
           style={styles.stepsList}
           contentContainerStyle={styles.stepsContent}
+          scrollEnabled={false}
           ListHeaderComponent={
             <>
               <GoalCardCarousel data={goalCards} />
-              <TopSpace top={28} />
+              <TopSpace top={ms(16)} />
             </>
           }
         />
-        <Pressable
-          onPress={handleBeginNowPress}
-          style={styles.beginNowButton}
-        >
+        <Pressable onPress={handleBeginNowPress} style={styles.beginNowButton}>
           <Text style={globalStyles.greenCTA}>BEGIN NOW</Text>
         </Pressable>
-      </BlackScreenWrapper>
-      <GoalPlannerSheet
-        ref={bottomSheetRef}
-        onClose={handleSheetClose}
-        initialTab={selectedTab}
-      />
-    </View>
+      </View>
+    </BlackScreenWrapper>
   );
 };

@@ -6,30 +6,35 @@ import {
   TouchableOpacity,
   Pressable,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { CalendarGrid } from "@/components/molecules/CalendarGrid";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { AchivementArrowIcon } from "@/assets/icons/AchivementArrowIcon";
+import {
+  InsightCardFlashIcon,
+  InsightCardGoalTrackedIcon,
+  InsightCardTickIcon,
+  InsightCardTimeSpentIcon,
+  InsightCardWeeklyAverageIcon,
+  NegativeProgressIcon,
+  PositiveProgressIcon,
+} from "@/assets/icons";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import {
   applyMissedRamadanAnalyticsView,
   formatMissedRamadanChartHoursLabel,
   formatMissedRamadanFastCountLabel,
   formatMissedRamadanFastTimeLabel,
-  getMissedRamadanFastsPastAchievement,
   getMissedRamadanFastsPastAchievementSlice,
   getMissedRamadanTimeSpentByPeriod,
   getMissedRamadanGoalTrackedMonths,
-  getMissedRamadanFastTimeSpentForDate,
   getTotalMissedRamadanFastsCompleted,
   getTotalMissedRamadanTimeSpentMinutes,
-  isMissedRamadanFastCompletedOnDate,
-  isMissedRamadanFastSkippedOnDate,
   type MissedRamadanAnalyticsView,
 } from "@/src/screens/private/goalprogressloggingscreen/missedRamadanFastsPastAchievementData";
 import {
@@ -46,23 +51,68 @@ import {
   formatProphetDawoodChartHoursLabel,
   formatProphetDawoodFastCountLabel,
   formatProphetDawoodFastTimeLabel,
-  getProphetDawoodFastsPastAchievement,
-  getProphetDawoodFastsPastAchievementSlice,
   getProphetDawoodGoalTrackedMonths,
-  getProphetDawoodFastTimeSpentForDate,
   getProphetDawoodTimeSpentByPeriod,
   getTotalProphetDawoodFastsCompleted,
   getTotalProphetDawoodTimeSpentMinutes,
-  isProphetDawoodFastCompletedOnDate,
-  isProphetDawoodFastMissedOnDate,
   type ProphetDawoodAnalyticsView,
+  type ProphetDawoodPeriodSlice,
 } from "@/src/screens/private/goalprogressloggingscreen/prophetDawoodFastsPastAchievementData";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { FontAwesome } from "@expo/vector-icons";
 import Feather from "@expo/vector-icons/Feather";
 import { InsightCard } from "../InsightCard";
+import type { InsightCardData } from "../PrayerPastAchievements/insightCardsData";
 import { getGoalById } from "@/src/screens/private/home/components/goalsData";
 import { PastAchievementStudyMaterial } from "@/components/molecules/PastAchievementStudyMaterial";
+import {
+  useGetFastingGoalAchievements,
+  type FastingAchievementsCalendarDay,
+} from "@/src/api/queries/useGetFastingGoalAchievements";
+import {
+  createEmptyMissedRamadanAchievements,
+  mapFastingApiKeyInsightsToCards,
+  mapFastingGoalAchievementsToMissedRamadan,
+  shiftFastingAchievementsPeriodStart,
+} from "@/src/utils/fastingGoalAchievementsMap";
+import { ms } from "@/src/utils/responsive";
+import {
+  PROGRESS_DATE_NAV_ARROW_SIZE,
+  progressDateRangeText,
+  progressSectionHeadingText,
+} from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+
+function toProphetDawoodSliceFromApi(
+  slice: ReturnType<typeof mapFastingGoalAchievementsToMissedRamadan>["slice"],
+  calendar?: FastingAchievementsCalendarDay[] | null,
+): ProphetDawoodPeriodSlice {
+  const cycleRestartDate =
+    (calendar ?? [])
+      .find((day) => day.isRunStart)
+      ?.date?.slice(0, 10) ?? null;
+
+  return {
+    chartPeriods: slice.chartPeriods,
+    targetFasts: slice.targetFasts,
+    completedFasts: slice.completedFasts,
+    incompleteFasts: slice.incompleteFasts,
+    achievementPercent: slice.achievementPercent,
+    previousPeriodDeltaPercent: slice.previousPeriodDeltaPercent,
+    dateRangeLabel: slice.dateRangeLabel,
+    periodStartDate: slice.periodStartDate,
+    periodEndDate: slice.periodEndDate,
+    pageCount: slice.pageCount,
+    activePageIndex: slice.activePageIndex,
+    completedDates: slice.completedDates,
+    missedDates: slice.skippedDates,
+    upcomingDates: slice.upcomingDates,
+    calendarMonthDate: slice.calendarMonthDate,
+    cycleRestartDate,
+    hasCycleReset: cycleRestartDate != null,
+    trackedMonths: 0,
+    cycleCount: 0,
+  };
+}
 
 type Props = {
   refreshKey?: number;
@@ -73,6 +123,30 @@ type Props = {
   | MissedRamadanAnalyticsView
   | ProphetDawoodAnalyticsView;
 };
+
+const FASTING_INSIGHT_ICON_SIZE = ms(14);
+
+function getMissedRamadanInsightIcon(card: InsightCardData) {
+  const title = card.title.toUpperCase();
+  const name = card.iconName;
+  if (name === "calendar-outline" || title.includes("GOAL TRACKED")) {
+    return <InsightCardGoalTrackedIcon size={FASTING_INSIGHT_ICON_SIZE} />;
+  }
+  if (name === "checkmark-circle-outline" || title.includes("COMPLETED")) {
+    return <InsightCardTickIcon size={FASTING_INSIGHT_ICON_SIZE} />;
+  }
+  if (name === "flash" || title.includes("STREAK")) {
+    return <InsightCardFlashIcon size={FASTING_INSIGHT_ICON_SIZE} />;
+  }
+  if (name === "scale-balance" || title.includes("AVERAGE")) {
+    return <InsightCardWeeklyAverageIcon size={FASTING_INSIGHT_ICON_SIZE} />;
+  }
+  if (name === "time-outline" || title.includes("TIME")) {
+    return <InsightCardTimeSpentIcon size={FASTING_INSIGHT_ICON_SIZE} />;
+  }
+  return undefined;
+}
+
 const PERIODS: PastAchievementPeriod[] = [
   "monthly",
   "threeMonths",
@@ -97,13 +171,13 @@ const DAWOOD_ANALYTICS_VIEWS: ProphetDawoodAnalyticsView[] = [
 
 const ANALYTICS_VIEW_LABEL_KEYS: Record<MissedRamadanAnalyticsView, string> = {
   completedVsIncomplete: "progressLogging.analyticsCompletedVsIncomplete",
-  completedVsTime: "progressLogging.analyticsCompletedVsTime",
+  completedVsTime: "progressLogging.analyticsCompletedVsTimeSpent",
 };
 
 const PERIOD_DELTA_LABEL_KEYS: Record<PastAchievementPeriod, string> = {
   monthly: "progressLogging.previousMonth",
-  threeMonths: "progressLogging.previousThreeMonths",
-  sixMonths: "progressLogging.previousSixMonths",
+  threeMonths: "progressLogging.previousThreeMonthsShort",
+  sixMonths: "progressLogging.previousSixMonthsShort",
 };
 
 const RAMADAN_BAR_COLORS: [string, string] = [
@@ -124,7 +198,17 @@ export function MissedRamadanFastsPastAchievements({
   const isDawood = variant === "prophetDawood";
   const router = useRouter();
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   const formatNumber = useLocaleNumber();
+  const insightCardWidthStyle = useMemo(
+    () => ({
+      ...styles.insightCardFixed,
+      width: width * 0.42,
+      maxWidth: width * 0.42,
+      minWidth: width * 0.42,
+    }),
+    [width],
+  );
   const [period, setPeriod] = useState<PastAchievementPeriod>(initialPeriod);
   const [analyticsView, setAnalyticsView] =
     useState<MissedRamadanAnalyticsView>(initialAnalyticsView);
@@ -140,36 +224,67 @@ export function MissedRamadanFastsPastAchievements({
     string | null
   >(null);
   const [hintDismissed, setHintDismissed] = useState(false);
+  const [apiPeriodStart, setApiPeriodStart] = useState<string | null>(null);
   const goalData = getGoalById(isDawood ? "fasting-Dawwod" : "fasting-ramadan");
   const studyMaterial = goalData?.studyMaterial ?? [];
-  const periodSlice = useMemo(
-    () =>
-      isDawood
-        ? getProphetDawoodFastsPastAchievementSlice(period)
-        : getMissedRamadanFastsPastAchievementSlice(period),
-    [isDawood, period, refreshKey],
+
+  const fastingType = isDawood ? "PROPHET_DAWOOD" : "MISSED_RAMADAN";
+  const {
+    data: achievementsApiData,
+    isLoading: isAchievementsLoading,
+    isFetching: isAchievementsFetching,
+  } = useGetFastingGoalAchievements(fastingType, {
+    period,
+    periodStart: apiPeriodStart,
+  });
+
+  const mappedApi = useMemo(() => {
+    if (!achievementsApiData) return null;
+    return mapFastingGoalAchievementsToMissedRamadan(
+      achievementsApiData,
+      period,
+    );
+  }, [achievementsApiData, period]);
+
+  const emptyApiMapped = useMemo(
+    () => createEmptyMissedRamadanAchievements(period),
+    [period],
   );
-  const baseAchievement = useMemo(
-    () =>
-      isDawood
-        ? getProphetDawoodFastsPastAchievement(period)
-        : getMissedRamadanFastsPastAchievement(period),
-    [isDawood, period, refreshKey],
-  );
+
+  const periodSlice = useMemo(() => {
+    if (isDawood) {
+      const source = mappedApi?.slice ?? emptyApiMapped.slice;
+      return toProphetDawoodSliceFromApi(
+        source,
+        achievementsApiData?.calendar,
+      );
+    }
+    if (mappedApi) return mappedApi.slice;
+    return emptyApiMapped.slice;
+  }, [
+    achievementsApiData?.calendar,
+    emptyApiMapped,
+    isDawood,
+    mappedApi,
+    refreshKey,
+  ]);
+
+  const baseAchievement = useMemo(() => {
+    if (mappedApi) return mappedApi.achievement;
+    return emptyApiMapped.achievement;
+  }, [emptyApiMapped, mappedApi, refreshKey]);
 
   const timeSpentByPeriod = useMemo(
     () =>
       isDawood
         ? getProphetDawoodTimeSpentByPeriod(
-          periodSlice as ReturnType<
-            typeof getProphetDawoodFastsPastAchievementSlice
-          >,
-        )
+            periodSlice as ProphetDawoodPeriodSlice,
+          )
         : getMissedRamadanTimeSpentByPeriod(
-          periodSlice as ReturnType<
-            typeof getMissedRamadanFastsPastAchievementSlice
-          >,
-        ),
+            periodSlice as ReturnType<
+              typeof getMissedRamadanFastsPastAchievementSlice
+            >,
+          ),
     [isDawood, periodSlice],
   );
 
@@ -179,9 +294,7 @@ export function MissedRamadanFastsPastAchievements({
     if (isDawood) {
       return applyProphetDawoodAnalyticsView(
         baseAchievement,
-        periodSlice as ReturnType<
-          typeof getProphetDawoodFastsPastAchievementSlice
-        >,
+        periodSlice as ProphetDawoodPeriodSlice,
         dawoodAnalyticsView,
       );
     }
@@ -200,38 +313,80 @@ export function MissedRamadanFastsPastAchievements({
     periodSlice,
   ]);
 
-  const totalTimeSpentMinutes = useMemo(
-    () =>
-      isDawood
-        ? getTotalProphetDawoodTimeSpentMinutes(timeSpentByPeriod)
-        : getTotalMissedRamadanTimeSpentMinutes(timeSpentByPeriod),
-    [isDawood, timeSpentByPeriod],
-  );
+  const totalTimeSpentMinutes = useMemo(() => {
+    if (mappedApi) return mappedApi.totalTimeSpentMinutes;
+    if (isDawood) {
+      return getTotalProphetDawoodTimeSpentMinutes(timeSpentByPeriod);
+    }
+    return getTotalMissedRamadanTimeSpentMinutes(timeSpentByPeriod);
+  }, [isDawood, mappedApi, timeSpentByPeriod]);
 
   const dawoodPeriodSlice = isDawood
-    ? (periodSlice as ReturnType<
-      typeof getProphetDawoodFastsPastAchievementSlice
-    >)
+    ? (periodSlice as ProphetDawoodPeriodSlice)
     : null;
 
   const goalTrackedMonths = isDawood
-    ? getProphetDawoodGoalTrackedMonths(period)
+    ? dawoodPeriodSlice?.trackedMonths ||
+      getProphetDawoodGoalTrackedMonths(period)
     : getMissedRamadanGoalTrackedMonths(period);
   const totalFastsCompleted = isDawood
     ? dawoodPeriodSlice
       ? getTotalProphetDawoodFastsCompleted(dawoodPeriodSlice)
       : 0
     : getTotalMissedRamadanFastsCompleted(
-      periodSlice as ReturnType<
-        typeof getMissedRamadanFastsPastAchievementSlice
-      >,
+        periodSlice as ReturnType<
+          typeof getMissedRamadanFastsPastAchievementSlice
+        >,
+      );
+
+  const apiInsightCards = useMemo(() => {
+    return mapFastingApiKeyInsightsToCards(achievementsApiData, {
+      period,
+      noDataLabel: t("progressLogging.previousMonth"),
+      isLoading: isAchievementsLoading || isAchievementsFetching,
+    });
+  }, [
+    achievementsApiData,
+    isAchievementsFetching,
+    isAchievementsLoading,
+    period,
+    t,
+  ]);
+
+  const canNavigateBack =
+    !!mappedApi?.canNavigateBack && !isAchievementsLoading;
+  const canNavigateForward =
+    !!mappedApi?.canNavigateForward && !isAchievementsLoading;
+
+  const handlePrevPeriod = useCallback(() => {
+    if (!canNavigateBack || !mappedApi) return;
+    const next = shiftFastingAchievementsPeriodStart(
+      mappedApi.periodStart,
+      mappedApi.periodEnd,
+      -1,
     );
+    if (next) setApiPeriodStart(next);
+  }, [canNavigateBack, mappedApi]);
+
+  const handleNextPeriod = useCallback(() => {
+    if (!canNavigateForward || !mappedApi) return;
+    const next = shiftFastingAchievementsPeriodStart(
+      mappedApi.periodStart,
+      mappedApi.periodEnd,
+      1,
+    );
+    if (next) setApiPeriodStart(next);
+  }, [canNavigateForward, mappedApi]);
+
+  useEffect(() => {
+    setApiPeriodStart(null);
+  }, [period]);
 
   useEffect(() => {
     setSelectedBarIndex(null);
     setSelectedCalendarDate(null);
     setHintDismissed(false);
-  }, [period, analyticsView, dawoodAnalyticsView, refreshKey]);
+  }, [period, analyticsView, dawoodAnalyticsView, refreshKey, apiPeriodStart]);
 
   const handleBarPressCompact = useCallback((index: number | null) => {
     setHintDismissed(true);
@@ -271,12 +426,18 @@ export function MissedRamadanFastsPastAchievements({
     });
   }, [activeAnalyticsView, isDawood, period, router]);
 
+  const missedRamadanSliceForDates = !isDawood
+    ? (periodSlice as ReturnType<
+        typeof getMissedRamadanFastsPastAchievementSlice
+      >)
+    : null;
+
   const displayCompleted = selectedCalendarDate
     ? isDawood
-      ? isProphetDawoodFastCompletedOnDate(selectedCalendarDate)
+      ? dawoodPeriodSlice?.completedDates.includes(selectedCalendarDate)
         ? 1
         : 0
-      : isMissedRamadanFastCompletedOnDate(selectedCalendarDate)
+      : missedRamadanSliceForDates?.completedDates.includes(selectedCalendarDate)
         ? 1
         : 0
     : selectedBarIndex !== null
@@ -284,25 +445,43 @@ export function MissedRamadanFastsPastAchievements({
       : periodSlice.completedFasts;
   const displayIncomplete = selectedCalendarDate
     ? isDawood
-      ? dawoodPeriodSlice &&
-        isProphetDawoodFastMissedOnDate(selectedCalendarDate, dawoodPeriodSlice)
+      ? dawoodPeriodSlice?.missedDates.includes(selectedCalendarDate)
         ? 1
         : 0
-      : isMissedRamadanFastSkippedOnDate(selectedCalendarDate)
+      : missedRamadanSliceForDates?.skippedDates.includes(selectedCalendarDate) ||
+          missedRamadanSliceForDates?.incompletePlannedDates.includes(
+            selectedCalendarDate,
+          )
         ? 1
         : 0
     : selectedBarIndex !== null
       ? (periodSlice.chartPeriods[selectedBarIndex]?.incomplete ?? 0)
       : periodSlice.incompleteFasts;
 
+  const apiLockedOrEmpty =
+    Boolean(mappedApi?.locked) ||
+    (!isAchievementsLoading &&
+      (mappedApi == null ||
+        (mappedApi.slice.completedFasts === 0 &&
+          mappedApi.slice.incompleteFasts === 0 &&
+          mappedApi.slice.chartPeriods.every(
+            (p) => p.completed === 0 && p.incomplete === 0,
+          ))));
+
+  /** Same as White Days: only treat period as having logs when there is real activity. */
+  const hasLogs = useMemo(
+    () => !isAchievementsLoading && !apiLockedOrEmpty,
+    [apiLockedOrEmpty, isAchievementsLoading],
+  );
+
   const showNoDataDash =
-    selectedCalendarDate == null &&
-    isPastAchievementBarEmpty(displayCompleted, displayIncomplete);
+    isAchievementsLoading ||
+    (selectedCalendarDate == null &&
+      (!hasLogs ||
+        isPastAchievementBarEmpty(displayCompleted, displayIncomplete)));
 
   const selectedPeriodTimeSpentMinutes = selectedCalendarDate
-    ? isDawood
-      ? getProphetDawoodFastTimeSpentForDate(selectedCalendarDate)
-      : getMissedRamadanFastTimeSpentForDate(selectedCalendarDate)
+    ? 0
     : selectedBarIndex !== null
       ? (timeSpentByPeriod[selectedBarIndex] ?? 0)
       : totalTimeSpentMinutes;
@@ -311,9 +490,23 @@ export function MissedRamadanFastsPastAchievements({
     ? period === "monthly"
     : period === "monthly" && activeAnalyticsView === "completedVsIncomplete";
   const showChart = !showCalendar;
+  /** Hide detail chevron / chart hint until there is logged data (match White Days). */
+  const showDetailedStatsChevron = !isDetailed && hasLogs && !showNoDataDash;
   const showChartHint =
-    showChart && !hintDismissed && selectedBarIndex === null;
-  const deltaIsPositive = baseAchievement.previousPeriodDeltaPercent >= 0;
+    showChart &&
+    hasLogs &&
+    !showNoDataDash &&
+    !hintDismissed &&
+    selectedBarIndex === null;
+  // Match Prayer/Quran: hide delta when no data or 0% (no “0% previous month”).
+  const displayedDeltaPct = showNoDataDash
+    ? null
+    : (baseAchievement.previousPeriodDeltaPercent ?? null);
+  const showDeltaChip =
+    !showNoDataDash &&
+    displayedDeltaPct !== null &&
+    Math.abs(displayedDeltaPct) > 0;
+  const deltaIsPositive = (displayedDeltaPct ?? 0) > 0;
 
   const chartAchievement = useMemo(() => {
     if (!showChart) return null;
@@ -347,14 +540,11 @@ export function MissedRamadanFastsPastAchievements({
     : null;
 
   const renderFastingInsights = () => {
-    if (isDetailed) {
-      const totalCompletedTitle = isDawood
-        ? t("progressLogging.dawoodInsightTotalCompleted")
-        : t("progressLogging.missedRamadanInsightTotalCompleted");
-      const totalCompletedSub = isDawood
-        ? t("progressLogging.dawoodInsightFastsCompleted")
-        : t("progressLogging.missedRamadanInsightFastsCompleted");
-
+    if (!isDetailed) return null;
+    // Same integration as MondayThursday / Missed Ramadan:
+    // GET .../fasting-goals/:type/achievements → keyInsights via mapFastingApiKeyInsightsToCards.
+    // Dawood uses PROPHET_DAWOOD on that same endpoint.
+    if (apiInsightCards.length > 0) {
       return (
         <View style={styles.insightsSection}>
           <View style={styles.insightsHeader}>
@@ -362,40 +552,59 @@ export function MissedRamadanFastsPastAchievements({
               {t("progressLogging.keyInsights")}
             </Text>
             <Text style={styles.insightsSubtitleLabel}>
-              {period === "monthly"
-                ? "VS. LAST MONTH"
-                : period === "threeMonths"
-                  ? "VS. LAST 3 MONTHS"
-                  : "VS. LAST 6 MONTHS"}
+              {mappedApi?.keyInsightsHeader?.trim() ||
+                (period === "monthly"
+                  ? "VS. LAST MONTH"
+                  : period === "threeMonths"
+                    ? "VS. LAST 3 MONTHS"
+                    : "VS. LAST 6 MONTHS")}
             </Text>
           </View>
           <ScrollView
             horizontal
+            nestedScrollEnabled
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.insightsScrollContent}
           >
-            <InsightCard
-              iconName="calendar-outline"
-              title={t("progressLogging.recitationInsightGoalTracked")}
-              value={formatNumber(goalTrackedMonths)}
-              subValue={t("progressLogging.recitationInsightMonths")}
-              style={styles.insightCardFixed}
-            />
-            <InsightCard
-              iconName="checkmark-circle-outline"
-              title={totalCompletedTitle}
-              value={formatNumber(totalFastsCompleted)}
-              subValue={totalCompletedSub}
-              style={styles.insightCardFixed}
-            />
+            {apiInsightCards.map((card, index) => (
+              <InsightCard
+                key={`${card.title}-${index}`}
+                {...card}
+                icon={getMissedRamadanInsightIcon(card)}
+                style={insightCardWidthStyle}
+              />
+            ))}
           </ScrollView>
         </View>
       );
     }
 
-    if (!isDawood || !dawoodPeriodSlice || period === "monthly") {
-      return null;
-    }
+    // Compact past-achievements: API only (matches Mon–Thu / Missed Ramadan).
+    if (!isDetailed) return null;
+
+    const totalCompletedTitle = isDawood
+      ? t("progressLogging.dawoodInsightTotalCompleted")
+      : t("progressLogging.missedRamadanInsightTotalCompleted");
+    const totalCompletedSub = isDawood
+      ? t("progressLogging.dawoodInsightFastsCompleted")
+      : t("progressLogging.missedRamadanInsightFastsCompleted");
+
+    const detailedCards: InsightCardData[] = [
+      {
+        iconFamily: "Ionicons",
+        iconName: "calendar-outline",
+        title: t("progressLogging.recitationInsightGoalTracked"),
+        value: formatNumber(goalTrackedMonths),
+        subValue: t("progressLogging.recitationInsightMonths"),
+      },
+      {
+        iconFamily: "Ionicons",
+        iconName: "checkmark-circle-outline",
+        title: totalCompletedTitle,
+        value: formatNumber(totalFastsCompleted),
+        subValue: totalCompletedSub,
+      },
+    ];
 
     return (
       <View style={styles.insightsSection}>
@@ -404,27 +613,28 @@ export function MissedRamadanFastsPastAchievements({
             {t("progressLogging.keyInsights")}
           </Text>
           <Text style={styles.insightsSubtitleLabel}>
-            {period === "threeMonths"
-              ? t("progressLogging.dawoodInsightsVsLast3Months")
-              : t("progressLogging.dawoodInsightsVsLast6Months")}
+            {period === "monthly"
+              ? "VS. LAST MONTH"
+              : period === "threeMonths"
+                ? "VS. LAST 3 MONTHS"
+                : "VS. LAST 6 MONTHS"}
           </Text>
         </View>
-        <View style={styles.insightsCardsRow}>
-          <InsightCard
-            iconName="calendar-outline"
-            title={t("progressLogging.dawoodInsightGoalTracked")}
-            value={formatNumber(dawoodPeriodSlice.trackedMonths)}
-            subValue={t("progressLogging.dawoodInsightMonths")}
-            style={styles.insightCardFixed}
-          />
-          <InsightCard
-            iconName="sync-outline"
-            title={t("progressLogging.dawoodInsightCycles")}
-            value={formatNumber(dawoodPeriodSlice.cycleCount)}
-            subValue={t("progressLogging.dawoodInsightCyclesUnit")}
-            style={styles.insightCardFixed}
-          />
-        </View>
+        <ScrollView
+          horizontal
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.insightsScrollContent}
+        >
+          {detailedCards.map((card, index) => (
+            <InsightCard
+              key={`${card.title}-${index}`}
+              {...card}
+              icon={getMissedRamadanInsightIcon(card)}
+              style={insightCardWidthStyle}
+            />
+          ))}
+        </ScrollView>
       </View>
     );
   };
@@ -471,7 +681,7 @@ export function MissedRamadanFastsPastAchievements({
     <View style={[styles.section, isDetailed && styles.sectionDetailed]}>
       <View style={styles.card}>
         <View style={styles.cardHeader}>
-          <AchivementArrowIcon />
+          <AchivementArrowIcon size={ms(15)} color={Colors.light.subtext} />
           <Text
             style={[
               styles.sectionTitle,
@@ -480,21 +690,27 @@ export function MissedRamadanFastsPastAchievements({
           >
             {t("progressLogging.pastGoalAchievements")}
           </Text>
-          {!isDetailed ? (
+          {showDetailedStatsChevron ? (
             <TouchableOpacity
               onPress={handleNavigateToDetailed}
-              style={{ marginLeft: "auto", padding: 4 }}
+              style={{ marginLeft: "auto", padding: ms(4) }}
             >
               <Ionicons
                 name="chevron-forward"
-                size={20}
+                size={ms(20)}
                 color={Colors.light.white}
               />
             </TouchableOpacity>
           ) : null}
         </View>
 
-        <View style={styles.topRow}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
           <View style={styles.achievementBlock}>
             <Text
               style={[
@@ -502,134 +718,133 @@ export function MissedRamadanFastsPastAchievements({
                 isDetailed && styles.achievementCaptionDetailed,
               ]}
             >
-              {isDetailed
-                ? t("progressLogging.achievementsLabel").toUpperCase()
-                : t("progressLogging.achievementsLabel")}
+              {activeAnalyticsView === "completedVsTime"
+                ? t("progressLogging.timeSpentLabel").toUpperCase()
+                : t("progressLogging.achievementsLabel").toUpperCase()}
             </Text>
-            <Text
-              style={[
-                styles.achievementPercent,
-                isDetailed && styles.achievementPercentDetailed,
-              ]}
-            >
-              {showNoDataDash
-                ? PAST_ACHIEVEMENT_NO_DATA
-                : formatNumber(baseAchievement.achievementPercent)}
+            <View style={styles.achievementPercentRow}>
               <Text
-                style={
-                  isDetailed
-                    ? styles.achievementPercentSymbolDetailed
-                    : styles.achievementPercentSymbol
-                }
+                style={[
+                  styles.achievementPercent,
+                  isDetailed && styles.achievementPercentDetailed,
+                ]}
+              >
+                {showNoDataDash
+                  ? PAST_ACHIEVEMENT_NO_DATA
+                  : formatNumber(baseAchievement.achievementPercent)}
+              </Text>
+              <Text
+                style={[
+                  styles.achievementPercentSymbol,
+                  isDetailed && styles.achievementPercentSymbolDetailed,
+                ]}
               >
                 %
               </Text>
-            </Text>
-            <View
-              style={[
-                styles.deltaBadge,
-                isDetailed && !deltaIsPositive && styles.deltaBadgeNegative,
-              ]}
-            >
-              <Ionicons
-                name={deltaIsPositive ? "arrow-up" : "arrow-down"}
-                size={11}
-                color={
-                  deltaIsPositive ? Colors.light.green : Colors.light.subtext
-                }
-              />
-              <Text
-                style={[
-                  styles.deltaText,
-                  isDetailed && !deltaIsPositive && styles.deltaTextNegative,
-                  !isDetailed && {
-                    color: deltaIsPositive
-                      ? Colors.light.green
-                      : Colors.light.white,
-                  },
-                ]}
-              >
-                {deltaIsPositive ? "+" : ""}
-                {formatNumber(baseAchievement.previousPeriodDeltaPercent)}%{" "}
-                {t(
-                  isDetailed
-                    ? PERIOD_DELTA_LABEL_KEYS[period]
-                    : "progressLogging.previousMonth",
-                )}
-              </Text>
             </View>
+          </View>
+          <View style={styles.periodToggle}>
+            {PERIODS.map((item) => {
+              const isActive = period === item;
+              return (
+                <Pressable
+                  key={item}
+                  onPress={() => setPeriod(item)}
+                  style={[
+                    styles.periodButton,
+                    isActive
+                      ? styles.periodButtonActive
+                      : styles.periodButtonInactive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.periodButtonText,
+                      isActive && styles.periodButtonTextActive,
+                    ]}
+                  >
+                    {t(PERIOD_LABEL_KEYS[item])}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <View style={styles.deltaSlot}>
+            {showDeltaChip ? (
+              <View style={styles.deltaBadge}>
+                {deltaIsPositive ? (
+                  <PositiveProgressIcon />
+                ) : (
+                  <NegativeProgressIcon />
+                )}
+                <Text style={styles.deltaText} numberOfLines={1}>
+                  {`${formatNumber(Math.abs(displayedDeltaPct ?? 0))}% ${t(
+                    PERIOD_DELTA_LABEL_KEYS[period],
+                  )}`}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.deltaBadgePlaceholder} />
+            )}
           </View>
 
           <View style={styles.periodNavRow}>
-            <View style={styles.periodToggle}>
-              {PERIODS.map((item) => {
-                const isActive = period === item;
-                return (
-                  <Pressable
-                    key={item}
-                    onPress={() => setPeriod(item)}
-                    style={[
-                      styles.periodButton,
-                      isActive
-                        ? styles.periodButtonActive
-                        : styles.periodButtonInactive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.periodButtonText,
-                        isActive && styles.periodButtonTextActive,
-                      ]}
-                    >
-                      {t(PERIOD_LABEL_KEYS[item])}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
             <View style={styles.dateNavRow}>
-              <TouchableOpacity activeOpacity={0.7} style={styles.navBtn}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={styles.navBtn}
+                disabled={!canNavigateBack}
+                onPress={handlePrevPeriod}
+              >
                 <Ionicons
                   name="chevron-back"
-                  size={isDetailed ? 24 : 14}
-                  color={Colors.light.dullWhite}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
+                  color={
+                    canNavigateBack
+                      ? Colors.light.dullWhite
+                      : Colors.light.subtext
+                  }
                 />
               </TouchableOpacity>
-              <Text style={styles.dateRange} numberOfLines={1}>
-                {baseAchievement.dateRangeLabel}
+              <Text
+                style={styles.dateRange}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {isAchievementsLoading
+                  ? "---"
+                  : baseAchievement.dateRangeLabel || "---"}
               </Text>
-              <TouchableOpacity activeOpacity={0.7} style={styles.navBtn}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={styles.navBtn}
+                disabled={!canNavigateForward}
+                onPress={handleNextPeriod}
+              >
                 <Ionicons
                   name="chevron-forward"
-                  size={isDetailed ? 24 : 14}
-                  color={Colors.light.dullWhite}
+                  size={PROGRESS_DATE_NAV_ARROW_SIZE}
+                  color={
+                    canNavigateForward
+                      ? Colors.light.dullWhite
+                      : Colors.light.subtext
+                  }
                 />
               </TouchableOpacity>
             </View>
           </View>
         </View>
 
-        {isDetailed ? (
-          renderDetailedSummary()
-        ) : (
-          <Text style={styles.summaryText}>
-            {t(
-              isDawood
-                ? "progressLogging.achievementSummaryDawood"
-                : "progressLogging.achievementSummaryMissedRamadan",
-              {
-                percent: formatNumber(baseAchievement.achievementPercent),
-                delta: formatNumber(
-                  Math.abs(baseAchievement.previousPeriodDeltaPercent),
-                ),
-                direction: deltaIsPositive
-                  ? t("progressLogging.periodComparisonIncrease")
-                  : t("progressLogging.periodComparisonDecrease"),
-              },
-            )}
-          </Text>
-        )}
+        {isDetailed ? renderDetailedSummary() : null}
 
         <View style={styles.goalHeader}>
           <Text style={styles.goalLabel}>{t("progressLogging.goal")}</Text>
@@ -647,7 +862,13 @@ export function MissedRamadanFastsPastAchievements({
           </View>
         </View>
 
-        <View style={styles.analyticsToggle}>
+        <ScrollView
+          horizontal
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          style={styles.analyticsToggleScroll}
+          contentContainerStyle={styles.analyticsToggle}
+        >
           {(isDawood ? DAWOOD_ANALYTICS_VIEWS : ANALYTICS_VIEWS).map((view) => {
             const isActive = activeAnalyticsView === view;
             return (
@@ -677,7 +898,7 @@ export function MissedRamadanFastsPastAchievements({
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         <View style={styles.statsRow}>
           <View style={styles.statColumn}>
@@ -737,54 +958,76 @@ export function MissedRamadanFastsPastAchievements({
           <>
             <View style={styles.legendRow}>
               {isDawood ? (
-                <>
-                  <View style={styles.legendItem}>
-                    <Feather
-                      name="refresh-ccw"
-                      size={12}
-                      color={Colors.light.ringDawood}
-                    />
-                    <Text style={styles.legendText}>
-                      {t("progressLogging.dawoodLegendNewCycleStart")}
-                    </Text>
-                  </View>
-                  <View style={styles.legendItem}>
-                    <View style={styles.legendDotFilledDawood} />
-                    <Text style={styles.legendText}>
-                      {t("progressLogging.dawoodLegendCompletedFast")}
-                    </Text>
-                  </View>
-                  <View style={styles.legendItem}>
-                    <View style={styles.legendIncompleteDawood}>
-                      <FontAwesome
-                        name="warning"
-                        size={5}
-                        color={Colors.light.warning}
-                      />
-                    </View>
-                    <Text style={styles.legendText}>
-                      {t("progressLogging.dawoodLegendIncompletePlannedFast")}
-                    </Text>
-                  </View>
-                  {isDetailed ? (
+                <View style={styles.legendDawoodWrap}>
+                  <View style={styles.legendDawoodTopRow}>
                     <View style={styles.legendItem}>
-                      <View style={styles.legendDotUpcomingDawood} />
+                      <Feather
+                        name="refresh-ccw"
+                        size={ms(12)}
+                        color={Colors.light.ringDawood}
+                      />
                       <Text style={styles.legendText}>
-                        {t("progressLogging.dawoodLegendUpcomingFast")}
+                        {t("progressLogging.dawoodLegendNewCycleStart")}
                       </Text>
                     </View>
+                    <View style={styles.legendItem}>
+                      <View style={styles.legendDotFilledDawoodOuter}>
+                        <View style={styles.legendDotFilledDawoodInner} />
+                      </View>
+                      <Text style={styles.legendText}>
+                        {t("progressLogging.dawoodLegendCompletedFast")}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.legendDawoodBottomRow}>
+                    <View style={styles.legendItem}>
+                      <View style={styles.legendIncompleteDawoodWrap}>
+                        <View style={styles.legendDotOutlinedDawood} />
+                        <View style={styles.legendDawoodWarningBadge}>
+                          <FontAwesome
+                            name="warning"
+                            size={ms(7)}
+                            color={Colors.light.golden}
+                          />
+                        </View>
+                      </View>
+                      <Text style={styles.legendText}>
+                        {t(
+                          "progressLogging.dawoodLegendIncompletePlannedFast",
+                        )}
+                      </Text>
+                    </View>
+                  </View>
+                  {isDetailed ? (
+                    <View style={styles.legendDawoodBottomRow}>
+                      <View style={styles.legendItem}>
+                        <View style={styles.legendDotUpcomingDawood} />
+                        <Text style={styles.legendText}>
+                          {t("progressLogging.dawoodLegendUpcomingFast")}
+                        </Text>
+                      </View>
+                    </View>
                   ) : null}
-                </>
+                </View>
               ) : (
                 <>
                   <View style={styles.legendItem}>
-                    <View style={styles.legendDotFilled} />
+                    <View style={styles.legendDotFilled}>
+                      <View style={styles.legendDotFilledInner} />
+                    </View>
                     <Text style={styles.legendText}>
                       {t("progressLogging.missedRamadanLegendCompletedFast")}
                     </Text>
                   </View>
                   <View style={styles.legendItem}>
-                    <View style={styles.legendDotSkipped} />
+                    <View style={styles.legendWarningWrap}>
+                      <View style={styles.legendDotOutlined} />
+                      <FontAwesome
+                        name="warning"
+                        size={ms(5)}
+                        color={Colors.light.golden}
+                      />
+                    </View>
                     <Text style={styles.legendText}>
                       {t(
                         "progressLogging.missedRamadanLegendIncompletePlanned",
@@ -802,40 +1045,58 @@ export function MissedRamadanFastsPastAchievements({
                 </>
               )}
             </View>
-            <TopSpace top={12} />
+            <TopSpace top={ms(2)} />
             {isDawood && dawoodPeriodSlice ? (
               <CalendarGrid
                 mode="dawood_achievement"
                 currentDate={dawoodPeriodSlice.calendarMonthDate}
-                completedFastDates={dawoodPeriodSlice.completedDates}
-                missedFastDates={dawoodPeriodSlice.missedDates}
-                incompletePlannedFastDates={dawoodPeriodSlice.upcomingDates}
+                completedFastDates={
+                  hasLogs ? dawoodPeriodSlice.completedDates : []
+                }
+                missedFastDates={hasLogs ? dawoodPeriodSlice.missedDates : []}
+                incompletePlannedFastDates={
+                  hasLogs ? dawoodPeriodSlice.upcomingDates : []
+                }
                 cycleRestartDate={
-                  dawoodPeriodSlice.hasCycleReset
+                  hasLogs && dawoodPeriodSlice.hasCycleReset
                     ? dawoodPeriodSlice.cycleRestartDate
                     : null
                 }
-                onDayPress={isDetailed ? handleCalendarDayPress : undefined}
-                selectedDate={selectedCalendarDate ?? undefined}
+                onDayPress={
+                  isDetailed && hasLogs ? handleCalendarDayPress : undefined
+                }
+                selectedDate={
+                  hasLogs ? (selectedCalendarDate ?? undefined) : undefined
+                }
                 bgColor={Colors.light.greybuttonBackground}
               />
             ) : (
               <CalendarGrid
                 mode="missed_ramadan_achievement"
-                currentDate={periodSlice.calendarMonthDate}
-                windowStartDate={periodSlice.periodStartDate}
-                windowEndDate={periodSlice.periodEndDate}
-                completedFastDates={missedRamadanSlice?.completedDates ?? []}
-                missedFastDates={missedRamadanSlice?.skippedDates ?? []}
-                incompletePlannedFastDates={
-                  missedRamadanSlice?.upcomingDates ?? []
+                currentDate={
+                  periodSlice.calendarMonthDate ||
+                  periodSlice.periodStartDate ||
+                  new Date().toISOString().slice(0, 8) + "01"
                 }
-                onDayPress={isDetailed ? handleCalendarDayPress : undefined}
-                selectedDate={selectedCalendarDate ?? undefined}
+                completedFastDates={
+                  hasLogs ? (missedRamadanSlice?.completedDates ?? []) : []
+                }
+                missedFastDates={
+                  hasLogs ? (missedRamadanSlice?.skippedDates ?? []) : []
+                }
+                incompletePlannedFastDates={
+                  hasLogs ? (missedRamadanSlice?.upcomingDates ?? []) : []
+                }
+                onDayPress={
+                  isDetailed && hasLogs ? handleCalendarDayPress : undefined
+                }
+                selectedDate={
+                  hasLogs ? (selectedCalendarDate ?? undefined) : undefined
+                }
                 bgColor={Colors.light.greybuttonBackground}
               />
             )}
-            {isDetailed && selectedCalendarDate ? (
+            {isDetailed && hasLogs && selectedCalendarDate ? (
               <GraphBarSelectionFooter
                 visible={selectedCalendarDate !== null}
                 completed={displayCompleted}
@@ -848,7 +1109,7 @@ export function MissedRamadanFastsPastAchievements({
               <View style={styles.hijriFooterRow}>
                 <Ionicons
                   name="information-circle-outline"
-                  size={14}
+                  size={ms(14)}
                   color={Colors.light.subtext}
                 />
                 <Text style={styles.hijriFooterText}>
@@ -866,12 +1127,24 @@ export function MissedRamadanFastsPastAchievements({
             onMoveShouldSetResponder={() => false}
           >
             <QuranHoursPastAchievementChartBlock
-              chartData={chartAchievement?.chartData ?? achievement.chartData}
-              selectedBarIndex={selectedBarIndex}
-              onBarPress={
-                isDetailed ? handleBarPressDetailed : handleBarPressCompact
+              chartData={
+                !hasLogs || showNoDataDash
+                  ? []
+                  : (chartAchievement?.chartData ?? achievement.chartData)
               }
-              chartKey={`${isDawood ? "prophet-dawood" : "missed-ramadan"}-${period}-${activeAnalyticsView}-${refreshKey}-${isDetailed ? "detailed" : "compact"}`}
+              selectedBarIndex={
+                isDetailed && hasLogs && !showNoDataDash
+                  ? selectedBarIndex
+                  : null
+              }
+              onBarPress={
+                !hasLogs || showNoDataDash
+                  ? () => {}
+                  : isDetailed
+                    ? handleBarPressDetailed
+                    : handleBarPressCompact
+              }
+              chartKey={`${isDawood ? "prophet-dawood" : "missed-ramadan"}-${period}-${activeAnalyticsView}-${refreshKey}-${isDetailed ? "detailed" : "compact"}-${hasLogs ? "ready" : "empty"}`}
               yMax={chartAchievement?.yMax ?? achievement.yMax}
               yTicks={chartAchievement?.yTicks ?? achievement.yTicks}
               showHint={showChartHint}
@@ -895,11 +1168,13 @@ export function MissedRamadanFastsPastAchievements({
                     : RAMADAN_BAR_COLORS
               }
               valueLabelColor={Colors.light.white}
-              showPagination={isDetailed}
+              showPagination={isDetailed && hasLogs && !showNoDataDash}
             />
             {isDetailed ? (
               <GraphBarSelectionFooter
-                visible={selectedBarIndex !== null}
+                visible={
+                  selectedBarIndex !== null && hasLogs && !showNoDataDash
+                }
                 completed={displayCompleted}
                 incomplete={displayIncomplete}
                 goalTotal={selectedBarGoalTotal}
@@ -920,118 +1195,131 @@ export function MissedRamadanFastsPastAchievements({
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: 20,
+    marginTop: ms(20),
   },
   sectionDetailed: {
     marginTop: 0,
   },
   card: {
-    borderRadius: 14,
+    borderRadius: ms(14),
     backgroundColor: Colors.light.greybuttonBackground,
-    paddingHorizontal: 14,
-    paddingTop: 16,
-    paddingBottom: 16,
-    gap: 12,
+    paddingHorizontal: ms(14),
+    paddingTop: ms(16),
+    paddingBottom: ms(16),
+    gap: ms(12),
   },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   sectionTitle: {
-    color: Colors.light.subtext,
-    fontSize: 11,
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
-    letterSpacing: 0.4,
+    ...progressSectionHeadingText,
+    letterSpacing: 0,
     textTransform: "uppercase",
     flexShrink: 1,
+    marginLeft: ms(6),
   },
   sectionTitleDetailed: {
-    color: Colors.light.white,
-    fontSize: 13,
-  },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    ...progressSectionHeadingText,
   },
   achievementBlock: {
-    alignItems: "flex-start",
-    gap: 4,
+    gap: ms(6),
+    marginTop: ms(6),
+    marginBottom: ms(-2),
   },
   achievementCaption: {
     color: Colors.light.subtext,
-    fontSize: 13,
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
+    fontSize: ms(11),
+    fontFamily: fonts.primary.heavy,
+    fontWeight: "800",
+    marginTop: ms(10),
   },
   achievementCaptionDetailed: {
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.heavy,
     fontWeight: "800",
     letterSpacing: 0.5,
     textTransform: "uppercase",
   },
+  achievementPercentRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    marginBottom: ms(6),
+  },
   achievementPercent: {
     color: Colors.light.white,
-    fontSize: 40,
-    fontFamily: fonts.primary.regular,
-    fontWeight: "400",
-    lineHeight: 44,
+    fontSize: ms(28),
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
+    lineHeight: ms(28),
+    letterSpacing: 0,
+    textTransform: "uppercase",
   },
   achievementPercentSymbol: {
-    fontSize: 22,
-    lineHeight: 22,
-    transform: [{ translateY: -8 }],
+    color: Colors.light.white,
+    fontSize: ms(16),
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
+    lineHeight: ms(16),
+    marginBottom: ms(1),
+    marginLeft: ms(2),
   },
   achievementPercentDetailed: {
-    fontSize: 48,
-    lineHeight: 52,
+    fontSize: ms(28),
+    lineHeight: ms(28),
   },
   achievementPercentSymbolDetailed: {
-    fontSize: 24,
-    lineHeight: 24,
-    transform: [{ translateY: -10 }],
+    fontSize: ms(16),
+    lineHeight: ms(16),
   },
   deltaBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: ms(4),
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    marginTop: 2,
+    borderRadius: ms(2),
+    paddingHorizontal: ms(2),
+    paddingVertical: ms(4),
+    height: ms(24),
+  },
+  deltaBadgePlaceholder: {
+    height: ms(24),
   },
   deltaText: {
-    color: Colors.light.green,
-    fontSize: 11,
+    color: Colors.light.white,
+    fontSize: ms(11),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
-  deltaBadgeNegative: {
-    backgroundColor: Colors.light.calendarBg,
-  },
-  deltaTextNegative: {
-    color: Colors.light.subtext,
+  deltaSlot: {
+    minWidth: 0,
+    marginRight: ms(8),
+    justifyContent: "center",
+    height: ms(24),
   },
   periodNavRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
+    width: ms(185),
+    height: ms(24),
+    justifyContent: "center",
+    alignItems: "stretch",
+    flexShrink: 0,
+    marginTop: ms(-26),
   },
   periodToggle: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    padding: 3,
+    padding: ms(2),
     backgroundColor: Colors.light.blackBackground,
-    borderRadius: 6,
+    borderRadius: ms(6),
+    maxWidth: "70%",
   },
   periodButton: {
-    borderRadius: 5,
-    paddingVertical: 6,
-    width: 46,
+    flex: 1,
+    borderRadius: ms(5),
+    paddingHorizontal: 0,
+    paddingVertical: ms(8),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1043,61 +1331,56 @@ const styles = StyleSheet.create({
   },
   periodButtonText: {
     color: Colors.light.grey,
-    fontSize: 12,
+    fontSize: ms(13),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
   },
   periodButtonTextActive: {
     color: Colors.light.green,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
   },
   dateNavRow: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-end",
-    gap: 2,
-    minWidth: 0,
+    width: "100%",
   },
   navBtn: {
-    padding: 2,
+    width: PROGRESS_DATE_NAV_ARROW_SIZE,
+    height: PROGRESS_DATE_NAV_ARROW_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
   },
   dateRange: {
-    color: Colors.light.white,
-    fontSize: 12,
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    textAlign: "center",
-    flexShrink: 1,
+    ...progressDateRangeText,
+    flex: 1,
+    minWidth: 0,
   },
   summaryText: {
     color: Colors.light.grey,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.regular,
-    lineHeight: 17,
+    lineHeight: ms(17),
     textAlign: "center",
   },
   summaryTextDetailed: {
     color: Colors.light.grey,
-    fontSize: 12,
+    fontSize: ms(12),
     fontFamily: fonts.primary.regular,
-    lineHeight: 17,
+    lineHeight: ms(17),
     textAlign: "center",
   },
   goalHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 2,
+    marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: ms(10),
+    paddingVertical: ms(10),
+    borderRadius: ms(10),
   },
   goalLabel: {
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
@@ -1106,17 +1389,17 @@ const styles = StyleSheet.create({
   goalValueRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
   },
   goalPill: {
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 8,
-    paddingHorizontal: 4,
-    paddingVertical: 5,
+    borderRadius: ms(8),
+    paddingHorizontal: ms(4),
+    paddingVertical: ms(5),
   },
   goalPillText: {
     color: Colors.light.white,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
     opacity: 0.6,
@@ -1125,22 +1408,24 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    fontSize: 22,
+    fontSize: ms(22),
+  },
+  analyticsToggleScroll: {
+    marginHorizontal: ms(-14),
   },
   analyticsToggle: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 3,
-    backgroundColor: Colors.light.greybuttonBackground,
-    borderRadius: 6,
-    gap: 4,
+    gap: ms(8),
+    paddingHorizontal: ms(14),
   },
   analyticsButton: {
-    flex: 1,
-    borderRadius: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    borderRadius: ms(6),
+    paddingHorizontal: ms(8),
+    paddingVertical: ms(6),
     alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
   analyticsButtonActive: {
     backgroundColor: Colors.light.green,
@@ -1149,8 +1434,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.blackBackground,
   },
   analyticsButtonText: {
-    color: Colors.light.grey,
-    fontSize: 10,
+    color: Colors.light.dullWhite,
+    fontSize: ms(14),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     textAlign: "center",
@@ -1164,11 +1449,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   statColumn: {
-    gap: 4,
+    gap: ms(4),
   },
   statLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.4,
@@ -1176,116 +1461,160 @@ const styles = StyleSheet.create({
   },
   statValueCompleted: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueCompletedRamadan: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueCompletedDawood: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueIncomplete: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueTimeSpent: {
     color: Colors.light.white,
-    fontSize: 22,
+    fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   legendRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 16,
-    marginTop: 2,
+    gap: ms(12),
+    marginTop: ms(26),
     backgroundColor: Colors.light.calendarBg,
-    padding: 12,
-    borderRadius: 6,
+    padding: ms(12),
+    borderRadius: ms(6),
     justifyContent: "space-between",
   },
   legendItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: ms(6),
+  },
+  legendWarningWrap: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: ms(2),
   },
   legendDotFilled: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
+    borderWidth: 1.2,
+    borderColor: Colors.light.ringRamadan,
+    backgroundColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  legendDotFilledInner: {
+    width: ms(5),
+    height: ms(5),
+    borderRadius: ms(2.5),
     backgroundColor: Colors.light.ringRamadan,
   },
   legendDotOutlined: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
     borderWidth: 1.2,
     borderColor: Colors.light.ringRamadan,
     backgroundColor: "transparent",
   },
   legendDotSkipped: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
     borderWidth: 1.2,
     borderColor: Colors.light.warning,
     backgroundColor: "transparent",
   },
   legendDotUpcoming: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
     borderWidth: 1.2,
-    borderColor: Colors.light.subtext,
+    borderColor: Colors.light.ringRamadan,
     backgroundColor: "transparent",
+    opacity: 0.65,
   },
-  legendDotFilledDawood: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  legendDawoodWrap: {
+    width: "100%",
+    gap: ms(10),
+  },
+  legendDawoodTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    width: "100%",
+  },
+  legendDawoodBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+  },
+  legendDotFilledDawoodOuter: {
+    width: ms(14),
+    height: ms(14),
+    borderRadius: ms(7),
+    borderWidth: 1.5,
+    borderColor: Colors.light.ringDawood,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  legendDotFilledDawoodInner: {
+    width: ms(7),
+    height: ms(7),
+    borderRadius: ms(3.5),
     backgroundColor: Colors.light.ringDawood,
   },
   legendDotOutlinedDawood: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.2,
+    width: ms(14),
+    height: ms(14),
+    borderRadius: ms(7),
+    borderWidth: 1.5,
     borderColor: Colors.light.ringDawood,
     backgroundColor: "transparent",
   },
-  legendIncompleteDawood: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 1.2,
-    borderColor: Colors.light.warning,
-    backgroundColor: "transparent",
+  legendIncompleteDawoodWrap: {
+    width: ms(18),
+    height: ms(18),
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
+    overflow: "visible",
+  },
+  legendDawoodWarningBadge: {
+    position: "absolute",
+    right: ms(-4),
+    bottom: ms(1),
+    alignItems: "center",
+    justifyContent: "center",
   },
   legendDotUpcomingDawood: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.2,
+    width: ms(14),
+    height: ms(14),
+    borderRadius: ms(7),
+    borderWidth: 1.5,
     borderColor: Colors.light.ringDawood,
     backgroundColor: "transparent",
     opacity: 0.65,
   },
   legendText: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     textTransform: "uppercase",
@@ -1294,29 +1623,29 @@ const styles = StyleSheet.create({
   hijriFooterRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 6,
-    marginTop: 10,
+    gap: ms(6),
+    marginTop: ms(10),
   },
   hijriFooterText: {
     flex: 1,
     color: Colors.light.subtext,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    lineHeight: 16,
+    lineHeight: ms(16),
   },
   insightsSection: {
-    marginTop: 16,
+    marginTop: ms(16),
   },
   insightsHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: ms(12),
   },
   insightsTitleLabel: {
     color: Colors.light.white,
-    fontSize: 11,
+    fontSize: ms(11),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
@@ -1324,26 +1653,25 @@ const styles = StyleSheet.create({
   },
   insightsSubtitleLabel: {
     color: Colors.light.subtext,
-    fontSize: 10,
+    fontSize: ms(10),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
     letterSpacing: 0.5,
     textTransform: "uppercase",
   },
-  insightsCardsRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
   insightsScrollContent: {
-    gap: 10,
-    paddingRight: 4,
+    flexDirection: "row",
+    gap: ms(10),
+    paddingRight: ms(20),
   },
   insightCardFixed: {
-    width: 168,
+    flex: 0,
+    flexGrow: 0,
+    flexShrink: 0,
   },
   insightsTitle: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(16),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "500",
     letterSpacing: 0.5,

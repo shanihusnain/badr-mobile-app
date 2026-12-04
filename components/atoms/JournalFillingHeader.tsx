@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
-import BackButton from "./Backbutton";
+import { PencilJournalingIcon } from "@/assets/icons/PencilJournalingIcon";
 
 type JournalFillingHeaderProps = {
   title?: string;
@@ -13,6 +13,8 @@ type JournalFillingHeaderProps = {
   onBackPress?: () => void;
   onEditPress?: () => void;
   backgroundColor?: string;
+  /** Skip status-bar inset — for embedding in a bottom sheet. */
+  compact?: boolean;
 };
 
 function JournalFillingHeaderComponent({
@@ -21,6 +23,7 @@ function JournalFillingHeaderComponent({
   onBackPress,
   onEditPress,
   backgroundColor = "transparent",
+  compact = false,
 }: JournalFillingHeaderProps) {
   const insets = useSafeAreaInsets();
 
@@ -29,13 +32,21 @@ function JournalFillingHeaderComponent({
       style={[
         styles.headerRow,
         {
-          paddingTop: insets.top + 10,
+          paddingTop: compact ? 4 : insets.top + 10,
           backgroundColor,
         },
       ]}
     >
       <View style={styles.headerLeft}>
-        <BackButton onPress={onBackPress ?? (() => router.back())} />
+        <Pressable
+          style={styles.backButtonContainer}
+          onPress={onBackPress ?? (() => router.back())}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          hitSlop={8}
+        >
+          <Feather name="x" size={16} color={Colors.light.blackBackground} />
+        </Pressable>
       </View>
       <Text style={styles.headerTitle}>{title}</Text>
       <View style={styles.headerRight}>
@@ -47,7 +58,7 @@ function JournalFillingHeaderComponent({
             accessibilityLabel="Edit journal"
             hitSlop={8}
           >
-            <Feather name="edit-2" size={18} color={Colors.light.white} />
+            <PencilJournalingIcon size={22} colors={Colors.light.white} />
           </Pressable>
         ) : (
           <View style={styles.editPlaceholder} />
@@ -82,17 +93,25 @@ const styles = StyleSheet.create({
     width: 40,
     alignItems: "flex-end",
   },
+  backButtonContainer: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   editButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: Colors.light.buttonBackground,
+    width: 32,
+    height: 32,
+    borderRadius: 0,
+    backgroundColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
   },
   editPlaceholder: {
-    width: 30,
-    height: 30,
+    width: 32,
+    height: 32,
   },
 });
 

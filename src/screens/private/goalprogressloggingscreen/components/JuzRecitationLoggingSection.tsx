@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
@@ -7,6 +7,8 @@ import { GoalData } from "../../home/components/goalsData";
 import type { QuranJuzLogEntry } from "../types";
 import { styles } from "./DailyProgressLogging.styles";
 import { JuzRecitationGoalCard } from "./JuzRecitationGoalCard";
+import { LoggingBackdrop } from "./LoggingBackdrop";
+import { ms } from "@/src/utils/responsive";
 
 type Props = {
   goalData: GoalData;
@@ -30,14 +32,14 @@ export function JuzRecitationLoggingSection({
 
   return (
     <>
-      {isFlowActive ? <Pressable style={styles.backdrop} /> : null}
+      {isFlowActive ? <LoggingBackdrop /> : null}
       {isFlowActive ? (
         <TouchableOpacity
           style={styles.cancelButton}
           onPress={handleFlowClose}
           activeOpacity={0.8}
         >
-          <Ionicons name="close" size={20} color={Colors.light.white} />
+          <Ionicons name="close" size={ms(20)} color={Colors.light.white} />
         </TouchableOpacity>
       ) : null}
 

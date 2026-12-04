@@ -89,12 +89,26 @@ export type PrayerTargetBucket = {
   witrTarget?: number;
 };
 
+export type FiveDailyConfig = {
+  fajrTarget?: number;
+  dhuhrTarget?: number;
+  asrTarget?: number;
+  maghribTarget?: number;
+  ishaTarget?: number;
+  jumuahTarget?: number;
+  congregationalTracking?: boolean;
+};
+
 export type PrayerGoalApiItem = {
   prayerType: string;
   isActive: boolean;
   title?: string;
   description?: string;
   summaryDescription?: string;
+  /** Flat counts used by some list/cycle payloads (not nested under targets). */
+  targetCount?: number | null;
+  targetDays?: number | null;
+  completedCount?: number | null;
   targets?: Record<string, PrayerTargetBucket | number | boolean> & {
     completedCount?: number;
     targetCount?: number;
@@ -112,12 +126,18 @@ export type PrayerGoalApiItem = {
   beforeAsrPrayersPerDay?: number;
   isFlexible?: boolean;
   trackTahajjud?: boolean;
+  fiveDailyConfig?: FiveDailyConfig | null;
   sunnahRawatibConfig?: SunnahRawatibConfig | null;
   sunnahConfig?: SunnahRawatibConfig | null;
   qiyamConfig?: {
     isFlexible?: boolean;
     unitTarget?: number;
     trackTahajjud?: boolean;
+    targets?: {
+      unitTarget?: number;
+      witrTarget?: number;
+      targetPerNight?: number;
+    };
   };
 };
 
@@ -233,7 +253,9 @@ export function getFiveDailyInitial(goal: PrayerGoalApiItem | undefined) {
     maghrib: pickSavedNumber(asBucket(targets.maghrib).targetCount, 28),
     isha: pickSavedNumber(asBucket(targets.isha).targetCount, 28),
     jumuah: asBucket(targets.jumuah).targetCount ?? 0,
-    congregationalTracking: Boolean(goal?.congregationalTracking),
+    ...(typeof goal?.congregationalTracking === "boolean"
+      ? { congregationalTracking: goal.congregationalTracking }
+      : {}),
   };
 }
 
@@ -256,22 +278,61 @@ function getSunnahConfig(
   return cfg;
 }
 
+/**
+ * Sunnah is "configured / saved" only when at least one prayer-slot target is
+ * a positive count. Booleans (e.g. beforeAsrEnabled) or rakah options alone —
+ * or an empty/zero sunnahConfig from a newly toggled goal — must NOT count as
+ * saved, or new users see SAVED! with no green Save button.
+ */
 function hasConfiguredSunnah(goal: SunnahInitialSource | undefined): boolean {
-  if (hasConfiguredTargets(goal)) return true;
+  if (!goal) return false;
   const cfg = getSunnahConfig(goal);
-  if (
-    cfg &&
-    Object.values(cfg).some((value) => value !== undefined && value !== null)
-  ) {
-    return true;
-  }
-  return (
-    goal?.afterDhuhrRakahOption != null ||
-    goal?.afterDhuhrPrayersPerDay != null ||
-    goal?.beforeAsrEnabled != null ||
-    goal?.beforeAsrRakahOption != null ||
-    goal?.beforeAsrPrayersPerDay != null
-  );
+  const targets = goal.targets;
+  const slotTargets = [
+    getSunnahSlotTarget(
+      cfg,
+      targets,
+      "beforeFajrTarget",
+      "beforeFajr",
+      "BEFORE_FAJR",
+    ),
+    getSunnahSlotTarget(
+      cfg,
+      targets,
+      "beforeDhuhrTarget",
+      "beforeDhuhr",
+      "BEFORE_DHUHR",
+    ),
+    getSunnahSlotTarget(
+      cfg,
+      targets,
+      "afterDhuhrTarget",
+      "afterDhuhr",
+      "AFTER_DHUHR",
+    ),
+    getSunnahSlotTarget(
+      cfg,
+      targets,
+      "beforeAsrTarget",
+      "beforeAsr",
+      "BEFORE_ASR",
+    ),
+    getSunnahSlotTarget(
+      cfg,
+      targets,
+      "afterMaghribTarget",
+      "afterMaghrib",
+      "AFTER_MAGHRIB",
+    ),
+    getSunnahSlotTarget(
+      cfg,
+      targets,
+      "afterIshaTarget",
+      "afterIsha",
+      "AFTER_ISHA",
+    ),
+  ];
+  return slotTargets.some((n) => typeof n === "number" && n > 0);
 }
 
 function getSunnahSlotTarget(
@@ -304,7 +365,7 @@ function resolveAfterDhuhrRakahOption(
   if (typeof afterDhuhrTarget === "number" && afterDhuhrTarget > 0) {
     return afterDhuhrTarget <= 28 ? 1 : 2;
   }
-  return 2;
+  return 1;
 }
 
 function resolveBeforeAsrSelection(
@@ -471,6 +532,47 @@ function isUnsavedQiyamDefaults(goal: QiyamInitialSource | undefined): boolean {
   return true;
 }
 
+function hasConfiguredFiveDaily(
+  goal: PrayerGoalApiItem | undefined,
+): boolean {
+  const cfg = goal?.fiveDailyConfig;
+  if (!cfg || typeof cfg !== "object") return false;
+  return [
+    cfg.fajrTarget,
+    cfg.dhuhrTarget,
+    cfg.asrTarget,
+    cfg.maghribTarget,
+    cfg.ishaTarget,
+    cfg.jumuahTarget,
+  ].some((n) => typeof n === "number" && n > 0);
+}
+
+/**
+ * True when a prayer goal has real saved configuration — covers list/detail
+ * `targets`, cycle flat counts, fiveDailyConfig, sunnah config, and qiyam.
+ * Used for tab unlock after leave/remount (session flags are gone).
+ */
+export function hasConfiguredPrayerGoal(
+  goal: PrayerGoalApiItem | undefined | null,
+): boolean {
+  if (!goal) return false;
+  // Toggle-off deactivates but may leave targets in the payload — treat as unset.
+  if (goal.isActive === false) return false;
+  if (hasConfiguredTargets(goal)) return true;
+  if (typeof goal.targetCount === "number" && goal.targetCount > 0) {
+    return true;
+  }
+  if (typeof goal.targetDays === "number" && goal.targetDays > 0) {
+    return true;
+  }
+  if (hasConfiguredFiveDaily(goal)) return true;
+  if (hasConfiguredSunnah(goal)) return true;
+  if (goal.qiyamConfig != null && !isUnsavedQiyamDefaults(goal)) {
+    return true;
+  }
+  return false;
+}
+
 export function getQiyamInitial(goal: QiyamInitialSource | undefined) {
   if (isUnsavedQiyamDefaults(goal)) {
     return {
@@ -494,10 +596,14 @@ export function getQiyamInitial(goal: QiyamInitialSource | undefined) {
   };
 }
 
+const PRAYER_TYPE_ORDER = Object.keys(PRAYER_TYPE_TO_UI_ID);
+
 export function mapPrayerGoalsFromApi(
   goals: PrayerGoalApiItem[] | undefined | null,
 ): PrayerGoalListItem[] {
   if (!Array.isArray(goals)) return [];
+
+  const rank = new Map(PRAYER_TYPE_ORDER.map((type, index) => [type, index]));
 
   return goals
     .map((goal) => {
@@ -511,5 +617,10 @@ export function mapPrayerGoalsFromApi(
         image: PRAYER_TYPE_IMAGES[goal.prayerType],
       };
     })
-    .filter(Boolean) as PrayerGoalListItem[];
+    .filter(Boolean)
+    .sort((a, b) => {
+      const aRank = rank.get(a!.prayerType) ?? Number.MAX_SAFE_INTEGER;
+      const bRank = rank.get(b!.prayerType) ?? Number.MAX_SAFE_INTEGER;
+      return aRank - bRank;
+    }) as PrayerGoalListItem[];
 }
