@@ -33,7 +33,7 @@ export function MyTeamCard({ team, onPress, onRankPress }: MyTeamCardProps) {
           }}
           hitSlop={6}
         >
-          <Text style={styles.rankPillText} numberOfLines={1}>
+          <Text style={styles.rankPillText}>
             {team.displayRankLabel}
           </Text>
           <Ionicons name="chevron-down" size={14} color={Colors.light.white} />
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: Colors.light.darkgrey,
+    backgroundColor: Colors.light.dayProgressCardBg,
     borderRadius: 14,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -89,8 +89,11 @@ const styles = StyleSheet.create({
   rankPillText: {
     flexShrink: 1,
     color: Colors.light.white,
-    fontFamily: fonts.primary.regular,
-    fontSize: 10,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 9.5,
+    lineHeight: 9.5,
+    letterSpacing: 0,
     textTransform: "uppercase",
   },
   rankPosition: {
