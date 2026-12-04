@@ -1396,6 +1396,9 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  fabHiddenWhileOverlay: {
+    opacity: 0,
+  },
   goldenFabGlowWrap: {
     width: s(95),
     height: s(95),

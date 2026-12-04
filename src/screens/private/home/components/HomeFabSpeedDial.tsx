@@ -315,15 +315,18 @@ function HomeFabSpeedDialComponent({
         ref={fabRef}
         activeOpacity={0.8}
         onPress={toggleFabMenu}
-        style={[styles.goldenFab, fabBottomStyle]}
+        // Hidden while the overlay is up: the Modal draws its own FAB copy, and on
+        // some Android devices the two windows' coordinates don't line up exactly,
+        // so this one would peek through the backdrop as a second button.
+        style={[
+          styles.goldenFab,
+          fabBottomStyle,
+          isMenuMounted && styles.fabHiddenWhileOverlay,
+        ]}
         accessibilityRole="button"
         accessibilityState={{ expanded: isExpanded }}
       >
-        {!isExpanded ? (
-          <PlusGlowyIcon size={FAB_SIZE} />
-        ) : (
-          <HomeScreenGlowyMinusIcon size={FAB_SIZE} />
-        )}
+        <PlusGlowyIcon size={FAB_SIZE} />
       </TouchableOpacity>
     </>
   );
