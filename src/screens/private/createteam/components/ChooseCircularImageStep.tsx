@@ -14,6 +14,12 @@ import {
   View,
 } from "react-native";
 import Carousel from "react-native-reanimated-carousel";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  type SharedValue,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { createTeamStyles as styles } from "../styles";
 import type { TeamBanner } from "../teamBannerMockData";
@@ -21,10 +27,35 @@ import type { TeamBanner } from "../teamBannerMockData";
 const HEADER_HEIGHT = 100;
 const CIRCLE_SIZE = 200;
 
+function BannerDimOverlay({
+  animationValue,
+  brightenSelected,
+}: {
+  animationValue: SharedValue<number>;
+  brightenSelected?: boolean;
+}) {
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(animationValue.value, [-1, 0, 1], [1, 0, 1], Extrapolation.CLAMP),
+  }));
+  const brightnessStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(animationValue.value, [-1, 0, 1], [0, 0.1, 0], Extrapolation.CLAMP),
+  }));
+
+  return (
+    <>
+      {brightenSelected ? (
+        <Animated.View style={[styles.bannerBrightnessOverlay, brightnessStyle]} />
+      ) : null}
+      <Animated.View style={[styles.bannerDimOverlay, animatedStyle]} />
+    </>
+  );
+}
+
 type ChooseCircularImageStepProps = {
   initialItems: TeamBanner[];
   swipeHintText: string;
   onNext: (uri: string, key?: string) => void;
+  brightenSelected?: boolean;
   /** Optional hero image behind the transparent header (steps 03/04). */
   headerImage?: ImageSourcePropType;
 };
@@ -33,6 +64,7 @@ export function ChooseCircularImageStep({
   initialItems,
   swipeHintText,
   onNext,
+  brightenSelected,
   headerImage,
 }: ChooseCircularImageStepProps) {
   const insets = useSafeAreaInsets();
@@ -118,9 +150,7 @@ export function ChooseCircularImageStep({
                 parallaxScrollingOffset: windowWidth * 0.62,
               }}
               onSnapToItem={setActiveIndex}
-              renderItem={({ item, index }) => {
-                const isActive = index === activeIndex;
-
+              renderItem={({ item, animationValue }) => {
                 return (
                   <View
                     style={{
@@ -144,9 +174,10 @@ export function ChooseCircularImageStep({
                         style={styles.bannerImage}
                         contentFit="cover"
                       />
-                      {!isActive ? (
-                        <View style={styles.bannerDimOverlay} />
-                      ) : null}
+                      <BannerDimOverlay
+                        animationValue={animationValue}
+                        brightenSelected={brightenSelected}
+                      />
                     </View>
                   </View>
                 );

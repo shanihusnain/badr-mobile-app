@@ -11,6 +11,7 @@ export function ChooseBannerStep({ items, onNext }: ChooseBannerStepProps) {
     <ChooseCircularImageStep
       initialItems={items}
       swipeHintText="SWIPE TO SELECT A BANNER"
+      brightenSelected
       onNext={onNext}
     />
   );

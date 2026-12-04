@@ -51,6 +51,7 @@ export const createTeamStyles = StyleSheet.create({
   bannerContent: {
     flex: 1,
     paddingHorizontal: 16,
+    top: -48,
   },
   bannerBody: {
     flex: 1,
@@ -70,6 +71,10 @@ export const createTeamStyles = StyleSheet.create({
   bannerImage: {
     width: "100%",
     height: "100%",
+  },
+  bannerBrightnessOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: Colors.light.white,
   },
   bannerDimOverlay: {
     ...StyleSheet.absoluteFill,
