@@ -7,6 +7,7 @@ import joinonlinecommunitycoursal from "./joinonlinecommunitycoursal.png";
 import giftofbadarcoursal from "./giftofbadarcoursal.png";
 import createTeamImage from "./createteamimage.png";
 import createTeamThreeAndFourImage from "./createteamstepthreeandfour.png";
+import createTeamSwipeHandImage from "./createteamswipehand.png";
 
 import sadaqahjariyahimagebackground from "./sadaqahjariyahimagebackground.png";
 import Volunteeringservicesimagebackground from "./volunteeringservicesimagebackground.png";
@@ -76,6 +77,7 @@ export {
   lillahdonationsbackgroundimage,
   createTeamImage,
   createTeamThreeAndFourImage,
+  createTeamSwipeHandImage,
   JournalGetStartedImage,
   JournalCardImage,
   hometabcard,

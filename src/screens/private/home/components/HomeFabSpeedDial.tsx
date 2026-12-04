@@ -79,13 +79,40 @@ function HomeFabSpeedDialComponent({
     [fabWindowFrame, modalOrigin],
   );
 
-  const handleOverlayLayout = useCallback(() => {
-    overlayRootRef.current?.measureInWindow((x, y) => {
-      setModalOrigin((prev) =>
-        prev && prev.x === x && prev.y === y ? prev : { x, y },
-      );
+  /**
+   * Measure the Modal root and the FAB together, once the Modal window is
+   * actually shown. On Android the Modal is a separate window: measuring on its
+   * first layout can run before that window is attached/positioned, giving a
+   * stale origin (and the overlay FAB visibly jumps off the real one).
+   */
+  const measureOverlayAnchors = useCallback(() => {
+    // Start the open animation only after the measured positions have been
+    // rendered. A re-render while a native-driver animation is mid-flight can
+    // leave it stuck part-way on Android (menu rendered dim).
+    const startOpenAnimation = () =>
+      requestAnimationFrame(() => {
+        Animated.spring(fabAnimation, {
+          ...FAB_SPRING_CONFIG,
+          toValue: 1,
+        }).start();
+      });
+
+    requestAnimationFrame(() => {
+      const overlayRoot = overlayRootRef.current;
+      const fab = fabRef.current;
+      if (!overlayRoot || !fab) {
+        startOpenAnimation();
+        return;
+      }
+      overlayRoot.measureInWindow((ox, oy) => {
+        fab.measureInWindow((fx, fy) => {
+          setFabWindowFrame({ x: fx, y: fy });
+          setModalOrigin({ x: ox, y: oy });
+          startOpenAnimation();
+        });
+      });
     });
-  }, []);
+  }, [fabAnimation]);
 
   const fabTranslateY = useMemo(
     () =>
@@ -142,36 +169,32 @@ function HomeFabSpeedDialComponent({
 
   const closeMenu = useCallback(() => {
     setIsExpanded(false);
-    // Short timing (not the bouncy spring): the Modal swallows every touch until
-    // it unmounts, so a slow-settling close made the next FAB tap look ignored.
-    Animated.timing(fabAnimation, {
-      toValue: 0,
-      duration: FAB_CLOSE_DURATION_MS,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished) {
-        setIsMenuMounted(false);
-      }
+    // Start after the minus→plus re-render has committed (no re-render while the
+    // native animation runs). Short timing, not the bouncy spring: the Modal
+    // swallows every touch until it unmounts.
+    requestAnimationFrame(() => {
+      Animated.timing(fabAnimation, {
+        toValue: 0,
+        duration: FAB_CLOSE_DURATION_MS,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) {
+          // Keep the overlay FAB positioned until the Modal is gone; the real
+          // FAB is already visible underneath it, so unmounting causes no flicker.
+          setIsMenuMounted(false);
+        }
+      });
     });
   }, [fabAnimation]);
 
   const openMenu = useCallback(() => {
-    const start = (frame: FabFrame) => {
-      setFabWindowFrame(frame);
-      setIsMenuMounted(true);
-      setIsExpanded(true);
-      fabAnimation.setValue(0);
-      requestAnimationFrame(() => {
-        Animated.spring(fabAnimation, {
-          ...FAB_SPRING_CONFIG,
-          toValue: 1,
-        }).start();
-      });
-    };
-    const node = fabRef.current;
-    if (!node) return;
-    // The overlay renders in a full-window Modal, so anchor it to the FAB's window position.
-    node.measureInWindow((x, y) => start({ x, y }));
+    fabAnimation.stopAnimation();
+    fabAnimation.setValue(0);
+    // Re-measured in the Modal's onShow (window insets can change between opens);
+    // the overlay stays hidden until then.
+    setModalOrigin(null);
+    setIsMenuMounted(true);
+    setIsExpanded(true);
   }, [fabAnimation]);
 
   const toggleFabMenu = useCallback(() => {
@@ -206,6 +229,7 @@ function HomeFabSpeedDialComponent({
         statusBarTranslucent
         navigationBarTranslucent
         onRequestClose={closeMenu}
+        onShow={measureOverlayAnchors}
       >
         <Animated.View style={[styles.backdrop, { opacity: fabAnimation }]}>
           <TouchableOpacity
@@ -217,10 +241,15 @@ function HomeFabSpeedDialComponent({
 
         <View
           ref={overlayRootRef}
-          onLayout={handleOverlayLayout}
+          collapsable={false}
           pointerEvents="box-none"
           // Hidden until both positions are known so nothing flashes at (0, 0).
-          style={[StyleSheet.absoluteFill, { opacity: fabFrame ? 1 : 0 }]}
+          // zIndex above `styles.backdrop` (998): siblings stack by zIndex, so
+          // without it the backdrop draws over the menu and the FAB copy.
+          style={[
+            StyleSheet.absoluteFill,
+            { zIndex: 999, opacity: fabFrame ? 1 : 0 },
+          ]}
         >
           <View pointerEvents="box-none" style={menuAreaStyle}>
             <Animated.View
@@ -321,7 +350,10 @@ function HomeFabSpeedDialComponent({
         style={[
           styles.goldenFab,
           fabBottomStyle,
-          isMenuMounted && styles.fabHiddenWhileOverlay,
+          // Only once the overlay copy is positioned, so the FAB never blinks out.
+          // Visible again as soon as closing starts, so it is already in place
+          // under the overlay copy when the Modal unmounts.
+          isExpanded && fabFrame && styles.fabHiddenWhileOverlay,
         ]}
         accessibilityRole="button"
         accessibilityState={{ expanded: isExpanded }}
