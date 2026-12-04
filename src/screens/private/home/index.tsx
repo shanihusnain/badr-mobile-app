@@ -1281,7 +1281,7 @@ export default function HomeScreen() {
           ) : null}
           {/* My Day */}
 
-          <View style={[styles.dashboardSection, styles.myDaySection]}>
+          <View style={styles.dashboardSection}>
             <Text style={styles.dashboardText}>
               {myDayDetails?.title?.trim() || t("homeScreen.myDay")}
             </Text>
@@ -1309,17 +1309,8 @@ export default function HomeScreen() {
           </View>
           {isMyDayVisible ? (
             <>
-              <ScrollView
-                horizontal
-                style={[
-                  styles.categoryFilterScroll,
-                  styles.myDayCategoryFilterScroll,
-                ]}
-                contentContainerStyle={styles.categoryFilterContent}
-                showsHorizontalScrollIndicator={false}
-                nestedScrollEnabled
-                scrollEventThrottle={16}
-              >
+              {/* All tabs fit the row (no horizontal scroll), same as My Dashboard. */}
+              <View style={styles.homeTabsRow}>
                 {myDayFilters.map((filter) => (
                   <Tabs
                     key={filter.key}
@@ -1334,7 +1325,7 @@ export default function HomeScreen() {
                     }
                   />
                 ))}
-              </ScrollView>
+              </View>
 
               <View style={styles.todayGoalsProgressSection}>
                 <Text style={styles.todayGoalsProgressTitle}>
@@ -1481,15 +1472,8 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Dashboard category filter */}
-          <ScrollView
-            horizontal
-            style={styles.categoryFilterScroll}
-            contentContainerStyle={styles.categoryFilterContent}
-            showsHorizontalScrollIndicator={false}
-            nestedScrollEnabled
-            scrollEventThrottle={16}
-          >
+          {/* Dashboard category filter — all tabs fit the row (no horizontal scroll). */}
+          <View style={styles.homeTabsRow}>
             {dashboardTabs.map((tab) => {
               const tabKey = normalizeHomeDashboardTabKey(tab.key);
               const labelKey = getFilterTabTranslationKey(tabKey);
@@ -1513,7 +1497,7 @@ export default function HomeScreen() {
                 />
               );
             })}
-          </ScrollView>
+          </View>
 
           {visibleDashboardSubGoals.map((goal) => {
             const iconColor = Colors.light.white;

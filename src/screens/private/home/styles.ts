@@ -704,10 +704,8 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     width: CARD_WIDTH,
     alignSelf: "center",
-    marginBottom: HOME_SECTION_GAP,
-  },
-  myDaySection: {
-    marginBottom: ms(12),
+    // Figma: 16 from the section header (My Day / My Dashboard) to its tab row.
+    marginBottom: ms(16),
   },
   dashboardText: {
     fontFamily: fonts.primary.medium || "SF Pro Text",
@@ -790,24 +788,31 @@ export const styles = StyleSheet.create({
     textTransform: "uppercase",
     fontVariant: ["small-caps"],
   },
-  // Category Filter Section — inter-block gap owned here (HOME_SECTION_GAP only)
-  categoryFilterScroll: {
-    marginTop: 0,
-    marginBottom: HOME_SECTION_GAP,
-  },
-  /** Tighter gap above Today's Goals Progress (My Day tabs only). */
-  myDayCategoryFilterScroll: {
-    marginBottom: ms(15),
-  },
-  categoryFilterContent: {
+  // Category Filter Section — inter-block gap owned here (HOME_SECTION_GAP only)  /** Tighter gap above Today's Goals Progress (My Day tabs only). */
+  /**
+   * Figma (Home › My Day / My Dashboard): the tab row spans the card width with
+   * every tab visible (no horizontal scroll); 6 between tabs; 16 above the row
+   * (from the section header) and 24 below it, identical in both sections.
+   */
+  homeTabsRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: ms(6),
-    paddingRight: ms(16),
+    width: CARD_WIDTH,
+    alignSelf: "center",
+    marginBottom: HOME_SECTION_GAP,
   },
+  /**
+   * Tabs size to their label (small padding) then share the leftover width, so
+   * the row always fits — wider labels stay wider, like Figma. 28 tall.
+   */
   myDayFilterTab: {
-    paddingHorizontal: ms(13),
-    paddingVertical: ms(5),
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
+    minWidth: 0,
+    paddingHorizontal: ms(6),
+    paddingVertical: ms(6),
   },
   myDayFilterTabText: {
     fontSize: ms(13),
@@ -1422,7 +1427,6 @@ export const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0, 0, 0, 0.8)",
     zIndex: 998,
-    
   },
   fabMenuContainer: {
     position: "absolute",
