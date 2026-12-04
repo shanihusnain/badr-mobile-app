@@ -245,7 +245,11 @@ export const CreateTeam = () => {
           onNext={handleNameNext}
         />
       ) : step === "banner" ? (
-        <ChooseBannerStep items={bannerItems} onNext={handleBannerNext} />
+        <ChooseBannerStep
+          items={bannerItems}
+          teamName={teamName}
+          onNext={handleBannerNext}
+        />
       ) : step === "logo" ? (
         <ChooseLogoStep items={logoItems} onNext={handleLogoNext} />
       ) : (
