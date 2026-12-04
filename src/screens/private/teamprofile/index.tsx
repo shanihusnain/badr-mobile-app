@@ -455,7 +455,7 @@ export const TeamProfile = () => {
                       <View style={styles.addMembersIcon}>
                         <ProfileInformationIcon
                           Color={Colors.light.green}
-                          size={22}
+                          size={18}
                         />
                       </View>
                       <Text style={styles.addMembersText}>ADD MEMBERS</Text>
