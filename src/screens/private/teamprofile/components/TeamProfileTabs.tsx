@@ -72,13 +72,17 @@ export function TeamProfileTabs({
       </Pressable>
 
       <Pressable
-        style={[styles.tab, activeTab === "chat" && styles.tabActive]}
+        style={[
+          styles.tab,
+          activeTab === "chat" && !rankHighlighted && styles.tabActive,
+        ]}
         onPress={onChatPress}
       >
         <Text
           style={[
             styles.tabText,
-            activeTab !== "chat" && styles.tabTextInactiveGrey,
+            (activeTab !== "chat" || rankHighlighted) &&
+              styles.tabTextInactiveGrey,
           ]}
         >
           CHAT

@@ -38,6 +38,11 @@ import { teamProfileStyles as styles } from "./styles";
 
 type TeamTab = "info" | "rank" | "chat";
 
+/** `teamProfileStyles.tabsRow.top` — tabs position inside the banner. */
+const TABS_TOP = 108;
+/** Figma: tabs at 120, dropdown card at 166 → card sits 46pt below the tabs. */
+const DROPDOWN_OFFSET_FROM_TABS = 46;
+
 const FALLBACK_AVATAR =
   "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200";
 
@@ -80,6 +85,12 @@ export const TeamProfile = () => {
 
   const [activeTab, setActiveTab] = useState<TeamTab>("info");
   const [rankDropdownOpen, setRankDropdownOpen] = useState(false);
+  /** Window-relative top of the dropdown, captured when it opens. */
+  const [dropdownTop, setDropdownTop] = useState(
+    TABS_TOP + DROPDOWN_OFFSET_FROM_TABS,
+  );
+  /** Info/Rank scroll offset — the tabs scroll with the banner. */
+  const scrollYRef = useRef(0);
   const [rankMetricId, setRankMetricId] = useState<string>("");
   const [rankPeriod, setRankPeriod] = useState<RankPeriod>("daily");
   const hasInitializedRankPrefs = useRef(false);
@@ -220,8 +231,15 @@ export const TeamProfile = () => {
   }, []);
 
   const handleRankTabPress = useCallback(() => {
-    setRankDropdownOpen((open) => !open);
-  }, []);
+    if (rankDropdownOpen) {
+      setRankDropdownOpen(false);
+      return;
+    }
+    // Anchor under the tabs wherever they are now (chat's banner never scrolls).
+    const scrollY = activeTab === "chat" ? 0 : scrollYRef.current;
+    setDropdownTop(TABS_TOP + DROPDOWN_OFFSET_FROM_TABS - scrollY);
+    setRankDropdownOpen(true);
+  }, [activeTab, rankDropdownOpen]);
 
   const handleSelectMetric = useCallback((metricId: string) => {
     setRankMetricId(metricId);
@@ -287,8 +305,9 @@ export const TeamProfile = () => {
   }, [fetchOlderMessages, hasOlderMessages, isFetchingOlderMessages]);
 
   useLayoutEffect(() => {
-    const headerTitle =
-      activeTab === "info" && !rankDropdownOpen ? "" : teamName.toUpperCase();
+    // Figma: only the rank view shows the team name; Info/Chat have no title.
+    // The dropdown opening must not change it (that shifted the layout).
+    const headerTitle = activeTab === "rank" ? teamName.toUpperCase() : "";
 
     navigation.setOptions({
       header: ({ navigation: nav }: { navigation: typeof navigation }) => (
@@ -302,7 +321,7 @@ export const TeamProfile = () => {
         />
       ),
     });
-  }, [activeTab, navigation, openOptionsSheet, rankDropdownOpen, teamName]);
+  }, [activeTab, navigation, openOptionsSheet, teamName]);
 
   const memberCount = teamDetail?.memberCount ?? members.length;
   const memberCountLabel = `${memberCount} MEMBER${memberCount === 1 ? "" : "S"}`;
@@ -312,14 +331,52 @@ export const TeamProfile = () => {
       ? selectedMetricLabel
       : "VIEW RANK";
 
-  const showInfoContent = activeTab === "info" || rankDropdownOpen;
-  const showRankContent = activeTab === "rank" && !rankDropdownOpen;
+  // The metric dropdown is an overlay (Figma "Display Rank"): the content
+  // underneath stays exactly as it was, so opening it never shifts layout.
+  const showInfoContent = activeTab === "info";
+  const showRankContent = activeTab === "rank";
 
-  const renderBanner = (compact: boolean) => (
+  const tabs = (
+    <TeamProfileTabs
+      activeTab={activeTab}
+      middleTabLabel={middleTabLabel}
+      rankHighlighted={rankDropdownOpen}
+      onInfoPress={handleInfoPress}
+      onRankPress={handleRankTabPress}
+      onChatPress={handleChatPress}
+    />
+  );
+
+  /**
+   * Figma Info / Chat: a 355pt banner image (4× 20% black) sits BEHIND the
+   * content, fading to the background from 160→433 (solid at 2/3). The block
+   * itself is only 286pt tall so the logo/name row starts at Figma's y=286 and
+   * overlaps the lower part of the image instead of pushing it down.
+   */
+  const renderFullBanner = () => (
+    <View style={styles.fullBannerBlock}>
+      <Image
+        source={{ uri: bannerUri }}
+        style={styles.fullBannerImage}
+        contentFit="cover"
+      />
+      <View style={styles.fullBannerDim} pointerEvents="none" />
+      <LinearGradient
+        colors={["rgba(8, 26, 47, 0)", Colors.light.blackBackground]}
+        locations={[0, 2 / 3]}
+        style={styles.fullBannerShade}
+        pointerEvents="none"
+      />
+      {tabs}
+    </View>
+  );
+
+  /** Rank view keeps the shorter banner. */
+  const renderCompactBanner = () => (
     <View>
       <Image
         source={{ uri: bannerUri }}
-        style={compact ? styles.bannerCompact : styles.banner}
+        style={styles.bannerCompact}
         contentFit="cover"
       />
       <LinearGradient
@@ -334,14 +391,7 @@ export const TeamProfile = () => {
         style={styles.bannerGradient}
         pointerEvents="none"
       />
-      <TeamProfileTabs
-        activeTab={activeTab}
-        middleTabLabel={middleTabLabel}
-        rankHighlighted={rankDropdownOpen}
-        onInfoPress={handleInfoPress}
-        onRankPress={handleRankTabPress}
-        onChatPress={handleChatPress}
-      />
+      {tabs}
     </View>
   );
 
@@ -373,7 +423,7 @@ export const TeamProfile = () => {
     <View style={styles.screen}>
       {activeTab === "chat" ? (
         <View style={styles.flex}>
-          {renderBanner(true)}
+          {renderFullBanner()}
           <TeamChatTab
             enabled={chatEnabled}
             teamName={teamName}
@@ -395,55 +445,46 @@ export const TeamProfile = () => {
           <ScrollView
             showsVerticalScrollIndicator={false}
             scrollEnabled={!rankDropdownOpen}
+            scrollEventThrottle={16}
+            onScroll={(event) => {
+              scrollYRef.current = event.nativeEvent.contentOffset.y;
+            }}
           >
-            {renderBanner(showRankContent)}
+            {showRankContent ? renderCompactBanner() : renderFullBanner()}
 
             {showInfoContent ? (
               <>
-                {!rankDropdownOpen ? (
-                  <View style={styles.identityRow}>
-                    <Image
-                      source={{ uri: logoUri }}
-                      style={styles.logo}
-                      contentFit="cover"
-                    />
-                    <Text style={styles.teamName}>{teamName}</Text>
-                  </View>
-                ) : (
-                  <View style={styles.dropdownContentSpacer} />
-                )}
+                <View style={styles.identityRow}>
+                  <Image
+                    source={{ uri: logoUri }}
+                    style={styles.logo}
+                    contentFit="cover"
+                  />
+                  <Text style={styles.teamName}>{teamName}</Text>
+                </View>
 
                 <View style={styles.content}>
-                  {!rankDropdownOpen ? (
-                    <>
-                      <Text style={styles.sectionLabel}>
-                        {prepareFigmaForcedSmallCapsText("ABOUT")}
+                  <Text style={styles.sectionLabel}>
+                    {prepareFigmaForcedSmallCapsText("ABOUT")}
+                  </Text>
+                  {description ? (
+                    <Text style={styles.descriptionText}>{description}</Text>
+                  ) : isAdmin ? (
+                    <Pressable
+                      style={styles.addDescriptionButton}
+                      onPress={openManageTeam}
+                    >
+                      <Text style={styles.addDescriptionText}>
+                        ADD DESCRIPTION
                       </Text>
-                      {description ? (
-                        <Text style={styles.descriptionText}>{description}</Text>
-                      ) : isAdmin ? (
-                        <Pressable
-                          style={styles.addDescriptionButton}
-                          onPress={openManageTeam}
-                        >
-                          <Text style={styles.addDescriptionText}>
-                            ADD DESCRIPTION
-                          </Text>
-                        </Pressable>
-                      ) : (
-                        <Text style={styles.descriptionText}>
-                          No description yet.
-                        </Text>
-                      )}
-                    </>
-                  ) : null}
+                    </Pressable>
+                  ) : (
+                    <Text style={styles.descriptionText}>
+                      No description yet.
+                    </Text>
+                  )}
 
-                  <Text
-                    style={[
-                      styles.sectionLabel,
-                      !rankDropdownOpen && styles.sectionSpacing,
-                    ]}
-                  >
+                  <Text style={[styles.sectionLabel, styles.sectionSpacing]}>
                     {prepareFigmaForcedSmallCapsText(memberCountLabel)}
                   </Text>
 
@@ -484,26 +525,28 @@ export const TeamProfile = () => {
               </View>
             ) : null}
           </ScrollView>
-
-          {rankDropdownOpen ? (
-            <View style={styles.dropdownLayer} pointerEvents="box-none">
-              <Pressable
-                style={styles.dropdownBackdrop}
-                onPress={closeRankDropdown}
-              />
-              <View style={styles.dropdownAnchor}>
-                <RankMetricDropdown
-                  metrics={rankMetrics}
-                  selectedMetricId={
-                    rankMetricId || leaderboard?.metric?.metric || ""
-                  }
-                  onSelect={handleSelectMetric}
-                />
-              </View>
-            </View>
-          ) : null}
         </View>
       )}
+
+      {/* Rendered for every tab (it used to live in the Info/Rank branch only,
+          so VIEW RANK did nothing while Chat was selected). */}
+      {rankDropdownOpen ? (
+        <View style={styles.dropdownLayer} pointerEvents="box-none">
+          <Pressable
+            style={styles.dropdownBackdrop}
+            onPress={closeRankDropdown}
+          />
+          <View style={[styles.dropdownAnchor, { top: dropdownTop }]}>
+            <RankMetricDropdown
+              metrics={rankMetrics}
+              selectedMetricId={
+                rankMetricId || leaderboard?.metric?.metric || ""
+              }
+              onSelect={handleSelectMetric}
+            />
+          </View>
+        </View>
+      ) : null}
 
       <TeamOptionsSheet
         ref={optionsSheetRef}

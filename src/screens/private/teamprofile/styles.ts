@@ -22,9 +22,32 @@ export const teamProfileStyles = StyleSheet.create({
     fontSize: 14,
     textAlign: "center",
   },
-  banner: {
-    width: "100%",
-    height: 280,
+  /** Figma Info/Chat: content (logo row) starts at y=286 over the banner. */
+  fullBannerBlock: {
+    height: 286,
+  },
+  fullBannerImage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 355,
+  },
+  // Figma stacks four rgba(0,0,0,0.2) fills: 1 - 0.8^4 ≈ 0.59.
+  fullBannerDim: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 355,
+    backgroundColor: "rgba(0, 0, 0, 0.59)",
+  },
+  fullBannerShade: {
+    position: "absolute",
+    top: 160,
+    left: 0,
+    right: 0,
+    height: 273,
   },
   bannerCompact: {
     width: "100%",
@@ -81,10 +104,9 @@ export const teamProfileStyles = StyleSheet.create({
   identityRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 16,
     paddingHorizontal: 16,
-    marginTop: -40,
-    marginBottom: 24,
+    marginBottom: 22,
   },
   rankContentOffset: {
     marginTop: -48,
@@ -97,19 +119,16 @@ export const teamProfileStyles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     backgroundColor: "transparent",
   },
+  // `top` is set at open time (tabs top + Figma 46pt offset, minus scroll).
   dropdownAnchor: {
     position: "absolute",
-    top: 148,
     left: 16,
     right: 16,
   },
-  dropdownContentSpacer: {
-    height: 220,
-  },
   logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     backgroundColor: Colors.light.darkgrey,
     borderWidth: 2,
     borderColor: Colors.light.blackBackground,
@@ -117,9 +136,9 @@ export const teamProfileStyles = StyleSheet.create({
   teamName: {
     flex: 1,
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 18,
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
+    fontSize: 20,
   },
   content: {
     paddingHorizontal: 16,

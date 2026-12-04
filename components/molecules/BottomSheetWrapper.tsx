@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetScrollView,
@@ -156,16 +156,28 @@ export const BottomSheetWrapper = forwardRef<BottomSheet, Props>(
       [openSnapIndex],
     );
 
+    // gorhom renders the backdrop OUTSIDE `containerStyle`, so the closed-sheet
+    // `pointerEvents: 'none'` above never reaches it. The backdrop only turns
+    // touch-through once `animatedIndex <= -1`; after a pan-down close on
+    // Android it can settle a hair above -1, leaving an invisible full-screen
+    // layer that swallows every tap on the screen behind. Gate it on our own
+    // open/closed state instead.
+    const isSheetOpen = sheetIndex >= 0;
     const renderBackdrop = useCallback(
       (props: BottomSheetDefaultBackdropProps) => (
-        <BottomSheetBackdrop
-          {...props}
-          disappearsOnIndex={-1}
-          appearsOnIndex={0}
-          pressBehavior="close"
-        />
+        <View
+          style={StyleSheet.absoluteFill}
+          pointerEvents={isSheetOpen ? "box-none" : "none"}
+        >
+          <BottomSheetBackdrop
+            {...props}
+            disappearsOnIndex={-1}
+            appearsOnIndex={0}
+            pressBehavior="close"
+          />
+        </View>
       ),
-      [],
+      [isSheetOpen],
     );
 
     const handleChange = useCallback(

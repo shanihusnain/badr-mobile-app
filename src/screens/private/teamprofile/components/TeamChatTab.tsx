@@ -152,7 +152,10 @@ export function TeamChatTab({
             style={styles.emptyLogo}
             contentFit="cover"
           />
-          <Text style={styles.emptyText}>NO MESSAGES YET. BE THE FIRST!</Text>
+          <View style={styles.emptyTextBlock}>
+            <Text style={styles.emptyText}>NO MESSAGES YET.</Text>
+            <Text style={styles.emptySubtext}>BE THE FIRST!</Text>
+          </View>
         </View>
       ) : (
         <FlatList
@@ -279,18 +282,18 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  // Figma Chat: row starts at y=286 (bottom of the full banner block).
   identityRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 16,
     paddingHorizontal: 16,
-    marginTop: -36,
     marginBottom: 8,
   },
   teamLogo: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     backgroundColor: Colors.light.darkgrey,
     borderWidth: 2,
     borderColor: Colors.light.blackBackground,
@@ -298,36 +301,47 @@ const styles = StyleSheet.create({
   teamName: {
     flex: 1,
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 18,
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
+    fontSize: 20,
   },
   loadingWrap: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
+  // Figma: logo 62 at y=434 (≈86 below the 54pt row + 8 margin), gap 12.
   emptyState: {
     flex: 1,
     alignItems: "center",
-    justifyContent: "center",
+    paddingTop: 86,
     paddingHorizontal: 32,
-    gap: 18,
+    gap: 12,
   },
   emptyLogo: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
     backgroundColor: Colors.light.darkgrey,
+  },
+  emptyTextBlock: {
+    alignItems: "center",
+    gap: 4,
   },
   emptyText: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 13,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 14,
     textAlign: "center",
     textTransform: "uppercase",
-    letterSpacing: 0.3,
+  },
+  emptySubtext: {
+    color: Colors.light.white,
+    fontFamily: fonts.primary.regular,
+    fontSize: 12,
+    textAlign: "center",
+    textTransform: "uppercase",
   },
   listContent: {
     flexGrow: 1,
