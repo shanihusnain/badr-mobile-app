@@ -40,9 +40,12 @@ export function MyTeamCard({ team, onPress, onRankPress }: MyTeamCardProps) {
         </Pressable>
       </View>
 
-      <Text style={styles.rankPosition}>
-        {formatTeamRank(team.rankPosition, team.rankTotal)}
-      </Text>
+      <View style={styles.rank}>
+        <Text style={styles.rankPosition}>
+          {formatTeamRank(team.rankPosition, team.rankTotal).split(" of ")[0]}
+        </Text>
+        <Text style={styles.rankTotal}>of {team.rankTotal}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -52,7 +55,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: Colors.light.greybuttonBackground,
+    backgroundColor: Colors.light.ibadahProgressCardBg,
     borderRadius: 8,
     padding: 12,
     marginBottom: 8,
@@ -72,7 +75,7 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
-    fontSize: 13,
+    fontSize: 14,
     textTransform: "uppercase",
   },
   rankPill: {
@@ -82,7 +85,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     backgroundColor: Colors.light.dayProgressCardBg,
-    borderRadius: 14,
+    borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
@@ -96,10 +99,19 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     textTransform: "uppercase",
   },
+  rank: {
+    alignItems: "flex-end",
+    gap: 4,
+  },
   rankPosition: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.medium,
+    fontFamily: fonts.primary.bold,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  rankTotal: {
+    color: Colors.light.subtext,
+    fontFamily: fonts.primary.regular,
     fontSize: 12,
-    fontWeight: "500",
   },
 });
