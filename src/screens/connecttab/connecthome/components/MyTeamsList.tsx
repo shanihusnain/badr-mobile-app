@@ -29,7 +29,7 @@ export function MyTeamsList({
     return teams.slice(0, initialVisible);
   }, [initialVisible, showAll, teams]);
 
-  const canShowMore = !showAll && teams.length > initialVisible;
+  const canToggleTeams = teams.length > initialVisible;
 
   if (teams.length === 0) return null;
 
@@ -44,13 +44,19 @@ export function MyTeamsList({
           onRankPress={onRankPress}
         />
       ))}
-      {canShowMore ? (
+      {canToggleTeams ? (
         <Pressable
           style={styles.showMoreButton}
-          onPress={() => setShowAll(true)}
+          onPress={() => setShowAll((current) => !current)}
         >
-          <Text style={styles.showMoreText}>SHOW MORE</Text>
-          <Ionicons name="chevron-down" size={16} color={Colors.light.white} />
+          <Text style={styles.showMoreText}>
+            {showAll ? "SHOW LESS" : "SHOW MORE"}
+          </Text>
+          <Ionicons
+            name={showAll ? "chevron-up" : "chevron-down"}
+            size={16}
+            color={Colors.light.white}
+          />
         </Pressable>
       ) : null}
     </View>

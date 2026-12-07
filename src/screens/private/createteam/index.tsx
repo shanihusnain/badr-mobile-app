@@ -104,7 +104,7 @@ export const CreateTeam = () => {
           stepLayout
           iconName={step === "name" ? "x" : "chevron-left"}
           leftButtonBackground={
-            step === "name" ? "rgba(255, 255, 255, 0.2)" : undefined
+            step === "name" ? "rgba(255, 255, 255, 0.1)" : undefined
           }
           onBackPress={() => {
             if (meta.backTo) {

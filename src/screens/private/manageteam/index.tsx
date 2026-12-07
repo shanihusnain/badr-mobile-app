@@ -282,7 +282,7 @@ export const ManageTeam = () => {
             />
             <View style={styles.logoEditBadge} pointerEvents="none">
               <View style={styles.logoEditCircle}>
-                <PencilIcon color={Colors.light.white} size={12} />
+                <PencilIcon color={Colors.light.white} size={20} />
               </View>
             </View>
           </Pressable>
