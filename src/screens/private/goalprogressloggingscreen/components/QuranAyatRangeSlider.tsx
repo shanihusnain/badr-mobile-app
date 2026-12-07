@@ -800,16 +800,14 @@ const localStyles = StyleSheet.create({
     position: "absolute",
     top: 0,
     bottom: 0,
-    backgroundColor: Colors.light.white,
-    opacity: 0.5,
+    backgroundColor: Colors.light.quranProgressFill,
   },
   // Selected range between thumbs
   trackActive: {
     position: "absolute",
     top: 0,
     bottom: 0,
-    backgroundColor: Colors.light.white,
-    opacity: 0.5,
+    backgroundColor: Colors.light.quranProgressFill,
   },
   startBar: {
     position: "absolute",

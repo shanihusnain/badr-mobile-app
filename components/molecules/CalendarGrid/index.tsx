@@ -154,6 +154,10 @@ export type CalendarGridProps = {
   footer?: ReactNode;
   /** cycle_start: draw the outline around the selected day chip. */
   showSelectedBorder?: boolean;
+  /** cycle_start: optional style override for the selected day chip. */
+  selectedCycleStartMarkerStyle?: ViewStyle;
+  /** cycle_start: optional style override for the selected Hijri date. */
+  selectedCycleStartHijriStyle?: TextStyle;
 };
 
 // ── Ring colour constants are defined in constants/theme.ts ──────────────────
@@ -255,6 +259,8 @@ export const CalendarGrid = ({
   bgColor,
   footer,
   showSelectedBorder = true,
+  selectedCycleStartMarkerStyle,
+  selectedCycleStartHijriStyle,
 }: CalendarGridProps) => {
   const { t } = useTypedTranslation();
   const markedSet = new Set(markedDates);
@@ -928,6 +934,9 @@ export const CalendarGrid = ({
                   !isDisabledCycleStartDate &&
                   !showSelectedBorder &&
                   styles.cycleStartMarkerSelectedNoBorder,
+                isSelected &&
+                  !isDisabledCycleStartDate &&
+                  selectedCycleStartMarkerStyle,
               ]}
             >
               <Text
@@ -941,7 +950,16 @@ export const CalendarGrid = ({
               >
                 {dayNumber}
               </Text>
-              <Text style={styles.cycleStartDayHijri}>{hijriDayLabel}</Text>
+              <Text
+                style={[
+                  styles.cycleStartDayHijri,
+                  isSelected &&
+                    !isDisabledCycleStartDate &&
+                    selectedCycleStartHijriStyle,
+                ]}
+              >
+                {hijriDayLabel}
+              </Text>
             </View>
           ) : (
             <View
@@ -1399,7 +1417,7 @@ const styles = StyleSheet.create({
   },
   cycleStartDayHijri: {
     fontSize: ms(10),
-    marginTop: ms(8),
+    marginTop: ms(2),
     lineHeight: ms(14),
     color: Colors.light.grey,
     fontFamily: fonts.primary.regular,

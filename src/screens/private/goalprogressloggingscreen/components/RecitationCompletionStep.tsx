@@ -114,9 +114,20 @@ function SolidCompletionRing({
     );
   }
 
-  // Empty 0/1 — hollow white (today) or yellow (past missed) outline.
-  const stroke =
-    dayType === "past" ? Colors.light.yellow : "rgba(255, 255, 255, 0.85)";
+  if (dayType === "past") {
+    return (
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: Colors.light.yellow,
+        }}
+      />
+    );
+  }
+
+  const stroke = "rgba(255, 255, 255, 0.85)";
 
   return (
     <View style={{ width: size, height: size }}>

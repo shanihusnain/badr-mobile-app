@@ -285,6 +285,10 @@ export default function QuranRecitationLoggingFlow({
     ],
   );
 
+  const handleUndoCompletion = useCallback(() => {
+    setRecitationCount(0);
+  }, []);
+
   const canGoForward = !isLogging && !isLastStep && isStepValid(currentStep);
 
   if (!flowDefinition || !config) return null;
@@ -548,10 +552,6 @@ export default function QuranRecitationLoggingFlow({
       }
     }
   };
-
-  const handleUndoCompletion = useCallback(() => {
-    setRecitationCount((count) => Math.max(0, count - 1));
-  }, []);
 
   const stepHeader = getStepHeader(currentStep);
   const showOverlay = flowMode === "active" && !suppressOverlay;
