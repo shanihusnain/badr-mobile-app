@@ -65,6 +65,8 @@ export type QiyamWeeklyProgressDashboardProps = {
 };
 
 const BEST_DAY_SIZE_BOOST = ms(4);
+/** Ring box is `size + BEST_DAY_SIZE_BOOST + ms(5)`: this much around the circle. */
+const QIYAM_RING_BOX_INSET = (BEST_DAY_SIZE_BOOST + ms(5)) / 2;
 
 function resolveHasLog(day: QiyamDayProgress): boolean {
   return (
@@ -395,7 +397,9 @@ export function QiyamWeeklyProgressDashboard({
                         isGoalCompleted={isGoalCompleted}
                         isToday={isToday}
                       />
-                      <TopSpace top={ms(10)} />
+                      {/* Figma: 16 from circle to day name; the ring box adds
+                          QIYAM_RING_BOX_INSET around the circle. */}
+                      <TopSpace top={ms(16) - QIYAM_RING_BOX_INSET} />
                       <Text
                         style={[
                           isBestDayVisible
@@ -532,13 +536,16 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: ms(-10),
   },
+  // Figma "Today" day component (same in Prayer + Quran files): 50×93,
+  // padding 6/2, content top-aligned.
   dayItemWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: ms(4),
-    paddingTop: ms(3),
-    paddingBottom: ms(18),
-    borderRadius: ms(8),
+    paddingHorizontal: ms(2),
+    paddingTop: Math.max(0, ms(6) - QIYAM_RING_BOX_INSET),
+    paddingBottom: ms(6),
+    minHeight: ms(93),
+    borderRadius: ms(6),
     width: "100%",
     overflow: "visible",
   },
@@ -609,20 +616,21 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
-    marginTop: ms(4),
+    marginTop: ms(1),
     letterSpacing: -0.3,
     width: "100%",
   },
+  // Figma: day name and caption both SF Pro Bold 11, 4 apart.
   dayLabel: {
     color: Colors.light.subtext,
     fontSize: ms(11),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
-    marginTop: ms(3),
+    lineHeight: ms(13),
+    fontWeight: "700",
+    fontFamily: fonts.primary.bold,
     textAlign: "center",
   },
   durationSlot: {
-    height: ms(18),
+    height: ms(13),
     justifyContent: "flex-start",
     alignItems: "center",
     width: "100%",
@@ -633,7 +641,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
-    lineHeight: ms(11),
+    lineHeight: ms(13),
     includeFontPadding: false,
   },
   statsRow: {

@@ -40,6 +40,7 @@ import {
   getSadaqahFrameAchievementPct,
   getSadaqahFrameCurrencyCode,
   getSadaqahFrameFlowCardTitle,
+  sadaqahFrameShowsInsights,
   sadaqahUiCategoryToCauseCategory,
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
@@ -134,7 +135,7 @@ export default function SadaqahJariyahLoggingFlow({
     ? getSadaqahFrameFlowCardTitle(frame)
     : `${currencyCode} ${goalTarget.toLocaleString("en-US")} Toward Sadaqah Jariyah`;
   const achievementPct = getSadaqahFrameAchievementPct(frame);
-  const showInsights = false;
+  const showInsights = sadaqahFrameShowsInsights(frame);
   const canLog = frame ? Boolean(frame.items?.[0]?.canLog ?? true) : true;
   const goalCompleted =
     achievementPct >= 100 ||

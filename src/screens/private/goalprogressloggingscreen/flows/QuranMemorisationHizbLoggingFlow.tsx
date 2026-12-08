@@ -1,21 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import moment from "moment-hijri";
 import { Colors } from "@/constants/theme";
+import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { useLogQuranMemorisationHizbGoal } from "@/src/api/mutations/useLogQuranMemorisationHizbGoal";
 import { GoalData } from "../../home/components/goalsData";
 import { DateStep } from "../components/DateStep";
+import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
 import {
-  formatProgressLoggingDateLabel,
-  getQuranLoggingSelectableDateBounds,
-} from "../progressLoggingConfig";
-import { DurationStep, StartTimeStep, getCurrentStartTimeParts } from "../components/TimePickerSteps";
+  DurationStep,
+  StartTimeStep,
+  getCurrentStartTimeParts,
+} from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
-import { MemorisationHizbAyahCountStep } from "../components/MemorisationHizbAyahCountStep";
-import { getDefaultEndAyat } from "../components/QuranAyatRangeSlider";
+import { QuranAyatRangeSlider } from "../components/QuranAyatRangeSlider";
 import { MemorisationHizbSelectionStep } from "../components/MemorisationHizbSelectionStep";
 import { styles } from "../components/DailyProgressLogging.styles";
 import { QuranIconForSlider } from "@/assets/icons/QuranIconForSlider";
@@ -26,35 +27,22 @@ import {
 } from "@/assets/icons";
 import { getQuranMemorisationHizbFlowDefinition } from "../loggingFlowRegistry";
 import {
-  getMemorizedHizbAyahCount,
-  getHizbMemorisationProgressPercent,
-  isHizbFullyMemorized,
-} from "../quranMemorisationHizbData";
-import {
   buildHizbMemorisationSteps,
-  getHizbAyahsMemorizedFromRange,
-  getMemorisationTargetConfigForHizb,
-  getNextHizbMemorisationAyah,
-  isValidHizbMemorisationAyahRange,
-  toMemorisationTargetConfigFromHizbGoal,
   type QuranMemorisationHizbStepId,
 } from "../quranMemorisationHizbTarget";
-import {
-  getHizbMemorisationGoals,
-  type HizbMemorisationGoal,
-  type MemorisationHizbFilterId,
-} from "../quranMemorisationHizbGoals";
-import { useOptionalMemorisationHizbContext } from "../memorisationHizbContext";
+import type { MemorisationHizbFilterId } from "../quranMemorisationHizbGoals";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
 import {
-  getQuranFrameCycleEnd,
-  getQuranFrameCycleStart,
-  getQuranFrameMemorisationItem,
-} from "@/src/utils/quranGoalFrameMap";
+  clampToLoggingWindow,
+  formatSegmentVerseLabel,
+  getLoggingStateDateWindow,
+  useQuranLogIdempotencyKey,
+} from "../quranLoggingState";
 import {
-  isValidStartTime,
-  isValidTimeSpent,
-} from "../quranRecitationTarget";
+  itemFromLogResponse,
+  useMemorisationLoggingState,
+} from "../useMemorisationLoggingState";
+import { isValidStartTime, isValidTimeSpent } from "../quranRecitationTarget";
 import type { QuranMemorisationHizbLogEntry } from "../types";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
@@ -63,9 +51,8 @@ type FlowMode = "collapsed" | "active";
 
 type Props = {
   goalData: GoalData;
+  /** Item opened from its goal card (its id is the API itemNumber). */
   preselectedHizbId?: MemorisationHizbFilterId;
-  /** Prefer this when carousel/frame provides the active hizb (API itemNumber ids). */
-  activeHizbGoal?: HizbMemorisationGoal | null;
   hideCollapsedSummary?: boolean;
   embedded?: boolean;
   suppressOverlay?: boolean;
@@ -76,10 +63,18 @@ type Props = {
 
 const toDateString = (date: Date) => moment(date).format("YYYY-MM-DD");
 
+function toItemNumber(id: string): number | null {
+  const value = Number(id);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/**
+ * Memorisation by Hizb wizard. Items, progress and the ayah slider come
+ * only from `GET …/MEMORIZATION_HIZB/logging-state`.
+ */
 export default function QuranMemorisationHizbLoggingFlow({
   goalData,
   preselectedHizbId = "all",
-  activeHizbGoal = null,
   hideCollapsedSummary = false,
   embedded = false,
   suppressOverlay = false,
@@ -88,73 +83,22 @@ export default function QuranMemorisationHizbLoggingFlow({
   onLogComplete,
 }: Props) {
   const { t } = useTranslation();
-  const memorisationContext = useOptionalMemorisationHizbContext();
+  const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const { mutateAsync: logMemorisationHizb, isPending: isLogging } =
+  const { mutateAsync: logMemorisation, isPending: isLogging } =
     useLogQuranMemorisationHizbGoal();
+  const idempotency = useQuranLogIdempotencyKey();
   const flowDefinition = useMemo(
     () => getQuranMemorisationHizbFlowDefinition(goalData.id),
     [goalData.id],
   );
 
-  const includeHizbSelection = preselectedHizbId === "all";
-  const goals = useMemo(
-    () => memorisationContext?.goals ?? getHizbMemorisationGoals(),
-    [memorisationContext?.goals],
+  const includeItemSelection = preselectedHizbId === "all";
+  const memorisation = useMemorisationLoggingState(
+    "MEMORIZATION_HIZB",
+    includeItemSelection ? null : toItemNumber(preselectedHizbId),
   );
-  const incompleteGoals = useMemo(
-    () => goals.filter((goal) => !goal.completed),
-    [goals],
-  );
-
-  const initialHizbId =
-    preselectedHizbId !== "all"
-      ? preselectedHizbId
-      : (incompleteGoals[0]?.id ?? "");
-
-  const [selectedHizbId, setSelectedHizbId] = useState(initialHizbId);
-  const config = useMemo(() => {
-    const fromActive =
-      activeHizbGoal && activeHizbGoal.id === selectedHizbId
-        ? toMemorisationTargetConfigFromHizbGoal(activeHizbGoal)
-        : null;
-    if (fromActive) return fromActive;
-
-    const fromList = goals.find((goal) => goal.id === selectedHizbId);
-    if (fromList) return toMemorisationTargetConfigFromHizbGoal(fromList);
-
-    return getMemorisationTargetConfigForHizb(selectedHizbId, activeHizbGoal);
-  }, [activeHizbGoal, goals, selectedHizbId]);
-
-  const hizbId = config?.hizbId ?? "";
-  const itemNumber = useMemo(() => {
-    const fromActive =
-      activeHizbGoal?.id === selectedHizbId
-        ? activeHizbGoal.itemNumber
-        : undefined;
-    const fromList = goals.find(
-      (goal) => goal.id === selectedHizbId,
-    )?.itemNumber;
-    const fromId = Number(hizbId);
-    return fromActive ?? fromList ?? (Number.isFinite(fromId) ? fromId : NaN);
-  }, [activeHizbGoal, goals, hizbId, selectedHizbId]);
-  const frameItem = useMemo(() => {
-    const frame = quranFrame?.frame;
-    if (!frame || !Number.isFinite(itemNumber) || itemNumber <= 0) return null;
-    return getQuranFrameMemorisationItem(frame, itemNumber);
-  }, [itemNumber, quranFrame?.frame]);
-  /** Prefer live frame `target` over mapped goal totals (avoids stale local counts). */
-  const totalAyahs = useMemo(() => {
-    const fromFrame = Math.round(Number(frameItem?.target) || 0);
-    if (fromFrame > 0) return fromFrame;
-    return config?.totalAyahs ?? 0;
-  }, [config?.totalAyahs, frameItem?.target]);
-  const memorizedAyahs = Math.max(
-    config?.memorizedAyahs ?? 0,
-    hizbId ? getMemorizedHizbAyahCount(hizbId) : 0,
-  );
-  const remainingAyahs = Math.max(0, totalAyahs - memorizedAyahs);
-  const minStartAyah = getNextHizbMemorisationAyah(hizbId, memorizedAyahs);
+  const { loggingState, item, slider, startAyah, endAyah } = memorisation;
 
   const [internalFlowMode, setInternalFlowMode] =
     useState<FlowMode>("collapsed");
@@ -179,113 +123,64 @@ export default function QuranMemorisationHizbLoggingFlow({
     initialStartTime.period,
   );
   const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
-  const [startAyah, setStartAyah] = useState(minStartAyah);
-  const [endAyah, setEndAyah] = useState(() =>
-    getDefaultEndAyat(minStartAyah, totalAyahs || minStartAyah),
-  );
   const [durationHours, setDurationHours] = useState("0");
   const [durationMinutes, setDurationMinutes] = useState("0");
 
   const todayString = toDateString(new Date());
-  const cycleStart = quranFrame?.frame
-    ? getQuranFrameCycleStart(quranFrame.frame) || undefined
-    : undefined;
-  const cycleEnd = quranFrame?.frame
-    ? getQuranFrameCycleEnd(quranFrame.frame) || undefined
-    : undefined;
   const { minSelectableDate, maxSelectableDate } =
-    getQuranLoggingSelectableDateBounds(cycleStart, cycleEnd, todayString);
+    getLoggingStateDateWindow(loggingState);
 
   useEffect(() => {
-    setSelectedDate((prev) => {
-      if (minSelectableDate && prev < minSelectableDate) return minSelectableDate;
-      if (prev > maxSelectableDate) return maxSelectableDate;
-      return prev;
-    });
+    setSelectedDate((prev) =>
+      clampToLoggingWindow(prev, { minSelectableDate, maxSelectableDate }),
+    );
   }, [minSelectableDate, maxSelectableDate]);
 
   const steps = useMemo(
-    () => buildHizbMemorisationSteps(includeHizbSelection),
-    [includeHizbSelection],
+    () => buildHizbMemorisationSteps(includeItemSelection),
+    [includeItemSelection],
   );
   const currentStep = steps[stepIndex];
   const isLastStep = stepIndex === steps.length - 1;
 
-  useEffect(() => {
-    if (preselectedHizbId !== "all") {
-      setSelectedHizbId(preselectedHizbId);
-      return;
-    }
-    if (!incompleteGoals.some((goal) => goal.id === selectedHizbId)) {
-      setSelectedHizbId(incompleteGoals[0]?.id ?? "");
-    }
-  }, [incompleteGoals, preselectedHizbId, selectedHizbId]);
-
-  useEffect(() => {
-    const nextStartAyah = getNextHizbMemorisationAyah(hizbId, memorizedAyahs);
-    setStartAyah(nextStartAyah);
-    setEndAyah(
-      getDefaultEndAyat(nextStartAyah, totalAyahs || nextStartAyah),
-    );
-  }, [hizbId, memorizedAyahs, totalAyahs]);
-
   const resetFlow = useCallback(() => {
     setFlowMode("collapsed");
     setStepIndex(0);
-    const bounds = getQuranLoggingSelectableDateBounds(
-      quranFrame?.frame
-        ? getQuranFrameCycleStart(quranFrame.frame) || undefined
-        : undefined,
-      quranFrame?.frame
-        ? getQuranFrameCycleEnd(quranFrame.frame) || undefined
-        : undefined,
-      toDateString(new Date()),
+    setSelectedDate(
+      clampToLoggingWindow(toDateString(new Date()), {
+        minSelectableDate,
+        maxSelectableDate,
+      }),
     );
-    setSelectedDate(bounds.maxSelectableDate);
     const now = getCurrentStartTimeParts();
     setStartHour(now.hour);
     setStartMinute(now.minute);
     setStartPeriod(now.period);
     setIsPeriodDropdownOpen(false);
-    const nextStartAyah = getNextHizbMemorisationAyah(
-      preselectedHizbId !== "all" ? preselectedHizbId : selectedHizbId,
-      memorizedAyahs,
-    );
-    setStartAyah(nextStartAyah);
-    setEndAyah(
-      getDefaultEndAyat(nextStartAyah, totalAyahs || nextStartAyah),
-    );
     setDurationHours("0");
     setDurationMinutes("0");
-    if (preselectedHizbId !== "all") {
-      setSelectedHizbId(preselectedHizbId);
-    } else {
-      setSelectedHizbId(incompleteGoals[0]?.id ?? "");
-    }
+    memorisation.resetSelection();
+    memorisation.resetAyahs();
+    idempotency.clear();
   }, [
-    incompleteGoals,
-    memorizedAyahs,
-    preselectedHizbId,
-    quranFrame?.frame,
-    selectedHizbId,
+    idempotency,
+    maxSelectableDate,
+    memorisation,
+    minSelectableDate,
     setFlowMode,
-    totalAyahs,
   ]);
 
   const isStepValid = useCallback(
     (step: QuranMemorisationHizbStepId) => {
       switch (step) {
         case "hizb":
-          return Boolean(selectedHizbId) && remainingAyahs > 0;
+          return item != null && !item.isComplete;
         case "date":
           return Boolean(selectedDate);
         case "startTime":
           return isValidStartTime(startHour, startMinute, startPeriod);
         case "ayahCount":
-          return isValidHizbMemorisationAyahRange(hizbId, startAyah, endAyah, {
-            totalAyahs,
-            memorizedAyahs,
-          });
+          return memorisation.isAyahRangeValid;
         case "timeSpent":
           return isValidTimeSpent(durationHours, durationMinutes);
         default:
@@ -295,26 +190,23 @@ export default function QuranMemorisationHizbLoggingFlow({
     [
       durationHours,
       durationMinutes,
-      endAyah,
-      hizbId,
-      memorizedAyahs,
-      remainingAyahs,
+      item,
+      memorisation.isAyahRangeValid,
       selectedDate,
-      selectedHizbId,
-      startAyah,
       startHour,
       startMinute,
       startPeriod,
-      totalAyahs,
     ],
   );
 
   const canGoForward = !isLastStep && isStepValid(currentStep) && !isLogging;
 
-  if (!flowDefinition || !config) return null;
+  if (!flowDefinition) return null;
   if (embedded && flowMode !== "active") return null;
   if (hideCollapsedSummary && !embedded && flowMode === "collapsed")
     return null;
+  // Nothing to log: no state yet, every item memorised, cycle over or goal off.
+  if (!memorisation.canLog) return null;
 
   const dateLabel = formatProgressLoggingDateLabel(
     selectedDate,
@@ -329,11 +221,13 @@ export default function QuranMemorisationHizbLoggingFlow({
       .format("YYYY-MM-DD");
     if (minSelectableDate && direction === -1 && next < minSelectableDate)
       return;
-    if (direction === 1 && next > maxSelectableDate) return;
+    if (maxSelectableDate && direction === 1 && next > maxSelectableDate)
+      return;
     setSelectedDate(next);
   };
 
   const handleBack = () => {
+    if (isLogging) return;
     if (stepIndex === 0) {
       resetFlow();
       return;
@@ -361,60 +255,62 @@ export default function QuranMemorisationHizbLoggingFlow({
   const handleConfirm = () => {
     if (isLogging) return;
     if (!isLastStep) return;
-
     if (!steps.every((step) => isStepValid(step))) return;
-    if (!Number.isFinite(itemNumber) || itemNumber < 1) return;
+    if (!item) return;
 
     const run = async () => {
-      const ayahsMemorizedToday = getHizbAyahsMemorizedFromRange(
-        startAyah,
-        endAyah,
-      );
       const hours = Number.parseInt(durationHours || "0", 10) || 0;
       const minutes = Number.parseInt(durationMinutes || "0", 10) || 0;
       const durationTotalMinutes = hours * 60 + minutes;
       if (durationTotalMinutes < 1) return;
 
       const startTime = `${startHour}:${startMinute} ${startPeriod}`;
-      const sessionStartTime = formatSessionStartTimeForApi();
+      const payload = {
+        quranGoalType: "MEMORIZATION_HIZB",
+        date: selectedDate,
+        sessionStartTime: formatSessionStartTimeForApi(),
+        durationMinutes: durationTotalMinutes,
+        itemType: "HIZB" as const,
+        itemNumber: item.itemNumber,
+        fromAyah: startAyah,
+        toAyah: endAyah,
+      };
 
       try {
-        await logMemorisationHizb({
-          quranGoalType: "MEMORIZATION_HIZB",
-          date: selectedDate,
-          sessionStartTime,
-          durationMinutes: durationTotalMinutes,
-          itemType: "HIZB",
-          itemNumber,
-          fromAyah: startAyah,
-          toAyah: endAyah,
+        const response = await logMemorisation({
+          ...payload,
+          idempotencyKey: idempotency.keyFor(payload),
         });
         await quranFrame?.refetch();
-        memorisationContext?.bumpRefresh();
 
+        // Progress after this log, as the backend returned it.
+        const fresh = itemFromLogResponse(response, item.itemNumber) ?? item;
         onLogComplete?.({
           type: "quran-memorisation",
           goalType: "memorization",
           trackingType: "hizb",
           goalId: flowDefinition.goalId,
-          hizbId,
-          hizbName: config.hizbName,
-          totalAyahs,
+          hizbId: String(item.itemNumber),
+          hizbName: item.name,
+          totalAyahs: fresh.totalAyahs,
           date: selectedDate,
           startTime,
           startAyah,
           endAyah,
-          ayahsMemorizedToday,
+          ayahsMemorizedToday: endAyah - startAyah + 1,
           hours,
           minutes,
           durationLabel: `${hours}h ${minutes}m`,
-          memorizedAyahs: memorizedAyahs + ayahsMemorizedToday,
-          progressPercentage: getHizbMemorisationProgressPercent(hizbId),
-          completed: isHizbFullyMemorized(hizbId),
+          memorizedAyahs: fresh.memorizedAyahs,
+          progressPercentage:
+            fresh.totalAyahs > 0
+              ? Math.round((fresh.memorizedAyahs / fresh.totalAyahs) * 100)
+              : 0,
+          completed: fresh.isComplete,
         });
         resetFlow();
       } catch {
-        // Mutation onError already shows toast.
+        // Mutation onError shows the backend message and re-reads the state.
       }
     };
 
@@ -464,9 +360,9 @@ export default function QuranMemorisationHizbLoggingFlow({
       case "hizb":
         return (
           <MemorisationHizbSelectionStep
-            goals={goals}
-            selectedHizbId={selectedHizbId}
-            onSelectHizb={setSelectedHizbId}
+            items={memorisation.items}
+            selectedItemNumber={memorisation.selectedItemNumber}
+            onSelectItem={memorisation.setSelectedItemNumber}
             styles={styles}
           />
         );
@@ -496,39 +392,22 @@ export default function QuranMemorisationHizbLoggingFlow({
             styles={styles}
           />
         );
-      case "ayahCount": {
-        const activeGoal =
-          activeHizbGoal?.id === selectedHizbId
-            ? activeHizbGoal
-            : goals.find((goal) => goal.id === selectedHizbId);
+      case "ayahCount":
         return (
-          <MemorisationHizbAyahCountStep
-            hizbId={hizbId}
-            totalAyahs={totalAyahs}
-            title={
-              frameItem?.title?.trim() ||
-              activeGoal?.displayName ||
-              activeGoal?.hizbName
+          <QuranAyatRangeSlider
+            startAyat={startAyah}
+            endAyat={endAyah}
+            minStartAyat={slider?.startAyah ?? 1}
+            freezeStartHandle
+            verseCount={slider?.totalAyahs ?? 1}
+            formatVerseLabel={(position) =>
+              formatSegmentVerseLabel(item?.segments, position, formatNumber)
             }
-            subtitle={
-              frameItem?.subtitle?.trim() || activeGoal?.subtitle
-            }
-            rangeLabel={
-              activeGoal?.rangeLabel ||
-              // Fall back to anything after "|" in the live frame title.
-              (frameItem?.title?.includes("|")
-                ? frameItem.title.split("|").slice(1).join("|").trim()
-                : undefined)
-            }
-            minStartAyah={minStartAyah}
-            startAyah={startAyah}
-            endAyah={endAyah}
-            onChangeStartAyah={setStartAyah}
-            onChangeEndAyah={setEndAyah}
+            onChangeStartAyat={memorisation.setStartAyah}
+            onChangeEndAyat={memorisation.setEndAyah}
             styles={styles}
           />
         );
-      }
       case "timeSpent":
         return (
           <DurationStep
@@ -562,14 +441,10 @@ export default function QuranMemorisationHizbLoggingFlow({
           steps.every((step) => isStepValid(step))
         }
         isConfirmLoading={isLogging}
-                styles={styles}
+        styles={styles}
         style={styles.inPlaceFlowCard}
-        contentStyle={
-          isAyahRangeStep ? styles.flowContentAyahRange : undefined
-        }
-        headerStyle={
-          isAyahRangeStep ? styles.flowHeaderAyahRange : undefined
-        }
+        contentStyle={isAyahRangeStep ? styles.flowContentAyahRange : undefined}
+        headerStyle={isAyahRangeStep ? styles.flowHeaderAyahRange : undefined}
       >
         {renderStepContent(currentStep)}
       </FlowCard>

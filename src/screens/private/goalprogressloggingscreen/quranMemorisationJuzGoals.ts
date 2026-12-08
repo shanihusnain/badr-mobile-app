@@ -88,14 +88,6 @@ export function getJuzMemorisationGoals(): JuzMemorisationGoal[] {
   return SELECTED_JUZ_GOALS.map((definition) => buildGoal(definition));
 }
 
-export function getJuzMemorisationGoalById(
-  id: string,
-): JuzMemorisationGoal | undefined {
-  const base = SELECTED_JUZ_GOALS.find((goal) => goal.id === id);
-  if (!base) return undefined;
-  return buildGoal(base);
-}
-
 export function getJuzMemorisationGoalsForFilter(
   juzFilter: MemorisationJuzFilterId,
 ): JuzMemorisationGoal[] {

@@ -1,10 +1,18 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
   useWindowDimensions,
+  type LayoutChangeEvent,
 } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
@@ -37,6 +45,10 @@ import {
   prepareFigmaForcedSmallCapsText,
 } from "@/src/utils/figmaTypography";
 import { ms } from "@/src/utils/responsive";
+import {
+  BOTTOM_SHEET_CONTENT_PADDING_BOTTOM,
+  BottomSheetViewportHeightContext,
+} from "@/components/molecules/BottomSheetWrapper";
 
 type ViewType = "main" | "categories" | "detail";
 
@@ -66,6 +78,10 @@ const LOADING_CATEGORY_KEYS: UiIbadahCategory[] = ["PRAYER", "QURAN"];
 const HIDDEN_PROGRESS_CATEGORIES = new Set(["fasting", "sadaqah"]);
 
 const DETAIL_LOADING_PLACEHOLDER_COUNT = 4;
+
+/** listContainer + container + sheet scroll content bottom paddings. */
+const LOADING_TRAILING_PADDING =
+  ms(20) + ms(8) + BOTTOM_SHEET_CONTENT_PADDING_BOTTOM;
 
 function getCategoryGoalIcon(category: UiIbadahCategory, color: string) {
   switch (category) {
@@ -123,11 +139,27 @@ export const DailyProgressBottomSheet = ({
   const router = useRouter();
   const { t, i18n } = useTypedTranslation();
   const { height: windowHeight } = useWindowDimensions();
-  /** Fill the sheet’s visible body (exclude header + bottom tab) so the loader centers. */
-  const loadingMinHeight = Math.max(
-    ms(280),
-    Math.round(windowHeight * 0.94 - ms(200)),
-  );
+  /** Visible sheet body height; the sheet ends above the bottom tab bar. */
+  const sheetViewportHeight = useContext(BottomSheetViewportHeightContext);
+  /** Y where the list body starts (below the header), within the sheet content. */
+  const [listTopY, setListTopY] = useState(0);
+  const handleListLayout = useCallback((e: LayoutChangeEvent) => {
+    const next = Math.round(e.nativeEvent.layout.y);
+    setListTopY((prev) => (prev === next ? prev : next));
+  }, []);
+  /**
+   * Loader fills from below the header to the sheet's bottom edge (top of the
+   * tab bar), so its center is the center of the visible sheet body. Trailing
+   * paddings are cancelled with a negative margin so nothing scrolls.
+   */
+  const loadingHeight =
+    sheetViewportHeight > 0 && listTopY > 0
+      ? Math.max(ms(120), sheetViewportHeight - listTopY)
+      : Math.max(ms(280), Math.round(windowHeight * 0.6));
+  const loadingContainerStyle = [
+    styles.loadingContainer,
+    { height: loadingHeight, marginBottom: -LOADING_TRAILING_PADDING },
+  ];
   const [currentView, setCurrentView] = useState<ViewType>("main");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
@@ -378,11 +410,9 @@ export const DailyProgressBottomSheet = ({
       )}
 
       {currentView === "categories" && (
-        <View style={styles.listContainer}>
+        <View style={styles.listContainer} onLayout={handleListLayout}>
           {isCategoriesLoading ? (
-            <View
-              style={[styles.loadingContainer, { minHeight: loadingMinHeight }]}
-            >
+            <View style={loadingContainerStyle}>
               <LoadingComponent size="large" style={styles.loadingSpinner} />
             </View>
           ) : (
@@ -409,11 +439,9 @@ export const DailyProgressBottomSheet = ({
       )}
 
       {currentView === "detail" && selectedUiCategory && (
-        <View style={styles.listContainer}>
+        <View style={styles.listContainer} onLayout={handleListLayout}>
           {isCategoryGoalsLoading ? (
-            <View
-              style={[styles.loadingContainer, { minHeight: loadingMinHeight }]}
-            >
+            <View style={loadingContainerStyle}>
               <LoadingComponent size="large" style={styles.loadingSpinner} />
             </View>
           ) : (

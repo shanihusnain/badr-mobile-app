@@ -213,7 +213,6 @@ export function JuzMemorisationGoalCard({
           <QuranMemorisationJuzLoggingFlow
             goalData={goalData}
             preselectedJuzId={goal.id}
-            activeJuzGoal={goal}
             hideCollapsedSummary
             embedded
             suppressOverlay

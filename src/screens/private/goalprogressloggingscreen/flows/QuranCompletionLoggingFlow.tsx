@@ -7,6 +7,10 @@ import moment from "moment-hijri";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { useLogQuranRecitationCompletionGoal } from "@/src/api/mutations/useLogQuranRecitationCompletionGoal";
+import {
+  useGetQuranLoggingState,
+  type QuranCompletionLoggingState,
+} from "@/src/api/queries/useGetQuranLoggingState";
 import { GoalData } from "../../home/components/goalsData";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { DateStep } from "../components/DateStep";
@@ -16,10 +20,7 @@ import { FlowCard } from "../components/FlowCard";
 import { CompletionTypeStep } from "../components/CompletionTypeStep";
 import { JuzRangeStep } from "../components/JuzRangeStep";
 import { JuzStepper } from "../components/JuzStepper";
-import {
-  getDefaultEndAyat,
-  QuranAyatRangeSlider,
-} from "../components/QuranAyatRangeSlider";
+import { QuranAyatRangeSlider } from "../components/QuranAyatRangeSlider";
 import { styles } from "../components/DailyProgressLogging.styles";
 import {
   CalendarFlippingIcon,
@@ -28,60 +29,36 @@ import {
   WhiteTimerIcon,
 } from "@/assets/icons";
 import { getQuranCompletionFlowDefinition } from "../loggingFlowRegistry";
-import { resolveApiJuzVerseCount } from "../quranApiVerseSpan";
-import {
-  getJuzVerseCountFromMap,
-  getJuzVerseMetadata,
-} from "../quranJuzVerseMap";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
-import { useWeeklyBrowseDispatch } from "../weeklyBrowseFrameContext";
 import {
-  getQuranFrameCompletionProgress,
-  getQuranFrameCompletionResumeCursor,
-  getQuranFrameWeekNumberForDate,
-} from "@/src/utils/quranGoalFrameMap";
+  clampToLoggingWindow,
+  formatSegmentVerseLabel,
+  getLoggingStateDateWindow,
+  isAyahRangeAllowed,
+  isJuzRangeOffered,
+  juzNotOffered,
+  allowedJuzLoggingTypes,
+  initialEndAyah,
+  useQuranLogIdempotencyKey,
+  useSyncBrowseWeekToLoggingDate,
+} from "../quranLoggingState";
 import {
   buildCompletionSteps,
-  clampJuz,
   createDefaultDuration,
-  getCompletionMinPartialJuz,
-  getCompletionResumeCursor,
-  isValidAyatRange,
-  isValidCompletionFullJuzRange,
   isValidCompletionType,
-  isValidJuzRange,
   isValidStartTime,
   isValidTimeSpent,
-  snapJuzOffExcluded,
   MAX_JUZ,
   MIN_JUZ,
   type CompletionDurationValue,
-  type CompletionResumeCursor,
   type CompletionType,
   type QuranCompletionStepId,
 } from "../quranRecitationCompletionTarget";
 import type { QuranCompletionLogEntry } from "../types";
-import {
-  appendCompletionLog,
-  buildCompletionLogRecordFromEntry,
-  clearCompletionLogs,
-  getCurrentCompletionNumber,
-  getLocalCompletionLoggedJuz,
-} from "../quranRecitationCompletionData";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
 
 type FlowMode = "collapsed" | "active";
-
-const FRESH_RESUME: CompletionResumeCursor = {
-  minFullStartJuz: MIN_JUZ,
-  minPartialJuz: MIN_JUZ,
-  minStartAyat: 1,
-  excludedJuz: [],
-  fullExcludedJuz: [],
-  openPartialJuz: null,
-  openPartialMinAyatByJuz: {},
-};
 
 type Props = {
   goalData: GoalData;
@@ -95,6 +72,11 @@ type Props = {
 
 const toDateString = (date: Date) => moment(date).format("YYYY-MM-DD");
 
+/**
+ * Recitation by Completion wizard. Where the user is up to (completion number,
+ * which juz are done or half-read, where a half-read juz continues) comes only
+ * from `GET …/RECITATION_COMPLETION/logging-state`.
+ */
 export default function QuranCompletionLoggingFlow({
   goalData,
   hideCollapsedSummary = false,
@@ -107,120 +89,41 @@ export default function QuranCompletionLoggingFlow({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const browseDispatch = useWeeklyBrowseDispatch();
   const { mutateAsync: logRecitationCompletion, isPending: isLogging } =
     useLogQuranRecitationCompletionGoal();
-
-  const frameProgress = useMemo(() => {
-    const frame = quranFrame?.frame;
-    if (!frame) return null;
-    return getQuranFrameCompletionProgress(frame);
-  }, [quranFrame?.frame]);
-
-  /** Bumps when optimistic local logs are appended or cleared. */
-  const [localLogTick, setLocalLogTick] = useState(0);
-
-  const frameResume = useMemo((): CompletionResumeCursor => {
-    const frame = quranFrame?.frame;
-    if (frame) {
-      return getQuranFrameCompletionResumeCursor(
-        frame,
-        quranFrame?.completionCycleFrames,
-      );
-    }
-    if (frameProgress) {
-      return getCompletionResumeCursor(frameProgress.completedJuz);
-    }
-    return FRESH_RESUME;
-  }, [
-    frameProgress,
-    quranFrame?.completionCycleFrames,
-    quranFrame?.frame,
-  ]);
-
-  // Match Recitation by Juz: keep session-local completion exclusions in memory
-  // so a juz already logged in this flow remains unavailable on re-entry, even
-  // before the frame catches up with the API response.
-  const resumeCursor = useMemo((): CompletionResumeCursor => {
-    const fromFrame = frameResume;
-    // Optimistic only — cleared on refetch. Durable exclusions come from frame.
-    // Scope by open Khatm so C1/C2 locals do not poison C3+.
-    const openCompletion =
-      frameProgress != null
-        ? getCurrentCompletionNumber({
-            targetCompletions: frameProgress.targetCompletions,
-            completedCompletions: frameProgress.completedCompletions,
-          })
-        : null;
-    const local = getLocalCompletionLoggedJuz({
-      completionNumber: openCompletion,
-    });
-    if (
-      local.fullyLogged.length === 0 &&
-      local.openPartialJuz.length === 0
-    ) {
-      return fromFrame;
-    }
-
-    const excludedJuz = [
-      ...new Set([...fromFrame.excludedJuz, ...local.fullyLogged]),
-    ].sort((a, b) => a - b);
-    const fullExcludedJuz = [
-      ...new Set([...fromFrame.fullExcludedJuz, ...local.fullExcludedJuz]),
-    ].sort((a, b) => a - b);
-    const openPartialMinAyatByJuz = {
-      ...fromFrame.openPartialMinAyatByJuz,
-      ...local.openPartialMinAyatByJuz,
-    };
-    const openPartialJuz =
-      local.openPartialJuz.length > 0
-        ? local.openPartialJuz[local.openPartialJuz.length - 1]
-        : fromFrame.openPartialJuz;
-
-    const nextFull = snapJuzOffExcluded(
-      MIN_JUZ,
-      MIN_JUZ,
-      MAX_JUZ,
-      fullExcludedJuz,
+  const { data: loggingState } =
+    useGetQuranLoggingState<QuranCompletionLoggingState>(
+      "RECITATION_COMPLETION",
     );
-    const nextPartial = snapJuzOffExcluded(
-      MIN_JUZ,
-      MIN_JUZ,
-      MAX_JUZ,
-      excludedJuz,
-    );
+  const state = loggingState?.state ?? null;
+  const idempotency = useQuranLogIdempotencyKey();
 
-    return {
-      minFullStartJuz: fullExcludedJuz.length >= MAX_JUZ ? MAX_JUZ + 1 : nextFull,
-      minPartialJuz: excludedJuz.length >= MAX_JUZ ? MAX_JUZ + 1 : nextPartial,
-      minStartAyat:
-        openPartialJuz != null
-          ? openPartialMinAyatByJuz[openPartialJuz] ?? fromFrame.minStartAyat
-          : fromFrame.minStartAyat,
-      excludedJuz,
-      fullExcludedJuz,
-      openPartialJuz,
-      openPartialMinAyatByJuz,
-    };
-  }, [frameProgress, frameResume, localLogTick]);
+  const flowDefinition = useMemo(
+    () => getQuranCompletionFlowDefinition(goalData.id),
+    [goalData.id],
+  );
 
-  const flowDefinition = useMemo(() => {
-    const base = getQuranCompletionFlowDefinition(goalData.id);
-    if (!base) return null;
-    if (!frameProgress) return base;
-    const progress = {
-      targetCompletions: frameProgress.targetCompletions,
-      completedCompletions: frameProgress.completedCompletions,
-    };
-    return {
-      ...base,
-      config: {
-        targetCompletions: progress.targetCompletions,
-        completedCompletions: progress.completedCompletions,
-        currentCompletion: getCurrentCompletionNumber(progress),
-      },
-    };
-  }, [frameProgress, goalData.id]);
+  const availableFullJuz = useMemo(
+    () => state?.availableFullJuz ?? [],
+    [state?.availableFullJuz],
+  );
+  const availablePartialJuz = useMemo(
+    () => state?.availablePartialJuz ?? [],
+    [state?.availablePartialJuz],
+  );
+  const fullExcludedJuz = useMemo(
+    () => juzNotOffered(availableFullJuz, MIN_JUZ, MAX_JUZ),
+    [availableFullJuz],
+  );
+  const partialExcludedJuz = useMemo(
+    () => juzNotOffered(availablePartialJuz, MIN_JUZ, MAX_JUZ),
+    [availablePartialJuz],
+  );
+  /** Full / Partial / Both, only where the backend lists leave something to pick. */
+  const allowedTypes = useMemo(
+    () => allowedJuzLoggingTypes(availableFullJuz, availablePartialJuz),
+    [availableFullJuz, availablePartialJuz],
+  );
 
   const [internalFlowMode, setInternalFlowMode] =
     useState<FlowMode>("collapsed");
@@ -236,6 +139,7 @@ export default function QuranCompletionLoggingFlow({
     [controlledFlowMode, onFlowModeChange],
   );
 
+  const suggested = state?.suggested;
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
   const initialStartTime = getCurrentStartTimeParts();
@@ -248,15 +152,19 @@ export default function QuranCompletionLoggingFlow({
   const [completionType, setCompletionType] = useState<CompletionType>("full");
   const [committedCompletionType, setCommittedCompletionType] =
     useState<CompletionType>("full");
+  // The trailing value is only a placeholder before logging-state loads (the flow
+  // renders nothing until then); an option with nothing offered is hidden.
   const [fullStartJuz, setFullStartJuz] = useState(
-    resumeCursor.minFullStartJuz,
+    suggested?.fullStartJuz ?? availableFullJuz[0] ?? MIN_JUZ,
   );
-  const [fullEndJuz, setFullEndJuz] = useState(resumeCursor.minFullStartJuz);
-  const [partialJuz, setPartialJuz] = useState(resumeCursor.minPartialJuz);
-  const [startAyat, setStartAyat] = useState(resumeCursor.minStartAyat);
-  const [endAyat, setEndAyat] = useState(() =>
-    getDefaultEndAyat(resumeCursor.minStartAyat, resumeCursor.minStartAyat + 1),
+  const [fullEndJuz, setFullEndJuz] = useState(
+    suggested?.fullStartJuz ?? availableFullJuz[0] ?? MIN_JUZ,
   );
+  const [partialJuz, setPartialJuz] = useState(
+    suggested?.partialJuz ?? availablePartialJuz[0] ?? MIN_JUZ,
+  );
+  const [startAyat, setStartAyat] = useState(1);
+  const [endAyat, setEndAyat] = useState(1);
   const [fullDuration, setFullDuration] = useState<CompletionDurationValue>(
     createDefaultDuration(),
   );
@@ -264,138 +172,92 @@ export default function QuranCompletionLoggingFlow({
     useState<CompletionDurationValue>(createDefaultDuration());
 
   const todayString = toDateString(new Date());
-
-  /** Keep the 7-day dashboard on the same cycle week as the date being logged. */
-  const selectedDateWeekNumber = useMemo(() => {
-    const frame = quranFrame?.frame;
-    if (!frame) return null;
-    return getQuranFrameWeekNumberForDate(frame, selectedDate);
-  }, [quranFrame?.frame, selectedDate]);
+  const dateWindow = getLoggingStateDateWindow(loggingState);
+  const { minSelectableDate, maxSelectableDate } = dateWindow;
 
   useEffect(() => {
-    if (selectedDateWeekNumber == null || !browseDispatch) return;
-    browseDispatch.setWeekNumber(selectedDateWeekNumber);
-  }, [browseDispatch, selectedDateWeekNumber]);
+    setSelectedDate((prev) =>
+      clampToLoggingWindow(prev, { minSelectableDate, maxSelectableDate }),
+    );
+  }, [minSelectableDate, maxSelectableDate]);
+
+  useSyncBrowseWeekToLoggingDate(loggingState, selectedDate);
 
   const steps = useMemo(
     () => buildCompletionSteps(committedCompletionType),
     [committedCompletionType],
   );
 
-  const partialJuzVerseCount = useMemo(() => {
-    const fromFrame = resolveApiJuzVerseCount({
-      juzNumber: partialJuz,
-      items: quranFrame?.frame?.items,
-    });
-    if (fromFrame > 0) return fromFrame;
-    return getJuzVerseCountFromMap(partialJuz);
-  }, [partialJuz, quranFrame?.frame?.items]);
-
-  const minPartialJuz = useMemo(
-    () =>
-      getCompletionMinPartialJuz(
-        committedCompletionType,
-        fullEndJuz,
-        resumeCursor,
-      ),
-    [committedCompletionType, fullEndJuz, resumeCursor],
+  const partialEntry = useMemo(
+    () => state?.juz.find((entry) => entry.juz === partialJuz) ?? null,
+    [partialJuz, state?.juz],
   );
+  const partialSlider = partialEntry?.slider ?? null;
 
-  const minAyatStart = useMemo(() => {
-    const lockedForJuz =
-      resumeCursor.openPartialMinAyatByJuz[partialJuz] ??
-      (resumeCursor.openPartialJuz != null &&
-      partialJuz === resumeCursor.openPartialJuz
-        ? resumeCursor.minStartAyat
-        : null);
-    if (lockedForJuz != null && lockedForJuz > 1) {
-      return lockedForJuz;
-    }
-    // Already-logged juz should not be selected; if they are, treat as locked.
-    if (resumeCursor.excludedJuz.includes(partialJuz)) {
-      return (partialJuzVerseCount > 0 ? partialJuzVerseCount : 9999) + 1;
-    }
-    if (lockedForJuz != null) return lockedForJuz;
-    return 1;
-  }, [partialJuz, partialJuzVerseCount, resumeCursor]);
+  /** "Both": the partial juz comes after the full range. */
+  const minPartialJuz =
+    committedCompletionType === "both"
+      ? Math.min(fullEndJuz + 1, MAX_JUZ)
+      : MIN_JUZ;
 
   useEffect(() => {
     setStepIndex((index) => Math.min(index, Math.max(steps.length - 1, 0)));
   }, [steps.length]);
 
-  // Seed / clamp steppers whenever exclusions advance (same as Juz).
-  // Fresh Khatm (empty exclusions after C1) reseeds to resume mins so a stale
-  // J30 does not stick on C2; otherwise only snap the current value off blocks.
+  // When the backend state changes (a log, a delete, another device), move any
+  // pick that is no longer offered to the backend's suggestion.
   useEffect(() => {
-    const fullExcluded = resumeCursor.fullExcludedJuz;
-    const partialExcluded = resumeCursor.excludedJuz;
-    const minFull = resumeCursor.minFullStartJuz;
-    const freshFullAttempt = fullExcluded.length === 0;
-    const freshPartialAttempt = partialExcluded.length === 0;
+    if (!state) return;
+    const offeredFull = new Set(state.availableFullJuz);
+    const offeredPartial = new Set(state.availablePartialJuz);
+    // No fallback juz of our own: with nothing offered the option is hidden.
+    const fullSeed =
+      state.suggested.fullStartJuz ?? state.availableFullJuz[0] ?? null;
+    const partialSeed =
+      state.suggested.partialJuz ?? state.availablePartialJuz[0] ?? null;
+    if (fullSeed != null) {
+      setFullStartJuz((prev) => (offeredFull.has(prev) ? prev : fullSeed));
+      setFullEndJuz((prev) => (offeredFull.has(prev) ? prev : fullSeed));
+    }
+    if (partialSeed != null) {
+      setPartialJuz((prev) => (offeredPartial.has(prev) ? prev : partialSeed));
+    }
+  }, [state]);
 
-    setFullStartJuz((prev) => {
-      const seed =
-        freshFullAttempt || fullExcluded.includes(prev) || prev < MIN_JUZ
-          ? minFull
-          : prev;
-      return snapJuzOffExcluded(seed, MIN_JUZ, MAX_JUZ, fullExcluded);
-    });
-    setFullEndJuz((prev) => {
-      const seed =
-        freshFullAttempt || fullExcluded.includes(prev) || prev < MIN_JUZ
-          ? minFull
-          : prev;
-      return snapJuzOffExcluded(seed, MIN_JUZ, MAX_JUZ, fullExcluded);
-    });
-    setPartialJuz((prev) => {
-      const seed =
-        freshPartialAttempt ||
-        partialExcluded.includes(prev) ||
-        prev < minPartialJuz
-          ? minPartialJuz
-          : prev;
-      return snapJuzOffExcluded(seed, minPartialJuz, MAX_JUZ, partialExcluded);
-    });
-  }, [
-    minPartialJuz,
-    resumeCursor.excludedJuz,
-    resumeCursor.fullExcludedJuz,
-    resumeCursor.minFullStartJuz,
-  ]);
-
+  // Keep the chosen logging type to one the backend lists allow.
   useEffect(() => {
-    const maxAyat =
-      partialJuzVerseCount > 0
-        ? partialJuzVerseCount
-        : Math.max(minAyatStart, 1);
-    const nextStart = Math.min(Math.max(minAyatStart, 1), maxAyat);
-    setStartAyat(nextStart);
-    setEndAyat(getDefaultEndAyat(nextStart, maxAyat));
-  }, [partialJuz, minAyatStart, partialJuzVerseCount]);
+    if (allowedTypes.length === 0 || allowedTypes.includes(completionType)) {
+      return;
+    }
+    setCompletionType(allowedTypes[0]);
+  }, [allowedTypes, completionType]);
 
   useEffect(() => {
     if (committedCompletionType !== "both") return;
-    if (partialJuz < minPartialJuz || resumeCursor.excludedJuz.includes(partialJuz)) {
-      setPartialJuz(
-        snapJuzOffExcluded(
-          minPartialJuz,
-          minPartialJuz,
-          MAX_JUZ,
-          resumeCursor.excludedJuz,
-        ),
-      );
+    if (partialJuz >= minPartialJuz && availablePartialJuz.includes(partialJuz)) {
+      return;
     }
-  }, [
-    committedCompletionType,
-    minPartialJuz,
-    partialJuz,
-    resumeCursor.excludedJuz,
-  ]);
+    const next = availablePartialJuz.find((juz) => juz >= minPartialJuz);
+    if (next != null) setPartialJuz(next);
+  }, [availablePartialJuz, committedCompletionType, minPartialJuz, partialJuz]);
+
+  // The ayah handles open where the backend says: start locked at the next
+  // ayah, end one ayah after it (smallest range); the user drags it from there.
+  useEffect(() => {
+    if (!partialSlider || partialSlider.startAyah == null) return;
+    setStartAyat(partialSlider.startAyah);
+    setEndAyat(initialEndAyah(partialSlider));
+  }, [partialSlider]);
 
   const resetFlow = useCallback(() => {
     setFlowMode("collapsed");
     setStepIndex(0);
-    setSelectedDate(toDateString(new Date()));
+    setSelectedDate(
+      clampToLoggingWindow(toDateString(new Date()), {
+        minSelectableDate,
+        maxSelectableDate,
+      }),
+    );
     const now = getCurrentStartTimeParts();
     setStartHour(now.hour);
     setStartMinute(now.minute);
@@ -403,31 +265,26 @@ export default function QuranCompletionLoggingFlow({
     setIsPeriodDropdownOpen(false);
     setCompletionType("full");
     setCommittedCompletionType("full");
-    const nextFull = snapJuzOffExcluded(
-      MIN_JUZ,
-      MIN_JUZ,
-      MAX_JUZ,
-      resumeCursor.fullExcludedJuz,
-    );
-    const nextPartial = snapJuzOffExcluded(
-      MIN_JUZ,
-      MIN_JUZ,
-      MAX_JUZ,
-      resumeCursor.excludedJuz,
-    );
-    setFullStartJuz(nextFull);
-    setFullEndJuz(nextFull);
-    setPartialJuz(nextPartial);
-    setStartAyat(resumeCursor.minStartAyat);
-    setEndAyat(
-      getDefaultEndAyat(
-        resumeCursor.minStartAyat,
-        partialJuzVerseCount || resumeCursor.minStartAyat,
-      ),
-    );
+    const fullSeed = suggested?.fullStartJuz ?? availableFullJuz[0];
+    if (fullSeed != null) {
+      setFullStartJuz(fullSeed);
+      setFullEndJuz(fullSeed);
+    }
+    const partialSeed = suggested?.partialJuz ?? availablePartialJuz[0];
+    if (partialSeed != null) setPartialJuz(partialSeed);
     setFullDuration(createDefaultDuration());
     setPartialDuration(createDefaultDuration());
-  }, [partialJuzVerseCount, resumeCursor, setFlowMode]);
+    idempotency.clear();
+  }, [
+    availableFullJuz,
+    availablePartialJuz,
+    idempotency,
+    maxSelectableDate,
+    minSelectableDate,
+    setFlowMode,
+    suggested?.fullStartJuz,
+    suggested?.partialJuz,
+  ]);
 
   const currentStep = steps[stepIndex];
   const isLastStep = stepIndex === steps.length - 1;
@@ -440,37 +297,19 @@ export default function QuranCompletionLoggingFlow({
         case "startTime":
           return isValidStartTime(startHour, startMinute, startPeriod);
         case "completionType":
-          return isValidCompletionType(completionType);
-        case "fullJuzRange":
-          // Same as Juz: any range in 1–30 that does not include excluded juz.
           return (
-            isValidCompletionFullJuzRange(
-              fullStartJuz,
-              fullEndJuz,
-              MIN_JUZ,
-              resumeCursor.fullExcludedJuz,
-            ) &&
-            !resumeCursor.fullExcludedJuz.some(
-              (juz) => juz >= fullStartJuz && juz <= fullEndJuz,
-            )
+            isValidCompletionType(completionType) &&
+            allowedTypes.includes(completionType)
           );
+        case "fullJuzRange":
+          return isJuzRangeOffered(fullStartJuz, fullEndJuz, availableFullJuz);
         case "partialJuz":
           return (
-            isValidJuzRange(partialJuz, partialJuz) &&
             partialJuz >= minPartialJuz &&
-            partialJuz <= MAX_JUZ &&
-            !resumeCursor.excludedJuz.includes(partialJuz)
+            availablePartialJuz.includes(partialJuz)
           );
         case "ayatRange":
-          return isValidAyatRange(
-            partialJuz,
-            startAyat,
-            endAyat,
-            minAyatStart,
-            partialJuzVerseCount > 0
-              ? partialJuzVerseCount
-              : Math.max(endAyat, minAyatStart, 1),
-          );
+          return isAyahRangeAllowed(partialSlider, startAyat, endAyat);
         case "timeSpentFull":
           return isValidTimeSpent(fullDuration.hours, fullDuration.minutes);
         case "timeSpentPartial":
@@ -483,21 +322,20 @@ export default function QuranCompletionLoggingFlow({
       }
     },
     [
+      allowedTypes,
+      availableFullJuz,
+      availablePartialJuz,
       completionType,
       endAyat,
       fullDuration.hours,
       fullDuration.minutes,
       fullEndJuz,
       fullStartJuz,
-      minAyatStart,
       minPartialJuz,
       partialDuration.hours,
       partialDuration.minutes,
       partialJuz,
-      partialJuzVerseCount,
-      resumeCursor.excludedJuz,
-      resumeCursor.fullExcludedJuz,
-      resumeCursor.minFullStartJuz,
+      partialSlider,
       selectedDate,
       startAyat,
       startHour,
@@ -515,10 +353,12 @@ export default function QuranCompletionLoggingFlow({
   if (hideCollapsedSummary && !embedded && flowMode === "collapsed")
     return null;
 
-  const { config } = flowDefinition;
-  const currentCompletion = config.currentCompletion;
-
-  if (currentCompletion === null) return null;
+  // Nothing to log: no state yet, goal complete, cycle over or goal off.
+  if (!loggingState?.canLog || !state || state.currentCompletion == null) {
+    return null;
+  }
+  const currentCompletion = state.currentCompletion;
+  const completionLabel = state.currentCompletionLabel;
 
   const dateLabel = formatProgressLoggingDateLabel(
     selectedDate,
@@ -530,7 +370,12 @@ export default function QuranCompletionLoggingFlow({
     const next = moment(selectedDate, "YYYY-MM-DD")
       .add(direction, "days")
       .format("YYYY-MM-DD");
-    if (direction === 1 && next > todayString) return;
+    if (minSelectableDate && direction === -1 && next < minSelectableDate) {
+      return;
+    }
+    if (maxSelectableDate && direction === 1 && next > maxSelectableDate) {
+      return;
+    }
     setSelectedDate(next);
   };
 
@@ -585,19 +430,15 @@ export default function QuranCompletionLoggingFlow({
       fullJuzRange:
         committedCompletionType === "partial"
           ? null
-          : {
-              startJuz: clampJuz(fullStartJuz),
-              endJuz: clampJuz(fullEndJuz),
-            },
-      partialJuz:
-        committedCompletionType === "full" ? null : clampJuz(partialJuz),
+          : { startJuz: fullStartJuz, endJuz: fullEndJuz },
+      partialJuz: committedCompletionType === "full" ? null : partialJuz,
       ayatRange:
         committedCompletionType === "full" ? null : { startAyat, endAyat },
       fullTimeSpentMinutes:
         committedCompletionType === "partial" ? null : fullMinutes,
       partialTimeSpentMinutes:
         committedCompletionType === "full" ? null : partialMinutes,
-      targetCompletions: config.targetCompletions,
+      targetCompletions: state.targetCompletions,
     };
 
     const run = async () => {
@@ -611,15 +452,15 @@ export default function QuranCompletionLoggingFlow({
         committedCompletionType === "full" ||
         committedCompletionType === "both"
       ) {
-        payload.fromItemNumber = clampJuz(fullStartJuz);
-        payload.toItemNumber = clampJuz(fullEndJuz);
+        payload.fromItemNumber = fullStartJuz;
+        payload.toItemNumber = fullEndJuz;
       }
 
       if (
         committedCompletionType === "partial" ||
         committedCompletionType === "both"
       ) {
-        payload.itemNumber = clampJuz(partialJuz);
+        payload.itemNumber = partialJuz;
         payload.fromAyah = startAyat;
         payload.toAyah = endAyat;
       }
@@ -636,17 +477,15 @@ export default function QuranCompletionLoggingFlow({
       }
 
       try {
-        // Optimistic hide until frame refetch finishes (then locals are cleared).
-        appendCompletionLog(buildCompletionLogRecordFromEntry(entry));
-        setLocalLogTick((tick) => tick + 1);
-        await logRecitationCompletion(payload);
+        await logRecitationCompletion({
+          ...payload,
+          idempotencyKey: idempotency.keyFor(payload),
+        });
         await quranFrame?.refetch();
         onLogComplete?.(entry);
         resetFlow();
       } catch {
-        clearCompletionLogs();
-        setLocalLogTick((tick) => tick + 1);
-        // Mutation onError already shows toast.
+        // Mutation onError shows the backend message and re-reads the state.
       }
     };
 
@@ -668,9 +507,12 @@ export default function QuranCompletionLoggingFlow({
       case "completionType":
         return {
           icon: <QuranImageIcon color={Colors.light.white} size={ms(24)} />,
-          label: t("progressLogging.completionTypeSelectTitle", {
-            completion: formatNumber(currentCompletion),
-          }),
+          // One-completion goals have no "C1" label: use the By Juz wording.
+          label: completionLabel
+            ? t("progressLogging.completionTypeSelectTitle", {
+                completion: completionLabel,
+              })
+            : t("progressLogging.completionTypeTitle"),
         };
       case "fullJuzRange":
         return {
@@ -714,6 +556,8 @@ export default function QuranCompletionLoggingFlow({
             dateLabel={dateLabel}
             selectedDate={selectedDate}
             todayString={todayString}
+            minSelectableDate={minSelectableDate}
+            maxSelectableDate={maxSelectableDate}
             onShiftDate={shiftDate}
             styles={styles}
           />
@@ -735,6 +579,7 @@ export default function QuranCompletionLoggingFlow({
       case "completionType":
         return (
           <CompletionTypeStep
+            enabledOptions={allowedTypes}
             selectedType={completionType}
             onSelectType={setCompletionType}
             styles={styles}
@@ -748,11 +593,10 @@ export default function QuranCompletionLoggingFlow({
             onChangeStartJuz={setFullStartJuz}
             onChangeEndJuz={setFullEndJuz}
             styles={styles}
-            // Same as Juz: full goal span; already-logged juz are skipped.
             minJuz={MIN_JUZ}
             maxJuz={MAX_JUZ}
-            // Fully logged + open partals — cannot re-select as Full.
-            excludedJuz={resumeCursor.fullExcludedJuz}
+            // Juz the backend does not offer for Full are skipped.
+            excludedJuz={fullExcludedJuz}
           />
         );
       case "partialJuz":
@@ -763,8 +607,8 @@ export default function QuranCompletionLoggingFlow({
                 value={partialJuz}
                 min={minPartialJuz}
                 max={MAX_JUZ}
-                // Fully logged only — open partals stay selectable to continue.
-                excluded={resumeCursor.excludedJuz}
+                // Juz the backend does not offer for Partial are skipped.
+                excluded={partialExcludedJuz}
                 onChange={setPartialJuz}
                 styles={styles}
               />
@@ -785,27 +629,28 @@ export default function QuranCompletionLoggingFlow({
                 opacity: 0.6,
               }}
             >
-              {(() => {
-                const meta = getJuzVerseMetadata(partialJuz);
-                return `${meta.rangeLabel} (${formatNumber(meta.totalVerses)} ${t(
-                  "progressLogging.versesCountLabel",
-                )})`;
-              })()}
+              {partialEntry
+                ? `${partialEntry.subtitle || partialEntry.name} (${formatNumber(
+                    partialEntry.totalAyahs,
+                  )} ${t("progressLogging.versesCountLabel")})`
+                : ""}
             </Text>
           </View>
         );
       case "ayatRange":
         return (
           <QuranAyatRangeSlider
-            juz={partialJuz}
             startAyat={startAyat}
             endAyat={endAyat}
-            minStartAyat={minAyatStart}
+            minStartAyat={partialSlider?.startAyah ?? 1}
             freezeStartHandle
-            verseCount={
-              partialJuzVerseCount > 0
-                ? partialJuzVerseCount
-                : Math.max(endAyat, minAyatStart, 1)
+            verseCount={partialSlider?.totalAyahs ?? 1}
+            formatVerseLabel={(position) =>
+              formatSegmentVerseLabel(
+                partialEntry?.segments,
+                position,
+                formatNumber,
+              )
             }
             onChangeStartAyat={setStartAyat}
             onChangeEndAyat={setEndAyat}
@@ -909,7 +754,7 @@ export default function QuranCompletionLoggingFlow({
             <View style={styles.summaryTextBlock}>
               <Text style={styles.summaryTitle}>
                 {t("progressLogging.completionGoalTitle", {
-                  target: formatNumber(config.targetCompletions),
+                  target: formatNumber(state.targetCompletions),
                   current: formatNumber(currentCompletion),
                   defaultValue: goalData.title,
                 })}
@@ -919,7 +764,7 @@ export default function QuranCompletionLoggingFlow({
                   ({t("progressLogging.total")}{" "}
                 </Text>
                 <Text style={styles.summarySubtextBold}>
-                  {formatNumber(config.targetCompletions)}{" "}
+                  {formatNumber(state.targetCompletions)}{" "}
                 </Text>
                 <Text style={styles.summarySubtextRegular}>
                   {t("progressLogging.unitCompletions")})

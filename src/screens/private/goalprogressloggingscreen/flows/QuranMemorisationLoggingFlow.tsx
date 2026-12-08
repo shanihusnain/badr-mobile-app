@@ -1,21 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import moment from "moment-hijri";
 import { Colors } from "@/constants/theme";
+import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { useLogQuranMemorisationSurahGoal } from "@/src/api/mutations/useLogQuranMemorisationSurahGoal";
 import { GoalData } from "../../home/components/goalsData";
 import { DateStep } from "../components/DateStep";
+import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
 import {
-  formatProgressLoggingDateLabel,
-  getQuranLoggingSelectableDateBounds,
-} from "../progressLoggingConfig";
-import { DurationStep, StartTimeStep, getCurrentStartTimeParts } from "../components/TimePickerSteps";
+  DurationStep,
+  StartTimeStep,
+  getCurrentStartTimeParts,
+} from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
-import { MemorisationAyahCountStep } from "../components/MemorisationAyahCountStep";
-import { getDefaultEndAyat } from "../components/QuranAyatRangeSlider";
+import { QuranAyatRangeSlider } from "../components/QuranAyatRangeSlider";
 import { MemorisationSurahSelectionStep } from "../components/MemorisationSurahSelectionStep";
 import { styles } from "../components/DailyProgressLogging.styles";
 import { QuranIconForSlider } from "@/assets/icons/QuranIconForSlider";
@@ -26,30 +27,21 @@ import {
 } from "@/assets/icons";
 import { getQuranMemorisationFlowDefinition } from "../loggingFlowRegistry";
 import {
-  getMemorizedAyahCount,
-  getSurahMemorisationProgressPercent,
-  isSurahFullyMemorized,
-} from "../quranMemorisationSurahData";
-import {
   buildMemorisationSteps,
-  getAyahsMemorizedFromRange,
-  getMemorisationTargetConfigForSurah,
-  getNextMemorisationAyah,
-  isValidMemorisationAyahRange,
-  toMemorisationTargetConfigFromGoal,
   type QuranMemorisationStepId,
 } from "../quranMemorisationTarget";
-import {
-  getSurahMemorisationGoals,
-  type MemorisationSurahFilterId,
-  type SurahMemorisationGoal,
-} from "../quranMemorisationSurahGoals";
-import { useOptionalMemorisationSurahContext } from "../memorisationSurahContext";
+import type { MemorisationSurahFilterId } from "../quranMemorisationSurahGoals";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
 import {
-  getQuranFrameCycleEnd,
-  getQuranFrameCycleStart,
-} from "@/src/utils/quranGoalFrameMap";
+  clampToLoggingWindow,
+  formatSegmentVerseLabel,
+  getLoggingStateDateWindow,
+  useQuranLogIdempotencyKey,
+} from "../quranLoggingState";
+import {
+  itemFromLogResponse,
+  useMemorisationLoggingState,
+} from "../useMemorisationLoggingState";
 import { isValidStartTime, isValidTimeSpent } from "../quranRecitationTarget";
 import type { QuranMemorisationLogEntry } from "../types";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
@@ -59,9 +51,8 @@ type FlowMode = "collapsed" | "active";
 
 type Props = {
   goalData: GoalData;
+  /** Item opened from its goal card (its id is the API itemNumber). */
   preselectedSurahId?: MemorisationSurahFilterId;
-  /** Prefer this when carousel/frame provides the active surah (API itemNumber ids). */
-  activeSurahGoal?: SurahMemorisationGoal | null;
   hideCollapsedSummary?: boolean;
   embedded?: boolean;
   suppressOverlay?: boolean;
@@ -72,10 +63,18 @@ type Props = {
 
 const toDateString = (date: Date) => moment(date).format("YYYY-MM-DD");
 
+function toItemNumber(id: string): number | null {
+  const value = Number(id);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/**
+ * Memorisation by Surah wizard. Items, progress and the ayah slider come
+ * only from `GET …/MEMORIZATION_SURAH/logging-state`.
+ */
 export default function QuranMemorisationLoggingFlow({
   goalData,
   preselectedSurahId = "all",
-  activeSurahGoal = null,
   hideCollapsedSummary = false,
   embedded = false,
   suppressOverlay = false,
@@ -84,66 +83,22 @@ export default function QuranMemorisationLoggingFlow({
   onLogComplete,
 }: Props) {
   const { t } = useTranslation();
-  const memorisationContext = useOptionalMemorisationSurahContext();
+  const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const { mutateAsync: logMemorisationSurah, isPending: isLogging } =
+  const { mutateAsync: logMemorisation, isPending: isLogging } =
     useLogQuranMemorisationSurahGoal();
+  const idempotency = useQuranLogIdempotencyKey();
   const flowDefinition = useMemo(
     () => getQuranMemorisationFlowDefinition(goalData.id),
     [goalData.id],
   );
 
-  const includeSurahSelection = preselectedSurahId === "all";
-  const goals = useMemo(
-    () => memorisationContext?.goals ?? getSurahMemorisationGoals(),
-    [memorisationContext?.goals],
+  const includeItemSelection = preselectedSurahId === "all";
+  const memorisation = useMemorisationLoggingState(
+    "MEMORIZATION_SURAH",
+    includeItemSelection ? null : toItemNumber(preselectedSurahId),
   );
-  const incompleteGoals = useMemo(
-    () => goals.filter((goal) => !goal.completed),
-    [goals],
-  );
-
-  const initialSurahId =
-    preselectedSurahId !== "all"
-      ? preselectedSurahId
-      : (incompleteGoals[0]?.id ?? "");
-
-  const [selectedSurahId, setSelectedSurahId] = useState(initialSurahId);
-  const config = useMemo(() => {
-    const fromActive =
-      activeSurahGoal && activeSurahGoal.id === selectedSurahId
-        ? toMemorisationTargetConfigFromGoal(activeSurahGoal)
-        : null;
-    if (fromActive) return fromActive;
-
-    const fromList = goals.find((goal) => goal.id === selectedSurahId);
-    if (fromList) return toMemorisationTargetConfigFromGoal(fromList);
-
-    return getMemorisationTargetConfigForSurah(
-      selectedSurahId,
-      activeSurahGoal,
-    );
-  }, [activeSurahGoal, goals, selectedSurahId]);
-
-  const surahId = config?.surahId ?? "";
-  const totalAyahs = config?.totalAyahs ?? 0;
-  const memorizedAyahs = Math.max(
-    config?.memorizedAyahs ?? 0,
-    surahId ? getMemorizedAyahCount(surahId) : 0,
-  );
-  const remainingAyahs = Math.max(0, totalAyahs - memorizedAyahs);
-  const minStartAyah = getNextMemorisationAyah(surahId, memorizedAyahs);
-  const itemNumber = useMemo(() => {
-    const fromActive =
-      activeSurahGoal?.id === selectedSurahId
-        ? activeSurahGoal.itemNumber
-        : undefined;
-    const fromList = goals.find(
-      (goal) => goal.id === selectedSurahId,
-    )?.itemNumber;
-    const fromId = Number(surahId);
-    return fromActive ?? fromList ?? (Number.isFinite(fromId) ? fromId : NaN);
-  }, [activeSurahGoal, goals, selectedSurahId, surahId]);
+  const { loggingState, item, slider, startAyah, endAyah } = memorisation;
 
   const [internalFlowMode, setInternalFlowMode] =
     useState<FlowMode>("collapsed");
@@ -168,117 +123,64 @@ export default function QuranMemorisationLoggingFlow({
     initialStartTime.period,
   );
   const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
-  const [startAyah, setStartAyah] = useState(minStartAyah);
-  const [endAyah, setEndAyah] = useState(() =>
-    getDefaultEndAyat(minStartAyah, totalAyahs || minStartAyah),
-  );
   const [durationHours, setDurationHours] = useState("0");
   const [durationMinutes, setDurationMinutes] = useState("0");
 
   const todayString = toDateString(new Date());
-  const cycleStart = quranFrame?.frame
-    ? getQuranFrameCycleStart(quranFrame.frame) || undefined
-    : undefined;
-  const cycleEnd = quranFrame?.frame
-    ? getQuranFrameCycleEnd(quranFrame.frame) || undefined
-    : undefined;
   const { minSelectableDate, maxSelectableDate } =
-    getQuranLoggingSelectableDateBounds(cycleStart, cycleEnd, todayString);
+    getLoggingStateDateWindow(loggingState);
 
   useEffect(() => {
-    setSelectedDate((prev) => {
-      if (minSelectableDate && prev < minSelectableDate) return minSelectableDate;
-      if (prev > maxSelectableDate) return maxSelectableDate;
-      return prev;
-    });
+    setSelectedDate((prev) =>
+      clampToLoggingWindow(prev, { minSelectableDate, maxSelectableDate }),
+    );
   }, [minSelectableDate, maxSelectableDate]);
 
   const steps = useMemo(
-    () => buildMemorisationSteps(includeSurahSelection),
-    [includeSurahSelection],
+    () => buildMemorisationSteps(includeItemSelection),
+    [includeItemSelection],
   );
   const currentStep = steps[stepIndex];
   const isLastStep = stepIndex === steps.length - 1;
 
-  useEffect(() => {
-    if (preselectedSurahId !== "all") {
-      setSelectedSurahId(preselectedSurahId);
-      return;
-    }
-    if (!incompleteGoals.some((goal) => goal.id === selectedSurahId)) {
-      setSelectedSurahId(incompleteGoals[0]?.id ?? "");
-    }
-  }, [incompleteGoals, preselectedSurahId, selectedSurahId]);
-
-  useEffect(() => {
-    const nextStartAyah = getNextMemorisationAyah(surahId, memorizedAyahs);
-    const nextEndAyah = getDefaultEndAyat(
-      nextStartAyah,
-      totalAyahs || nextStartAyah,
-    );
-    setStartAyah(nextStartAyah);
-    setEndAyah(nextEndAyah);
-  }, [memorizedAyahs, surahId, totalAyahs]);
-
   const resetFlow = useCallback(() => {
     setFlowMode("collapsed");
     setStepIndex(0);
-    const bounds = getQuranLoggingSelectableDateBounds(
-      quranFrame?.frame
-        ? getQuranFrameCycleStart(quranFrame.frame) || undefined
-        : undefined,
-      quranFrame?.frame
-        ? getQuranFrameCycleEnd(quranFrame.frame) || undefined
-        : undefined,
-      toDateString(new Date()),
+    setSelectedDate(
+      clampToLoggingWindow(toDateString(new Date()), {
+        minSelectableDate,
+        maxSelectableDate,
+      }),
     );
-    setSelectedDate(bounds.maxSelectableDate);
     const now = getCurrentStartTimeParts();
     setStartHour(now.hour);
     setStartMinute(now.minute);
     setStartPeriod(now.period);
     setIsPeriodDropdownOpen(false);
-    const nextStartAyah = getNextMemorisationAyah(
-      preselectedSurahId !== "all" ? preselectedSurahId : selectedSurahId,
-      memorizedAyahs,
-    );
-    const nextEndAyah = getDefaultEndAyat(
-      nextStartAyah,
-      totalAyahs || nextStartAyah,
-    );
-    setStartAyah(nextStartAyah);
-    setEndAyah(nextEndAyah);
     setDurationHours("0");
     setDurationMinutes("0");
-    if (preselectedSurahId !== "all") {
-      setSelectedSurahId(preselectedSurahId);
-    } else {
-      setSelectedSurahId(incompleteGoals[0]?.id ?? "");
-    }
+    memorisation.resetSelection();
+    memorisation.resetAyahs();
+    idempotency.clear();
   }, [
-    incompleteGoals,
-    memorizedAyahs,
-    preselectedSurahId,
-    quranFrame?.frame,
-    selectedSurahId,
+    idempotency,
+    maxSelectableDate,
+    memorisation,
+    minSelectableDate,
     setFlowMode,
-    totalAyahs,
   ]);
 
   const isStepValid = useCallback(
     (step: QuranMemorisationStepId) => {
       switch (step) {
         case "surah":
-          return Boolean(selectedSurahId) && remainingAyahs > 0;
+          return item != null && !item.isComplete;
         case "date":
           return Boolean(selectedDate);
         case "startTime":
           return isValidStartTime(startHour, startMinute, startPeriod);
         case "ayahCount":
-          return isValidMemorisationAyahRange(surahId, startAyah, endAyah, {
-            totalAyahs,
-            memorizedAyahs,
-          });
+          return memorisation.isAyahRangeValid;
         case "timeSpent":
           return isValidTimeSpent(durationHours, durationMinutes);
         default:
@@ -288,26 +190,23 @@ export default function QuranMemorisationLoggingFlow({
     [
       durationHours,
       durationMinutes,
-      endAyah,
-      memorizedAyahs,
-      remainingAyahs,
+      item,
+      memorisation.isAyahRangeValid,
       selectedDate,
-      selectedSurahId,
-      startAyah,
       startHour,
       startMinute,
       startPeriod,
-      surahId,
-      totalAyahs,
     ],
   );
 
   const canGoForward = !isLastStep && isStepValid(currentStep) && !isLogging;
 
-  if (!flowDefinition || !config) return null;
+  if (!flowDefinition) return null;
   if (embedded && flowMode !== "active") return null;
   if (hideCollapsedSummary && !embedded && flowMode === "collapsed")
     return null;
+  // Nothing to log: no state yet, every item memorised, cycle over or goal off.
+  if (!memorisation.canLog) return null;
 
   const dateLabel = formatProgressLoggingDateLabel(
     selectedDate,
@@ -322,7 +221,8 @@ export default function QuranMemorisationLoggingFlow({
       .format("YYYY-MM-DD");
     if (minSelectableDate && direction === -1 && next < minSelectableDate)
       return;
-    if (direction === 1 && next > maxSelectableDate) return;
+    if (maxSelectableDate && direction === 1 && next > maxSelectableDate)
+      return;
     setSelectedDate(next);
   };
 
@@ -355,60 +255,62 @@ export default function QuranMemorisationLoggingFlow({
   const handleConfirm = () => {
     if (isLogging) return;
     if (!isLastStep) return;
-
     if (!steps.every((step) => isStepValid(step))) return;
-    if (!Number.isFinite(itemNumber) || itemNumber < 1) return;
+    if (!item) return;
 
     const run = async () => {
-      const ayahsMemorizedToday = getAyahsMemorizedFromRange(
-        startAyah,
-        endAyah,
-      );
       const hours = Number.parseInt(durationHours || "0", 10) || 0;
       const minutes = Number.parseInt(durationMinutes || "0", 10) || 0;
       const durationTotalMinutes = hours * 60 + minutes;
       if (durationTotalMinutes < 1) return;
 
       const startTime = `${startHour}:${startMinute} ${startPeriod}`;
-      const sessionStartTime = formatSessionStartTimeForApi();
+      const payload = {
+        quranGoalType: "MEMORIZATION_SURAH",
+        date: selectedDate,
+        sessionStartTime: formatSessionStartTimeForApi(),
+        durationMinutes: durationTotalMinutes,
+        itemType: "SURAH" as const,
+        itemNumber: item.itemNumber,
+        fromAyah: startAyah,
+        toAyah: endAyah,
+      };
 
       try {
-        await logMemorisationSurah({
-          quranGoalType: "MEMORIZATION_SURAH",
-          date: selectedDate,
-          sessionStartTime,
-          durationMinutes: durationTotalMinutes,
-          itemType: "SURAH",
-          itemNumber,
-          fromAyah: startAyah,
-          toAyah: endAyah,
+        const response = await logMemorisation({
+          ...payload,
+          idempotencyKey: idempotency.keyFor(payload),
         });
         await quranFrame?.refetch();
-        memorisationContext?.bumpRefresh();
 
+        // Progress after this log, as the backend returned it.
+        const fresh = itemFromLogResponse(response, item.itemNumber) ?? item;
         onLogComplete?.({
           type: "quran-memorisation",
           goalType: "memorization",
           trackingType: "surah",
           goalId: flowDefinition.goalId,
-          surahId,
-          surahName: config.surahName,
-          totalAyahs,
+          surahId: String(item.itemNumber),
+          surahName: item.name,
+          totalAyahs: fresh.totalAyahs,
           date: selectedDate,
           startTime,
           startAyah,
           endAyah,
-          ayahsMemorizedToday,
+          ayahsMemorizedToday: endAyah - startAyah + 1,
           hours,
           minutes,
           durationLabel: `${hours}h ${minutes}m`,
-          memorizedAyahs: memorizedAyahs + ayahsMemorizedToday,
-          progressPercentage: getSurahMemorisationProgressPercent(surahId),
-          completed: isSurahFullyMemorized(surahId),
+          memorizedAyahs: fresh.memorizedAyahs,
+          progressPercentage:
+            fresh.totalAyahs > 0
+              ? Math.round((fresh.memorizedAyahs / fresh.totalAyahs) * 100)
+              : 0,
+          completed: fresh.isComplete,
         });
         resetFlow();
       } catch {
-        // Mutation onError already shows toast.
+        // Mutation onError shows the backend message and re-reads the state.
       }
     };
 
@@ -458,9 +360,9 @@ export default function QuranMemorisationLoggingFlow({
       case "surah":
         return (
           <MemorisationSurahSelectionStep
-            goals={goals}
-            selectedSurahId={selectedSurahId}
-            onSelectSurah={setSelectedSurahId}
+            items={memorisation.items}
+            selectedItemNumber={memorisation.selectedItemNumber}
+            onSelectItem={memorisation.setSelectedItemNumber}
             styles={styles}
           />
         );
@@ -490,27 +392,23 @@ export default function QuranMemorisationLoggingFlow({
             styles={styles}
           />
         );
-      case "ayahCount": {
-        const activeGoal =
-          activeSurahGoal?.id === selectedSurahId
-            ? activeSurahGoal
-            : goals.find((goal) => goal.id === selectedSurahId);
+      case "ayahCount":
         return (
-          <MemorisationAyahCountStep
-            surahName={config.surahName}
-            surahId={surahId}
-            totalAyahs={totalAyahs}
-            title={activeGoal?.surahName}
-            subtitle={activeGoal?.subtitle}
-            minStartAyah={minStartAyah}
-            startAyah={startAyah}
-            endAyah={endAyah}
-            onChangeStartAyah={setStartAyah}
-            onChangeEndAyah={setEndAyah}
+          <QuranAyatRangeSlider
+            startAyat={startAyah}
+            endAyat={endAyah}
+            minStartAyat={slider?.startAyah ?? 1}
+            freezeStartHandle
+            verseCount={slider?.totalAyahs ?? 1}
+            formatVerseLabel={(position) =>
+              formatSegmentVerseLabel(item?.segments, position, formatNumber)
+            }
+            onChangeStartAyat={memorisation.setStartAyah}
+            onChangeEndAyat={memorisation.setEndAyah}
+            chipVariant="surah"
             styles={styles}
           />
         );
-      }
       case "timeSpent":
         return (
           <DurationStep
@@ -544,7 +442,7 @@ export default function QuranMemorisationLoggingFlow({
           steps.every((step) => isStepValid(step))
         }
         isConfirmLoading={isLogging}
-                styles={styles}
+        styles={styles}
         style={styles.inPlaceFlowCard}
         contentStyle={isAyahRangeStep ? styles.flowContentAyahRange : undefined}
         headerStyle={isAyahRangeStep ? styles.flowHeaderAyahRange : undefined}

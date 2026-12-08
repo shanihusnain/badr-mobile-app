@@ -3,6 +3,10 @@ import axios from "axios";
 import { api } from "..";
 import { showToast } from "@/src/config/toastConfig";
 import { resolveQuranType } from "@/src/utils/quranGoalMap";
+import {
+  invalidateQuranLoggingState,
+  quranLogRequestConfig,
+} from "../quranLogRequest";
 
 /**
  * RECITATION_COMPLETION log body — shape is implied by which fields are sent
@@ -12,6 +16,8 @@ import { resolveQuranType } from "@/src/utils/quranGoalMap";
  *   Both     all five
  */
 export type LogQuranRecitationCompletionPayload = {
+  /** Same key on a retry of the same save → the backend replays, never saves twice. */
+  idempotencyKey?: string;
   quranGoalType?: string;
   date: string;
   /** 24h HH:mm — optional. */
@@ -27,6 +33,7 @@ export type LogQuranRecitationCompletionPayload = {
 };
 
 export const logQuranRecitationCompletion = async ({
+  idempotencyKey,
   quranGoalType = "RECITATION_COMPLETION",
   date,
   sessionStartTime,
@@ -68,6 +75,7 @@ export const logQuranRecitationCompletion = async ({
   const response = await api.post(
     `api/goal-cycles/current/quran-goals/${type}/log`,
     body,
+    quranLogRequestConfig(idempotencyKey)
   );
   return response.data;
 };
@@ -90,10 +98,13 @@ export const useLogQuranRecitationCompletionGoal = () => {
   return useMutation({
     mutationFn: logQuranRecitationCompletion,
     onSuccess: () => {
+      void invalidateQuranLoggingState(queryClient);
       invalidate();
       showToast("success", "Quran activity logged successfully");
     },
     onError: (error) => {
+      // A refused log (409) returns the fresh state; re-read it either way.
+      void invalidateQuranLoggingState(queryClient);
       if (axios.isAxiosError(error)) {
         const data = error.response?.data as
           | { message?: string | string[] }

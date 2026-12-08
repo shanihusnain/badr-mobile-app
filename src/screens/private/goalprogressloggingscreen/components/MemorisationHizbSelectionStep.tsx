@@ -4,37 +4,38 @@ import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
-import type { HizbMemorisationGoal } from "../quranMemorisationHizbGoals";
+import type { QuranMemorisationLoggingItem } from "@/src/api/queries/useGetQuranLoggingState";
 import { ms } from "@/src/utils/responsive";
 
 type Props = {
-  goals: HizbMemorisationGoal[];
-  selectedHizbId: string;
-  onSelectHizb: (hizbId: string) => void;
+  /** Items from the backend logging state; finished ones are hidden. */
+  items: QuranMemorisationLoggingItem[];
+  selectedItemNumber: number | null;
+  onSelectItem: (itemNumber: number) => void;
   styles: any;
 };
 
 export function MemorisationHizbSelectionStep({
-  goals,
-  selectedHizbId,
-  onSelectHizb,
+  items,
+  selectedItemNumber,
+  onSelectItem,
   styles,
 }: Props) {
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
-  const availableGoals = goals.filter((goal) => !goal.completed);
+  const availableItems = items.filter((item) => !item.isComplete);
 
   return (
     <View style={{ gap: ms(10) }}>
       <Text style={styles.recitationMaxLabel}>
         {t("progressLogging.memorisationSelectHizb")}
       </Text>
-      {availableGoals.map((goal) => {
-        const isSelected = selectedHizbId === goal.id;
+      {availableItems.map((item) => {
+        const isSelected = selectedItemNumber === item.itemNumber;
         return (
           <TouchableOpacity
-            key={goal.id}
-            onPress={() => onSelectHizb(goal.id)}
+            key={item.itemNumber}
+            onPress={() => onSelectItem(item.itemNumber)}
             activeOpacity={0.8}
             style={{
               flexDirection: "row",
@@ -52,15 +53,15 @@ export function MemorisationHizbSelectionStep({
           >
             <View style={{ flex: 1, gap: ms(4) }}>
               <Text style={{ color: Colors.light.white, fontSize: ms(15) }}>
-                {goal.hizbName}
+                {item.name}
               </Text>
               <Text style={{ color: Colors.light.grey, fontSize: ms(12) }}>
-                {goal.rangeLabel}
+                {item.subtitle}
               </Text>
               <Text style={{ color: Colors.light.grey, fontSize: ms(12) }}>
                 {t("progressLogging.memorisationProgressLabel", {
-                  memorized: formatNumber(goal.memorizedAyahs),
-                  total: formatNumber(goal.totalAyahs),
+                  memorized: formatNumber(item.memorizedAyahs),
+                  total: formatNumber(item.totalAyahs),
                 })}
               </Text>
             </View>
