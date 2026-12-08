@@ -90,19 +90,18 @@ export const useDeleteQuranHoursLog = () => {
         queryKey: ["quran-goal-frame", type],
       });
       queryClient.invalidateQueries({ queryKey: ["quran-goal-achievements"] });
-      queryClient.invalidateQueries({ queryKey: ["quran-goal-insights", type] });
+      queryClient.invalidateQueries({
+        queryKey: ["quran-goal-insights", type],
+      });
       queryClient.invalidateQueries({ queryKey: ["all-quran-goals"] });
       queryClient.invalidateQueries({ queryKey: ["goal-cycle-categories"] });
       queryClient.invalidateQueries({
         queryKey: ["goal-cycle-category-goals"],
       });
-      showToast("success", "Session deleted");
+      showToast("success", "Quran log deleted");
     },
     onError: (error) => {
-      showToast(
-        "error",
-        getApiErrorMessage(error, "Failed to delete session"),
-      );
+      showToast("error", getApiErrorMessage(error, "Failed to delete session"));
     },
   });
 };

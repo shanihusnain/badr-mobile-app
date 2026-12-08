@@ -96,6 +96,7 @@ import { CheckCircleOutlineIcon } from "./CheckCircleOutlineIcon";
 import { PlusAddIcon } from "./PlusAddIcon";
 import { CloseMicroIcon } from "./CloseMicroIcon";
 import { CrossIcon } from "./CrossIcon";
+import { CtaChevronRightIcon } from "./CtaChevronRightIcon";
 import { CheckBox } from "./CheckBox";
 import { CrossBox } from "./CrossBox";
 import { ChangePasswordIcon } from "./ChangePasswordIcon";
@@ -412,6 +413,7 @@ export {
   PlusAddIcon,
   CloseMicroIcon,
   CrossIcon,
+  CtaChevronRightIcon,
   ExerciseIcon,
   HelpingIcon,
   CheckBox,

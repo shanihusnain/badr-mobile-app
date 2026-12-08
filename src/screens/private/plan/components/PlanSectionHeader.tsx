@@ -2,6 +2,7 @@ import { Colors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 import { planStyles as styles } from "../styles";
+import { ms } from "@/src/utils/responsive";
 
 type PlanSectionHeaderProps = {
   title: string;
@@ -20,7 +21,7 @@ export function PlanSectionHeader({
       {actionLabel ? (
         <Pressable style={styles.sectionHeaderActionRow} onPress={onActionPress}>
           <Text style={styles.sectionHeaderTitle}>{actionLabel}</Text>
-          <Feather name="chevron-right" size={18} color={Colors.light.white} />
+          <Feather name="chevron-right" size={ms(18)} color={Colors.light.white} />
         </Pressable>
       ) : null}
     </View>

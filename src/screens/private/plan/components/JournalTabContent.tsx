@@ -14,6 +14,7 @@ import { JournalHabitCard } from "./JournalHabitCard";
 import { PlanNotificationsCard } from "./PlanNotificationsCard";
 import { planStyles as styles } from "../styles";
 import { router } from "expo-router";
+import { ms } from "@/src/utils/responsive";
 
 const JOURNAL_BANNER_TEXT =
   "Gain insights from your daily journal entries to track your progress and celebrate your consistency. You can use these reflections to guide your growth.";
@@ -40,13 +41,18 @@ type JournalTabContentProps = {
   journalInsights?: JournalInsightsData | null;
 };
 
-/** Backend: customized when categories exist and customizeJournalCard is null. */
-function resolveIsJournalCustomized(
+/**
+ * Which Journal view to show — decided by the backend alone:
+ * `customizeJournalCard` present → not customized yet ("BEFORE" frame);
+ * null → customized ("AFTER" frame). No payload yet → nothing.
+ */
+type JournalTabView = "customize" | "customized" | null;
+
+function resolveJournalTabView(
   insights: JournalInsightsData | null | undefined,
-): boolean {
-  if (!insights) return false;
-  if (insights.customizeJournalCard != null) return false;
-  return (insights.categories?.length ?? 0) > 0;
+): JournalTabView {
+  if (!insights) return null;
+  return insights.customizeJournalCard != null ? "customize" : "customized";
 }
 
 export function JournalTabContent({
@@ -66,15 +72,14 @@ export function JournalTabContent({
   journalInsights = null,
 }: JournalTabContentProps) {
   const [isBannerVisible, setIsBannerVisible] = useState(true);
-  const isJournalCustomized = resolveIsJournalCustomized(journalInsights);
+  const journalView = resolveJournalTabView(journalInsights);
   const addBehaviorsCard = journalInsights?.addBehaviorsCard ?? null;
   const customizeJournalCard = journalInsights?.customizeJournalCard ?? null;
   // Keep consistency + habit cards mounted while period refetch shows loaders.
   const showCustomizedContent =
-    isJournalCustomized ||
+    journalView === "customized" ||
     (isLoadingHabits && (activeSnapshot.journalingHabits?.length ?? 0) > 0);
-  const showCustomizeCard =
-    !isLoadingHabits && journalInsights != null && !isJournalCustomized;
+  const showCustomizeCard = !isLoadingHabits && journalView === "customize";
 
   return (
     <ScrollView
@@ -82,17 +87,18 @@ export function JournalTabContent({
       nestedScrollEnabled
       contentContainerStyle={styles.journalTabContent}
     >
-      {isBannerVisible ? (
+      {/* Figma: the intro banner belongs to the customized view only. */}
+      {isBannerVisible && showCustomizedContent ? (
         <>
           <View style={styles.journalBanner}>
             <Pressable
               style={styles.journalBannerDismiss}
               onPress={() => setIsBannerVisible(false)}
-              hitSlop={8}
+              hitSlop={ms(8)}
               accessibilityRole="button"
               accessibilityLabel="Dismiss journal insights banner"
             >
-              <Ionicons name="close" size={22} color={Colors.light.white} />
+              <Ionicons name="close" size={ms(16)} color={Colors.light.white} />
             </Pressable>
             <Text
               style={styles.journalBannerText}
@@ -103,7 +109,8 @@ export function JournalTabContent({
               {bannerText || JOURNAL_BANNER_TEXT}
             </Text>
           </View>
-          <TopSpace top={34} />
+          {/* Figma: banner → consistency 32 */}
+          <TopSpace top={ms(32)} />
         </>
       ) : null}
 
@@ -121,7 +128,8 @@ export function JournalTabContent({
             onNextPeriodRange={onNextPeriodRange}
             isLoading={isLoadingHabits}
           />
-          <TopSpace top={20} />
+          {/* Figma: consistency → first category card 32 */}
+          <TopSpace top={ms(22)} />
           {activeSnapshot.journalingHabits?.map((habit) => (
             <JournalHabitCard
               key={habit.id}
@@ -142,7 +150,8 @@ export function JournalTabContent({
           ))}
           {!isLoadingHabits && addBehaviorsCard != null ? (
             <>
-              <TopSpace top={20} />
+              {/* + last category card's 16 margin = Figma's 32 */}
+              <TopSpace top={ms(10)} />
               <PlanNotificationsCard
                 title={
                   addBehaviorsCard.title?.trim() || JOURNAL_BEHAVIORS_TITLE
@@ -152,7 +161,7 @@ export function JournalTabContent({
                   JOURNAL_NOTIFICATIONS_DESCRIPTION
                 }
                 callToActionText={addBehaviorsCard.cta?.trim() || "GET STARTED"}
-                iconSize={35}
+                iconSize={ms(35)}
                 onActionPress={onGetStartedPress}
               />
             </>
@@ -162,7 +171,7 @@ export function JournalTabContent({
 
       {showCustomizeCard ? (
         <>
-          <TopSpace top={20} />
+          <TopSpace top={ms(20)} />
           <JournalCustomizeCard
             onGetStartedPress={onGetStartedPress}
             title={customizeJournalCard?.title}

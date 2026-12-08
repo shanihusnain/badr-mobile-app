@@ -9,6 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, Text, TouchableOpacity, View } from "react-native";
 import { journalConsistencySectionStyles as styles } from "./styles";
+import { ms } from "@/src/utils/responsive";
 
 export type JournalConsistencySectionProps = {
   activeSnapshot: PlanJournalConsistencySnapshot;
@@ -70,7 +71,7 @@ export function JournalConsistencySection({
             style={styles.consistencyInfoBadge}
             onPress={() => router.push("/helpconsistency")}
           >
-            <ExclamationIconWithCircel color={Colors.light.white} size={8} />
+            <ExclamationIconWithCircel color={Colors.light.white} size={ms(8)} />
           </Pressable>
         </View>
         <Text style={styles.achievementPercent}>
@@ -88,7 +89,7 @@ export function JournalConsistencySection({
             ) : (
               <AntDesign
                 name={isDeltaUp ? "caret-up" : "caret-down"}
-                size={14}
+                size={ms(10)}
                 color={
                   isDeltaUp
                     ? Colors.light.green
@@ -158,7 +159,7 @@ export function JournalConsistencySection({
           >
             <Ionicons
               name="chevron-back"
-              size={24}
+              size={ms(20)}
               color={
                 canGoToPreviousPeriod
                   ? Colors.light.dullWhite
@@ -182,7 +183,7 @@ export function JournalConsistencySection({
           >
             <Ionicons
               name="chevron-forward"
-              size={24}
+              size={ms(20)}
               color={
                 canGoToNextPeriod ? Colors.light.dullWhite : Colors.light.grey
               }

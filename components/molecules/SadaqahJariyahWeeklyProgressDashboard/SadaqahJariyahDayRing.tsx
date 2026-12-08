@@ -162,7 +162,9 @@ export function SadaqahJariyahDayRing({
           height: size + BEST_DAY_SIZE_BOOST + ms(5),
           borderRadius: ms(8),
         },
-        isBlurDay && styles.ringOuterBlur,
+        // Empty blurred days already use the dim outline — fade only logged
+        // rings so the outline isn't dimmed twice (0.08 × 0.3).
+        isBlurDay && hasLog && styles.ringOuterBlur,
       ]}
     >
       {renderInner()}

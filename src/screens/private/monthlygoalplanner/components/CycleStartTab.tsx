@@ -322,6 +322,8 @@ export const CycleStartTab = ({
         windowStartDate={windowStartDate}
         windowEndDate={windowEndMoment.format("YYYY-MM-DD")}
         selectedDate={cycleStartDate ?? undefined}
+        // Planner design: selected start day has the fill only, no outline.
+        showSelectedBorder={false}
         endDate={cycleEndDateString ?? undefined}
         minDate={earliestStartDateString}
         onDayPress={handleDayPress}

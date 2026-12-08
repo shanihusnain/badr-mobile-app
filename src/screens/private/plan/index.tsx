@@ -16,6 +16,7 @@ import { PlanTabBar } from "./components/PlanTabBar";
 import type { PlanJournalConsistencySnapshot } from "./planJournalConsistencyMockData";
 import type { PlanJournalPeriod } from "./planJournalConsistencyMockData";
 import { usePlanProps } from "./usePlanProps";
+import { ms } from "@/src/utils/responsive";
 
 function todayDateKey() {
   return new Date().toISOString().split("T")[0];
@@ -149,13 +150,13 @@ export default function PlanScreen() {
 
   return (
     <BlackScreenWrapper edges={[]}>
-      <TopSpace top={20} />
+      <TopSpace top={ms(20)} />
       <PlanTabBar
         tabs={tabs}
         selectedTab={selectedTab}
         onSelectTab={setSelectedTab}
       />
-      <TopSpace top={20} />
+      <TopSpace top={ms(20)} />
       {selectedTab === 1 ? (
         <GoalTabContent studyMaterial={studyMaterial} />
       ) : (

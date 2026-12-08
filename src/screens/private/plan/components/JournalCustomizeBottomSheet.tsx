@@ -28,6 +28,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { planStyles as styles } from "../styles";
 import { PlanTabBar } from "./PlanTabBar";
 import { useToggleTheBehvaior } from "@/src/api/mutations/useToggleTheBehvaior";
+import { ms } from "@/src/utils/responsive";
 
 const CUSTOMIZE_DESCRIPTION =
   'Inspired by the Hadith of the Prophet (PBUH),"The most beloved of you to Allah are the best of you in character," this feature allows you to select behaviors and practices to track daily, fostering growth in your character.';
@@ -231,11 +232,11 @@ export const JournalCustomizeBottomSheet = forwardRef<
   const listHeader = useMemo(
     () => (
       <>
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
         <Text style={styles.journalCustomizeSheetTitle}>
           CUSTOMIZE YOUR JOURNAL
         </Text>
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
         <Text style={styles.journalCustomizeSheetDescription}>
           Inspired by the Hadith of the Prophet (PBUH),
           <Text style={styles.journalCustomizeSheetDescriptionItalic}>
@@ -243,14 +244,14 @@ export const JournalCustomizeBottomSheet = forwardRef<
           </Text>
           {" this feature allows you to select behaviors and practices to track daily, fostering growth in your character."}
         </Text>
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
         <PlanTabBar
           tabs={journalTabs}
           selectedTab={selectedJournalTab}
           onSelectTab={handleSelectJournalTab}
           scrollable
         />
-        <TopSpace top={16} />
+        <TopSpace top={ms(16)} />
       </>
     ),
     [
@@ -283,7 +284,7 @@ export const JournalCustomizeBottomSheet = forwardRef<
               <TaperedCircleBorder
                 percentage={`${customizationProgress}%`}
                 borderColor={Colors.light.dullWhiteOpacity}
-                size={170}
+                size={ms(170)}
                 variant="illuminated"
                 glowColorOverride={Colors.light.golden}
               >

@@ -1,12 +1,13 @@
 import { FilterIcon } from "../../../../../assets/icons/FilterIcon";
+import { CtaChevronRightIcon } from "@/assets/icons";
 import JournalGetStartedImage from "../../../../../assets/images/journalgetstartedcard.png";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { Colors } from "@/constants/theme";
-import { Feather } from "@expo/vector-icons";
 import { ImageBackground } from "expo-image";
 import { Pressable, Text, View } from "react-native";
 import { planStyles as styles } from "../styles";
 import { router } from "expo-router";
+import { ms } from "@/src/utils/responsive";
 
 const DEFAULT_DESCRIPTION =
   "You're on day 18 of your 28-day cycle. If you'd like, tap to explore a proposed plan to help complete your remaining goals.";
@@ -18,6 +19,7 @@ type PlanNotificationsCardProps = {
   showAction?: boolean;
   callToActionText?: string;
   onActionPress?: () => void;
+  forJournalTab?: boolean;
 };
 
 function renderDescriptionWithHighlightedDigits(description: string) {
@@ -44,6 +46,7 @@ export function PlanNotificationsCard({
   showAction = true,
   callToActionText = "MANAGE NOTIFICATIONS",
   onActionPress,
+  forJournalTab = false,
 }: PlanNotificationsCardProps) {
   return (
     <ImageBackground
@@ -62,7 +65,7 @@ export function PlanNotificationsCard({
           </Text>
           {showAction ? (
             <>
-              <TopSpace top={12} />
+              <TopSpace top={ms(8)} />
               <Pressable
                 style={styles.proposedPlanAction}
                 onPress={() => {
@@ -76,11 +79,7 @@ export function PlanNotificationsCard({
                 <Text style={styles.proposedPlanActionText}>
                   {callToActionText}
                 </Text>
-                <Feather
-                  name="chevron-right"
-                  size={20}
-                  color={Colors.light.green}
-                />
+                <CtaChevronRightIcon color={Colors.light.green} scale={ms(1)} />
               </Pressable>
             </>
           ) : null}
