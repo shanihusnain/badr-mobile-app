@@ -192,6 +192,7 @@ export const DailyProgressBottomSheet = ({
     useGetGoalCycleCategories({
       enabled: currentView === "categories" || currentView === "detail",
     });
+
   const { data: categoryGoals, isLoading: isCategoryGoalsLoading } =
     useGetGoalCycleCategoryGoals(selectedCategory, {
       enabled: currentView === "detail" && !!selectedCategory,
@@ -566,10 +567,13 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
+    alignSelf: "center",
   },
   /** Override LoadingComponent's flex:1 so it centers in the sheet body. */
   loadingSpinner: {
     flex: 0,
     alignSelf: "center",
+    // Sit slightly above true center — reads better optically in the sheet.
+    transform: [{ translateY: -ms(40) }],
   },
 });
