@@ -4,37 +4,38 @@ import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
-import type { JuzMemorisationGoal } from "../quranMemorisationJuzGoals";
+import type { QuranMemorisationLoggingItem } from "@/src/api/queries/useGetQuranLoggingState";
 import { ms } from "@/src/utils/responsive";
 
 type Props = {
-  goals: JuzMemorisationGoal[];
-  selectedJuzId: string;
-  onSelectJuz: (juzId: string) => void;
+  /** Items from the backend logging state; finished ones are hidden. */
+  items: QuranMemorisationLoggingItem[];
+  selectedItemNumber: number | null;
+  onSelectItem: (itemNumber: number) => void;
   styles: any;
 };
 
 export function MemorisationJuzSelectionStep({
-  goals,
-  selectedJuzId,
-  onSelectJuz,
+  items,
+  selectedItemNumber,
+  onSelectItem,
   styles,
 }: Props) {
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
-  const availableGoals = goals.filter((goal) => !goal.completed);
+  const availableItems = items.filter((item) => !item.isComplete);
 
   return (
     <View style={{ gap: ms(10) }}>
       <Text style={styles.recitationMaxLabel}>
         {t("progressLogging.memorisationSelectJuz")}
       </Text>
-      {availableGoals.map((goal) => {
-        const isSelected = selectedJuzId === goal.id;
+      {availableItems.map((item) => {
+        const isSelected = selectedItemNumber === item.itemNumber;
         return (
           <TouchableOpacity
-            key={goal.id}
-            onPress={() => onSelectJuz(goal.id)}
+            key={item.itemNumber}
+            onPress={() => onSelectItem(item.itemNumber)}
             activeOpacity={0.8}
             style={{
               flexDirection: "row",
@@ -53,19 +54,19 @@ export function MemorisationJuzSelectionStep({
             <View style={{ flex: 1, gap: ms(4) }}>
               <Text style={{ color: Colors.light.white, fontSize: ms(15) }} numberOfLines={2}>
                 {t("progressLogging.memorisationJuzCardTitle", {
-                  juz: goal.juzName,
-                  range: goal.rangeLabel,
+                  juz: item.name,
+                  range: item.subtitle ?? "",
                 })}
               </Text>
               <Text style={{ color: Colors.light.grey, fontSize: ms(12) }}>
                 {t("progressLogging.memorisationJuzTotalVerses", {
-                  count: formatNumber(goal.totalAyahs),
+                  count: formatNumber(item.totalAyahs),
                 })}
               </Text>
               <Text style={{ color: Colors.light.grey, fontSize: ms(12) }}>
                 {t("progressLogging.memorisationProgressLabel", {
-                  memorized: formatNumber(goal.memorizedAyahs),
-                  total: formatNumber(goal.totalAyahs),
+                  memorized: formatNumber(item.memorizedAyahs),
+                  total: formatNumber(item.totalAyahs),
                 })}
               </Text>
             </View>

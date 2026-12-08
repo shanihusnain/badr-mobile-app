@@ -2,6 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "..";
 import { getApiErrorMessage, showToast } from "@/src/config/toastConfig";
 import { resolveQuranType } from "@/src/utils/quranGoalMap";
+import {
+  invalidateQuranLoggingState,
+  quranLogRequestConfig,
+} from "../quranLogRequest";
 
 export type LogQuranRecitationSurahEntry = {
   /** Minutes for this single sitting. Optional — 0 is allowed by the API. */
@@ -9,6 +13,8 @@ export type LogQuranRecitationSurahEntry = {
 };
 
 export type LogQuranRecitationSurahPayload = {
+  /** Same key on a retry of the same save → the backend replays, never saves twice. */
+  idempotencyKey?: string;
   /** Backend type — defaults to RECITATION_SURAH. */
   quranGoalType?: string;
   date: string;
@@ -25,6 +31,7 @@ export type LogQuranRecitationSurahPayload = {
 };
 
 const logQuranRecitationSurah = async ({
+  idempotencyKey,
   quranGoalType = "RECITATION_SURAH",
   date,
   sessionStartTime,
@@ -46,6 +53,7 @@ const logQuranRecitationSurah = async ({
   const response = await api.post(
     `api/goal-cycles/current/quran-goals/${type}/log`,
     body,
+    quranLogRequestConfig(idempotencyKey)
   );
   return response.data;
 };
@@ -55,6 +63,7 @@ export const useLogQuranRecitationSurahGoal = () => {
   return useMutation({
     mutationFn: logQuranRecitationSurah,
     onSuccess: () => {
+      void invalidateQuranLoggingState(queryClient);
       queryClient.invalidateQueries({ queryKey: ["quran-goal-frame"] });
       queryClient.invalidateQueries({ queryKey: ["quran-goal-detail"] });
       queryClient.invalidateQueries({ queryKey: ["quran-goal-achievements"] });
@@ -67,6 +76,8 @@ export const useLogQuranRecitationSurahGoal = () => {
       showToast("success", "Quran activity logged successfully");
     },
     onError: (error) => {
+      // A refused log (409) returns the fresh state; re-read it either way.
+      void invalidateQuranLoggingState(queryClient);
       showToast(
         "error",
         getApiErrorMessage(error, "Failed to log recitation"),

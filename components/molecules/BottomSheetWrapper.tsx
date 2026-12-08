@@ -1,4 +1,5 @@
 import React, {
+  createContext,
   forwardRef,
   useCallback,
   useImperativeHandle,
@@ -6,7 +7,12 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetScrollView,
@@ -30,6 +36,16 @@ type Props = {
   /** Extra top padding under the sheet edge so the grey handle sits lower. */
   handleTopInset?: number;
 };
+
+/**
+ * Height of the sheet's visible scroll viewport (sheet height minus the drag
+ * handle). The sheet ends at its container's bottom, i.e. above the tab bar,
+ * so this is the on-screen body children can center content in. 0 until measured.
+ */
+export const BottomSheetViewportHeightContext = createContext(0);
+
+/** Bottom padding of the scroll content (`styles.content.paddingBottom`). */
+export const BOTTOM_SHEET_CONTENT_PADDING_BOTTOM = ms(40);
 
 function parseSnapRatio(snap: string | number, screenHeight: number): number {
   if (typeof snap === "number") {
@@ -61,6 +77,12 @@ export const BottomSheetWrapper = forwardRef<BottomSheet, Props>(
     // Closed sheets still mount a full-screen absolute container. On some
     // Android OEMs (MIUI) that layer eats all touches unless we disable it.
     const [sheetIndex, setSheetIndex] = useState(-1);
+    const [viewportHeight, setViewportHeight] = useState(0);
+
+    const handleViewportLayout = useCallback((e: LayoutChangeEvent) => {
+      const next = Math.round(e.nativeEvent.layout.height);
+      setViewportHeight((prev) => (prev === next ? prev : next));
+    }, []);
 
     const resolvedSnapPoints = useMemo(
       () => snapPoints ?? ["80%"],
@@ -214,8 +236,11 @@ export const BottomSheetWrapper = forwardRef<BottomSheet, Props>(
           <BottomSheetScrollView
             contentContainerStyle={scrollContentStyle}
             showsVerticalScrollIndicator={false}
+            onLayout={handleViewportLayout}
           >
-            {children}
+            <BottomSheetViewportHeightContext.Provider value={viewportHeight}>
+              {children}
+            </BottomSheetViewportHeightContext.Provider>
           </BottomSheetScrollView>
         ) : (
           children
@@ -239,7 +264,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: ms(20),
-    paddingBottom: ms(40),
+    paddingBottom: BOTTOM_SHEET_CONTENT_PADDING_BOTTOM,
     flexGrow: 1,
   },
 });

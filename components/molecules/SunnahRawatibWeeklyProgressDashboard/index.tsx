@@ -157,12 +157,18 @@ export function SunnahRawatibWeeklyProgressDashboard({
                   isSelected && !isMarkedForDeletion && styles.dayItemSelected,
                 ]}
               >
-                <SunnahRawatibDayRing
-                  size={ringSize}
-                  data={day.data}
-                  isSelected={isSelected}
-                />
-                <TopSpace top={ms(4)} />
+                {/* Ring box is 8 taller than the ring above it; pull it up so the
+                    ring itself starts 6 from the top like Figma. */}
+                <View style={styles.ringTopOffset}>
+                  <SunnahRawatibDayRing
+                    size={ringSize}
+                    data={day.data}
+                    isSelected={isSelected}
+                  />
+                </View>
+                {/* Figma: 16 from ring to day name; SunnahRawatibDayRing's box
+                    is 8 taller than the ring on top and bottom. */}
+                <TopSpace top={ms(16) - SUNNAH_RING_BOX_INSET_V} />
                 <Text
                   style={[
                     styles.dayLabel,
@@ -264,6 +270,9 @@ export function SunnahRawatibWeeklyProgressDashboard({
 }
 
 
+/** SunnahRawatibDayRing box is `size + 16` tall: 8 above and below the ring. */
+const SUNNAH_RING_BOX_INSET_V = 8;
+
 const styles = StyleSheet.create({
   card: {
     borderRadius: ms(14),
@@ -306,10 +315,13 @@ const styles = StyleSheet.create({
   dayItemWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: ms(4),
-    paddingTop: ms(3),
-    paddingBottom: ms(18),
-    borderRadius: ms(8),
+    // Figma "Today" day component (same in Prayer + Quran files): 50×93,
+    // padding 6/2, content top-aligned.
+    paddingHorizontal: ms(2),
+    paddingTop: 0,
+    paddingBottom: ms(6),
+    minHeight: ms(93),
+    borderRadius: ms(6),
     width: "100%",
     overflow: "visible",
   },
@@ -317,16 +329,20 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.dayProgressCardBg,
     borderRadius: ms(6),
   },
+  // Figma: day name and caption both SF Pro Bold 11, 4 apart.
+  ringTopOffset: {
+    marginTop: ms(6) - SUNNAH_RING_BOX_INSET_V,
+  },
   dayLabel: {
     color: Colors.light.subtext,
     fontSize: ms(11),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
-    marginTop: 0,
+    lineHeight: ms(13),
+    fontWeight: "700",
+    fontFamily: fonts.primary.bold,
     textAlign: "center",
   },
   durationSlot: {
-    height: ms(18),
+    height: ms(13),
     justifyContent: "flex-start",
     alignItems: "center",
     width: "100%",
@@ -334,6 +350,7 @@ const styles = StyleSheet.create({
   },
   durationText: {
     fontSize: ms(11),
+    lineHeight: ms(13),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",

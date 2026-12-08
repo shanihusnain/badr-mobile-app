@@ -89,14 +89,6 @@ export function getHizbMemorisationGoals(): HizbMemorisationGoal[] {
   );
 }
 
-export function getHizbMemorisationGoalById(
-  id: string,
-): HizbMemorisationGoal | undefined {
-  const base = SELECTED_HIZB_GOALS.find((goal) => goal.id === id);
-  if (!base) return undefined;
-  return buildGoal(base.id, base.hizbName, base.rangeLabel);
-}
-
 export function getHizbMemorisationGoalsForFilter(
   hizbFilter: MemorisationHizbFilterId,
 ): HizbMemorisationGoal[] {

@@ -12,11 +12,9 @@ import { fonts } from "@/assets/fonts";
 import { FilledChevronIconForQuranGoal } from "@/assets/icons/FilledChevronIconForQuranGoal";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { useTranslation } from "react-i18next";
-import { formatJuzVerseLabel } from "../quranJuzVerseMap";
 import { ms } from "@/src/utils/responsive";
 
 type Props = {
-  juz: number;
   startAyat: number;
   endAyat: number;
   /** Lowest ayah the start thumb may select (default 1). */
@@ -31,7 +29,8 @@ type Props = {
    * steps — callers must pass API (or known) totals; no silent local-map fallback.
    */
   verseCount: number;
-  formatVerseLabel?: (ayat: number) => string;
+  /** Handle label for a position, built from the backend (e.g. segments). */
+  formatVerseLabel: (ayat: number) => string;
   onChangeStartAyat: (value: number) => void;
   onChangeEndAyat: (value: number) => void;
   styles: Record<string, object>;
@@ -58,18 +57,6 @@ const TRACK_HORIZONTAL_INSET = ms(20);
 /** Keep ayah chips off the green card edges. */
 const CHIP_EDGE_INSET = ms(8);
 
-/**
- * First log (start at ayah 1): default end to 2.
- * Continue (start > 1): park end at the track max so the user slides back.
- */
-export function getDefaultEndAyat(startAyat: number, maxAyat: number): number {
-  const max = Math.max(1, Math.round(maxAyat) || 1);
-  const start = Math.min(Math.max(1, Math.round(startAyat) || 1), max);
-  if (start <= 1) {
-    return Math.min(start + 1, max);
-  }
-  return max;
-}
 const TRACK_HEIGHT = ms(6);
 /** Figma: white vertical tick at ayah 1 / track start. */
 const START_BAR_WIDTH = ms(2);
@@ -258,7 +245,6 @@ function separateLabelLefts(
 }
 
 export function QuranAyatRangeSlider({
-  juz,
   startAyat,
   endAyat,
   minStartAyat = 1,
@@ -274,7 +260,6 @@ export function QuranAyatRangeSlider({
   const chip = useMemo(() => getChipMetrics(chipVariant), [chipVariant]);
   const isMounted = useRef(true);
   const dragOriginX = useRef(0);
-  const parkedBoundaryRef = useRef<number | null>(null);
   const [width, setWidth] = useState(0);
   const [activeHandle, setActiveHandle] = useState<ActiveHandle>(null);
   const [measuredStartLabelW, setMeasuredStartLabelW] = useState(0);
@@ -302,17 +287,6 @@ export function QuranAyatRangeSlider({
       onChangeStartAyat(safeMinStart);
     }
   }, [isStartFrozen, onChangeStartAyat, safeMinStart, startAyat]);
-
-  // Continue mode: park end at max once per boundary so the user slides it back.
-  useEffect(() => {
-    if (!isStartFrozen || safeMinStart <= 1) {
-      parkedBoundaryRef.current = null;
-      return;
-    }
-    if (parkedBoundaryRef.current === safeMinStart) return;
-    parkedBoundaryRef.current = safeMinStart;
-    onChangeEndAyat(maxAyat);
-  }, [isStartFrozen, maxAyat, onChangeEndAyat, safeMinStart]);
 
   const trackWidth = Math.max(width - TRACK_HORIZONTAL_INSET * 2, 1);
 
@@ -389,18 +363,12 @@ export function QuranAyatRangeSlider({
     maxAyat > 0 ? Math.round((completedCount / maxAyat) * 100) : 0;
 
   const startLabel = useMemo(
-    () =>
-      formatVerseLabel
-        ? formatVerseLabel(safeStart)
-        : formatJuzVerseLabel(juz, safeStart),
-    [formatVerseLabel, juz, safeStart],
+    () => formatVerseLabel(safeStart),
+    [formatVerseLabel, safeStart],
   );
   const endLabel = useMemo(
-    () =>
-      formatVerseLabel
-        ? formatVerseLabel(safeEnd)
-        : formatJuzVerseLabel(juz, safeEnd),
-    [formatVerseLabel, juz, safeEnd],
+    () => formatVerseLabel(safeEnd),
+    [formatVerseLabel, safeEnd],
   );
 
   const startLabelWidth =

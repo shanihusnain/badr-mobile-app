@@ -7,11 +7,14 @@ import React, {
   useState,
 } from "react";
 import { useGetQuranGoalByType } from "@/src/api/queries/useGetQuranGoalByType";
+import {
+  useGetQuranLoggingState,
+  type QuranMemorisationLoggingState,
+} from "@/src/api/queries/useGetQuranLoggingState";
 import type { QuranGoalFrameItem } from "@/src/api/queries/useGetQuranGoalFrame";
 import type { QuranGoalDetailItem } from "@/src/utils/quranGoalMap";
 import {
   getQuranFrameMemorisationItem,
-  getQuranFrameMemorisationProgressFromCycle,
   getQuranFrameMemorisationSurahName,
 } from "@/src/utils/quranGoalFrameMap";
 import { useOptionalQuranGoalFrameContext } from "./quranGoalFrameContext";
@@ -184,6 +187,9 @@ export function MemorisationJuzProvider({
 }) {
   const quranFrame = useOptionalQuranGoalFrameContext();
   const { data: detail } = useGetQuranGoalByType("MEMORIZATION_JUZ");
+  const { data: loggingState } =
+    useGetQuranLoggingState<QuranMemorisationLoggingState>("MEMORIZATION_JUZ");
+  const loggingItems = loggingState?.state?.items;
 
   const frameGoals = useMemo(() => {
     const frame = quranFrame?.frame;
@@ -220,11 +226,17 @@ export function MemorisationJuzProvider({
     ) {
       return null;
     }
-    const progress = getQuranFrameMemorisationProgressFromCycle(
-      frame,
-      quranFrame?.memorisationCycleFrames,
-      itemNumber,
+    // Progress across the whole cycle, from the backend logging state.
+    const loggingItem = loggingItems?.find(
+      (entry) => entry.itemNumber === itemNumber,
     );
+    if (!loggingItem) return null;
+    const progress = {
+      totalAyahs: loggingItem.totalAyahs,
+      memorizedAyahs: loggingItem.memorizedAyahs,
+      completed: loggingItem.isComplete,
+      progressPercent: clampItemAchievementPct(item?.achievementPct),
+    };
     const rawName =
       getQuranFrameMemorisationSurahName(frame, itemNumber) ||
       item?.title?.trim() ||
@@ -267,7 +279,7 @@ export function MemorisationJuzProvider({
     quranFrame?.frame,
     quranFrame?.isPlaceholderData,
     quranFrame?.itemNumber,
-    quranFrame?.memorisationCycleFrames,
+    loggingItems,
   ]);
 
   const goals = useMemo(() => {

@@ -232,7 +232,8 @@ export const WeeklyProgressDashboard: React.FC<
                       >
                         {renderRing(ringDay, ringSize)}
                       </View>
-                      <TopSpace top={ms(8)} />
+                      {/* Figma: 16 from the ring to the day name. */}
+                      <TopSpace top={ms(16)} />
                       <Text
                         style={[
                           styles.dayLabel,
@@ -353,13 +354,17 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: ms(-10),
   },
+  // Figma "Today" day component (same in Prayer + Quran files): 50×93,
+  // padding 6/2, content top-aligned. minHeight so the larger five-daily ring
+  // never clips.
   dayItemWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: ms(4),
-    paddingTop: ms(3),
-    paddingBottom: ms(18),
-    borderRadius: ms(8),
+    paddingHorizontal: ms(2),
+    paddingTop: ms(6),
+    paddingBottom: ms(6),
+    minHeight: ms(93),
+    borderRadius: ms(6),
     width: "100%",
     overflow: "visible",
   },
@@ -374,16 +379,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // Figma: SF Pro Bold 11 day name.
   dayLabel: {
     color: Colors.light.subtext,
-    fontSize: ms(10),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
-    marginTop: ms(4),
+    fontSize: ms(11),
+    lineHeight: ms(13),
+    fontWeight: "700",
+    fontFamily: fonts.primary.bold,
     textAlign: "center",
   },
+  // Figma keeps an invisible one-line caption here (opacity 0) so the box
+  // height matches goals that show a caption.
   durationSlot: {
-    height: ms(18),
+    height: ms(13),
     justifyContent: "flex-start",
     alignItems: "center",
     width: "100%",

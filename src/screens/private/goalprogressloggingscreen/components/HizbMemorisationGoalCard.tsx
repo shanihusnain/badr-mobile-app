@@ -223,7 +223,6 @@ export function HizbMemorisationGoalCard({
           <QuranMemorisationHizbLoggingFlow
             goalData={goalData}
             preselectedHizbId={goal.id}
-            activeHizbGoal={goal}
             hideCollapsedSummary
             embedded
             suppressOverlay

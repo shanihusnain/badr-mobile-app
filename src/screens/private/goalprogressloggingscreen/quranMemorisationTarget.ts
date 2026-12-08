@@ -1,12 +1,5 @@
 import { GoalId } from "../home/components/goalsData";
-import {
-  getMemorizedAyahCount,
-  getRemainingAyahCount,
-} from "./quranMemorisationSurahData";
-import {
-  getSurahMemorisationGoalById,
-  type SurahMemorisationGoal,
-} from "./quranMemorisationSurahGoals";
+import { getRemainingAyahCount } from "./quranMemorisationSurahData";
 
 export type SurahMemorisationGoalId = "quran-memorisationBySurah";
 
@@ -46,55 +39,6 @@ export function buildMemorisationSteps(
   return MEMORISATION_FLOW_STEPS;
 }
 
-export function toMemorisationTargetConfigFromGoal(
-  goal: Pick<
-    SurahMemorisationGoal,
-    "id" | "surahName" | "totalAyahs" | "memorizedAyahs"
-  >,
-): QuranMemorisationTargetConfig {
-  return {
-    surahId: goal.id,
-    surahName: goal.surahName,
-    totalAyahs: Math.max(0, goal.totalAyahs || 0),
-    memorizedAyahs: Math.max(0, goal.memorizedAyahs ?? 0),
-  };
-}
-
-export function getNextMemorisationAyah(
-  surahId: string,
-  memorizedAyahsOverride?: number,
-): number {
-  const memorized =
-    memorizedAyahsOverride != null
-      ? Math.max(0, memorizedAyahsOverride)
-      : getMemorizedAyahCount(surahId);
-  return memorized + 1;
-}
-
-export function isValidMemorisationAyahRange(
-  surahId: string,
-  startAyah: number,
-  endAyah: number,
-  options?: { totalAyahs?: number; memorizedAyahs?: number },
-): boolean {
-  const minStart = getNextMemorisationAyah(surahId, options?.memorizedAyahs);
-  const total =
-    options?.totalAyahs != null && options.totalAyahs > 0
-      ? options.totalAyahs
-      : 0;
-  const start = Math.round(startAyah);
-  const end = Math.round(endAyah);
-
-  return total > 0 && start >= minStart && end >= start && end <= total;
-}
-
-export function getAyahsMemorizedFromRange(
-  startAyah: number,
-  endAyah: number,
-): number {
-  return Math.max(0, Math.round(endAyah) - Math.round(startAyah) + 1);
-}
-
 /** @deprecated Use isValidMemorisationAyahRange */
 export function isValidAyahsMemorizedToday(
   surahId: string,
@@ -122,28 +66,6 @@ export function toMemorisationTargetConfig(
     totalAyahs: Math.max(0, totalAyahs ?? 0),
     memorizedAyahs,
   };
-}
-
-export function getMemorisationTargetConfigForSurah(
-  surahId: string,
-  fallbackGoal?: SurahMemorisationGoal | null,
-): QuranMemorisationTargetConfig | null {
-  if (fallbackGoal && fallbackGoal.id === surahId) {
-    return toMemorisationTargetConfigFromGoal(fallbackGoal);
-  }
-
-  const goal = getSurahMemorisationGoalById(surahId);
-  if (goal) {
-    return toMemorisationTargetConfigFromGoal(goal);
-  }
-
-  // API carousel ids are numeric itemNumbers (e.g. "1").
-  const itemNumber = Number(surahId);
-  if (Number.isFinite(itemNumber) && itemNumber > 0) {
-    return toMemorisationTargetConfig(surahId, `Surah ${itemNumber}`, 0);
-  }
-
-  return null;
 }
 
 /** Placeholder default when no surah is pre-selected. */

@@ -195,7 +195,6 @@ export function SurahMemorisationGoalCard({
           <QuranMemorisationLoggingFlow
             goalData={goalData}
             preselectedSurahId={goal.id}
-            activeSurahGoal={goal}
             hideCollapsedSummary
             embedded
             suppressOverlay

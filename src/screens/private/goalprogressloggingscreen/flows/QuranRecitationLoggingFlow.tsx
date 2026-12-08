@@ -21,10 +21,18 @@ import {
   WhiteTimerIcon,
 } from "@/assets/icons";
 import { useLogQuranRecitationSurahGoal } from "@/src/api/mutations/useLogQuranRecitationSurahGoal";
+import {
+  useGetQuranLoggingState,
+  type QuranSurahRecitationLoggingState,
+} from "@/src/api/queries/useGetQuranLoggingState";
 import { getQuranRecitationFlowDefinition } from "../loggingFlowRegistry";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
-import { useWeeklyBrowseDispatch } from "../weeklyBrowseFrameContext";
-import { getQuranFrameWeekNumberForDate } from "@/src/utils/quranGoalFrameMap";
+import {
+  clampToLoggingWindow,
+  getLoggingStateDateWindow,
+  useQuranLogIdempotencyKey,
+  useSyncBrowseWeekToLoggingDate,
+} from "../quranLoggingState";
 import type { QuranRecitationDayType } from "../quranRecitationWeeklyData";
 import {
   buildRecitationSteps,
@@ -73,9 +81,9 @@ export default function QuranRecitationLoggingFlow({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const browseDispatch = useWeeklyBrowseDispatch();
   const { mutateAsync: logRecitationSurah, isPending: isLogging } =
     useLogQuranRecitationSurahGoal();
+  const idempotency = useQuranLogIdempotencyKey();
   const flowDefinition = useMemo(
     () => getQuranRecitationFlowDefinition(goalData.id),
     [goalData.id],
@@ -99,7 +107,6 @@ export default function QuranRecitationLoggingFlow({
     };
   }, [flowDefinition, targetConfigOverride]);
 
-  const targetQuantity = config?.quantity ?? 1;
   const itemNumber = useMemo(() => {
     const fromConfig = Number(config?.itemNumber ?? 0);
     if (Number.isFinite(fromConfig) && fromConfig > 0) return fromConfig;
@@ -138,59 +145,35 @@ export default function QuranRecitationLoggingFlow({
 
   const todayString = toDateString(new Date());
 
-  /** Keep the 7-day dashboard on the same cycle week as the date being logged. */
-  const selectedDateWeekNumber = useMemo(() => {
-    const frame = quranFrame?.frame;
-    if (!frame) return null;
-    return getQuranFrameWeekNumberForDate(frame, selectedDate);
-  }, [quranFrame?.frame, selectedDate]);
-
-  const matchingWeekForSelectedDate = useMemo(() => {
-    const week = quranFrame?.frame?.week;
-    if (!week) return null;
-    const weekNumber = Number(week.weekNumber ?? 0);
-    if (
-      selectedDateWeekNumber != null &&
-      Number.isFinite(weekNumber) &&
-      weekNumber > 0 &&
-      weekNumber !== selectedDateWeekNumber
-    ) {
-      return null;
-    }
-    return week;
-  }, [quranFrame?.frame?.week, selectedDateWeekNumber]);
+  // Counts for the date being logged (and its cycle week), from the backend.
+  const { data: loggingState } =
+    useGetQuranLoggingState<QuranSurahRecitationLoggingState>(
+      "RECITATION_SURAH",
+      { date: selectedDate },
+    );
+  const surahState =
+    loggingState?.state?.surahs.find(
+      (surah) => surah.itemNumber === itemNumber,
+    ) ?? null;
+  const { minSelectableDate, maxSelectableDate } =
+    getLoggingStateDateWindow(loggingState);
 
   useEffect(() => {
-    if (selectedDateWeekNumber == null || !browseDispatch) return;
-    browseDispatch.setWeekNumber(selectedDateWeekNumber);
-  }, [browseDispatch, selectedDateWeekNumber]);
+    setSelectedDate((prev) =>
+      clampToLoggingWindow(prev, { minSelectableDate, maxSelectableDate }),
+    );
+  }, [minSelectableDate, maxSelectableDate]);
 
-  const alreadyLoggedForSelectedDate = useMemo(() => {
-    const week = matchingWeekForSelectedDate;
-    if (!week) return 0;
+  useSyncBrowseWeekToLoggingDate(loggingState, selectedDate);
 
-    // Weekly quota is period-wide; daily quotas are per selected day.
-    if (config?.frequency === "weekly") {
-      const fromDays = (week.days ?? []).reduce((sum, entry) => {
-        const value = Number(entry.value ?? 0);
-        return sum + (Number.isFinite(value) && value > 0 ? Math.round(value) : 0);
-      }, 0);
-      if (fromDays > 0) return fromDays;
-      const weekTotal = Number(week.totalMinutes ?? 0);
-      return Number.isFinite(weekTotal) && weekTotal > 0
-        ? Math.round(weekTotal)
-        : 0;
-    }
-
-    const day = (week.days ?? []).find((entry) => entry.date === selectedDate);
-    if (!day) return 0;
-    const value = Number(day.value ?? 0);
-    return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
-  }, [
-    config?.frequency,
-    matchingWeekForSelectedDate,
-    selectedDate,
-  ]);
+  const isWeeklyTarget =
+    String(surahState?.frequency ?? "").toUpperCase() === "WEEKLY";
+  /** Already logged in the period the target counts (the day or the week). */
+  const alreadyLoggedForSelectedDate = surahState
+    ? isWeeklyTarget
+      ? surahState.loggedThisWeek
+      : surahState.loggedOnDate
+    : 0;
 
   const completionDayType = useMemo((): QuranRecitationDayType => {
     if (selectedDate > todayString) return "future";
@@ -198,10 +181,10 @@ export default function QuranRecitationLoggingFlow({
     return "past";
   }, [selectedDate, todayString]);
 
-  const remainingCapacity = Math.max(
-    0,
-    targetQuantity - alreadyLoggedForSelectedDate,
-  );
+  /** The surah's target per day / week, from the backend. */
+  const targetQuantity = surahState?.targetPerPeriod ?? 1;
+  /** Recitations still allowed on this date; the backend caps above it. */
+  const remainingCapacity = surahState?.remainingOnDate ?? 0;
 
   const recitationCountForSteps = getRecitationCountForSteps(
     remainingCapacity > 0 ? remainingCapacity : targetQuantity,
@@ -242,7 +225,12 @@ export default function QuranRecitationLoggingFlow({
   const resetFlow = useCallback(() => {
     setFlowMode("collapsed");
     setStepIndex(0);
-    setSelectedDate(toDateString(new Date()));
+    setSelectedDate(
+      clampToLoggingWindow(toDateString(new Date()), {
+        minSelectableDate,
+        maxSelectableDate,
+      }),
+    );
     const now = getCurrentStartTimeParts();
     setStartHour(now.hour);
     setStartMinute(now.minute);
@@ -251,7 +239,8 @@ export default function QuranRecitationLoggingFlow({
     setRecitationCount(0);
     setCommittedRecitationCount(1);
     setDurations(createDefaultDurations(1));
-  }, [setFlowMode]);
+    idempotency.clear();
+  }, [idempotency, maxSelectableDate, minSelectableDate, setFlowMode]);
 
   const isStepValid = useCallback(
     (step: QuranRecitationStepId) => {
@@ -317,7 +306,12 @@ export default function QuranRecitationLoggingFlow({
     const next = moment(selectedDate, "YYYY-MM-DD")
       .add(direction, "days")
       .format("YYYY-MM-DD");
-    if (direction === 1 && next > todayString) return;
+    if (minSelectableDate && direction === -1 && next < minSelectableDate) {
+      return;
+    }
+    if (maxSelectableDate && direction === 1 && next > maxSelectableDate) {
+      return;
+    }
     setSelectedDate(next);
   };
 
@@ -397,15 +391,19 @@ export default function QuranRecitationLoggingFlow({
 
     const run = async () => {
       try {
-        await logRecitationSurah({
+        const payload = {
           quranGoalType: "RECITATION_SURAH",
           date: selectedDate,
           sessionStartTime,
-          itemType: "SURAH",
+          itemType: "SURAH" as const,
           itemNumber,
           recitations: recitationDurations.map((duration) => ({
             durationMinutes: duration.hours * 60 + duration.minutes,
           })),
+        };
+        await logRecitationSurah({
+          ...payload,
+          idempotencyKey: idempotency.keyFor(payload),
         });
         await quranFrame?.refetch();
 
@@ -493,6 +491,8 @@ export default function QuranRecitationLoggingFlow({
             dateLabel={dateLabel}
             selectedDate={selectedDate}
             todayString={todayString}
+            minSelectableDate={minSelectableDate}
+            maxSelectableDate={maxSelectableDate}
             onShiftDate={shiftDate}
             styles={styles}
           />

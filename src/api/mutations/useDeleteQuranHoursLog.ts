@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "..";
 import { getApiErrorMessage, showToast } from "@/src/config/toastConfig";
 import { resolveQuranType } from "@/src/utils/quranGoalMap";
-import { clearCompletionLogs } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationCompletionData";
+import { invalidateQuranLoggingState } from "../quranLogRequest";
 
 /**
  * Goal types that support DELETE .../log/items (day + catalog item).
@@ -11,6 +11,7 @@ import { clearCompletionLogs } from "@/src/screens/private/goalprogressloggingsc
 const ITEM_SCOPED_DELETE_TYPES = new Set([
   "RECITATION_SURAH",
   "MEMORIZATION_SURAH",
+  "MEMORIZATION_JUZ",
   "MEMORIZATION_HIZB",
 ]);
 
@@ -19,16 +20,18 @@ export type DeleteQuranHoursLogPayload = {
   quranGoalType: string;
   date: string;
   /**
-   * Required for RECITATION_SURAH / MEMORIZATION_SURAH / MEMORIZATION_HIZB —
-   * sent to DELETE .../log/items. Ignored for whole-day deletes
-   * (LISTENING, TAJWEED, RECITATION_JUZ, RECITATION_COMPLETION, MEMORIZATION_JUZ).
+   * Required for RECITATION_SURAH / MEMORIZATION_SURAH / MEMORIZATION_JUZ /
+   * MEMORIZATION_HIZB — sent to DELETE .../log/items. Ignored for whole-day
+   * deletes (LISTENING, TAJWEED, RECITATION_JUZ, RECITATION_COMPLETION).
    */
   itemNumber?: number | null;
   itemType?: "SURAH" | "JUZ" | "HIZB" | string | null;
 };
 
-function defaultItemTypeForGoal(type: string): "SURAH" | "HIZB" {
-  return type === "MEMORIZATION_HIZB" ? "HIZB" : "SURAH";
+function defaultItemTypeForGoal(type: string): "SURAH" | "JUZ" | "HIZB" {
+  if (type === "MEMORIZATION_HIZB") return "HIZB";
+  if (type === "MEMORIZATION_JUZ") return "JUZ";
+  return "SURAH";
 }
 
 const deleteQuranHoursLog = async ({
@@ -68,7 +71,7 @@ const deleteQuranHoursLog = async ({
     return response.data;
   }
 
-  // LISTENING, TAJWEED, RECITATION_JUZ, RECITATION_COMPLETION, MEMORIZATION_JUZ
+  // LISTENING, TAJWEED, RECITATION_JUZ, RECITATION_COMPLETION
   const params = new URLSearchParams({ date });
   const response = await api.delete(
     `api/goal-cycles/current/quran-goals/${type}/log?${params.toString()}`,
@@ -82,9 +85,7 @@ export const useDeleteQuranHoursLog = () => {
     mutationFn: deleteQuranHoursLog,
     onSuccess: (_data, variables) => {
       const type = resolveQuranType(variables.quranGoalType);
-      if (type === "RECITATION_COMPLETION") {
-        clearCompletionLogs();
-      }
+      void invalidateQuranLoggingState(queryClient);
       queryClient.invalidateQueries({
         queryKey: ["quran-goal-frame", type],
       });

@@ -1,50 +1,49 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import moment from "moment-hijri";
 import { Colors } from "@/constants/theme";
+import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { useLogQuranMemorisationJuzGoal } from "@/src/api/mutations/useLogQuranMemorisationJuzGoal";
 import { GoalData } from "../../home/components/goalsData";
+import { DateStep } from "../components/DateStep";
+import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
 import {
   DurationStep,
   StartTimeStep,
   getCurrentStartTimeParts,
 } from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
-import { MemorisationJuzAyahCountStep } from "../components/MemorisationJuzAyahCountStep";
-import { getDefaultEndAyat } from "../components/QuranAyatRangeSlider";
+import { QuranAyatRangeSlider } from "../components/QuranAyatRangeSlider";
 import { MemorisationJuzSelectionStep } from "../components/MemorisationJuzSelectionStep";
 import { styles } from "../components/DailyProgressLogging.styles";
 import { QuranIconForSlider } from "@/assets/icons/QuranIconForSlider";
-import { WhiteClockIcon, WhiteTimerIcon } from "@/assets/icons";
+import {
+  CalendarFlippingIcon,
+  WhiteClockIcon,
+  WhiteTimerIcon,
+} from "@/assets/icons";
 import { getQuranMemorisationJuzFlowDefinition } from "../loggingFlowRegistry";
 import {
-  getMemorizedJuzAyahCount,
-  getJuzMemorisationProgressPercent,
-  isJuzFullyMemorized,
-} from "../quranMemorisationJuzData";
-import {
   buildJuzMemorisationSteps,
-  getJuzAyahsMemorizedFromRange,
-  getMemorisationTargetConfigForJuz,
-  getNextJuzMemorisationAyah,
-  isValidJuzMemorisationAyahRange,
-  toMemorisationTargetConfigFromJuzGoal,
   type QuranMemorisationJuzStepId,
 } from "../quranMemorisationJuzTarget";
-import {
-  getJuzMemorisationGoals,
-  type JuzMemorisationGoal,
-  type MemorisationJuzFilterId,
-} from "../quranMemorisationJuzGoals";
-import { useOptionalMemorisationJuzContext } from "../memorisationJuzContext";
+import type { MemorisationJuzFilterId } from "../quranMemorisationJuzGoals";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
+import {
+  clampToLoggingWindow,
+  formatSegmentVerseLabel,
+  getLoggingStateDateWindow,
+  useQuranLogIdempotencyKey,
+} from "../quranLoggingState";
+import {
+  itemFromLogResponse,
+  useMemorisationLoggingState,
+} from "../useMemorisationLoggingState";
 import { isValidStartTime, isValidTimeSpent } from "../quranRecitationTarget";
 import type { QuranMemorisationJuzLogEntry } from "../types";
-import { DateStep } from "../components/DateStep";
-import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
 
@@ -52,9 +51,8 @@ type FlowMode = "collapsed" | "active";
 
 type Props = {
   goalData: GoalData;
+  /** Item opened from its goal card (its id is the API itemNumber). */
   preselectedJuzId?: MemorisationJuzFilterId;
-  /** Prefer this when carousel/frame provides the active juz (API itemNumber ids). */
-  activeJuzGoal?: JuzMemorisationGoal | null;
   hideCollapsedSummary?: boolean;
   embedded?: boolean;
   suppressOverlay?: boolean;
@@ -65,10 +63,18 @@ type Props = {
 
 const toDateString = (date: Date) => moment(date).format("YYYY-MM-DD");
 
+function toItemNumber(id: string): number | null {
+  const value = Number(id);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/**
+ * Memorisation by Juz wizard. Items, progress and the ayah slider come
+ * only from `GET …/MEMORIZATION_JUZ/logging-state`.
+ */
 export default function QuranMemorisationJuzLoggingFlow({
   goalData,
   preselectedJuzId = "all",
-  activeJuzGoal = null,
   hideCollapsedSummary = false,
   embedded = false,
   suppressOverlay = false,
@@ -77,71 +83,22 @@ export default function QuranMemorisationJuzLoggingFlow({
   onLogComplete,
 }: Props) {
   const { t } = useTranslation();
-  const memorisationContext = useOptionalMemorisationJuzContext();
+  const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const { mutateAsync: logMemorisationJuz, isPending: isLogging } =
+  const { mutateAsync: logMemorisation, isPending: isLogging } =
     useLogQuranMemorisationJuzGoal();
+  const idempotency = useQuranLogIdempotencyKey();
   const flowDefinition = useMemo(
     () => getQuranMemorisationJuzFlowDefinition(goalData.id),
     [goalData.id],
   );
 
-  const includeJuzSelection = preselectedJuzId === "all";
-  const goals = useMemo(
-    () => memorisationContext?.goals ?? getJuzMemorisationGoals(),
-    [memorisationContext?.goals],
+  const includeItemSelection = preselectedJuzId === "all";
+  const memorisation = useMemorisationLoggingState(
+    "MEMORIZATION_JUZ",
+    includeItemSelection ? null : toItemNumber(preselectedJuzId),
   );
-  const incompleteGoals = useMemo(
-    () => goals.filter((goal) => !goal.completed),
-    [goals],
-  );
-
-  const initialJuzId =
-    preselectedJuzId !== "all"
-      ? preselectedJuzId
-      : (incompleteGoals[0]?.id ?? "");
-
-  const [selectedJuzId, setSelectedJuzId] = useState(initialJuzId);
-  const config = useMemo(() => {
-    const fromActive =
-      activeJuzGoal && activeJuzGoal.id === selectedJuzId
-        ? toMemorisationTargetConfigFromJuzGoal(activeJuzGoal)
-        : null;
-    if (fromActive) return fromActive;
-
-    const fromList = goals.find((goal) => goal.id === selectedJuzId);
-    if (fromList) return toMemorisationTargetConfigFromJuzGoal(fromList);
-
-    return getMemorisationTargetConfigForJuz(selectedJuzId, activeJuzGoal);
-  }, [activeJuzGoal, goals, selectedJuzId]);
-
-  const juzId = config?.juzId ?? "";
-  const juzName = config?.juzName ?? "";
-  const juzNumber =
-    config?.juzNumber ?? (Number(String(juzId).replace(/^juz-/i, "")) || 1);
-  const totalAyahs = config?.totalAyahs ?? 0;
-  const memorizedAyahs = Math.max(
-    config?.memorizedAyahs ?? 0,
-    juzId ? getMemorizedJuzAyahCount(juzId) : 0,
-  );
-  const remainingAyahs = Math.max(0, totalAyahs - memorizedAyahs);
-  const minStartAyah = getNextJuzMemorisationAyah(juzId, memorizedAyahs);
-  const itemNumber = useMemo(() => {
-    const fromActive =
-      activeJuzGoal?.id === selectedJuzId
-        ? (activeJuzGoal.itemNumber ?? activeJuzGoal.juzNumber)
-        : undefined;
-    const fromList = goals.find((goal) => goal.id === selectedJuzId);
-    const fromListNumber = fromList?.itemNumber ?? fromList?.juzNumber;
-    const fromConfig = juzNumber;
-    const fromId = Number(String(juzId).replace(/^juz-/i, ""));
-    return (
-      fromActive ??
-      fromListNumber ??
-      fromConfig ??
-      (Number.isFinite(fromId) && fromId > 0 ? fromId : NaN)
-    );
-  }, [activeJuzGoal, goals, juzId, juzNumber, selectedJuzId]);
+  const { loggingState, item, slider, startAyah, endAyah } = memorisation;
 
   const [internalFlowMode, setInternalFlowMode] =
     useState<FlowMode>("collapsed");
@@ -166,53 +123,35 @@ export default function QuranMemorisationJuzLoggingFlow({
     initialStartTime.period,
   );
   const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
-  const [startAyah, setStartAyah] = useState(minStartAyah);
-  const [endAyah, setEndAyah] = useState(() =>
-    getDefaultEndAyat(minStartAyah, totalAyahs || minStartAyah),
-  );
   const [durationHours, setDurationHours] = useState("0");
   const [durationMinutes, setDurationMinutes] = useState("0");
 
   const todayString = toDateString(new Date());
+  const { minSelectableDate, maxSelectableDate } =
+    getLoggingStateDateWindow(loggingState);
+
+  useEffect(() => {
+    setSelectedDate((prev) =>
+      clampToLoggingWindow(prev, { minSelectableDate, maxSelectableDate }),
+    );
+  }, [minSelectableDate, maxSelectableDate]);
+
   const steps = useMemo(
-    () => buildJuzMemorisationSteps(includeJuzSelection),
-    [includeJuzSelection],
+    () => buildJuzMemorisationSteps(includeItemSelection),
+    [includeItemSelection],
   );
   const currentStep = steps[stepIndex];
   const isLastStep = stepIndex === steps.length - 1;
 
-  useEffect(() => {
-    if (preselectedJuzId !== "all") {
-      setSelectedJuzId(preselectedJuzId);
-      return;
-    }
-    if (!incompleteGoals.some((goal) => goal.id === selectedJuzId)) {
-      setSelectedJuzId(incompleteGoals[0]?.id ?? "");
-    }
-  }, [incompleteGoals, preselectedJuzId, selectedJuzId]);
-
-  useEffect(() => {
-    const nextStartAyah = getNextJuzMemorisationAyah(juzId, memorizedAyahs);
-    setStartAyah(nextStartAyah);
-    setEndAyah(
-      getDefaultEndAyat(nextStartAyah, totalAyahs || nextStartAyah),
-    );
-  }, [juzId, memorizedAyahs, totalAyahs]);
-
   const resetFlow = useCallback(() => {
     setFlowMode("collapsed");
     setStepIndex(0);
-    setSelectedDate(toDateString(new Date()));
-    const nextStartAyah = getNextJuzMemorisationAyah(
-      preselectedJuzId !== "all" ? preselectedJuzId : selectedJuzId,
-      memorizedAyahs,
+    setSelectedDate(
+      clampToLoggingWindow(toDateString(new Date()), {
+        minSelectableDate,
+        maxSelectableDate,
+      }),
     );
-    const nextEndAyah = getDefaultEndAyat(
-      nextStartAyah,
-      totalAyahs || nextStartAyah,
-    );
-    setStartAyah(nextStartAyah);
-    setEndAyah(nextEndAyah);
     const now = getCurrentStartTimeParts();
     setStartHour(now.hour);
     setStartMinute(now.minute);
@@ -220,34 +159,28 @@ export default function QuranMemorisationJuzLoggingFlow({
     setIsPeriodDropdownOpen(false);
     setDurationHours("0");
     setDurationMinutes("0");
-    if (preselectedJuzId !== "all") {
-      setSelectedJuzId(preselectedJuzId);
-    } else {
-      setSelectedJuzId(incompleteGoals[0]?.id ?? "");
-    }
+    memorisation.resetSelection();
+    memorisation.resetAyahs();
+    idempotency.clear();
   }, [
-    incompleteGoals,
-    memorizedAyahs,
-    preselectedJuzId,
-    selectedJuzId,
+    idempotency,
+    maxSelectableDate,
+    memorisation,
+    minSelectableDate,
     setFlowMode,
-    totalAyahs,
   ]);
 
   const isStepValid = useCallback(
     (step: QuranMemorisationJuzStepId) => {
       switch (step) {
         case "juz":
-          return Boolean(selectedJuzId) && remainingAyahs > 0;
+          return item != null && !item.isComplete;
         case "date":
           return Boolean(selectedDate);
         case "startTime":
           return isValidStartTime(startHour, startMinute, startPeriod);
         case "ayahCount":
-          return isValidJuzMemorisationAyahRange(juzId, startAyah, endAyah, {
-            totalAyahs,
-            memorizedAyahs,
-          });
+          return memorisation.isAyahRangeValid;
         case "timeSpent":
           return isValidTimeSpent(durationHours, durationMinutes);
         default:
@@ -257,42 +190,44 @@ export default function QuranMemorisationJuzLoggingFlow({
     [
       durationHours,
       durationMinutes,
-      endAyah,
-      juzId,
-      memorizedAyahs,
-      remainingAyahs,
+      item,
+      memorisation.isAyahRangeValid,
       selectedDate,
-      selectedJuzId,
-      startAyah,
       startHour,
       startMinute,
       startPeriod,
-      totalAyahs,
     ],
   );
 
   const canGoForward = !isLastStep && isStepValid(currentStep) && !isLogging;
 
-  if (!flowDefinition || !config) return null;
+  if (!flowDefinition) return null;
   if (embedded && flowMode !== "active") return null;
   if (hideCollapsedSummary && !embedded && flowMode === "collapsed")
     return null;
+  // Nothing to log: no state yet, every item memorised, cycle over or goal off.
+  if (!memorisation.canLog) return null;
 
   const dateLabel = formatProgressLoggingDateLabel(
     selectedDate,
     todayString,
     t("progressLogging.today"),
+    t("progressLogging.tomorrow"),
   );
 
   const shiftDate = (direction: -1 | 1) => {
     const next = moment(selectedDate, "YYYY-MM-DD")
       .add(direction, "days")
       .format("YYYY-MM-DD");
-    if (direction === 1 && next > todayString) return;
+    if (minSelectableDate && direction === -1 && next < minSelectableDate)
+      return;
+    if (maxSelectableDate && direction === 1 && next > maxSelectableDate)
+      return;
     setSelectedDate(next);
   };
 
   const handleBack = () => {
+    if (isLogging) return;
     if (stepIndex === 0) {
       resetFlow();
       return;
@@ -318,63 +253,66 @@ export default function QuranMemorisationJuzLoggingFlow({
   };
 
   const handleConfirm = () => {
+    if (isLogging) return;
     if (!isLastStep) return;
-
     if (!steps.every((step) => isStepValid(step))) return;
-    if (!Number.isFinite(itemNumber) || itemNumber < 1) return;
+    if (!item) return;
 
     const run = async () => {
-      const ayahsMemorizedToday = getJuzAyahsMemorizedFromRange(
-        startAyah,
-        endAyah,
-      );
       const hours = Number.parseInt(durationHours || "0", 10) || 0;
       const minutes = Number.parseInt(durationMinutes || "0", 10) || 0;
       const durationTotalMinutes = hours * 60 + minutes;
       if (durationTotalMinutes < 1) return;
 
       const startTime = `${startHour}:${startMinute} ${startPeriod}`;
-      const sessionStartTime = formatSessionStartTimeForApi();
+      const payload = {
+        quranGoalType: "MEMORIZATION_JUZ",
+        date: selectedDate,
+        sessionStartTime: formatSessionStartTimeForApi(),
+        durationMinutes: durationTotalMinutes,
+        itemType: "JUZ" as const,
+        itemNumber: item.itemNumber,
+        fromAyah: startAyah,
+        toAyah: endAyah,
+      };
 
       try {
-        await logMemorisationJuz({
-          quranGoalType: "MEMORIZATION_JUZ",
-          date: selectedDate,
-          sessionStartTime,
-          durationMinutes: durationTotalMinutes,
-          itemType: "JUZ",
-          itemNumber,
-          fromAyah: startAyah,
-          toAyah: endAyah,
+        const response = await logMemorisation({
+          ...payload,
+          idempotencyKey: idempotency.keyFor(payload),
         });
         await quranFrame?.refetch();
-        memorisationContext?.bumpRefresh();
 
+        // Progress after this log, as the backend returned it.
+        const fresh = itemFromLogResponse(response, item.itemNumber) ?? item;
         onLogComplete?.({
           type: "quran-memorisation",
           goalType: "memorization",
           trackingType: "juz",
           goalId: flowDefinition.goalId,
-          juzId,
-          juzName: config.juzName,
-          juzNumber,
-          totalAyahs,
+          juzId: String(item.itemNumber),
+          juzName: item.name,
+          juzNumber: item.itemNumber,
+          totalAyahs: fresh.totalAyahs,
           date: selectedDate,
           startTime,
           startAyah,
           endAyah,
-          ayahsMemorizedToday,
+          ayahsMemorizedToday: endAyah - startAyah + 1,
           timeSpentMinutes: durationTotalMinutes,
           hours,
           minutes,
           durationLabel: `${hours}h ${minutes}m`,
-          memorizedAyahs: memorizedAyahs + ayahsMemorizedToday,
-          progressPercentage: getJuzMemorisationProgressPercent(juzId),
-          completed: isJuzFullyMemorized(juzId),
+          memorizedAyahs: fresh.memorizedAyahs,
+          progressPercentage:
+            fresh.totalAyahs > 0
+              ? Math.round((fresh.memorizedAyahs / fresh.totalAyahs) * 100)
+              : 0,
+          completed: fresh.isComplete,
         });
         resetFlow();
       } catch {
-        // Mutation onError already shows toast.
+        // Mutation onError shows the backend message and re-reads the state.
       }
     };
 
@@ -396,7 +334,7 @@ export default function QuranMemorisationJuzLoggingFlow({
         };
       case "date":
         return {
-          icon: <QuranIconForSlider size={ms(24)} Color={Colors.light.white} />,
+          icon: <CalendarFlippingIcon size={ms(24)} />,
           label: t("progressLogging.whichDay"),
         };
       case "startTime":
@@ -424,9 +362,9 @@ export default function QuranMemorisationJuzLoggingFlow({
       case "juz":
         return (
           <MemorisationJuzSelectionStep
-            goals={goals}
-            selectedJuzId={selectedJuzId}
-            onSelectJuz={setSelectedJuzId}
+            items={memorisation.items}
+            selectedItemNumber={memorisation.selectedItemNumber}
+            onSelectItem={memorisation.setSelectedItemNumber}
             styles={styles}
           />
         );
@@ -436,6 +374,8 @@ export default function QuranMemorisationJuzLoggingFlow({
             dateLabel={dateLabel}
             selectedDate={selectedDate}
             todayString={todayString}
+            minSelectableDate={minSelectableDate}
+            maxSelectableDate={maxSelectableDate}
             onShiftDate={shiftDate}
             styles={styles}
           />
@@ -454,28 +394,22 @@ export default function QuranMemorisationJuzLoggingFlow({
             styles={styles}
           />
         );
-      case "ayahCount": {
-        const activeGoal =
-          activeJuzGoal?.id === selectedJuzId
-            ? activeJuzGoal
-            : goals.find((goal) => goal.id === selectedJuzId);
+      case "ayahCount":
         return (
-          <MemorisationJuzAyahCountStep
-            juzId={juzId}
-            juzNumber={juzNumber}
-            totalAyahs={totalAyahs}
-            title={activeGoal?.displayName ?? activeGoal?.juzName}
-            subtitle={activeGoal?.subtitle}
-            rangeLabel={activeGoal?.rangeLabel}
-            minStartAyah={minStartAyah}
-            startAyah={startAyah}
-            endAyah={endAyah}
-            onChangeStartAyah={setStartAyah}
-            onChangeEndAyah={setEndAyah}
+          <QuranAyatRangeSlider
+            startAyat={startAyah}
+            endAyat={endAyah}
+            minStartAyat={slider?.startAyah ?? 1}
+            freezeStartHandle
+            verseCount={slider?.totalAyahs ?? 1}
+            formatVerseLabel={(position) =>
+              formatSegmentVerseLabel(item?.segments, position, formatNumber)
+            }
+            onChangeStartAyat={memorisation.setStartAyah}
+            onChangeEndAyat={memorisation.setEndAyah}
             styles={styles}
           />
         );
-      }
       case "timeSpent":
         return (
           <DurationStep
@@ -503,9 +437,13 @@ export default function QuranMemorisationJuzLoggingFlow({
         onConfirm={handleConfirm}
         canGoForward={canGoForward}
         canGoBack={stepIndex > 0}
-        canConfirm={isLastStep && steps.every((step) => isStepValid(step))}
+        canConfirm={
+          isLastStep &&
+          !isLogging &&
+          steps.every((step) => isStepValid(step))
+        }
         isConfirmLoading={isLogging}
-                styles={styles}
+        styles={styles}
         style={styles.inPlaceFlowCard}
         contentStyle={isAyahRangeStep ? styles.flowContentAyahRange : undefined}
         headerStyle={isAyahRangeStep ? styles.flowHeaderAyahRange : undefined}
