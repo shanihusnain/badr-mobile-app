@@ -10,6 +10,11 @@ export const behaviorDetailStyles = StyleSheet.create({
   scrollContainer: {
     flex: 1,
   },
+  /** Hero + overlaid header, first item of the scroll content. */
+  scrollTop: {
+    position: "relative",
+    zIndex: 10,
+  },
   screenHeader: {
     position: "absolute",
     top: 0,
