@@ -11,12 +11,17 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { ms } from "@/src/utils/responsive";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
 
 interface PrimaryButtonProps extends PressableProps {
   text: string;
   onPress: () => void;
   textStyle?: StyleProp<TextStyle>;
   isLoading?: boolean;
+  forceSmallCaps?: boolean;
   /** Compact height for in-sheet goal Save actions (smaller than sheet NEXT). */
   size?: "default" | "compact";
 }
@@ -28,6 +33,7 @@ export default function PrimaryButton({
   textStyle,
   disabled,
   isLoading,
+  forceSmallCaps = false,
   size = "default",
   ...props
 }: PrimaryButtonProps) {
@@ -56,10 +62,17 @@ export default function PrimaryButton({
           style={[
             styles.buttonText,
             showDisabled && styles.buttonTextDisabled,
+            forceSmallCaps &&
+              getFigmaForcedSmallCapsTextStyle({
+                fontSize: ms(16),
+                lineHeight: ms(20),
+              }),
             textStyle,
           ]}
         >
-          {text.toLocaleUpperCase()}
+          {forceSmallCaps
+            ? prepareFigmaForcedSmallCapsText(text)
+            : text.toLocaleUpperCase()}
         </Text>
       )}
     </Pressable>
