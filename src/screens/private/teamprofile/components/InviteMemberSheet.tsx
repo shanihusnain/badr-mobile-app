@@ -52,8 +52,10 @@ export const InviteMemberSheet = forwardRef<BottomSheet, InviteMemberSheetProps>
         bgColor={Colors.light.blackBackground}
         onClose={onClose}
       >
-        <View style={styles.inviteSection}>
-          <Text style={styles.inviteTitle}>INVITE AN EXISTING MEMBER</Text>
+        <View style={[styles.inviteSection, styles.inviteFirstSection]}>
+          <Text style={[styles.inviteTitle, styles.inviteExistingTitle]}>
+            INVITE AN EXISTING MEMBER
+          </Text>
           <Text style={styles.inviteDescription}>
             Share your code with family and friends who share your goals and
             invite them to join your team.

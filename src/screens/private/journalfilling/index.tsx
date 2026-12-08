@@ -53,6 +53,7 @@ export function JournalFillingScreen({
     canLog,
     isLoadingEntry,
     isSaving,
+    isSaved,
     showEdit,
     showDiscardDialog,
     dontShowDiscardAgain,
@@ -209,6 +210,7 @@ export function JournalFillingScreen({
             label={saveLabel}
             disabled={!canLog || !hasChanges}
             loading={isSaving}
+            saved={isSaved}
             bottomInset={isSheet ? Math.max(insets.bottom, 8) : insets.bottom}
             onPress={handleSave}
           />

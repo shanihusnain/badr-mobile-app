@@ -72,7 +72,7 @@ export function JournalInsightBehaviorCard({
                     hasActivity && styles.weekDayLabelDull,
                   ]}
                 >
-                  {day.label} {day.date}
+                  {day.label}
                 </Text>
               </View>
             );
