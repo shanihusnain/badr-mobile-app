@@ -209,6 +209,9 @@ export const teamProfileStyles = StyleSheet.create({
   inviteSection: {
     marginBottom: 20,
   },
+  inviteFirstSection: {
+    marginTop: 12,
+  },
   inviteTitle: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
@@ -216,6 +219,9 @@ export const teamProfileStyles = StyleSheet.create({
     fontSize: 14,
     textTransform: "uppercase",
     marginBottom: 8,
+  },
+  inviteExistingTitle: {
+    textAlign: "center",
   },
   inviteDescription: {
     color: Colors.light.subtext,

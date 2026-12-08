@@ -130,6 +130,7 @@ export function useJournalFillingProps({
   );
   const [isLoadingEntry, setIsLoadingEntry] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
   const [showDiscardDialog, setShowDiscardDialog] = useState(false);
   const [pendingDateKey, setPendingDateKey] = useState<string | null>(null);
   const [pendingNavigationAction, setPendingNavigationAction] = useState<
@@ -534,6 +535,8 @@ export function useJournalFillingProps({
         setHasSavedEntry(true);
       }
 
+      setIsSaved(true);
+
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: [JOURNAL_CALENDAR_QUERY_KEY],
@@ -590,6 +593,7 @@ export function useJournalFillingProps({
     canLog,
     isLoadingEntry,
     isSaving,
+    isSaved,
     calendarVisible,
     calendarWindowStartKey,
     calendarWindowEndKey,
@@ -616,7 +620,9 @@ export function useJournalFillingProps({
     handleCompleteJournal,
     handleDismissJournal,
     notesPlaceholder: t("journalFilling.notesPlaceholder"),
-    saveLabel: t("journalFilling.saveJournal"),
+    saveLabel: isSaved
+      ? t("monthlyGoalPlanner.goalSaved")
+      : t("journalFilling.saveJournal"),
     discardDialogTitle: t("journalFilling.dismissDialogTitle"),
     discardDialogBody: t("journalFilling.dismissDialogBody"),
     discardDialogCheckbox: t("journalFilling.dismissDialogCheckbox"),
