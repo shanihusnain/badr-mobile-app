@@ -83,6 +83,7 @@ export function JournalTabContent({
 
   return (
     <ScrollView
+      scrollEnabled={!showCustomizeCard}
       showsVerticalScrollIndicator={false}
       nestedScrollEnabled
       contentContainerStyle={styles.journalTabContent}
@@ -171,7 +172,7 @@ export function JournalTabContent({
 
       {showCustomizeCard ? (
         <>
-          <TopSpace top={ms(20)} />
+          <TopSpace top={ms(8)} />
           <JournalCustomizeCard
             onGetStartedPress={onGetStartedPress}
             title={customizeJournalCard?.title}

@@ -13,7 +13,6 @@ import { JournalDateTextRow } from "./components/JournalDateTextRow";
 import { JournalNotesInput } from "./components/JournalNotesInput";
 import { JournalSaveButton } from "./components/JournalSaveButton";
 import { JournalSection } from "./components/JournalSection";
-import { JournalSuccessToast } from "./components/JournalSuccessToast";
 import { JournalTitleRow } from "./components/JournalInsightsButton";
 import { JournalFillingTopGradient } from "./components/JournalFillingTopGradient";
 import { JournalCalendarModal } from "./components/JournalCalendarModal";
@@ -53,10 +52,10 @@ export function JournalFillingScreen({
     canLog,
     isLoadingEntry,
     isSaving,
+    isSaved,
     showEdit,
     showDiscardDialog,
     dontShowDiscardAgain,
-    showSuccessToast,
     handleSelectDate,
     handlePreviousDay,
     handleNextDay,
@@ -75,7 +74,6 @@ export function JournalFillingScreen({
     discardDialogCheckbox,
     discardDialogComplete,
     discardDialogDismiss,
-    successMessage,
     calendarVisible,
     calendarWindowStartKey,
     calendarWindowEndKey,
@@ -209,6 +207,7 @@ export function JournalFillingScreen({
             label={saveLabel}
             disabled={!canLog || !hasChanges}
             loading={isSaving}
+            saved={isSaved}
             bottomInset={isSheet ? Math.max(insets.bottom, 8) : insets.bottom}
             onPress={handleSave}
           />
@@ -228,10 +227,6 @@ export function JournalFillingScreen({
         onDismissJournal={handleDismissJournal}
       />
 
-      <JournalSuccessToast
-        visible={showSuccessToast}
-        message={successMessage}
-      />
     </View>
   );
 }
