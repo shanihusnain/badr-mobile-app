@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, Platform } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTranslation } from "react-i18next";
 import { Colors } from "@/constants/theme";
@@ -232,7 +232,10 @@ export function PrayerWeeklyProgressFooter({
               <Text
                 style={styles.quoteText}
                 numberOfLines={WEEK_ONE_QUOTE_LINE_COUNT}
-                adjustsFontSizeToFit
+                // Android ignores `minimumFontScale` (iOS-only) and shrinks down
+                // to its 4dp floor when a line overflows the narrow column, so
+                // only allow fit-scaling on iOS.
+                adjustsFontSizeToFit={Platform.OS === "ios"}
                 minimumFontScale={0.85}
               >
                 {resolvedQuote}
