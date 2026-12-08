@@ -43,6 +43,7 @@ export type HeaderWithCrossTitleDynamicIconProps = {
   rightIcon?: ReactNode;
   onRightPress?: () => void;
   leftButtonBackground?: string;
+  rightButtonBackground?: string;
   forloggingFlow?: boolean;
   /** When set, title becomes a dropdown trigger with radio options. */
   titleDropdownOptions?: HeaderTitleDropdownOption[];
@@ -74,6 +75,7 @@ export const HeaderWithCrossTitleDynamicIcon = ({
   rightIcon,
   onRightPress,
   leftButtonBackground,
+  rightButtonBackground,
   forloggingFlow = false,
   titleDropdownOptions,
   selectedTitleValue,
@@ -269,9 +271,11 @@ export const HeaderWithCrossTitleDynamicIcon = ({
             width: ms(36),
             height: ms(36),
             borderRadius: ms(18),
-            backgroundColor: rightIcon
-              ? Colors.light.dullestWhite
-              : Colors.light.greybuttonBackground,
+            backgroundColor:
+              rightButtonBackground ??
+              (rightIcon
+                ? Colors.light.dullestWhite
+                : Colors.light.greybuttonBackground),
             justifyContent: "center",
             alignItems: "center",
             zIndex: 10,
