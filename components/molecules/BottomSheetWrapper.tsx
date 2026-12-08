@@ -7,16 +7,13 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type LayoutChangeEvent,
-} from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetScrollView,
+  useBottomSheetInternal,
 } from "@gorhom/bottom-sheet";
+import { runOnJS, useAnimatedReaction } from "react-native-reanimated";
 import type { BottomSheetDefaultBackdropProps } from "@gorhom/bottom-sheet/lib/typescript/components/bottomSheetBackdrop/types";
 import type { BottomSheetFooterProps } from "@gorhom/bottom-sheet/lib/typescript/components/bottomSheetFooter/types";
 import { Colors } from "@/constants/theme";
@@ -38,11 +35,47 @@ type Props = {
 };
 
 /**
- * Height of the sheet's visible scroll viewport (sheet height minus the drag
- * handle). The sheet ends at its container's bottom, i.e. above the tab bar,
- * so this is the on-screen body children can center content in. 0 until measured.
+ * Height of the sheet body the user can actually see at the snap point it has
+ * settled on: from below the drag handle down to the container's bottom edge
+ * (the top of the tab bar — the tab bar is never counted). Children center
+ * content in it. 0 until the sheet has settled open.
  */
 export const BottomSheetViewportHeightContext = createContext(0);
+
+/**
+ * Publishes the visible body height. Must render inside <BottomSheet>.
+ * Updates only when the sheet settles on a snap point (integer index), not on
+ * every drag frame, so children don't re-render while the sheet moves.
+ */
+function SheetVisibleHeightProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { animatedIndex, animatedPosition, animatedLayoutState } =
+    useBottomSheetInternal();
+  const [visibleHeight, setVisibleHeight] = useState(0);
+
+  useAnimatedReaction(
+    () => {
+      const index = animatedIndex.value;
+      if (index < 0 || Math.abs(index - Math.round(index)) > 0.001) return -1;
+      const { containerHeight, handleHeight } = animatedLayoutState.value;
+      return Math.round(
+        containerHeight - animatedPosition.value - handleHeight,
+      );
+    },
+    (next, prev) => {
+      if (next > 0 && next !== prev) runOnJS(setVisibleHeight)(next);
+    },
+  );
+
+  return (
+    <BottomSheetViewportHeightContext.Provider value={visibleHeight}>
+      {children}
+    </BottomSheetViewportHeightContext.Provider>
+  );
+}
 
 /** Bottom padding of the scroll content (`styles.content.paddingBottom`). */
 export const BOTTOM_SHEET_CONTENT_PADDING_BOTTOM = ms(40);
@@ -77,12 +110,6 @@ export const BottomSheetWrapper = forwardRef<BottomSheet, Props>(
     // Closed sheets still mount a full-screen absolute container. On some
     // Android OEMs (MIUI) that layer eats all touches unless we disable it.
     const [sheetIndex, setSheetIndex] = useState(-1);
-    const [viewportHeight, setViewportHeight] = useState(0);
-
-    const handleViewportLayout = useCallback((e: LayoutChangeEvent) => {
-      const next = Math.round(e.nativeEvent.layout.height);
-      setViewportHeight((prev) => (prev === next ? prev : next));
-    }, []);
 
     const resolvedSnapPoints = useMemo(
       () => snapPoints ?? ["80%"],
@@ -236,11 +263,8 @@ export const BottomSheetWrapper = forwardRef<BottomSheet, Props>(
           <BottomSheetScrollView
             contentContainerStyle={scrollContentStyle}
             showsVerticalScrollIndicator={false}
-            onLayout={handleViewportLayout}
           >
-            <BottomSheetViewportHeightContext.Provider value={viewportHeight}>
-              {children}
-            </BottomSheetViewportHeightContext.Provider>
+            <SheetVisibleHeightProvider>{children}</SheetVisibleHeightProvider>
           </BottomSheetScrollView>
         ) : (
           children

@@ -139,7 +139,7 @@ export const DailyProgressBottomSheet = ({
   const router = useRouter();
   const { t, i18n } = useTypedTranslation();
   const { height: windowHeight } = useWindowDimensions();
-  /** Visible sheet body height; the sheet ends above the bottom tab bar. */
+  /** Sheet body height visible above the bottom tab bar at the current snap. */
   const sheetViewportHeight = useContext(BottomSheetViewportHeightContext);
   /** Y where the list body starts (below the header), within the sheet content. */
   const [listTopY, setListTopY] = useState(0);
@@ -148,8 +148,9 @@ export const DailyProgressBottomSheet = ({
     setListTopY((prev) => (prev === next ? prev : next));
   }, []);
   /**
-   * Loader fills from below the header to the sheet's bottom edge (top of the
-   * tab bar), so its center is the center of the visible sheet body. Trailing
+   * Loader fills from below the header to the visible bottom edge of the sheet
+   * (top of the tab bar, at whichever snap it rests on), so the spinner is
+   * centered in what the user sees, never counting the tab bar. Trailing
    * paddings are cancelled with a negative margin so nothing scrolls.
    */
   const loadingHeight =
