@@ -52,7 +52,7 @@ export const InviteMemberSheet = forwardRef<BottomSheet, InviteMemberSheetProps>
         bgColor={Colors.light.blackBackground}
         onClose={onClose}
       >
-        <View style={styles.inviteSection}>
+        <View style={[styles.inviteSection, styles.inviteFirstSection]}>
           <Text style={styles.inviteTitle}>INVITE AN EXISTING MEMBER</Text>
           <Text style={styles.inviteDescription}>
             Share your code with family and friends who share your goals and
@@ -81,6 +81,7 @@ export const InviteMemberSheet = forwardRef<BottomSheet, InviteMemberSheetProps>
           <PrimaryButton
             text="SHARE REFERAL CODE"
             onPress={handleShareReferral}
+            forceSmallCaps
           />
         </View>
       </BottomSheetWrapper>

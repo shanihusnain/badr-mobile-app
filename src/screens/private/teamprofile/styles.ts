@@ -51,7 +51,7 @@ export const teamProfileStyles = StyleSheet.create({
   },
   bannerCompact: {
     width: "100%",
-    height: 200,
+    height: 290,
   },
   bannerGradient: {
     ...StyleSheet.absoluteFill,
@@ -204,25 +204,36 @@ export const teamProfileStyles = StyleSheet.create({
   sheetContent: {
     width: "100%",
     gap: 4,
+    paddingTop: 65,
     paddingBottom: 8,
+  },
+  sheetActionCard: {
+    borderRadius: 11,
   },
   inviteSection: {
     marginBottom: 20,
   },
+  inviteFirstSection: {
+    marginTop: 85,
+  },
   inviteTitle: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 14,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 16,
+    lineHeight: 16,
     textTransform: "uppercase",
     marginBottom: 8,
+    textAlign: "center",
   },
   inviteDescription: {
-    color: Colors.light.subtext,
+    color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 12,
+    textAlign: "center",
     marginBottom: 14,
+    fontWeight: "500",
   },
   codeRow: {
     flexDirection: "row",
@@ -231,8 +242,8 @@ export const teamProfileStyles = StyleSheet.create({
   },
   codeBox: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: 8,
+    minHeight: 48,
+    borderRadius: 10,
     backgroundColor: Colors.light.greybuttonBackground,
     alignItems: "center",
     justifyContent: "center",
@@ -241,14 +252,13 @@ export const teamProfileStyles = StyleSheet.create({
   codeText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
+    fontWeight: "500",
     fontSize: 14,
-    letterSpacing: 1,
   },
   copyButton: {
-    minHeight: 44,
-    minWidth: 72,
-    borderRadius: 8,
+    minHeight: 48,
+    minWidth: 86,
+    borderRadius: 10,
     borderWidth: 1.5,
     borderColor: Colors.light.green,
     borderStyle: "dashed",
@@ -259,13 +269,13 @@ export const teamProfileStyles = StyleSheet.create({
   copyButtonText: {
     color: Colors.light.green,
     fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 12,
+    fontWeight: "500",
+    fontSize: 14,
     textTransform: "uppercase",
   },
   inviteDivider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.light.darkgrey,
-    marginBottom: 20,
+    backgroundColor: Colors.light.grey,
+    marginBottom: 60,
   },
 });
