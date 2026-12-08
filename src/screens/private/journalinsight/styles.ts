@@ -66,8 +66,9 @@ export const journalInsightStyles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     textAlign: "left",
-    lineHeight: 21,
+    lineHeight: 20,
     opacity: 0.9,
+    letterSpacing: 0.1,
   },
   behaviorCard: {
     backgroundColor: Colors.light.darkgrey,
@@ -108,7 +109,7 @@ export const journalInsightStyles = StyleSheet.create({
     fontFamily: fonts.primary.regular,
     lineHeight: 20,
     letterSpacing: 0.1,
-    marginTop: 12,
+    marginTop: 9,
   },
   behaviorDescriptionInline: {
     fontSize: 14,
@@ -151,6 +152,7 @@ export const journalInsightStyles = StyleSheet.create({
   },
   dayCircleEmpty: {
     backgroundColor: "transparent",
+    borderColor: "rgba(255, 255, 255, 0.35)",
   },
   weekDayLabelRow: {
     fontSize: 10,

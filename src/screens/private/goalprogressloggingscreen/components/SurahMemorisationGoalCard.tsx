@@ -109,7 +109,7 @@ export function SurahMemorisationGoalCard({
             {/* Same structure as Istikhara summaryBody + textBlock */}
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
-                <QuranMemorizationIcon color={Colors.light.white} size={ms(26)} />
+                <QuranMemorizationIcon color={Colors.light.white} size={ms(20)} />
               </View>
 
               <View style={surahGoalStyles.textColumn}>

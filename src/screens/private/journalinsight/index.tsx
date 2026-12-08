@@ -50,7 +50,7 @@ export const JornalInsight = ({
           <LoadingComponent size="large" style={styles.loadingContainer} />
         ) : (
           <>
-            <TopSpace top={32} />
+            <TopSpace top={19} />
             <JournalConsistencySection
               activeSnapshot={activeSnapshot}
               periods={periods}

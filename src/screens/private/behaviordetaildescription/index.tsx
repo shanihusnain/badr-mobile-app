@@ -79,17 +79,23 @@ export const BehaviorDetailDescription = ({
           stickyHeaderIndices={[0]}
           contentContainerStyle={styles.scrollContent}
         >
-          <BehaviorDetailHero
-            title={title}
-            imageSource={content.heroImage}
-            blurhash={content.heroBlurhash}
-            showImage={!isLoading}
-            height={SCREEN_HEADER_HEIGHT + HERO_IMAGE_HEIGHT}
-            periodCount={activePeriodView.periodCount}
-            showHeroRing={!isWeekly}
-          />
+          {!isLoading ? (
+            <BehaviorDetailHero
+              title={title}
+              imageSource={content.heroImage}
+              blurhash={content.heroBlurhash}
+              height={SCREEN_HEADER_HEIGHT + HERO_IMAGE_HEIGHT}
+              periodCount={activePeriodView.periodCount}
+              showHeroRing={!isWeekly}
+            />
+          ) : null}
 
-          <View style={styles.scrollBody}>
+          <View
+            style={[
+              styles.scrollBody,
+              isLoading && styles.scrollBodyLoading,
+            ]}
+          >
             {isLoading ? (
               <LoadingComponent size="large" style={styles.detailLoading} />
             ) : (
