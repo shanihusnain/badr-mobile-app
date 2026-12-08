@@ -224,9 +224,9 @@ export const behaviorDetailStyles = StyleSheet.create({
     gap: 8,
   },
   streakDivider: {
-    width: StyleSheet.hairlineWidth,
+    width: 1,
     alignSelf: "stretch",
-    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    backgroundColor: Colors.light.blackBackground,
     marginVertical: 4,
   },
   streakRingWrap: {

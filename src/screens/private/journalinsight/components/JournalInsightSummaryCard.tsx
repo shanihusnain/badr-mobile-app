@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import type { JournalInsightSnapshot } from "../journalInsightMockData";
 import { getJournalInsightProgressColor } from "../journalInsightProgress";
 import { journalInsightStyles as styles } from "../styles";
+import { ms } from "@/src/utils/responsive";
 
 type JournalInsightSummaryCardProps = {
   snapshot: JournalInsightSnapshot;
@@ -22,7 +23,7 @@ export function JournalInsightSummaryCard({
     <View style={styles.summaryCard}>
       <View style={styles.summaryRingWrap}>
         <TaperedCircleBorder
-          size={200}
+          size={ms(200)}
           percentage={showPlaceholder ? "0%" : `${percentValue}%`}
           borderColor={Colors.light.ringTrackEmpty}
           progressColor={getJournalInsightProgressColor(percentValue)}

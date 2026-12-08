@@ -9,6 +9,7 @@ import { JournalInsightBehaviorCard } from "./components/JournalInsightBehaviorC
 import { JournalInsightSummaryCard } from "./components/JournalInsightSummaryCard";
 import { journalInsightStyles as styles } from "./styles";
 import { useJournalInsightProps } from "./useJournalInsightProps";
+import { ms } from "@/src/utils/responsive";
 
 type JornalInsightProps = {
   id: string;
@@ -50,7 +51,7 @@ export const JornalInsight = ({
           <LoadingComponent size="large" style={styles.loadingContainer} />
         ) : (
           <>
-            <TopSpace top={19} />
+            <TopSpace top={ms(19)} />
             <JournalConsistencySection
               activeSnapshot={activeSnapshot}
               periods={periods}
@@ -63,12 +64,12 @@ export const JornalInsight = ({
               onNextPeriodRange={handleNextPeriodRange}
               isLoading={isLoading}
             />
-            <TopSpace top={20} />
+            <TopSpace top={ms(20)} />
             <JournalInsightSummaryCard
               snapshot={activeSnapshot}
               isLoading={isLoading}
             />
-            <TopSpace top={16} />
+            <TopSpace top={ms(16)} />
             {activeSnapshot.behaviors.map((behavior) => (
               <JournalInsightBehaviorCard
                 key={`${period.id}-${behavior.id}-${behavior.name}`}
@@ -80,7 +81,7 @@ export const JornalInsight = ({
             ))}
             {activeSnapshot.studyMaterial.length > 0 ? (
               <>
-                <TopSpace top={10} />
+                <TopSpace top={ms(10)} />
                 <PastAchievementStudyMaterial
                   items={activeSnapshot.studyMaterial}
                   title="LEARN MORE"
