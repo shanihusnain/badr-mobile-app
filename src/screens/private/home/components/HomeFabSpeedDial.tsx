@@ -44,6 +44,8 @@ type Props = {
   onAddDailyProgress: () => void;
   onSetNextMonthsGoals?: () => void;
   onCompleteJournal?: () => void;
+  /** Backend `journal/prompt/button.enabled`; false → dimmed and not tappable. */
+  completeJournalEnabled?: boolean;
 };
 
 function HomeFabSpeedDialComponent({
@@ -51,6 +53,7 @@ function HomeFabSpeedDialComponent({
   onAddDailyProgress,
   onSetNextMonthsGoals,
   onCompleteJournal,
+  completeJournalEnabled = false,
 }: Props) {
   const { t } = useTypedTranslation();
   const fabAnimation = useRef(new Animated.Value(0)).current;
@@ -278,9 +281,14 @@ function HomeFabSpeedDialComponent({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.fabOptionRow}
+                style={[
+                  styles.fabOptionRow,
+                  !completeJournalEnabled && styles.fabOptionRowDisabled,
+                ]}
                 activeOpacity={0.8}
                 onPress={handleCompleteJournal}
+                disabled={!completeJournalEnabled}
+                accessibilityState={{ disabled: !completeJournalEnabled }}
               >
                 <Text style={styles.fabOptionLabel}>
                   {t("homeScreen.completeYourJournal")}

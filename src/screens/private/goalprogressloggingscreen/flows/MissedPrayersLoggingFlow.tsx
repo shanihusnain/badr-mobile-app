@@ -539,7 +539,12 @@ export default function MissedPrayersLoggingFlow({
       )}
 
       <View style={commonStyles.section}>
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

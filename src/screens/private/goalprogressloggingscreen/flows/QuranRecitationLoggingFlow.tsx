@@ -676,7 +676,12 @@ export default function QuranRecitationLoggingFlow({
   return (
     <View style={wrapperStyle}>
       {!hideCollapsedSummary ? (
-        <Text style={styles.sectionTitle}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            showOverlay && styles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
       ) : null}

@@ -14,6 +14,7 @@ import {
 import { GoalData } from "../../home/components/goalsData";
 import QuranJuzLoggingFlow from "../flows/QuranJuzLoggingFlow";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
+import { useGetQuranLoggingState } from "@/src/api/queries/useGetQuranLoggingState";
 import type { QuranJuzLogEntry } from "../types";
 import { styles } from "./DailyProgressLogging.styles";
 import { resolveQuranGoalCardStatusLabel } from "./resolveQuranGoalCardStatusLabel";
@@ -42,6 +43,9 @@ export function JuzRecitationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
+  // Load logging-state with the card (same query the flow reads), so tapping
+  // + opens the flow with its data already cached instead of fetching then.
+  useGetQuranLoggingState("RECITATION_JUZ");
   const frame = quranFrame?.frame;
   const frameItem = frame?.items?.[0];
 

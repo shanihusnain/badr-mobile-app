@@ -12,7 +12,6 @@ import {
   buildCompletionDayProgress,
   type QuranCompletionDayProgress,
 } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationCompletionWeeklyData";
-import { parseJuzNumbersFromCompletionLabel } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationCompletionTarget";
 
 export function formatQuranFrameWeekRange(weekStart: string, weekEnd: string) {
   const start = moment(weekStart, "YYYY-MM-DD");
@@ -318,99 +317,17 @@ function parseCompletionAttemptNumber(
 }
 
 /**
- * Prefer structured `day.completion` (attemptLabel / attempts / juzLabel).
- * Fall back to parsing `valueDisplay` for older payloads.
+ * Under-ring captions exactly as the backend sends them in `day.completion`.
+ * `attemptLabel` is null for a 1-completion goal — show nothing then, never a
+ * made-up "C1".
  */
-function parseCompletionDayCaptions(valueDisplay: string | null | undefined): {
-  attempt: number | null;
-  juzLabel: string | null;
-} {
-  const raw = (valueDisplay ?? "").trim();
-  if (!raw) return { attempt: null, juzLabel: null };
-
-  const attemptMatch = raw.match(/\bC\s*(\d+)\b/i);
-  const attempt =
-    attemptMatch && Number.isFinite(Number(attemptMatch[1]))
-      ? Number(attemptMatch[1])
-      : null;
-
-  const withoutAttempt = raw
-    .replace(/\bC\s*\d+\b/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const juzParts = withoutAttempt
-    .split(/[,/|\n]+/)
-    .map((part) => normalizeJuzCaption(part.trim()))
-    .filter(Boolean);
-
-  return {
-    attempt,
-    juzLabel: juzParts.length > 0 ? juzParts.join(", ") : null,
-  };
-}
-
 function resolveCompletionDayCaptions(day: QuranGoalFrameDay): {
-  attempt: number | null;
-  attempts: number[];
   attemptLabel: string | null;
   juzLabel: string | null;
 } {
-  const fromDisplay = parseCompletionDayCaptions(day.valueDisplay);
-  const structured = day.completion;
-
-  if (structured) {
-    const attempts: number[] = [];
-    for (const raw of structured.attempts ?? []) {
-      const n = Number(raw);
-      if (Number.isFinite(n) && n > 0) attempts.push(Math.round(n));
-    }
-    if (attempts.length === 0) {
-      const labelMatches = structured.attemptLabel?.matchAll(/\bC\s*(\d+)\b/gi);
-      if (labelMatches) {
-        for (const match of labelMatches) {
-          const n = Number(match[1]);
-          if (Number.isFinite(n) && n > 0) attempts.push(Math.round(n));
-        }
-      }
-    }
-    if (attempts.length === 0 && fromDisplay.attempt != null) {
-      attempts.push(fromDisplay.attempt);
-    }
-
-    const uniqueAttempts = [...new Set(attempts)].sort((a, b) => a - b);
-    const fromApiLabel = structured.attemptLabel?.trim() || null;
-    const attemptLabel =
-      uniqueAttempts.length > 1
-        ? uniqueAttempts.map((n) => `C${n}`).join(", ")
-        : fromApiLabel && /\bC\s*\d+/i.test(fromApiLabel)
-          ? fromApiLabel.replace(/\s+/g, " ")
-          : uniqueAttempts.length === 1
-            ? `C${uniqueAttempts[0]}`
-            : fromApiLabel;
-
-    const juzRaw = structured.juzLabel?.trim() || null;
-    // Fall back to valueDisplay juz tokens when API omits completion.juzLabel
-    // (common when only attempts/attemptLabel are populated).
-    const juzLabel = juzRaw
-      ? normalizeJuzCaption(juzRaw)
-      : fromDisplay.juzLabel;
-
-    if (uniqueAttempts.length > 0 || juzLabel || attemptLabel) {
-      return {
-        attempt: uniqueAttempts[0] ?? fromDisplay.attempt,
-        attempts: uniqueAttempts,
-        attemptLabel,
-        juzLabel,
-      };
-    }
-  }
-
   return {
-    attempt: fromDisplay.attempt,
-    attempts: fromDisplay.attempt != null ? [fromDisplay.attempt] : [],
-    attemptLabel: fromDisplay.attempt != null ? `C${fromDisplay.attempt}` : null,
-    juzLabel: fromDisplay.juzLabel,
+    attemptLabel: day.completion?.attemptLabel?.trim() || null,
+    juzLabel: day.completion?.juzLabel?.trim() || null,
   };
 }
 
@@ -429,12 +346,7 @@ export function mapQuranCompletionFrameWeekDays(
     const frameHasActivity = hasQuranFrameDayActivity(day);
     const apiBestDay = Boolean(day.isBestDay) || state === "BEST_DAY";
     console.log("is the best day from api", apiBestDay);
-    const {
-      attempt: dayAttempt,
-      attemptLabel,
-      juzLabel,
-    } = resolveCompletionDayCaptions(day);
-    const attempt = frameHasActivity ? dayAttempt : null;
+    const { attemptLabel, juzLabel } = resolveCompletionDayCaptions(day);
 
     // Merge structured tokens when possible ("j1, j2*" → full + partial).
     const juzTokens = (juzLabel ?? "")
@@ -454,7 +366,7 @@ export function mapQuranCompletionFrameWeekDays(
     const progress = buildCompletionDayProgress({
       day: day.dayLabel,
       dayType: isToday ? "today" : isFuture ? "future" : "past",
-      completionNumber: attempt,
+      completionNumber: null,
       attemptLabel: frameHasActivity ? attemptLabel : null,
       fullJuzRanges: hasStructuredJuz ? mergedRanges : undefined,
       partialJuz: hasStructuredJuz ? mergedPartial : undefined,
@@ -462,10 +374,7 @@ export function mapQuranCompletionFrameWeekDays(
 
     if (frameHasActivity) {
       progress.hasActivity = true;
-      progress.completionNumber = attempt;
-      progress.attemptLabel =
-        attemptLabel ||
-        (attempt != null ? `C${attempt}` : progress.attemptLabel);
+      progress.attemptLabel = attemptLabel;
       if (progress.activityScore < 1) {
         progress.activityScore = 1;
       }
@@ -619,112 +528,6 @@ export function getQuranFrameCompletionProgress(frame: QuranGoalFrameData): {
     completedCompletions,
     completedJuz,
     achievementPct,
-  };
-}
-
-/**
- * Juz already logged in a completion frame week (from `day.completion.juzLabel`).
- * One week alone is not enough for resume — earlier weeks must be merged too.
- *
- * When `attemptNumber` is set, only days for that Khatm (C1/C2/…) count —
- * otherwise finishing C1 (juz 1–30 logged) would still exclude them on C2.
- */
-export function collectCompletionLoggedJuzFromFrame(
-  frame: QuranGoalFrameData | null | undefined,
-  options?: { attemptNumber?: number | null },
-): { fullyLogged: number[]; openPartialJuz: number[] } {
-  const fullyLogged = new Set<number>();
-  const openPartialJuz = new Set<number>();
-  if (!frame) return { fullyLogged: [], openPartialJuz: [] };
-  const attemptFilter =
-    options?.attemptNumber != null &&
-    Number.isFinite(options.attemptNumber) &&
-    options.attemptNumber > 0
-      ? Math.round(options.attemptNumber)
-      : null;
-
-  for (const day of frame.week.days ?? []) {
-    const captions = resolveCompletionDayCaptions(day);
-    if (attemptFilter != null) {
-      const dayAttempts =
-        captions.attempts.length > 0
-          ? captions.attempts
-          : captions.attempt != null
-            ? [captions.attempt]
-            : [];
-      if (dayAttempts.length > 0) {
-        if (!dayAttempts.includes(attemptFilter)) continue;
-      } else {
-        // Day has juz but no attempt tag — only include when week totalLabel
-        // explicitly matches this attempt. Untagged prior-Khatm days must not
-        // leak into C2/C3+ or every juz looks excluded again (stepper → J30).
-        const weekAttempt = parseCompletionAttemptNumber(
-          null,
-          frame.week.totalLabel,
-        );
-        if (weekAttempt !== attemptFilter) continue;
-      }
-    }
-
-    const labels = [
-      captions.juzLabel,
-      day.completion?.juzLabel,
-      day.valueDisplay,
-    ];
-    for (const label of labels) {
-      if (!label?.trim()) continue;
-      const parsed = parseJuzNumbersFromCompletionLabel(label);
-      for (const juz of parsed.full) fullyLogged.add(juz);
-      for (const juz of parsed.partialJuz) openPartialJuz.add(juz);
-    }
-
-    // Day marked PARTIAL with a bare juz number (no *) → treat as open partial.
-    const state = String(day.state ?? "").toUpperCase();
-    if (state === "PARTIAL") {
-      const bare = parseJuzNumbersFromCompletionLabel(
-        captions.juzLabel || day.valueDisplay || "",
-      );
-      for (const juz of bare.full) openPartialJuz.add(juz);
-      for (const juz of bare.partialJuz) openPartialJuz.add(juz);
-    }
-  }
-
-  // Open partals must not also count as fully logged (e.g. "j2" + "j2*" noise).
-  for (const juz of openPartialJuz) {
-    fullyLogged.delete(juz);
-  }
-
-  return {
-    fullyLogged: [...fullyLogged],
-    openPartialJuz: [...openPartialJuz].sort((a, b) => a - b),
-  };
-}
-
-/**
- * Merge logged juz across multiple week frames for the open Khatm.
- * Later frames contribute additional open partials; fully logged wins over partial.
- */
-export function mergeCompletionLoggedJuzFromFrames(
-  frames: ReadonlyArray<QuranGoalFrameData | null | undefined>,
-  options?: { attemptNumber?: number | null },
-): { fullyLogged: number[]; openPartialJuz: number[] } {
-  const fullyLogged = new Set<number>();
-  const openPartialJuz = new Set<number>();
-
-  for (const frame of frames) {
-    const collected = collectCompletionLoggedJuzFromFrame(frame, options);
-    for (const juz of collected.fullyLogged) fullyLogged.add(juz);
-    for (const juz of collected.openPartialJuz) openPartialJuz.add(juz);
-  }
-
-  // Open partals win over "full" tags for the same juz (cannot Full-log a partial).
-  for (const juz of openPartialJuz) {
-    fullyLogged.delete(juz);
-  }
-
-  return {
-    fullyLogged: [...fullyLogged],
-    openPartialJuz: [...openPartialJuz].sort((a, b) => a - b),
   };
 }
 

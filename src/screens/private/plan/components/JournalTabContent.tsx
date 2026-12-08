@@ -74,9 +74,7 @@ export function JournalTabContent({
     isJournalCustomized ||
     (isLoadingHabits && (activeSnapshot.journalingHabits?.length ?? 0) > 0);
   const showCustomizeCard =
-    !isLoadingHabits &&
-    journalInsights != null &&
-    !isJournalCustomized;
+    !isLoadingHabits && journalInsights != null && !isJournalCustomized;
 
   return (
     <ScrollView
@@ -146,14 +144,14 @@ export function JournalTabContent({
             <>
               <TopSpace top={20} />
               <PlanNotificationsCard
-                title={addBehaviorsCard.title?.trim() || JOURNAL_BEHAVIORS_TITLE}
+                title={
+                  addBehaviorsCard.title?.trim() || JOURNAL_BEHAVIORS_TITLE
+                }
                 description={
                   addBehaviorsCard.body?.trim() ||
                   JOURNAL_NOTIFICATIONS_DESCRIPTION
                 }
-                callToActionText={
-                  addBehaviorsCard.cta?.trim() || "GET STARTED"
-                }
+                callToActionText={addBehaviorsCard.cta?.trim() || "GET STARTED"}
                 iconSize={35}
                 onActionPress={onGetStartedPress}
               />

@@ -332,7 +332,14 @@ export default function DailyProgressLogging({
     <View
       style={[styles.section, flowMode === "active" && styles.activeSection]}
     >
-      <Text style={styles.sectionTitle}>{t("progressLogging.myProgress")}</Text>
+      <Text
+        style={[
+          styles.sectionTitle,
+          flowMode === "active" && styles.sectionTitleAboveOverlay,
+        ]}
+      >
+        {t("progressLogging.myProgress")}
+      </Text>
 
       <View style={styles.cardAnchor}>
         {flowMode === "collapsed" ? (

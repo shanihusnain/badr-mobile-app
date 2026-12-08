@@ -14,6 +14,7 @@ import {
 import { GoalData } from "../../home/components/goalsData";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { DateStep } from "../components/DateStep";
+import { QuranFlowLoadingCard } from "../components/QuranFlowLoadingCard";
 import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
 import { DurationStep, StartTimeStep, getCurrentStartTimeParts } from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
@@ -91,7 +92,7 @@ export default function QuranCompletionLoggingFlow({
   const quranFrame = useOptionalQuranGoalFrameContext();
   const { mutateAsync: logRecitationCompletion, isPending: isLogging } =
     useLogQuranRecitationCompletionGoal();
-  const { data: loggingState } =
+  const { data: loggingState, isPending: isLoggingStatePending } =
     useGetQuranLoggingState<QuranCompletionLoggingState>(
       "RECITATION_COMPLETION",
     );
@@ -353,7 +354,9 @@ export default function QuranCompletionLoggingFlow({
   if (hideCollapsedSummary && !embedded && flowMode === "collapsed")
     return null;
 
-  // Nothing to log: no state yet, goal complete, cycle over or goal off.
+  // First response still on its way: keep the card's box with a loader.
+  if (isLoggingStatePending) return <QuranFlowLoadingCard />;
+  // Nothing to log: goal complete, cycle over or goal off.
   if (!loggingState?.canLog || !state || state.currentCompletion == null) {
     return null;
   }
@@ -796,7 +799,12 @@ export default function QuranCompletionLoggingFlow({
   return (
     <View style={wrapperStyle}>
       {!hideCollapsedSummary ? (
-        <Text style={styles.sectionTitle}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            showOverlay && styles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
       ) : null}
