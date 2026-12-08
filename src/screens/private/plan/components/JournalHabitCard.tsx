@@ -63,7 +63,7 @@ export function JournalHabitCard({
           ) : (
             <TaperedCircleBorder
               percentage={`${habit.percent ?? 0}%`}
-              borderColor={Colors.light.ringTrackEmpty}
+              borderColor="rgba(255, 255, 255, 0.35)"
               size={64}
               variant="illuminated"
             >

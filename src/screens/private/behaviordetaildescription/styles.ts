@@ -18,15 +18,20 @@ export const behaviorDetailStyles = StyleSheet.create({
     zIndex: 10,
   },
   scrollContent: {
+    flexGrow: 1,
     paddingBottom: 40,
   },
   scrollBody: {
     paddingHorizontal: 16,
     backgroundColor: Colors.light.blackBackground,
   },
+  scrollBodyLoading: {
+    flex: 1,
+  },
   detailLoading: {
-    flex: 0,
-    minHeight: 420,
+    flex: 1,
+    minHeight: 500,
+    backgroundColor: Colors.light.blackBackground,
   },
   heroSticky: {
     width: "100%",
