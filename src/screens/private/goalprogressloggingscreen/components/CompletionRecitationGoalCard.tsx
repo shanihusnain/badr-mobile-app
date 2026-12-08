@@ -11,6 +11,7 @@ import { getQuranFrameCompletionProgress } from "@/src/utils/quranGoalFrameMap";
 import { GoalData } from "../../home/components/goalsData";
 import QuranCompletionLoggingFlow from "../flows/QuranCompletionLoggingFlow";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
+import { useGetQuranLoggingState } from "@/src/api/queries/useGetQuranLoggingState";
 import {
   getCompletionRecitationProgress,
   isCompletionGoalComplete,
@@ -42,6 +43,9 @@ export function CompletionRecitationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
+  // Load logging-state with the card (same query the flow reads), so tapping
+  // + opens the flow with its data already cached instead of fetching then.
+  useGetQuranLoggingState("RECITATION_COMPLETION");
   const frame = quranFrame?.frame;
 
   const progress = useMemo(() => {

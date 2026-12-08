@@ -99,6 +99,7 @@ import {
   useGetJournalPrompt,
 } from "@/src/api/queries/useGetJournalPrompt";
 import { useDismissJournalPrompt } from "@/src/api/mutations/useDismissJournalPrompt";
+import { useGetJournalPromptButton } from "@/src/api/queries/useGetJournalPromptButton";
 import { JournalFillingScreen } from "@/src/screens/private/journalfilling";
 import { useAuth } from "@/provider/useAuth";
 import { Image } from "expo-image";
@@ -417,9 +418,21 @@ export default function HomeScreen() {
     }, []),
   );
 
+  // Speed dial "Complete your journal": enabled state + day both from the backend.
+  const { data: journalPromptButton } = useGetJournalPromptButton();
+  const completeJournalEnabled = journalPromptButton?.enabled === true;
+  const completeJournalDate = journalPromptButton?.date ?? null;
   const handleCompleteJournal = useCallback(() => {
-    router.push("/(private)/journalfilling");
-  }, [router]);
+    if (!completeJournalEnabled) return;
+    if (!completeJournalDate) {
+      router.push("/(private)/journalfilling");
+      return;
+    }
+    router.push({
+      pathname: "/(private)/journalfilling",
+      params: { date: completeJournalDate },
+    });
+  }, [completeJournalDate, completeJournalEnabled, router]);
 
   const todayDateKey = useMemo(() => toDateKey(startOfDay(new Date())), []);
 
@@ -1568,6 +1581,7 @@ export default function HomeScreen() {
             bottomInset={0}
             onAddDailyProgress={handleAddDailyProgress}
             onCompleteJournal={handleCompleteJournal}
+            completeJournalEnabled={completeJournalEnabled}
           />
         ) : null}
       </View>

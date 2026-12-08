@@ -56,7 +56,12 @@ export function JuzMemorisationLoggingSection({
       ) : null}
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            !!activeFlowGoalId && styles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
         <View style={{ marginTop: ms(4) }}>

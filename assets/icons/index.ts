@@ -94,6 +94,7 @@ import { ConnectTabIcon } from "./ConnectTabIcon";
 import { CheckIcon } from "./CheckIcon";
 import { CheckCircleOutlineIcon } from "./CheckCircleOutlineIcon";
 import { PlusAddIcon } from "./PlusAddIcon";
+import { CloseMicroIcon } from "./CloseMicroIcon";
 import { CrossIcon } from "./CrossIcon";
 import { CheckBox } from "./CheckBox";
 import { CrossBox } from "./CrossBox";
@@ -409,6 +410,7 @@ export {
   CheckIcon,
   CheckCircleOutlineIcon,
   PlusAddIcon,
+  CloseMicroIcon,
   CrossIcon,
   ExerciseIcon,
   HelpingIcon,

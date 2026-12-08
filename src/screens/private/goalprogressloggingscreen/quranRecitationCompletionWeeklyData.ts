@@ -104,7 +104,7 @@ export function buildCompletionDayProgress(input: {
   day: string;
   dayType: QuranRecitationDayType;
   completionNumber: number | null;
-  /** e.g. "C1, C2" when multiple attempts that day. */
+  /** Backend `completion.attemptLabel` as sent, e.g. "C1, C2"; null hides it. */
   attemptLabel?: string | null;
   fullJuzRanges?: CompletionJuzRange[];
   partialJuz?: number[];
@@ -120,11 +120,8 @@ export function buildCompletionDayProgress(input: {
     fullRanges,
     partialJuzNumbers,
   );
-  const attemptLabel =
-    input.attemptLabel?.trim() ||
-    (hasActivity && input.completionNumber != null
-      ? `C${input.completionNumber}`
-      : null);
+  // Backend label only (null for a 1-completion goal) — never synthesize "C#".
+  const attemptLabel = input.attemptLabel?.trim() || null;
 
   return {
     day: input.day,

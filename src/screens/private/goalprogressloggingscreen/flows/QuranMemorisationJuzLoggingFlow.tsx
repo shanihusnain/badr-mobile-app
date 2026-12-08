@@ -42,6 +42,7 @@ import {
   itemFromLogResponse,
   useMemorisationLoggingState,
 } from "../useMemorisationLoggingState";
+import { QuranFlowLoadingCard } from "../components/QuranFlowLoadingCard";
 import { isValidStartTime, isValidTimeSpent } from "../quranRecitationTarget";
 import type { QuranMemorisationJuzLogEntry } from "../types";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
@@ -205,7 +206,9 @@ export default function QuranMemorisationJuzLoggingFlow({
   if (embedded && flowMode !== "active") return null;
   if (hideCollapsedSummary && !embedded && flowMode === "collapsed")
     return null;
-  // Nothing to log: no state yet, every item memorised, cycle over or goal off.
+  // First response still on its way: keep the card's box with a loader.
+  if (memorisation.isLoggingStatePending) return <QuranFlowLoadingCard />;
+  // Nothing to log: every item memorised, cycle over or goal off.
   if (!memorisation.canLog) return null;
 
   const dateLabel = formatProgressLoggingDateLabel(

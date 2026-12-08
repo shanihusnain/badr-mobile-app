@@ -88,6 +88,12 @@ export const styles = StyleSheet.create({
     marginLeft: ms(4),
     paddingHorizontal: ms(16),
   },
+  /** "My Progress" stays bright above the logging overlay (backdrop is zIndex 90). */
+  sectionTitleAboveOverlay: {
+    zIndex: 101,
+    elevation: 12,
+    position: "relative",
+  },
   summaryCard: {
     backgroundColor: Colors.light.green,
     borderRadius: ms(8),

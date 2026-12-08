@@ -67,67 +67,6 @@ export function isValidJuzRange(startJuz: number, endJuz: number): boolean {
   return start >= MIN_JUZ && end >= start && end <= MAX_JUZ;
 }
 
-export function parseJuzNumbersFromCompletionLabel(
-  juzLabel: string | null | undefined,
-): { full: number[]; partialJuz: number[] } {
-  const raw = (juzLabel ?? "").trim();
-  if (!raw) return { full: [], partialJuz: [] };
-
-  const full = new Set<number>();
-  const partial = new Set<number>();
-
-  // Strip Khatm tags ("C1") so "C1 j2*" still parses as partial j2.
-  const cleaned = raw
-    .replace(/\bC\s*\d+\b/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const tokens = cleaned
-    .split(/[,/|\n]+/)
-    .map((part) =>
-      part
-        .trim()
-        .replace(/^BEST\s*DAY!?\s*/i, "")
-        .replace(/J(\d)/g, "j$1")
-        .replace(/j(\d+)\s*[-–]\s*j(\d+)/i, "j$1-$2"),
-    )
-    .filter(Boolean);
-
-  for (const token of tokens) {
-    const rangeMatch = token.match(/^j?(\d+)\s*[-–]\s*(\d+)$/i);
-    if (rangeMatch) {
-      const start = Number(rangeMatch[1]);
-      const end = Number(rangeMatch[2]);
-      if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
-        for (let j = start; j <= end; j += 1) {
-          if (j >= MIN_JUZ && j <= MAX_JUZ) full.add(j);
-        }
-      }
-      continue;
-    }
-
-    // Allow optional space before * ("j2*" / "j2 *").
-    const partialMatch = token.match(/^j?(\d+)\s*\*+$/i);
-    if (partialMatch) {
-      const juz = Number(partialMatch[1]);
-      if (Number.isFinite(juz) && juz >= MIN_JUZ && juz <= MAX_JUZ) {
-        partial.add(juz);
-      }
-      continue;
-    }
-
-    const singleMatch = token.match(/^j?(\d+)$/i);
-    if (singleMatch) {
-      const juz = Number(singleMatch[1]);
-      if (Number.isFinite(juz) && juz >= MIN_JUZ && juz <= MAX_JUZ) {
-        full.add(juz);
-      }
-    }
-  }
-
-  return { full: [...full], partialJuz: [...partial].sort((a, b) => a - b) };
-}
-
 /** Next selectable juz above/below `from`, skipping excluded. */
 export function stepJuzSkippingExcluded(
   from: number,

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "..";
+import { JOURNAL_PROMPT_QUERY_KEY } from "../queries/useGetJournalPrompt";
 import {
   JOURNAL_DAY_QUERY_KEY,
   journalDayQueryKey,
@@ -45,6 +46,8 @@ export const useUpdateJournalDay = () => {
       queryClient.invalidateQueries({
         queryKey: ["dashboard-data-for-date"],
       });
+      // Prompt + speed dial "Complete your journal" button (nested key).
+      queryClient.invalidateQueries({ queryKey: JOURNAL_PROMPT_QUERY_KEY });
     },
     onError: (error) => {
       console.error("Error updating journal day:", error);

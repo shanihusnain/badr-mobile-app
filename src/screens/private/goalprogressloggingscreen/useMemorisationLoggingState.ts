@@ -22,7 +22,7 @@ export function useMemorisationLoggingState(
   /** Item opened from a goal card; otherwise the backend's suggestion. */
   preselectedItemNumber: number | null,
 ) {
-  const { data: loggingState } =
+  const { data: loggingState, isPending: isLoggingStatePending } =
     useGetQuranLoggingState<QuranMemorisationLoggingState>(quranGoalType);
   const items = useMemo(
     () => loggingState?.state?.items ?? [],
@@ -81,6 +81,8 @@ export function useMemorisationLoggingState(
       | null
       | undefined,
     canLog: loggingState?.canLog === true,
+    /** True until the first logging-state response arrives. */
+    isLoggingStatePending,
     items,
     openItems,
     selectedItemNumber,

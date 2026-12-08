@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "..";
+import { JOURNAL_PROMPT_QUERY_KEY } from "../queries/useGetJournalPrompt";
 
 type ToggleJournalingBehaviorParams = {
   behaviorId: string;
@@ -28,6 +29,8 @@ export const useToggleTheBehvaior = () => {
     mutationFn: toggleJournalingBehavior,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["journal-behaviors"] });
+      // Selecting the first behaviour can make the journal (and its button) available.
+      queryClient.invalidateQueries({ queryKey: JOURNAL_PROMPT_QUERY_KEY });
     },
     onError: (error) => {
       console.error("Error toggling journaling behavior:", error);

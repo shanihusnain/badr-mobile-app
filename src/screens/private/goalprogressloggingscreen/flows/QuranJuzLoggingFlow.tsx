@@ -38,6 +38,7 @@ import {
   type QuranJuzRecitationLoggingState,
 } from "@/src/api/queries/useGetQuranLoggingState";
 import { getQuranJuzFlowDefinition } from "../loggingFlowRegistry";
+import { QuranFlowLoadingCard } from "../components/QuranFlowLoadingCard";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
 import {
   clampToLoggingWindow,
@@ -110,7 +111,7 @@ export default function QuranJuzLoggingFlow({
   const quranFrame = useOptionalQuranGoalFrameContext();
   const { mutateAsync: logRecitationJuz, isPending: isLogging } =
     useLogQuranRecitationJuzGoal();
-  const { data: loggingState } =
+  const { data: loggingState, isPending: isLoggingStatePending } =
     useGetQuranLoggingState<QuranJuzRecitationLoggingState>("RECITATION_JUZ");
   const state = loggingState?.state ?? null;
   const idempotency = useQuranLogIdempotencyKey();
@@ -373,6 +374,8 @@ export default function QuranJuzLoggingFlow({
     return null;
 
   // Nothing to log: no state yet, every goal juz done, cycle over or goal off.
+  // First response still on its way: keep the card's box with a loader.
+  if (isLoggingStatePending) return <QuranFlowLoadingCard />;
   if (!loggingState?.canLog || !state) return null;
 
   const dateLabel = formatProgressLoggingDateLabel(
@@ -815,7 +818,12 @@ export default function QuranJuzLoggingFlow({
   return (
     <View style={wrapperStyle}>
       {!hideCollapsedSummary ? (
-        <Text style={styles.sectionTitle}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            showOverlay && styles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
       ) : null}
