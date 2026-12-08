@@ -191,12 +191,22 @@ export const HeaderWithCrossTitleDynamicIcon = ({
           )}
           <View style={styles.stepTextColumn}>
             {!!singleLineTitle && (
-              <Text numberOfLines={1} style={styles.stepSmallTitle}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={styles.stepSmallTitle}
+              >
                 {prepareFigmaForcedSmallCapsText(singleLineTitle)}
               </Text>
             )}
             {!!singleLineSecondTitle && (
-              <Text numberOfLines={1} style={styles.stepLargeTitle}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={styles.stepLargeTitle}
+              >
                 {prepareFigmaForcedSmallCapsText(singleLineSecondTitle)}
               </Text>
             )}
@@ -425,6 +435,7 @@ const styles = StyleSheet.create({
     }),
     opacity: 0.8,
     fontWeight: "600",
+    includeFontPadding: false,
   },
   stepLargeTitle: {
     ...getFigmaForcedSmallCapsTextStyle({
@@ -434,6 +445,7 @@ const styles = StyleSheet.create({
       color: Colors.light.white,
     }),
     fontWeight: "500",
+    includeFontPadding: false,
     marginTop: ms(4),
   },
   dropdownBackdrop: {

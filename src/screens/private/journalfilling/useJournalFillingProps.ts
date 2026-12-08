@@ -130,6 +130,7 @@ export function useJournalFillingProps({
   );
   const [isLoadingEntry, setIsLoadingEntry] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
   const [showDiscardDialog, setShowDiscardDialog] = useState(false);
   const [pendingDateKey, setPendingDateKey] = useState<string | null>(null);
   const [pendingNavigationAction, setPendingNavigationAction] = useState<
@@ -138,7 +139,6 @@ export function useJournalFillingProps({
   const [dontShowDiscardAgain, setDontShowDiscardAgain] = useState(false);
   const [hideDiscardDialogPreference, setHideDiscardDialogPreference] =
     useState(false);
-  const [showSuccessToast, setShowSuccessToast] = useState(false);
 
   const availableDateKeys = useMemo(
     () => availableDays.map((day) => day.date),
@@ -349,6 +349,7 @@ export function useJournalFillingProps({
   }, [loadEntryForDate, selectedDateKey]);
 
   const applyDateChange = useCallback((dateKey: string) => {
+    setIsSaved(false);
     setSelectedDateKey(dateKey);
   }, []);
 
@@ -450,6 +451,7 @@ export function useJournalFillingProps({
   const handleAnswerChange = useCallback(
     (questionId: string, answer: JournalAnswerValue) => {
       if (!canLog) return;
+      setIsSaved(false);
       setDraft((current) => ({
         ...current,
         answers: {
@@ -464,6 +466,7 @@ export function useJournalFillingProps({
   const handleNotesChange = useCallback(
     (notes: string) => {
       if (!canLog) return;
+      setIsSaved(false);
       setDraft((current) => ({ ...current, notes }));
     },
     [canLog],
@@ -541,7 +544,7 @@ export function useJournalFillingProps({
         queryClient.invalidateQueries({ queryKey: JOURNAL_PROMPT_QUERY_KEY }),
       ]);
 
-      setShowSuccessToast(true);
+      setIsSaved(true);
 
       setTimeout(() => {
         if (onRequestClose) onRequestClose();
@@ -590,6 +593,7 @@ export function useJournalFillingProps({
     canLog,
     isLoadingEntry,
     isSaving,
+    isSaved,
     calendarVisible,
     calendarWindowStartKey,
     calendarWindowEndKey,
@@ -603,7 +607,6 @@ export function useJournalFillingProps({
     showEdit: true,
     showDiscardDialog,
     dontShowDiscardAgain,
-    showSuccessToast,
     handleSelectDate,
     handlePreviousDay,
     handleNextDay,
@@ -622,6 +625,5 @@ export function useJournalFillingProps({
     discardDialogCheckbox: t("journalFilling.dismissDialogCheckbox"),
     discardDialogComplete: t("journalFilling.dismissDialogComplete"),
     discardDialogDismiss: t("journalFilling.dismissDialogDismiss"),
-    successMessage: t("journalFilling.saveSuccess"),
   };
 }

@@ -1,5 +1,6 @@
 import Icon from "./icon.png";
 import BeforeJournalCustomization from "./beforejournalcustomization.png";
+import JournalCustomizeCardImage from "./journalcustomizecard.png";
 import TimelineImage from "./timelineimage.png";
 import iphoneintro from "./iphoneintro.png";
 import moonimage from "./moonimage.png";
@@ -67,6 +68,7 @@ export {
   Icon,
   BadrTreeImage,
   BeforeJournalCustomization,
+  JournalCustomizeCardImage,
   TimelineImage,
   iphoneintro,
   moonimage,

@@ -1,5 +1,5 @@
 import { FilterIcon } from "@/assets/icons";
-import { BeforeJournalCustomization } from "@/assets/images";
+import { JournalCustomizeCardImage } from "@/assets/images";
 import PrimaryButton from "@/components/atoms/Primary-button";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { Colors } from "@/constants/theme";
@@ -29,12 +29,11 @@ export function JournalCustomizeCard({
   return (
     <View style={styles.journalCustomizeCard}>
       <Image
-        source={BeforeJournalCustomization}
+        source={JournalCustomizeCardImage}
         style={styles.journalCustomizeImage}
         contentFit="cover"
       />
-      {/* Figma 2914:38886: image → title 31 */}
-      <TopSpace top={ms(31)} />
+      <TopSpace top={ms(22)} />
       <Text style={styles.journalCustomizeTitle}>
         {title?.trim() || CUSTOMIZE_TITLE}
       </Text>
@@ -50,7 +49,7 @@ export function JournalCustomizeCard({
           </Text>
         </View>
       </View>
-      <TopSpace top={ms(48)} />
+      <TopSpace top={ms(30)} />
       <PrimaryButton
         text={buttonLabel?.trim() || CUSTOMIZE_CTA}
         onPress={onGetStartedPress ?? (() => {})}

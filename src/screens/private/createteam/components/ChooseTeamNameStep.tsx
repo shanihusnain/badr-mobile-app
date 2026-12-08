@@ -9,6 +9,7 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   TextInput,
   View,
 } from "react-native";
@@ -84,28 +85,34 @@ export function ChooseTeamNameStep({
               ref={teamNameInputRef}
               value={teamName}
               onChangeText={(text) => onChangeTeamName(text.toUpperCase())}
-              placeholder="TEAM NAME"
-              placeholderTextColor="rgba(255, 255, 255, 0.35)"
               autoCapitalize="characters"
               autoCorrect={false}
               autoFocus
               returnKeyType="done"
               onSubmitEditing={onNext}
-              textAlign="left"
+              textAlign="center"
               selectionColor={Colors.light.green}
+              caretHidden={!teamName}
               style={[
                 styles.teamNameInput,
                 Platform.OS === "android"
-                  ? { textAlignVertical: "center" as const }
+                  ? {
+                      textAlignVertical: "center" as const,
+                      includeFontPadding: false,
+                    }
                   : null,
                 {
-                  width: Math.min(
-                    340,
-                    Math.max(180, (teamName.length || 9) * 18),
-                  ),
+                  width: "100%",
+                  maxWidth: 340,
                 },
               ]}
             />
+            {!teamName ? (
+              <View style={styles.teamNamePlaceholder} pointerEvents="none">
+                <View style={styles.teamNameCaret} />
+                <Text style={styles.teamNamePlaceholderText}>TEAM NAME</Text>
+              </View>
+            ) : null}
           </Pressable>
 
           <PrimaryButton

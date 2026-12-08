@@ -522,11 +522,11 @@ export const planStyles = StyleSheet.create({
     backgroundColor: Colors.light.darkgrey,
     paddingTop: ms(15),
     paddingHorizontal: ms(15),
-    paddingBottom: ms(29),
+    paddingBottom: ms(12),
   },
   journalCustomizeImage: {
     width: "100%",
-    height: ms(434),
+    height: ms(360),
     borderRadius: ms(4),
   },
   journalCustomizeTitle: {
