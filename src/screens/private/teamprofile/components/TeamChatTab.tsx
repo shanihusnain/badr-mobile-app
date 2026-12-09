@@ -5,6 +5,7 @@ import type { ConnectTeamMessage } from "@/src/api/queries/useGetConnectTeamMess
 import type { TeamTypingUser } from "@/src/realtime/useTeamTyping";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import { InitialsAvatar } from "@/components/atoms/InitialsAvatar";
 import { useMemo, useState } from "react";
 import {
   FlatList,
@@ -20,14 +21,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TypingBubble } from "./TypingBubble";
 
 const MUTED = "#8E98A8";
-const FALLBACK_AVATAR =
-  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200";
 
 type TeamChatTabProps = {
   enabled?: boolean;
   teamName: string;
   teamLogoUri: string;
   userAvatarUri?: string | null;
+  /** Used for initials when the user has no profile photo. */
+  userName?: string | null;
   /** Newest first — FlatList is inverted for chat UX */
   messages: ConnectTeamMessage[];
   isLoading?: boolean;
@@ -75,6 +76,7 @@ export function TeamChatTab({
   teamName,
   teamLogoUri,
   userAvatarUri,
+  userName,
   messages,
   isLoading = false,
   isSending = false,
@@ -89,7 +91,6 @@ export function TeamChatTab({
   const [draft, setDraft] = useState("");
 
   const canSend = draft.trim().length > 0 && !isSending;
-  const composerAvatar = userAvatarUri?.trim() || FALLBACK_AVATAR;
   const showTyping = typingUsers.length > 0;
 
   const handleDraftChange = (text: string) => {
@@ -183,8 +184,6 @@ export function TeamChatTab({
               );
             }
 
-            const senderAvatar =
-              item.sender?.avatarUrl?.trim() || FALLBACK_AVATAR;
             const senderName = item.sender?.name ?? "";
 
             return (
@@ -195,10 +194,10 @@ export function TeamChatTab({
                 ]}
               >
                 {!item.isMine ? (
-                  <Image
-                    source={{ uri: senderAvatar }}
-                    style={styles.messageAvatar}
-                    contentFit="cover"
+                  <InitialsAvatar
+                    uri={item.sender?.avatarUrl}
+                    name={senderName}
+                    size={28}
                   />
                 ) : (
                   <View style={styles.avatarSpacer} />
@@ -239,11 +238,7 @@ export function TeamChatTab({
         ]}
       >
         <View style={styles.composerBar}>
-          <Image
-            source={{ uri: composerAvatar }}
-            style={styles.composerAvatar}
-            contentFit="cover"
-          />
+          <InitialsAvatar uri={userAvatarUri} name={userName} size={32} />
 
           <TextInput
             style={styles.input}
@@ -379,12 +374,6 @@ const styles = StyleSheet.create({
     alignSelf: "flex-end",
     flexDirection: "row-reverse",
   },
-  messageAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: Colors.light.darkgrey,
-  },
   avatarSpacer: {
     width: 28,
   },
@@ -436,12 +425,6 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 4,
     paddingVertical: 6,
-  },
-  composerAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.light.darkgrey,
   },
   input: {
     flex: 1,

@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect } from "react";
+import React, { useCallback, useLayoutEffect, useState } from "react";
 import { View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
@@ -127,6 +127,12 @@ export function JournalFillingScreen({
 
   const topPadding = isSheet ? 8 : headerHeight;
 
+  // First fetch: only the header + spinner (like Connect home). Later date
+  // changes keep the date strip and show the spinner in the body only.
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(!isLoadingEntry);
+  if (!hasLoadedOnce && !isLoadingEntry) setHasLoadedOnce(true);
+  const isInitialLoading = !hasLoadedOnce;
+
   return (
     <View style={[styles.screen, isSheet && styles.sheetScreen]}>
       {isSheet ? (
@@ -139,78 +145,90 @@ export function JournalFillingScreen({
         />
       ) : null}
 
-      <JournalFillingTopGradient style={styles.topGradient}>
-        <View style={[styles.topGradientContent, { paddingTop: topPadding }]}>
-          <JournalDateTextRow
-            selectedDateKey={selectedDateKey}
-            onPressDate={openCalendar}
-            onPressPrevDay={handlePreviousDay}
-            onPressNextDay={handleNextDay}
-            canGoNextDay={
-              availableDateKeys.length === 0 ||
-              availableDateKeys.indexOf(selectedDateKey) <
-                availableDateKeys.length - 1
-            }
-          />
-          <JournalDateSelector
-            dates={dateCapsules}
-            onSelectDate={handleSelectDate}
-          />
-          <View style={styles.titleRowContainer}>
-            <JournalTitleRow
-              title={screenTitle}
-              onInsightsPress={handleInsightsPress}
-            />
-          </View>
-        </View>
-      </JournalFillingTopGradient>
-
-      <JournalCalendarModal
-        visible={calendarVisible}
-        selectedDateKey={selectedDateKey}
-        windowStartDateKey={calendarWindowStartKey}
-        windowEndDateKey={calendarWindowEndKey}
-        completionMap={calendarCompletionMap}
-        availableDateKeys={availableDateKeys}
-        isLoading={isLoadingCalendar}
-        onClose={closeCalendar}
-        onPrevWindow={() => shiftCalendarWindow(-1)}
-        onNextWindow={() => shiftCalendarWindow(1)}
-        onSelectDate={handleCalendarDayPress}
-      />
-
-      {isLoadingEntry ? (
-        <View style={styles.loadingContainer}>
+      {isInitialLoading ? (
+        <View style={[styles.loadingContainer, { paddingTop: topPadding }]}>
           <LoadingComponent size="large" />
         </View>
       ) : (
         <>
-          <KeyboardAwareScrollView
-            style={styles.body}
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            enableAutomaticScroll
-            extraScrollHeight={140}
-          >
-            {sections.map(renderSection)}
+          <JournalFillingTopGradient style={styles.topGradient}>
+            <View
+              style={[styles.topGradientContent, { paddingTop: topPadding }]}
+            >
+              <JournalDateTextRow
+                selectedDateKey={selectedDateKey}
+                onPressDate={openCalendar}
+                onPressPrevDay={handlePreviousDay}
+                onPressNextDay={handleNextDay}
+                canGoNextDay={
+                  availableDateKeys.length === 0 ||
+                  availableDateKeys.indexOf(selectedDateKey) <
+                    availableDateKeys.length - 1
+                }
+              />
+              <JournalDateSelector
+                dates={dateCapsules}
+                onSelectDate={handleSelectDate}
+              />
+              <View style={styles.titleRowContainer}>
+                <JournalTitleRow
+                  title={screenTitle}
+                  onInsightsPress={handleInsightsPress}
+                />
+              </View>
+            </View>
+          </JournalFillingTopGradient>
 
-            <JournalNotesInput
-              value={draft.notes}
-              onChangeText={handleNotesChange}
-              placeholder={notesPlaceholder}
-              editable={canLog}
-            />
-          </KeyboardAwareScrollView>
-
-          <JournalSaveButton
-            label={saveLabel}
-            disabled={!canLog || !hasChanges}
-            loading={isSaving}
-            saved={isSaved}
-            bottomInset={isSheet ? Math.max(insets.bottom, 8) : insets.bottom}
-            onPress={handleSave}
+          <JournalCalendarModal
+            visible={calendarVisible}
+            selectedDateKey={selectedDateKey}
+            windowStartDateKey={calendarWindowStartKey}
+            windowEndDateKey={calendarWindowEndKey}
+            completionMap={calendarCompletionMap}
+            availableDateKeys={availableDateKeys}
+            isLoading={isLoadingCalendar}
+            onClose={closeCalendar}
+            onPrevWindow={() => shiftCalendarWindow(-1)}
+            onNextWindow={() => shiftCalendarWindow(1)}
+            onSelectDate={handleCalendarDayPress}
           />
+
+          {isLoadingEntry ? (
+            <View style={styles.loadingContainer}>
+              <LoadingComponent size="large" />
+            </View>
+          ) : (
+            <>
+              <KeyboardAwareScrollView
+                style={styles.body}
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                enableAutomaticScroll
+                extraScrollHeight={140}
+              >
+                {sections.map(renderSection)}
+
+                <JournalNotesInput
+                  value={draft.notes}
+                  onChangeText={handleNotesChange}
+                  placeholder={notesPlaceholder}
+                  editable={canLog}
+                />
+              </KeyboardAwareScrollView>
+
+              <JournalSaveButton
+                label={saveLabel}
+                disabled={!canLog || !hasChanges}
+                loading={isSaving}
+                saved={isSaved}
+                bottomInset={
+                  isSheet ? Math.max(insets.bottom, 8) : insets.bottom
+                }
+                onPress={handleSave}
+              />
+            </>
+          )}
         </>
       )}
 
@@ -226,7 +244,6 @@ export function JournalFillingScreen({
         onCompleteJournal={handleCompleteJournal}
         onDismissJournal={handleDismissJournal}
       />
-
     </View>
   );
 }

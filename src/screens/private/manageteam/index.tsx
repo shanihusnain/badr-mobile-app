@@ -4,7 +4,9 @@ import SecondaryButton from "@/components/atoms/Secondary-button";
 import WarningModal from "@/components/atoms/WarningModal";
 import { Colors } from "@/constants/theme";
 import { useAddTeamDescription } from "@/src/api/mutations/useAddTeamDescription";
+import { useLeaveConnectTeam } from "@/src/api/mutations/useLeaveConnectTeam";
 import { useRemoveConnectTeamMember } from "@/src/api/mutations/useRemoveConnectTeamMember";
+import { useTransferConnectTeamOwnership } from "@/src/api/mutations/useTransferConnectTeamOwnership";
 import { useGetConnectTeam } from "@/src/api/queries/useGetConnectTeam";
 import { showToast } from "@/src/config/toastConfig";
 import BottomSheet from "@gorhom/bottom-sheet";
@@ -72,6 +74,9 @@ export const ManageTeam = () => {
   );
   const { data: teamDetail } = useGetConnectTeam(teamId || null);
   const { mutateAsync: removeTeamMember } = useRemoveConnectTeamMember();
+  const { mutateAsync: leaveTeam, isPending: isLeavingTeam } =
+    useLeaveConnectTeam();
+  const { mutateAsync: transferOwnership } = useTransferConnectTeamOwnership();
   const [members, setMembers] = useState<TeamMember[]>([]);
 
   // Backend member list is the source of truth; refetches after a removal.
@@ -204,13 +209,15 @@ export const ManageTeam = () => {
     });
   }, []);
 
+  const isAdmin = teamDetail?.me?.isAdmin ?? true;
   const handleLeavePress = useCallback(() => {
-    if (otherMembers.length > 0) {
+    // Only an admin with other members must transfer ownership first.
+    if (isAdmin && otherMembers.length > 0) {
       setTransferModalVisible(true);
       return;
     }
     setLeaveModalVisible(true);
-  }, [otherMembers.length]);
+  }, [isAdmin, otherMembers.length]);
 
   const handleSelectMember = useCallback(
     (member: TeamMember) => {
@@ -228,25 +235,35 @@ export const ManageTeam = () => {
     [pickerMode, removeTeamMember, teamId],
   );
 
-  const handleConfirmTransfer = useCallback(() => {
-    if (!pendingTransferMember) return;
-    setMembers((current) =>
-      current.map((member) => ({
-        ...member,
-        isAdmin: member.id === pendingTransferMember.id,
-      })),
-    );
+  const handleConfirmTransfer = useCallback(async () => {
+    if (!pendingTransferMember || !teamId) return;
+    try {
+      // Backend makes them admin and demotes us; team query refetches.
+      await transferOwnership({
+        teamId,
+        adminUserId: pendingTransferMember.id,
+      });
+    } catch {
+      return; // Error toast shown by the mutation.
+    }
     setPendingTransferMember(null);
     memberSheetRef.current?.close();
     setLeaveModalVisible(true);
-  }, [pendingTransferMember]);
+  }, [pendingTransferMember, teamId, transferOwnership]);
 
-  const handleLeaveTeam = useCallback(() => {
+  const handleLeaveTeam = useCallback(async () => {
+    if (!teamId || isLeavingTeam) return;
+    try {
+      // Last member (admin) leaving → backend deletes the team.
+      await leaveTeam(teamId);
+    } catch {
+      return; // Error toast shown by the mutation; keep the modal open.
+    }
     setLeaveModalVisible(false);
     setAllowLeave(true);
     disableLeavePreventionRef.current();
     router.replace("/(tabs)/(connect)");
-  }, []);
+  }, [isLeavingTeam, leaveTeam, teamId]);
 
   return (
     <View style={styles.screen}>
@@ -418,9 +435,14 @@ export const ManageTeam = () => {
       <WarningModal
         visible={leaveModalVisible}
         title="LEAVE TEAM?"
-        message="This will delete the team permanently."
+        message={
+          otherMembers.length === 0
+            ? "This will delete the team permanently."
+            : "Are you sure you want to leave this team?"
+        }
         primaryButtonText="Yes"
         secondaryButtonText="Cancel"
+        primaryButtonLoading={isLeavingTeam}
         onPrimaryPress={handleLeaveTeam}
         onSecondaryPress={() => setLeaveModalVisible(false)}
         onBackdropPress={() => setLeaveModalVisible(false)}

@@ -431,6 +431,7 @@ export const TeamProfile = () => {
             teamName={teamName}
             teamLogoUri={logoUri}
             userAvatarUri={meMember?.avatarUrl}
+            userName={meMember?.name}
             messages={messagesData?.messages ?? []}
             isLoading={isLoadingMessages}
             isSending={isSendingMessage}
