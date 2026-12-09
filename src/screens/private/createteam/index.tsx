@@ -207,12 +207,10 @@ export const CreateTeam = () => {
               ...(typeof created?.id === "string" ? { teamId: created.id } : {}),
               ...(bannerUri ? { bannerUri } : {}),
               ...(logoUri ? { logoUri } : {}),
-              ...(typeof created?.bannerUrl === "string"
-                ? { bannerUri: created.bannerUrl }
+              ...(created?.banner?.url
+                ? { bannerUri: created.banner.url }
                 : {}),
-              ...(typeof created?.logoUrl === "string"
-                ? { logoUri: created.logoUrl }
-                : {}),
+              ...(created?.logo?.url ? { logoUri: created.logo.url } : {}),
             },
           });
         }, 700);

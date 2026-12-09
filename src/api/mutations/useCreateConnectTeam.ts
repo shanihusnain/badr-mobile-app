@@ -12,8 +12,9 @@ export type CreateConnectTeamBody = {
 export type CreateConnectTeamResponse = {
   id?: string;
   name?: string;
-  bannerUrl?: string;
-  logoUrl?: string;
+  /** Backend returns `{ key, url }` for the stored image (preset or upload). */
+  banner?: { key?: string; url?: string } | null;
+  logo?: { key?: string; url?: string } | null;
   [key: string]: unknown;
 };
 
