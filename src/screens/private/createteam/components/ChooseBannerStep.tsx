@@ -26,19 +26,22 @@ const BANNER_UPLOAD_ASPECT: [number, number] = [375, 355];
 
 type ChooseBannerStepProps = {
   items: TeamBanner[];
+  /** Previously chosen item — restored when navigating back. */
+  selected?: TeamBanner | null;
   teamName: string;
   onNext: (bannerUri: string, bannerKey?: string) => void;
 };
 
 export function ChooseBannerStep({
   items: initialItems,
+  selected = null,
   teamName,
   onNext,
 }: ChooseBannerStepProps) {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
-  const { items, setActiveIndex, selectedItem, handleUpload } =
-    useCreateTeamSwipeSelect(initialItems, BANNER_UPLOAD_ASPECT);
+  const { items, activeIndex, setActiveIndex, selectedItem, handleUpload } =
+    useCreateTeamSwipeSelect(initialItems, BANNER_UPLOAD_ASPECT, selected);
 
   return (
     <View style={styles.screen}>
@@ -51,7 +54,7 @@ export function ChooseBannerStep({
             height={BANNER_HEIGHT}
             data={items}
             loop={items.length > 1}
-            defaultIndex={0}
+            defaultIndex={activeIndex}
             pagingEnabled
             snapEnabled
             onSnapToItem={setActiveIndex}

@@ -27,21 +27,38 @@ type SwipeSelectItem = TeamBanner;
 
 /**
  * Item list + "Upload your own" for the swipe pickers (banner / logo).
- * Uploaded images are prepended and selected.
+ * Uploaded images are prepended and selected. `initialSelected` restores the
+ * previous pick when navigating back (an earlier upload is re-added).
  */
 export function useCreateTeamSwipeSelect(
   initialItems: SwipeSelectItem[],
   uploadAspect: [number, number],
+  initialSelected?: SwipeSelectItem | null,
 ) {
-  const [items, setItems] = useState<SwipeSelectItem[]>(initialItems);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const withSelected = (list: SwipeSelectItem[]) =>
+    initialSelected && !list.some((item) => item.id === initialSelected.id)
+      ? [initialSelected, ...list]
+      : list;
+  const selectedIndexIn = (list: SwipeSelectItem[]) =>
+    Math.max(
+      0,
+      list.findIndex((item) => item.id === initialSelected?.id),
+    );
+
+  const [items, setItems] = useState<SwipeSelectItem[]>(() =>
+    withSelected(initialItems),
+  );
+  const [activeIndex, setActiveIndex] = useState(() =>
+    selectedIndexIn(withSelected(initialItems)),
+  );
 
   // Reset when the API list changes (render-time adjustment, not an effect).
   const [prevInitialItems, setPrevInitialItems] = useState(initialItems);
   if (prevInitialItems !== initialItems) {
+    const next = withSelected(initialItems);
     setPrevInitialItems(initialItems);
-    setItems(initialItems);
-    setActiveIndex(0);
+    setItems(next);
+    setActiveIndex(selectedIndexIn(next));
   }
 
   const [aspectX, aspectY] = uploadAspect;

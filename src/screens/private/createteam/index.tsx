@@ -60,6 +60,9 @@ export const CreateTeam = () => {
   const [bannerKey, setBannerKey] = useState<string | null>(null);
   const [logoUri, setLogoUri] = useState<string | null>(null);
   const [logoKey, setLogoKey] = useState<string | null>(null);
+  // Raw picker ids (incl. `upload-…`) so steps reopen on the same item.
+  const [bannerPickId, setBannerPickId] = useState<string | null>(null);
+  const [logoPickId, setLogoPickId] = useState<string | null>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -125,12 +128,14 @@ export const CreateTeam = () => {
 
   const handleBannerNext = (uri: string, key?: string) => {
     setBannerUri(uri);
+    setBannerPickId(key ?? uri);
     setBannerKey(key?.startsWith("upload-") ? null : (key ?? null));
     setStep("logo");
   };
 
   const handleLogoNext = (uri: string, key?: string) => {
     setLogoUri(uri);
+    setLogoPickId(key ?? uri);
     setLogoKey(key?.startsWith("upload-") ? null : (key ?? null));
     setStep("leaderboard");
   };
@@ -247,11 +252,22 @@ export const CreateTeam = () => {
       ) : step === "banner" ? (
         <ChooseBannerStep
           items={bannerItems}
+          selected={
+            bannerUri && bannerPickId
+              ? { id: bannerPickId, uri: bannerUri }
+              : null
+          }
           teamName={teamName}
           onNext={handleBannerNext}
         />
       ) : step === "logo" ? (
-        <ChooseLogoStep items={logoItems} onNext={handleLogoNext} />
+        <ChooseLogoStep
+          items={logoItems}
+          selected={
+            logoUri && logoPickId ? { id: logoPickId, uri: logoUri } : null
+          }
+          onNext={handleLogoNext}
+        />
       ) : (
         <ChooseLeaderboardStep
           categories={metricCategories}

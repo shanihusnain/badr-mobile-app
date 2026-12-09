@@ -19,17 +19,20 @@ const LOGO_UPLOAD_ASPECT: [number, number] = [1, 1];
 
 type ChooseLogoStepProps = {
   items: TeamLogo[];
+  /** Previously chosen item — restored when navigating back. */
+  selected?: TeamLogo | null;
   onNext: (logoUri: string, logoKey?: string) => void;
 };
 
 export function ChooseLogoStep({
   items: initialItems,
+  selected = null,
   onNext,
 }: ChooseLogoStepProps) {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
-  const { items, setActiveIndex, selectedItem, handleUpload } =
-    useCreateTeamSwipeSelect(initialItems, LOGO_UPLOAD_ASPECT);
+  const { items, activeIndex, setActiveIndex, selectedItem, handleUpload } =
+    useCreateTeamSwipeSelect(initialItems, LOGO_UPLOAD_ASPECT, selected);
 
   return (
     <View style={styles.screen}>
@@ -42,7 +45,7 @@ export function ChooseLogoStep({
             height={LOGO_SIZE}
             data={items}
             loop={items.length > 1}
-            defaultIndex={0}
+            defaultIndex={activeIndex}
             pagingEnabled
             snapEnabled
             onSnapToItem={setActiveIndex}
