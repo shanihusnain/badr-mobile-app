@@ -3,6 +3,10 @@ import { HeaderWithCrossTitleDynamicIcon } from "@/components/atoms/HeaderWithCr
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
 import { useCreateConnectTeam } from "@/src/api/mutations/useCreateConnectTeam";
+import {
+  isLocalImageUri,
+  useUploadImage,
+} from "@/src/api/mutations/useUploadImage";
 import { useGetConnectTeamOptions } from "@/src/api/queries/useGetConnectTeamOptions";
 import axios from "axios";
 import { router, useNavigation } from "expo-router";
@@ -49,6 +53,7 @@ export const CreateTeam = () => {
   const navigation = useNavigation();
   const { data: teamOptions, isLoading, isError } = useGetConnectTeamOptions();
   const { mutateAsync: createTeam } = useCreateConnectTeam();
+  const { mutateAsync: uploadImage } = useUploadImage();
 
   const [step, setStep] = useState<CreateTeamStep>("name");
   const [creationStatus, setCreationStatus] = useState<"idle" | "creating" | "created">("idle");
@@ -151,10 +156,15 @@ export const CreateTeam = () => {
         return;
       }
 
-      if (!bannerKey || !logoKey) {
+      // Gallery picks carry a preset key; "Upload your own" picks are local
+      // files that get uploaded at submit (POST /upload → `uploads/…` key).
+      const bannerNeedsUpload =
+        !bannerKey && !!bannerUri && isLocalImageUri(bannerUri);
+      const logoNeedsUpload = !logoKey && !!logoUri && isLocalImageUri(logoUri);
+      if ((!bannerKey && !bannerNeedsUpload) || (!logoKey && !logoNeedsUpload)) {
         Alert.alert(
           "Select banner and logo",
-          "Please choose a banner and logo from the gallery (custom uploads are not supported yet).",
+          "Please choose a banner and logo for your team.",
         );
         return;
       }
@@ -170,10 +180,20 @@ export const CreateTeam = () => {
       creationInProgress.current = true;
       setCreationStatus("creating");
       try {
+        const [finalBannerKey, finalLogoKey] = await Promise.all([
+          bannerNeedsUpload
+            ? uploadImage(bannerUri!).then((result) => result.key)
+            : bannerKey!,
+          logoNeedsUpload
+            ? uploadImage(logoUri!).then((result) => result.key)
+            : logoKey!,
+        ]);
+        if (!mounted.current) return;
+
         const created = await createTeam({
           name,
-          bannerKey,
-          logoKey,
+          bannerKey: finalBannerKey,
+          logoKey: finalLogoKey,
           metrics,
         });
 
@@ -208,7 +228,7 @@ export const CreateTeam = () => {
         Alert.alert("Create team failed", String(message));
       }
     },
-    [bannerKey, bannerUri, createTeam, logoKey, logoUri, teamName],
+    [bannerKey, bannerUri, createTeam, logoKey, logoUri, teamName, uploadImage],
   );
 
   if (isLoading) {

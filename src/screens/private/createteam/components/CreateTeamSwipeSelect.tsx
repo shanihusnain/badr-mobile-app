@@ -69,7 +69,8 @@ export function useCreateTeamSwipeSelect(
     const result = await ImagePicker.launchImageLibraryAsync({
       allowsEditing: true,
       aspect: [aspectX, aspectY],
-      quality: 0.9,
+      // Keep uploads well under the backend's 5 MB limit.
+      quality: 0.7,
     });
 
     if (result.canceled || !result.assets[0]?.uri) return;
