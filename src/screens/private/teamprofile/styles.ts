@@ -74,6 +74,9 @@ export const teamProfileStyles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: Colors.light.green,
   },
+  tabRankActiveColor: {
+    borderBottomColor: Colors.light.white,
+  },
   tabRankActive: {
     maxWidth: "58%",
   },
@@ -97,9 +100,6 @@ export const teamProfileStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-  },
-  tabRankActiveOpacity: {
-    opacity: 0.40,
   },
   identityRow: {
     flexDirection: "row",
