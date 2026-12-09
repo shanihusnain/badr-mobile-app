@@ -4,6 +4,8 @@ import SecondaryButton from "@/components/atoms/Secondary-button";
 import WarningModal from "@/components/atoms/WarningModal";
 import { Colors } from "@/constants/theme";
 import { useAddTeamDescription } from "@/src/api/mutations/useAddTeamDescription";
+import { useRemoveConnectTeamMember } from "@/src/api/mutations/useRemoveConnectTeamMember";
+import { useGetConnectTeam } from "@/src/api/queries/useGetConnectTeam";
 import { showToast } from "@/src/config/toastConfig";
 import BottomSheet from "@gorhom/bottom-sheet";
 import { Image } from "expo-image";
@@ -17,6 +19,7 @@ import {
 } from "expo-router";
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -25,15 +28,13 @@ import {
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LeaderboardToggleRow } from "../createteam/components/LeaderboardToggleRow";
-import {
-  CURRENT_USER,
-  EXTRA_TEAM_MEMBERS,
-  type TeamMember,
-} from "../teamprofile/mockData";
+import type { TeamMember } from "../teamprofile/mockData";
 import { MemberPickerSheet } from "./components/MemberPickerSheet";
 import { manageTeamStyles as styles } from "./styles";
 
 const ABOUT_MAX = 150;
+const FALLBACK_AVATAR =
+  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200";
 
 function asParamString(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0]?.trim() ?? "";
@@ -69,10 +70,22 @@ export const ManageTeam = () => {
   const [teamChatEnabled, setTeamChatEnabled] = useState(
     params.teamChatEnabled !== "0",
   );
-  const [members, setMembers] = useState<TeamMember[]>([
-    CURRENT_USER,
-    ...EXTRA_TEAM_MEMBERS,
-  ]);
+  const { data: teamDetail } = useGetConnectTeam(teamId || null);
+  const { mutateAsync: removeTeamMember } = useRemoveConnectTeamMember();
+  const [members, setMembers] = useState<TeamMember[]>([]);
+
+  // Backend member list is the source of truth; refetches after a removal.
+  useEffect(() => {
+    setMembers(
+      (teamDetail?.members ?? []).map((member) => ({
+        id: member.userId,
+        name: member.name,
+        handle: member.username ? `@${member.username}` : "",
+        avatarUri: member.avatarUrl?.trim() || FALLBACK_AVATAR,
+        isAdmin: member.isAdmin,
+      })),
+    );
+  }, [teamDetail?.members]);
 
   const [pickerMode, setPickerMode] = useState<"transfer" | "remove">(
     "transfer",
@@ -202,15 +215,17 @@ export const ManageTeam = () => {
   const handleSelectMember = useCallback(
     (member: TeamMember) => {
       if (pickerMode === "remove") {
-        setMembers((current) =>
-          current.filter((item) => item.id !== member.id),
-        );
+        if (!teamId) return;
         memberSheetRef.current?.close();
+        // Team query is invalidated on success → list updates from backend.
+        removeTeamMember({ teamId, memberId: member.id }).catch(() => {
+          // Error toast is shown by the mutation.
+        });
         return;
       }
       setPendingTransferMember(member);
     },
-    [pickerMode],
+    [pickerMode, removeTeamMember, teamId],
   );
 
   const handleConfirmTransfer = useCallback(() => {
