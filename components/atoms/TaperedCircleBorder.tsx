@@ -99,10 +99,11 @@ const GLOW_BLUR_STD = 2;
  * the arc starts as a ~1px line at 12 o'clock (~20% of max width) and
  * thickens linearly with the ABSOLUTE angle traveled, reaching full width
  * around 3 o'clock. It then holds full width to the head, which ends in a
- * plain rounded cap. Short arcs therefore stay thin along their length.
+ * rounded cap. Short arcs therefore stay thin along their length.
  *
- * A full ring mirrors the same ramp on both sides of 12 o'clock: thin at
- * the top on either side, full width across the bottom.
+ * The ramp is mirrored on both sides of 12 o'clock: thin at the top on
+ * either side, full width across the bottom. Near-complete arcs (74%+) taper
+ * their head back down as it approaches the top, so 99% and 100% match.
  */
 const ILLUMINATED_RAMP_DEG = 95;
 const ILLUMINATED_MIN_SCALE = 0.2;
@@ -143,19 +144,17 @@ function arcPath(r: number, startDeg: number, sweepDeg: number): string {
 }
 
 /**
- * Stroke width at `angleDeg` (clockwise from 12 o'clock). Comet arcs ramp
- * with the angle traveled; full rings ramp with the distance from 12 o'clock
- * so both sides of the top mirror each other.
+ * Stroke width at `angleDeg` (clockwise from 12 o'clock), ramped by the
+ * distance from 12 o'clock on either side. Comet arcs thicken from the tail
+ * and, past ~74%, thin again as the head returns toward the top — matching
+ * the mirrored track and the 100% ring (no blunt full-width head at 90%+).
  */
 function illuminatedWidthAt(
   angleDeg: number,
   maxWidth: number,
   minScale: number,
-  fullRing: boolean,
 ): number {
-  const fromTop = fullRing
-    ? Math.min(angleDeg, 360 - angleDeg)
-    : angleDeg;
+  const fromTop = Math.min(angleDeg, 360 - angleDeg);
   const ramp = Math.min(1, Math.max(0, fromTop) / ILLUMINATED_RAMP_DEG);
   return maxWidth * (minScale + (1 - minScale) * ramp);
 }
@@ -179,7 +178,7 @@ function taperedRibbonPath(
   const minScale =
     capTail && !fullRing ? 0.75 : ILLUMINATED_MIN_SCALE;
   const widthAt = (angleDeg: number) =>
-    illuminatedWidthAt(angleDeg, maxWidth, minScale, fullRing);
+    illuminatedWidthAt(angleDeg, maxWidth, minScale);
 
   // Angle measured clockwise from 12 o'clock.
   const point = (angleDeg: number, radialOffset: number) => {

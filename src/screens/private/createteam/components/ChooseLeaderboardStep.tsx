@@ -17,6 +17,8 @@ const HEADER_HEIGHT = 100;
 type ChooseLeaderboardStepProps = {
   categories: ConnectTeamMetricCategory[];
   maxMetricsPerCategory: number;
+  /** User-uploaded banner; replaces the default hero image when set. */
+  customBannerUri?: string | null;
   isSubmitting?: boolean;
   onNext: (selectedByCategory: Record<string, string[]>) => void;
 };
@@ -24,6 +26,7 @@ type ChooseLeaderboardStepProps = {
 export function ChooseLeaderboardStep({
   categories,
   maxMetricsPerCategory,
+  customBannerUri = null,
   isSubmitting = false,
   onNext,
 }: ChooseLeaderboardStepProps) {
@@ -89,7 +92,11 @@ export function ChooseLeaderboardStep({
   return (
     <View style={sharedStyles.screen}>
       <ImageBackground
-        source={createTeamThreeAndFourImage}
+        source={
+          customBannerUri
+            ? { uri: customBannerUri }
+            : createTeamThreeAndFourImage
+        }
         style={styles.heroImage}
         contentFit="cover"
         pointerEvents="none"
@@ -167,6 +174,7 @@ export function ChooseLeaderboardStep({
         </View>
 
         <ScrollView
+          style={styles.optionsScroll}
           contentContainerStyle={styles.optionsList}
           showsVerticalScrollIndicator={false}
         >
@@ -262,8 +270,13 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
-  optionsList: {
+  // Scroll area takes the space above the button; content stays its natural
+  // height (no flex:1) so extra rows scroll instead of spilling behind it.
+  optionsScroll: {
     flex: 1,
-    flexGrow: 1,
+    marginBottom: 12,
+  },
+  optionsList: {
+    paddingBottom: 4,
   },
 });

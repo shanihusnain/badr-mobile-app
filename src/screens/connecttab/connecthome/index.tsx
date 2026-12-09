@@ -151,7 +151,6 @@ export const ConnectHome = () => {
     useConnectHomeData();
   const { mutateAsync: updateConnectTeamMe, isPending: isUpdatingDisplayRank } =
     useUpdateConnectTeamMe();
-
   const apiTeams = useMemo(
     () => mapConnectHomeTeams(connectHomeData?.teams),
     [connectHomeData?.teams],
@@ -398,7 +397,7 @@ export const ConnectHome = () => {
 
   if (isLoadingConnectHome) {
     return (
-      <BlackScreenWrapper edges={["top"]}>
+      <BlackScreenWrapper edges={[]}>
         <View style={styles.loadingContainer}>
           <LoadingComponent size="large" />
         </View>
@@ -440,7 +439,9 @@ export const ConnectHome = () => {
           />
           <MoreActionButton
             title="ENTER INVITE CODE"
-            icon={<EnterInviteCode size={26} color={Colors.light.graylightshade} />}
+            icon={
+              <EnterInviteCode size={26} color={Colors.light.graylightshade} />
+            }
             variant="sheet"
             style={styles.sheetActionButton}
             onPress={() => {
