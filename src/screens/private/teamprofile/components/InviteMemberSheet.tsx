@@ -84,6 +84,7 @@ export const InviteMemberSheet = forwardRef<BottomSheet, InviteMemberSheetProps>
             text="SHARE REFERAL CODE"
             onPress={handleShareReferral}
             forceSmallCaps
+            style={styles.shareReferralButton}
           />
         </View>
       </BottomSheetWrapper>

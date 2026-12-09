@@ -214,7 +214,7 @@ export const teamProfileStyles = StyleSheet.create({
     marginBottom: 20,
   },
   inviteFirstSection: {
-    marginTop: 107,
+    marginTop: 137,
   },
   inviteTitle: {
     color: Colors.light.white,
@@ -238,6 +238,11 @@ export const teamProfileStyles = StyleSheet.create({
   inviteDescriptionBold: {
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
+  },
+  shareReferralButton: {
+    width: "92%",
+    alignSelf: "center",
+    borderRadius: 6,
   },
   codeRow: {
     flexDirection: "row",
@@ -280,6 +285,6 @@ export const teamProfileStyles = StyleSheet.create({
   inviteDivider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: Colors.light.grey,
-    marginBottom: 60,
+    marginBottom: 100,
   },
 });

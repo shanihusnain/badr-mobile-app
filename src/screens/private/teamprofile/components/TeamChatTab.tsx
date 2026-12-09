@@ -1,9 +1,9 @@
 import { fonts } from "@/assets/fonts";
+import ChatSendIcon from "@/assets/icons/ChatSendIcon";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
 import type { ConnectTeamMessage } from "@/src/api/queries/useGetConnectTeamMessages";
 import type { TeamTypingUser } from "@/src/realtime/useTeamTyping";
-import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useMemo, useState } from "react";
 import {
@@ -265,9 +265,8 @@ export function TeamChatTab({
             accessibilityRole="button"
             accessibilityLabel="Send message"
           >
-            <Feather
-              name="send"
-              size={18}
+            <ChatSendIcon
+              size={24}
               color={MUTED}
               style={[styles.sendIcon, !canSend && styles.sendIconDisabled]}
             />
