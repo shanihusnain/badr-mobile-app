@@ -152,60 +152,69 @@ export const EditDisplayRankSheet = forwardRef<
         </Pressable>
       </View>
 
-      <Pressable
-        style={styles.dropdown}
-        onPress={() => {
-          if (isLoadingMetrics || metricOptions.length === 0) return;
-          setIsMetricPickerOpen((open) => !open);
-        }}
-      >
-        <Text style={styles.dropdownText} numberOfLines={1}>
-          {isMetricPickerOpen ? "DISPLAY RANK FOR" : "DISPLAY RANK AS ..."}
-        </Text>
-        {isLoadingMetrics ? (
-          <ActivityIndicator size="small" color={Colors.light.white} />
-        ) : (
-          <Ionicons
-            name={isMetricPickerOpen ? "chevron-up" : "chevron-down"}
-            size={18}
-            color={Colors.light.white}
-          />
-        )}
-      </Pressable>
+      <View style={isMetricPickerOpen ? styles.pickerContainer : undefined}>
+        <Pressable
+          style={[
+            styles.dropdown,
+            isMetricPickerOpen && styles.dropdownOpen,
+          ]}
+          onPress={() => {
+            if (isLoadingMetrics || metricOptions.length === 0) return;
+            setIsMetricPickerOpen((open) => !open);
+          }}
+        >
+          <Text style={styles.dropdownText} numberOfLines={1}>
+            {isMetricPickerOpen ? "DISPLAY RANK FOR..." : "DISPLAY RANK AS ..."}
+          </Text>
+          {isLoadingMetrics ? (
+            <ActivityIndicator size="small" color={Colors.light.white} />
+          ) : (
+            <Ionicons
+              name={isMetricPickerOpen ? "chevron-up" : "chevron-down"}
+              size={18}
+              color={Colors.light.white}
+            />
+          )}
+        </Pressable>
 
-      {isMetricPickerOpen ? (
-        <View style={styles.list}>
-          {metricOptions.map((metric, index) => {
-            const isSelected = metric.id === selectedMetricId;
-            return (
-              <Pressable
-                key={metric.id}
-                style={[
-                  styles.listRow,
-                  index < metricOptions.length - 1 && styles.listRowBorder,
-                ]}
-                onPress={() => {
-                  setSelectedMetricId(metric.id);
-                  setIsMetricPickerOpen(false);
-                }}
-              >
-                <View
+        {isMetricPickerOpen ? (
+          <View style={styles.list}>
+            {metricOptions.map((metric, index) => {
+              const isSelected = metric.id === selectedMetricId;
+              return (
+                <Pressable
+                  key={metric.id}
                   style={[
-                    styles.radioOuter,
-                    isSelected && styles.radioOuterSelected,
+                    styles.listRow,
+                    index < metricOptions.length - 1 && styles.listRowBorder,
                   ]}
+                  onPress={() => {
+                    setSelectedMetricId(metric.id);
+                    setIsMetricPickerOpen(false);
+                  }}
                 >
-                  {isSelected ? <View style={styles.radioInner} /> : null}
-                </View>
-                <Text style={styles.listLabel}>{metric.label}</Text>
-              </Pressable>
-            );
-          })}
-          {!isLoadingMetrics && metricOptions.length === 0 ? (
-            <Text style={styles.emptyText}>NO LEADERBOARDS ON THIS TEAM</Text>
-          ) : null}
-        </View>
-      ) : (
+                  <View
+                    style={[
+                      styles.radioOuter,
+                      isSelected && styles.radioOuterSelected,
+                    ]}
+                  >
+                    {isSelected ? <View style={styles.radioInner} /> : null}
+                  </View>
+                  <Text style={styles.listLabel}>{metric.label}</Text>
+                </Pressable>
+              );
+            })}
+            {!isLoadingMetrics && metricOptions.length === 0 ? (
+              <Text style={styles.emptyText}>
+                NO LEADERBOARDS ON THIS TEAM
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+
+      {!isMetricPickerOpen ? (
         <View style={styles.periodSection}>
           <Text style={styles.periodHeading}>OVER THE COURSE OF...</Text>
           {DISPLAY_RANK_PERIODS.map((period) => {
@@ -229,7 +238,7 @@ export const EditDisplayRankSheet = forwardRef<
             );
           })}
         </View>
-      )}
+      ) : null}
     </BottomSheetWrapper>
   );
 });
@@ -268,6 +277,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginBottom: 18,
   },
+  pickerContainer: {
+    marginBottom: 8,
+  },
+  dropdownOpen: {
+    marginBottom: 0,
+  },
   dropdownText: {
     flex: 1,
     color: Colors.light.white,
@@ -278,7 +293,11 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   list: {
-    paddingBottom: 72,
+    marginTop: 8,
+    borderRadius: 8,
+    backgroundColor: Colors.light.greybuttonBackground,
+    paddingHorizontal: 14,
+    paddingBottom: 8,
   },
   listRow: {
     flexDirection: "row",
@@ -288,7 +307,7 @@ const styles = StyleSheet.create({
   },
   listRowBorder: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.light.darkgrey,
+    borderBottomColor: "rgba(255,255,255,0.12)",
   },
   periodSection: {
     gap: 4,
