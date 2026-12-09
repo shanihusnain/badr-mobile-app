@@ -371,9 +371,15 @@ export const ManageTeam = () => {
       >
         <SecondaryButton
           text="REMOVE MEMBER"
-          variant="white"
-          style={styles.removeMemberButton}
-          textStyle={styles.removeMemberButtonText}
+          variant={otherMembers.length > 0 ? "green" : "white"}
+          style={[
+            styles.removeMemberButton,
+            otherMembers.length > 0 && styles.removeMemberButtonActive,
+          ]}
+          textStyle={[
+            styles.removeMemberButtonText,
+            otherMembers.length > 0 && styles.removeMemberButtonTextActive,
+          ]}
           onPress={() => openMemberSheet("remove")}
         />
         <SecondaryButton
