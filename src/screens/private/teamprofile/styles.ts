@@ -214,7 +214,7 @@ export const teamProfileStyles = StyleSheet.create({
     marginBottom: 20,
   },
   inviteFirstSection: {
-    marginTop: 85,
+    marginTop: 107,
   },
   inviteTitle: {
     color: Colors.light.white,
@@ -234,6 +234,10 @@ export const teamProfileStyles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 14,
     fontWeight: "500",
+  },
+  inviteDescriptionBold: {
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
   },
   codeRow: {
     flexDirection: "row",
