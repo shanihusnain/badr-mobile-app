@@ -48,7 +48,7 @@ export const InviteMemberSheet = forwardRef<BottomSheet, InviteMemberSheetProps>
     return (
       <BottomSheetWrapper
         ref={ref}
-        snapPoints={["58%"]}
+        snapPoints={["81%"]}
         bgColor={Colors.light.blackBackground}
         onClose={onClose}
       >
@@ -75,8 +75,10 @@ export const InviteMemberSheet = forwardRef<BottomSheet, InviteMemberSheetProps>
         <View style={styles.inviteSection}>
           <Text style={styles.inviteTitle}>REFER A NEW MEMBER</Text>
           <Text style={styles.inviteDescription}>
-            Refer a family member or a friend to Badr and get 1-month free when
-            they sign up. They&apos;ll also get 1-month of membership free.
+            Refer a family member or a friend to{" "}
+            <Text style={styles.inviteDescriptionBold}>Badr</Text> and get
+            1-month free when they sign up. They&apos;ll also get 1-month of
+            membership free.
           </Text>
           <PrimaryButton
             text="SHARE REFERAL CODE"

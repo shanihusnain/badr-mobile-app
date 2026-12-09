@@ -334,7 +334,12 @@ export const ConnectHome = () => {
           item.id === "teams" && styles.teamsSection,
         ]}
       >
-        <View style={styles.sectionHeader}>
+        <View
+          style={[
+            styles.sectionHeader,
+            item.id === "teams" && styles.teamsHeader,
+          ]}
+        >
           <View style={styles.titleRow}>
             <Text style={styles.sectionTitle}>{item.title}</Text>
             {item.titleIcon ? (
@@ -490,13 +495,16 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   teamsSection: {
-    marginTop: 4,
+    marginTop: 10,
   },
   teamsButtonGap: {
     marginTop: 6,
   },
   sectionHeader: {
     marginBottom: 12,
+  },
+  teamsHeader: {
+    marginBottom: 6,
   },
   titleRow: {
     flexDirection: "row",
