@@ -173,6 +173,7 @@ export const EditDisplayRankSheet = forwardRef<
               name={isMetricPickerOpen ? "chevron-up" : "chevron-down"}
               size={18}
               color={Colors.light.white}
+              style={{ opacity: 0.65 }}
             />
           )}
         </Pressable>
@@ -334,6 +335,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     borderWidth: 1,
     borderColor: Colors.light.subtext,
+    backgroundColor: "#374556",
     alignItems: "center",
     justifyContent: "center",
   },

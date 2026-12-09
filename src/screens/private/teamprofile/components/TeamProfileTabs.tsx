@@ -49,7 +49,7 @@ export function TeamProfileTabs({
           styles.tab,
           styles.tabWithChevron,
           rankActive && styles.tabActive,
-          rankActive && styles.tabRankActiveOpacity,
+          rankActive && styles.tabRankActiveColor,
           rankActive && activeTab === "rank" && styles.tabRankActive,
         ]}
         onPress={onRankPress}
@@ -83,6 +83,7 @@ export function TeamProfileTabs({
             styles.tabText,
             (activeTab !== "chat" || rankHighlighted) &&
               styles.tabTextInactiveGrey,
+            rankHighlighted && styles.tabTextInactive,
           ]}
         >
           CHAT
