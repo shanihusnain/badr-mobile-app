@@ -212,6 +212,14 @@ export const BottomSheetWrapper = forwardRef<BottomSheet, Props>(
     // layer that swallows every tap on the screen behind. Gate it on our own
     // open/closed state instead.
     const isSheetOpen = sheetIndex >= 0;
+    // Stacking must live on the outer layer now that it wraps the sheet.
+    const containerLayerStyle = useMemo(
+      () => ({
+        zIndex: isSheetOpen ? 1000 : 0,
+        elevation: isSheetOpen ? 1000 : 0,
+      }),
+      [isSheetOpen],
+    );
     const renderBackdrop = useCallback(
       (props: BottomSheetDefaultBackdropProps) => (
         <View
@@ -243,33 +251,44 @@ export const BottomSheetWrapper = forwardRef<BottomSheet, Props>(
     }, [onClose]);
 
     return (
-      <BottomSheet
-        ref={sheetRef}
-        index={-1}
-        snapPoints={resolvedSnapPoints}
-        enableDynamicSizing={false}
-        animateOnMount={false}
-        enablePanDownToClose
-        onClose={handleClose}
-        onChange={handleChange}
-        footerComponent={footerComponent}
-        backdropComponent={renderBackdrop}
-        backgroundStyle={sheetBackgroundStyle}
-        handleStyle={handleContainerStyle}
-        handleIndicatorStyle={styles.handle}
-        containerStyle={containerStyle}
+      // Plain-View `pointerEvents` prop: Android ignores the style-based one on
+      // gorhom's animated container, so a closed sheet peeking above the
+      // edge-to-edge nav bar could still steal taps (e.g. focus its search
+      // input when pressing a footer button behind it).
+      <View
+        style={[StyleSheet.absoluteFill, containerLayerStyle]}
+        pointerEvents={isSheetOpen ? "box-none" : "none"}
       >
-        {scrollable ? (
-          <BottomSheetScrollView
-            contentContainerStyle={scrollContentStyle}
-            showsVerticalScrollIndicator={false}
-          >
-            <SheetVisibleHeightProvider>{children}</SheetVisibleHeightProvider>
-          </BottomSheetScrollView>
-        ) : (
-          children
-        )}
-      </BottomSheet>
+        <BottomSheet
+          ref={sheetRef}
+          index={-1}
+          snapPoints={resolvedSnapPoints}
+          enableDynamicSizing={false}
+          animateOnMount={false}
+          enablePanDownToClose
+          onClose={handleClose}
+          onChange={handleChange}
+          footerComponent={footerComponent}
+          backdropComponent={renderBackdrop}
+          backgroundStyle={sheetBackgroundStyle}
+          handleStyle={handleContainerStyle}
+          handleIndicatorStyle={styles.handle}
+          containerStyle={containerStyle}
+        >
+          {scrollable ? (
+            <BottomSheetScrollView
+              contentContainerStyle={scrollContentStyle}
+              showsVerticalScrollIndicator={false}
+            >
+              <SheetVisibleHeightProvider>
+                {children}
+              </SheetVisibleHeightProvider>
+            </BottomSheetScrollView>
+          ) : (
+            children
+          )}
+        </BottomSheet>
+      </View>
     );
   },
 );
