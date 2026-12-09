@@ -164,12 +164,6 @@ export const manageTeamStyles = StyleSheet.create({
   removeMemberButtonText: {
     color: "#8E98A8",
   },
-  removeMemberButtonActive: {
-    borderColor: Colors.light.green,
-  },
-  removeMemberButtonTextActive: {
-    color: Colors.light.green,
-  },
   saveYesButton: {
     borderWidth: 1.5,
     borderColor: Colors.light.green,

@@ -1,5 +1,4 @@
 import { DotsWithCircle, ProfileInformationIcon } from "@/assets/icons";
-import { VerticalDotsIcon } from "@/assets/icons/VerticalDotsIcon";
 import { HeaderWithCrossTitleDynamicIcon } from "@/components/atoms/HeaderWithCrossTitleDynamicIcon";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
@@ -317,14 +316,7 @@ export const TeamProfile = () => {
           navigation={nav}
           bgcolor="transparent"
           iconName="chevron-left"
-          rightIcon={
-            // Figma: rank view uses plain vertical dots; Info/Chat keep the ringed dots.
-            activeTab === "rank" ? (
-              <VerticalDotsIcon size={18} color={Colors.light.white} />
-            ) : (
-              <DotsWithCircle size={24} color={Colors.light.white} />
-            )
-          }
+          rightIcon={<DotsWithCircle size={24} color={Colors.light.white} />}
           onRightPress={openOptionsSheet}
           leftButtonBackground="rgba(255,255,255,0.08)"
           rightButtonBackground="rgba(255,255,255,0.08)"
@@ -439,7 +431,6 @@ export const TeamProfile = () => {
             teamName={teamName}
             teamLogoUri={logoUri}
             userAvatarUri={meMember?.avatarUrl}
-            userName={meMember?.name}
             messages={messagesData?.messages ?? []}
             isLoading={isLoadingMessages}
             isSending={isSendingMessage}
