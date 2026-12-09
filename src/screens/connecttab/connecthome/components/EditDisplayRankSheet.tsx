@@ -145,8 +145,8 @@ export const EditDisplayRankSheet = forwardRef<
           disabled={!canApply}
         >
           <Ionicons
-            name="checkmark"
-            size={22}
+            name="checkmark-sharp"
+            size={18}
             color={canApply ? Colors.light.white : Colors.light.subtext}
           />
         </Pressable>
@@ -160,7 +160,7 @@ export const EditDisplayRankSheet = forwardRef<
         }}
       >
         <Text style={styles.dropdownText} numberOfLines={1}>
-          {isMetricPickerOpen ? "DISPLAY RANK FOR" : "DISPLAY RANK AS"}
+          {isMetricPickerOpen ? "DISPLAY RANK FOR" : "DISPLAY RANK AS ..."}
         </Text>
         {isLoadingMetrics ? (
           <ActivityIndicator size="small" color={Colors.light.white} />
@@ -239,20 +239,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    marginTop: 10,
     marginBottom: 16,
     position: "relative",
   },
   title: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 14,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 16,
+    lineHeight: 16,
     textTransform: "uppercase",
   },
   checkButton: {
     position: "absolute",
     right: 0,
-    top: -2,
+    top: -6,
     padding: 4,
   },
   dropdown: {
@@ -270,7 +272,9 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 13,
+    fontSize: 14,
+    lineHeight: 14,
+    fontWeight: "500",
     textTransform: "uppercase",
   },
   list: {
@@ -292,9 +296,10 @@ const styles = StyleSheet.create({
   },
   periodHeading: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 13,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 16,
+    lineHeight: 16,
     textTransform: "uppercase",
     marginBottom: 10,
   },
@@ -305,16 +310,16 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   radioOuter: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 1,
     borderColor: Colors.light.subtext,
     alignItems: "center",
     justifyContent: "center",
   },
   radioOuterSelected: {
-    borderColor: Colors.light.green,
+    borderColor: Colors.light.subtext,
   },
   radioInner: {
     width: 10,
@@ -326,7 +331,8 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 13,
+    fontSize: 12,
+    fontWeight: "400",
     textTransform: "uppercase",
   },
   emptyText: {
