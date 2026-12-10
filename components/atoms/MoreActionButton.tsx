@@ -4,6 +4,10 @@ import { Colors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { fonts } from "@/assets/fonts";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
 
 type FeatherIconName = keyof typeof Feather.glyphMap;
 
@@ -95,7 +99,7 @@ export default function MoreActionButton({
             isSheetVariant && styles.titleSheet,
           ]}
         >
-          {title}
+          {prepareFigmaForcedSmallCapsText(title)}
         </Text>
         {description ? (
           <Text
@@ -182,18 +186,19 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: {
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: 14,
+      lineHeight: 14,
+      letterSpacing: 0,
+    }),
     color: Colors.light.white,
-    fontFamily: fonts.primary.medium,
-    fontSize: 14,
-    lineHeight: 14,
-    textTransform: "uppercase",
   },
   titleSheet: {
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   titleHighlighted: {
-    color: Colors.light.white,
+    color: Colors.light.blackBackground,
   },
   description: {
     color: Colors.light.subtext,

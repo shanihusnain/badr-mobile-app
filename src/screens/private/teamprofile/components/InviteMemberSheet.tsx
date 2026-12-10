@@ -52,39 +52,42 @@ export const InviteMemberSheet = forwardRef<BottomSheet, InviteMemberSheetProps>
         bgColor={Colors.light.blackBackground}
         onClose={onClose}
       >
-        <View style={[styles.inviteSection, styles.inviteFirstSection]}>
-          <Text style={styles.inviteTitle}>INVITE AN EXISTING MEMBER</Text>
-          <Text style={styles.inviteDescription}>
-            Share your code with family and friends who share your goals and
-            invite them to join your team.
-          </Text>
-          <View style={styles.codeRow}>
-            <View style={styles.codeBox}>
-              <Text style={styles.codeText}>{inviteCode}</Text>
+        <View style={styles.inviteContent}>
+          <View style={styles.inviteSection}>
+            <Text style={styles.inviteTitle}>INVITE AN EXISTING MEMBER</Text>
+            <Text style={styles.inviteDescription}>
+              Share your code with family and friends who share your goals and
+              invite them to join your team.
+            </Text>
+            <View style={styles.codeRow}>
+              <View style={styles.codeBox}>
+                <Text style={styles.codeText}>{inviteCode}</Text>
+              </View>
+              <Pressable style={styles.copyButton} onPress={handleCopy}>
+                <Text style={styles.copyButtonText}>
+                  {copied ? "COPIED" : "COPY"}
+                </Text>
+              </Pressable>
             </View>
-            <Pressable style={styles.copyButton} onPress={handleCopy}>
-              <Text style={styles.copyButtonText}>
-                {copied ? "COPIED" : "COPY"}
-              </Text>
-            </Pressable>
           </View>
-        </View>
 
-        <View style={styles.inviteDivider} />
+          <View style={styles.inviteDivider} />
 
-        <View style={styles.inviteSection}>
-          <Text style={styles.inviteTitle}>REFER A NEW MEMBER</Text>
-          <Text style={styles.inviteDescription}>
-            Refer a family member or a friend to{" "}
-            <Text style={styles.inviteDescriptionBold}>Badr</Text> and get
-            1-month free when they sign up. They&apos;ll also get 1-month of
-            membership free.
-          </Text>
-          <PrimaryButton
-            text="SHARE REFERAL CODE"
-            onPress={handleShareReferral}
-            forceSmallCaps
-          />
+          <View style={styles.inviteSection}>
+            <Text style={styles.inviteTitle}>REFER A NEW MEMBER</Text>
+            <Text style={styles.inviteDescription}>
+              Refer a family member or a friend to{" "}
+              <Text style={styles.inviteDescriptionBold}>Badr</Text> and get
+              1-month free when they sign up. They&apos;ll also get 1-month of
+              membership free.
+            </Text>
+            <PrimaryButton
+              text="SHARE REFERAL CODE"
+              onPress={handleShareReferral}
+              forceSmallCaps
+              style={styles.referralShareButton}
+            />
+          </View>
         </View>
       </BottomSheetWrapper>
     );

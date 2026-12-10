@@ -6,11 +6,12 @@ import { Colors } from "@/constants/theme";
 import { useJoinTeamWithCode } from "@/src/api/mutations/useJoinTeamWithCode";
 import { useGetJoinTeamPreview } from "@/src/api/queries/useGetJoinTeamPreview";
 import { TeamMemberRow } from "@/src/screens/private/teamprofile/components/TeamMemberRow";
+import { CreateTeamProgressModal } from "@/src/screens/private/createteam/components/CreateTeamProgressModal";
 import type { TeamMember } from "@/src/screens/private/teamprofile/mockData";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -37,6 +38,17 @@ export const JoinTeamScreen = () => {
     isError,
   } = useGetJoinTeamPreview(inviteCode || null);
   const { mutateAsync: joinTeam, isPending: isJoining } = useJoinTeamWithCode();
+  const [joinStatus, setJoinStatus] = useState<
+    "idle" | "joining" | "joined"
+  >("idle");
+  const completionTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (completionTimeout.current) clearTimeout(completionTimeout.current);
+    },
+    [],
+  );
 
   const members = useMemo<TeamMember[]>(() => {
     if (!preview?.members?.length) return [];
@@ -53,31 +65,36 @@ export const JoinTeamScreen = () => {
   const memberCountLabel = `${memberCount} MEMBER${memberCount === 1 ? "" : "S"}`;
 
   const handleJoin = useCallback(async () => {
-    if (!inviteCode || isJoining) return;
+    if (!inviteCode || isJoining || joinStatus !== "idle") return;
 
+    setJoinStatus("joining");
     try {
       const response = await joinTeam(inviteCode);
       const team = response.data;
       if (!team?.id) {
+        setJoinStatus("idle");
         router.back();
         return;
       }
 
-      router.replace({
-        pathname: "/teamprofile",
-        params: {
-          teamId: team.id,
-          teamName: team.name,
-          bannerUri: team.banner?.url ?? "",
-          logoUri: team.logo?.url ?? "",
-          description: team.about ?? "",
-          role: team.me?.isAdmin ? "admin" : "member",
-        },
-      });
+      setJoinStatus("joined");
+      completionTimeout.current = setTimeout(() => {
+        router.replace({
+          pathname: "/teamprofile",
+          params: {
+            teamId: team.id,
+            teamName: team.name,
+            bannerUri: team.banner?.url ?? "",
+            logoUri: team.logo?.url ?? "",
+            description: team.about ?? "",
+            role: team.me?.isAdmin ? "admin" : "member",
+          },
+        });
+      }, 700);
     } catch {
-      // Toast is handled in the mutation.
+      setJoinStatus("idle");
     }
-  }, [inviteCode, isJoining, joinTeam]);
+  }, [inviteCode, isJoining, joinStatus, joinTeam]);
 
   if (!inviteCode) {
     return (
@@ -202,6 +219,9 @@ export const JoinTeamScreen = () => {
           onPress={() => router.back()}
         />
       </View>
+      {joinStatus !== "idle" ? (
+        <CreateTeamProgressModal status={joinStatus} />
+      ) : null}
     </View>
   );
 };

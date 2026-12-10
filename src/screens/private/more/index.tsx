@@ -86,7 +86,7 @@ export default function MoreScreen() {
       title: "REFER A FRIEND",
       description: "Get one month free for each friend you refer",
       icon: (
-        <ReferFriendTabIcon size={24} color={Colors.light.blackBackground} />
+        <ReferFriendTabIcon size={24} color={Colors.light.subtext} />
       ),
       isHighlighted: true,
       onPress: handleReferFriend,
@@ -164,6 +164,22 @@ export default function MoreScreen() {
         description={item.description}
         icon={item.icon}
         isHighlighted={item.isHighlighted}
+        style={[
+          ["refer_friend", "gift_new", "my_account"].includes(item.key)
+            ? styles.sectionItemOffset
+            : undefined,
+          [
+            "my_account",
+            "app_settings",
+            "privacy_settings",
+            "gift_new",
+            "membership_services",
+            "tutorial",
+            "about",
+          ].includes(item.key)
+            ? styles.lowerSectionItemGap
+            : undefined,
+        ]}
         onPress={item.onPress}
       />
     );
@@ -175,6 +191,7 @@ export default function MoreScreen() {
         text="LOGOUT"
         onPress={handleLogout}
         variant="green"
+        style={styles.logoutButton}
         disabled={loggingOut}
         isLoading={loggingOut}
       />

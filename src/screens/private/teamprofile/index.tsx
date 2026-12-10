@@ -310,7 +310,7 @@ export const TeamProfile = () => {
           navigation={nav}
           bgcolor="transparent"
           iconName="chevron-left"
-          rightIcon={<DotsWithCircle size={24} color={Colors.light.white} />}
+          rightIcon={<DotsWithCircle size={20} color={Colors.light.white} />}
           onRightPress={openOptionsSheet}
           leftButtonBackground="rgba(255,255,255,0.08)"
           rightButtonBackground="rgba(255,255,255,0.08)"

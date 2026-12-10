@@ -3,7 +3,6 @@ import { createTeamThreeAndFourImage } from "@/assets/images";
 import PrimaryButton from "@/components/atoms/Primary-button";
 import { Colors } from "@/constants/theme";
 import type { ConnectTeamMetricCategory } from "@/src/api/queries/useGetConnectTeamOptions";
-import { Ionicons } from "@expo/vector-icons";
 import { ImageBackground } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -131,17 +130,6 @@ export function ChooseLeaderboardStep({
               Choose up to {maxMetricsPerCategory} per category. These settings
               cannot be changed later.
             </Text>
-            <Pressable
-              onPress={() => console.log("Leaderboard help")}
-              hitSlop={8}
-              style={styles.helpButton}
-            >
-              <Ionicons
-                name="help-circle-outline"
-                size={24}
-                color={Colors.light.grey}
-              />
-            </Pressable>
           </View>
         </View>
 
@@ -229,17 +217,13 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 8,
   },
-  helpButton: {
-    marginRight: 55,
-    top: -9,
-  },
   introSubtitle: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontSize: 12,
     fontWeight: "400",
-    lineHeight: 13,
+    lineHeight: 12,
   },
   categoryRow: {
     flexDirection: "row",
