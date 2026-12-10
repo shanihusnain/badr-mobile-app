@@ -8,10 +8,11 @@ import {
   useUploadImage,
 } from "@/src/api/mutations/useUploadImage";
 import { useGetConnectTeamOptions } from "@/src/api/queries/useGetConnectTeamOptions";
+import { ms } from "@/src/utils/responsive";
 import axios from "axios";
 import { router, useNavigation } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Platform, Text, View } from "react-native";
 import { ChooseBannerStep } from "./components/ChooseBannerStep";
 import { ChooseLeaderboardStep } from "./components/ChooseLeaderboardStep";
 import { ChooseLogoStep } from "./components/ChooseLogoStep";
@@ -110,6 +111,7 @@ export const CreateTeam = () => {
           bgcolor="transparent"
           secondTitle={meta.secondTitle}
           stepLayout
+          stepOffsetY={Platform.OS === "ios" ? ms(2) : 0}
           iconName={step === "name" ? "x" : "chevron-left"}
           leftButtonBackground={
             step === "name" ? "rgba(255, 255, 255, 0.1)" : undefined

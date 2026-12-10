@@ -54,8 +54,9 @@ const styles = StyleSheet.create({
   },
   adminBadge: {
     position: "absolute",
-    left: -2,
+    left: "50%",
     bottom: -4,
+    transform: [{ translateX: "-50%" }],
     backgroundColor: Colors.light.green,
     borderRadius: 3,
     paddingHorizontal: 4,

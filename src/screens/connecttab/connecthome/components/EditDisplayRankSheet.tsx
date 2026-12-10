@@ -249,8 +249,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 10,
-    marginBottom: 16,
+    marginTop: 19,
+    marginBottom: 27,
     position: "relative",
   },
   title: {
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 12,
+    paddingVertical: 6,
   },
   radioOuter: {
     width: 14,

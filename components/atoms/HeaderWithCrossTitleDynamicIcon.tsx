@@ -51,6 +51,8 @@ export type HeaderWithCrossTitleDynamicIconProps = {
   onTitleOptionSelect?: (value: string) => void;
   /** Nudge the centered title down (e.g. Quran hero headers). */
   titleOffsetY?: number;
+  /** Downward offset for the step layout and its left action button. */
+  stepOffsetY?: number;
   /** Small downward offset for the dropdown menu so it sits beneath the header. */
   dropdownOffsetY?: number;
   /** Left-aligned step header: large green `titleHighlight`, small `title`, large `secondTitle`. */
@@ -81,6 +83,7 @@ export const HeaderWithCrossTitleDynamicIcon = ({
   selectedTitleValue,
   onTitleOptionSelect,
   titleOffsetY = 0,
+  stepOffsetY = 0,
   dropdownOffsetY = 0,
   stepLayout = false,
 }: HeaderWithCrossTitleDynamicIconProps) => {
@@ -185,7 +188,15 @@ export const HeaderWithCrossTitleDynamicIcon = ({
       }}
     >
       {stepLayout ? (
-        <View style={styles.stepRow} pointerEvents="none">
+        <View
+          style={[
+            styles.stepRow,
+            stepOffsetY !== 0 && {
+              transform: [{ translateY: stepOffsetY }],
+            },
+          ]}
+          pointerEvents="none"
+        >
           {!!titleHighlight && (
             <Text style={styles.stepNumber}>{titleHighlight}</Text>
           )}
@@ -255,6 +266,9 @@ export const HeaderWithCrossTitleDynamicIcon = ({
           position: "absolute",
           left: ms(18),
           top: ms(52),
+          ...(stepLayout && stepOffsetY !== 0
+            ? { transform: [{ translateY: stepOffsetY }] }
+            : null),
           width: ms(36),
           height: ms(36),
           borderRadius: ms(18),

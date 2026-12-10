@@ -423,7 +423,7 @@ export const ConnectHome = () => {
 
       <BottomSheetModal
         ref={teamsMenuSheetRef}
-        snapPoints={["42%"]}
+        snapPoints={["34%"]}
         enableDynamicSizing={false}
         enablePanDownToClose
         backdropComponent={renderTeamsMenuBackdrop}
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   teamsHeader: {
-    marginBottom: 6,
+    marginBottom: 10,
   },
   titleRow: {
     flexDirection: "row",
@@ -517,9 +517,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: Colors.light.white,
-    fontSize: 14,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
+    fontSize: 16,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
   },
   sectionDescription: {
     color: Colors.light.subtext,

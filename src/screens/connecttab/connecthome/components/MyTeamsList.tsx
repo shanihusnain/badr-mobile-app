@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "500",
     textTransform: "uppercase",
-    marginBottom: 10,
+    marginBottom: 14,
   },
   showMoreButton: {
     flexDirection: "row",
