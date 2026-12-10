@@ -30,6 +30,7 @@ import {
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LeaderboardToggleRow } from "../createteam/components/LeaderboardToggleRow";
+import { CreateTeamProgressModal } from "../createteam/components/CreateTeamProgressModal";
 import type { TeamMember } from "../teamprofile/mockData";
 import { MemberPickerSheet } from "./components/MemberPickerSheet";
 import { manageTeamStyles as styles } from "./styles";
@@ -100,10 +101,25 @@ export const ManageTeam = () => {
   const [transferModalVisible, setTransferModalVisible] = useState(false);
   const [leaveModalVisible, setLeaveModalVisible] = useState(false);
   const [saveChangesVisible, setSaveChangesVisible] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<
+    "idle" | "saving" | "saved"
+  >("idle");
   const [allowLeave, setAllowLeave] = useState(false);
   const disableLeavePreventionRef = useRef<() => void>(() => {});
 
   const memberSheetRef = useRef<BottomSheet>(null);
+  const saveCompletionTimeout = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
+  useEffect(
+    () => () => {
+      if (saveCompletionTimeout.current) {
+        clearTimeout(saveCompletionTimeout.current);
+      }
+    },
+    [],
+  );
 
   const isAboutOverLimit = description.length > ABOUT_MAX;
   const isDescriptionDirty =
@@ -139,7 +155,7 @@ export const ManageTeam = () => {
   }, [isDescriptionDirty, leaveScreen]);
 
   const handleSaveChanges = useCallback(async () => {
-    if (isSavingDescription) return;
+    if (isSavingDescription || saveStatus !== "idle") return;
 
     if (!teamId) {
       showToast("error", "Missing team id");
@@ -151,21 +167,27 @@ export const ManageTeam = () => {
       return;
     }
 
+    setSaveChangesVisible(false);
+    setSaveStatus("saving");
+
     try {
       await updateTeamAbout({
         teamId,
         about: description.trim(),
       });
       initialDescriptionRef.current = description.trim();
-      leaveScreen();
+      setSaveStatus("saved");
+      saveCompletionTimeout.current = setTimeout(leaveScreen, 700);
     } catch {
-      // Toast is handled in the mutation.
+      setSaveStatus("idle");
+      setSaveChangesVisible(true);
     }
   }, [
     description,
     isAboutOverLimit,
     isSavingDescription,
     leaveScreen,
+    saveStatus,
     teamId,
     updateTeamAbout,
   ]);
@@ -417,6 +439,10 @@ export const ManageTeam = () => {
           setSaveChangesVisible(false);
         }}
       />
+
+      {saveStatus !== "idle" ? (
+        <CreateTeamProgressModal status={saveStatus} />
+      ) : null}
 
       <WarningModal
         visible={transferModalVisible}

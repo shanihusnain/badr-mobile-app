@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     left: ms(16),
     right: ms(16),
     ...getFigmaForcedSmallCapsTextStyle({
-      fontSize: ms(22),
+      fontSize: ms(21),
       color: Colors.light.white,
       textAlign: "center",
     }),
