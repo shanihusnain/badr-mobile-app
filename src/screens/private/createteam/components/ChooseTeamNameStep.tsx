@@ -1,14 +1,13 @@
 import PrimaryButton from "@/components/atoms/Primary-button";
 import { createTeamImage } from "@/assets/images";
 import { Colors } from "@/constants/theme";
-import { ImageBackground } from "expo-image";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRef } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -39,28 +38,17 @@ export function ChooseTeamNameStep({
   return (
     <View style={styles.screen}>
       <Pressable style={styles.heroPressArea} onPress={focusTeamNameInput}>
-        <ImageBackground
+        <Image
           source={createTeamImage}
           style={styles.heroImage}
           contentFit="cover"
-        >
-          <LinearGradient
-            colors={[
-              "transparent",
-              "rgba(8, 26, 47, 0.55)",
-              "rgba(8, 26, 47, 0.92)",
-              Colors.light.blackBackground,
-            ]}
-            locations={[0, 0.45, 0.75, 1]}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-        </ImageBackground>
+        />
+        <View style={styles.heroDim} pointerEvents="none" />
       </Pressable>
 
       <LinearGradient
-        colors={["transparent", Colors.light.blackBackground]}
-        locations={[0, 0.35]}
+        colors={["rgba(8, 26, 47, 0)", Colors.light.blackBackground]}
+        locations={[0, 2 / 3]}
         style={styles.bottomShade}
         pointerEvents="none"
       />

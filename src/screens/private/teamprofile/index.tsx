@@ -130,28 +130,21 @@ export const TeamProfile = () => {
   } = useGetConnectTeamMessages(teamId || null, shouldLoadMessages);
   const { mutateAsync: sendMessage, isPending: isSendingMessage } =
     useSendConnectTeamMessage();
-  const {
-    typingUsers,
-    notifyTyping,
-    stopTyping,
-  } = useTeamTyping(teamId || null, shouldLoadMessages);
+  const { typingUsers, notifyTyping, stopTyping } = useTeamTyping(
+    teamId || null,
+    shouldLoadMessages,
+  );
 
   const teamName =
-    teamDetail?.name?.trim() ||
-    asParamString(params.teamName) ||
-    "Team";
+    teamDetail?.name?.trim() || asParamString(params.teamName) || "Team";
   const bannerUri =
     teamDetail?.banner?.url ||
     asParamString(params.bannerUri) ||
     DEFAULT_TEAM_BANNER;
   const logoUri =
-    teamDetail?.logo?.url ||
-    asParamString(params.logoUri) ||
-    DEFAULT_TEAM_LOGO;
+    teamDetail?.logo?.url || asParamString(params.logoUri) || DEFAULT_TEAM_LOGO;
   const description =
-    teamDetail?.about?.trim() ||
-    asParamString(params.description) ||
-    "";
+    teamDetail?.about?.trim() || asParamString(params.description) || "";
   const chatEnabled =
     messagesData?.chatEnabled ?? teamDetail?.chatEnabled ?? true;
   const isAdmin = teamDetail?.me?.isAdmin ?? params.role !== "member";
@@ -169,6 +162,7 @@ export const TeamProfile = () => {
       isAdmin: member.isAdmin,
     }));
   }, [teamDetail?.members]);
+  console.log("Members:", members);
 
   const meMember = useMemo(
     () => teamDetail?.members?.find((member) => member.isMe) ?? null,
