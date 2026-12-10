@@ -11,7 +11,14 @@ import { useGetConnectTeamOptions } from "@/src/api/queries/useGetConnectTeamOpt
 import { ms } from "@/src/utils/responsive";
 import axios from "axios";
 import { router, useNavigation } from "expo-router";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Alert, Platform, Text, View } from "react-native";
 import { ChooseBannerStep } from "./components/ChooseBannerStep";
 import { ChooseLeaderboardStep } from "./components/ChooseLeaderboardStep";
@@ -57,7 +64,9 @@ export const CreateTeam = () => {
   const { mutateAsync: uploadImage } = useUploadImage();
 
   const [step, setStep] = useState<CreateTeamStep>("name");
-  const [creationStatus, setCreationStatus] = useState<"idle" | "creating" | "created">("idle");
+  const [creationStatus, setCreationStatus] = useState<
+    "idle" | "creating" | "created"
+  >("idle");
   const creationInProgress = useRef(false);
   const mounted = useRef(true);
   const completionTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -111,7 +120,7 @@ export const CreateTeam = () => {
           bgcolor="transparent"
           secondTitle={meta.secondTitle}
           stepLayout
-          stepOffsetY={Platform.OS === "ios" ? ms(2) : 0}
+          stepOffsetY={Platform.OS === "ios" ? ms(20) : 0}
           iconName={step === "name" ? "x" : "chevron-left"}
           leftButtonBackground={
             step === "name" ? "rgba(255, 255, 255, 0.1)" : undefined
@@ -163,7 +172,10 @@ export const CreateTeam = () => {
       const bannerNeedsUpload =
         !bannerKey && !!bannerUri && isLocalImageUri(bannerUri);
       const logoNeedsUpload = !logoKey && !!logoUri && isLocalImageUri(logoUri);
-      if ((!bannerKey && !bannerNeedsUpload) || (!logoKey && !logoNeedsUpload)) {
+      if (
+        (!bannerKey && !bannerNeedsUpload) ||
+        (!logoKey && !logoNeedsUpload)
+      ) {
         Alert.alert(
           "Select banner and logo",
           "Please choose a banner and logo for your team.",
@@ -206,7 +218,9 @@ export const CreateTeam = () => {
             pathname: "/teamprofile",
             params: {
               teamName: created?.name ?? name,
-              ...(typeof created?.id === "string" ? { teamId: created.id } : {}),
+              ...(typeof created?.id === "string"
+                ? { teamId: created.id }
+                : {}),
               ...(bannerUri ? { bannerUri } : {}),
               ...(logoUri ? { logoUri } : {}),
               ...(created?.banner?.url
@@ -221,7 +235,7 @@ export const CreateTeam = () => {
         creationInProgress.current = false;
         setCreationStatus("idle");
         const message = axios.isAxiosError(error)
-          ? error.response?.data?.message ?? error.message
+          ? (error.response?.data?.message ?? error.message)
           : error instanceof Error
             ? error.message
             : "Unable to create team. Please try again.";
