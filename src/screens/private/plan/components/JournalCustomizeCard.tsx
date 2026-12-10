@@ -4,7 +4,7 @@ import PrimaryButton from "@/components/atoms/Primary-button";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { Colors } from "@/constants/theme";
 import { Image } from "expo-image";
-import { Text, View } from "react-native";
+import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { planStyles as styles } from "../styles";
 import { ms } from "@/src/utils/responsive";
 
@@ -18,6 +18,7 @@ type JournalCustomizeCardProps = {
   title?: string | null;
   description?: string | null;
   buttonLabel?: string | null;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function JournalCustomizeCard({
@@ -25,9 +26,10 @@ export function JournalCustomizeCard({
   title,
   description,
   buttonLabel,
+  style,
 }: JournalCustomizeCardProps) {
   return (
-    <View style={styles.journalCustomizeCard}>
+    <View style={[styles.journalCustomizeCard, style]}>
       <Image
         source={JournalCustomizeCardImage}
         style={styles.journalCustomizeImage}

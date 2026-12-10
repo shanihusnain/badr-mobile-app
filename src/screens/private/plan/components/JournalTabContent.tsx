@@ -86,7 +86,12 @@ export function JournalTabContent({
       scrollEnabled={!showCustomizeCard}
       showsVerticalScrollIndicator={false}
       nestedScrollEnabled
-      contentContainerStyle={styles.journalTabContent}
+      contentContainerStyle={[
+        styles.journalTabContent,
+        // Customize view: card stretches to the remaining height so it fits
+        // without scrolling on every screen size.
+        showCustomizeCard && styles.journalTabContentFill,
+      ]}
     >
       {/* Figma: the intro banner belongs to the customized view only. */}
       {isBannerVisible && showCustomizedContent ? (
@@ -174,6 +179,7 @@ export function JournalTabContent({
         <>
           <TopSpace top={ms(8)} />
           <JournalCustomizeCard
+            style={styles.journalCustomizeCardFill}
             onGetStartedPress={onGetStartedPress}
             title={customizeJournalCard?.title}
             description={

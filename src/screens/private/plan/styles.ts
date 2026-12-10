@@ -49,6 +49,11 @@ export const planStyles = StyleSheet.create({
   journalTabContent: {
     paddingBottom: ms(32),
   },
+  /** Customize view: let the card take the remaining height (no scroll). */
+  journalTabContentFill: {
+    flexGrow: 1,
+    paddingBottom: ms(24),
+  },
   goalsHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -524,9 +529,18 @@ export const planStyles = StyleSheet.create({
     paddingHorizontal: ms(15),
     paddingBottom: ms(12),
   },
+  /** Card fills the space left above the tab bar (Figma: ends 24 above it). */
+  journalCustomizeCardFill: {
+    flex: 1,
+  },
+  /**
+   * Figma: 335 tall on a 375×812 screen. Flexible so the whole card fits
+   * without scrolling: it takes whatever height the text + button leave.
+   */
   journalCustomizeImage: {
     width: "100%",
-    height: ms(360),
+    flex: 1,
+    minHeight: ms(120),
     borderRadius: ms(4),
   },
   journalCustomizeTitle: {
