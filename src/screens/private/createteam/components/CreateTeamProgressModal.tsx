@@ -5,7 +5,13 @@ import { useEffect, useState } from "react";
 import { Modal, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 type CreateTeamProgressModalProps = {
-  status: "creating" | "created" | "saving" | "saved";
+  status:
+    | "creating"
+    | "created"
+    | "saving"
+    | "saved"
+    | "joining"
+    | "joined";
 };
 
 export function CreateTeamProgressModal({ status }: CreateTeamProgressModalProps) {
@@ -13,7 +19,12 @@ export function CreateTeamProgressModal({ status }: CreateTeamProgressModalProps
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    if (status !== "creating" && status !== "saving") return;
+    if (
+      status !== "creating" &&
+      status !== "saving" &&
+      status !== "joining"
+    )
+      return;
     const interval = setInterval(() => {
       setProgress((current) => Math.min(current + 1, 90));
     }, 30);
@@ -30,7 +41,7 @@ export function CreateTeamProgressModal({ status }: CreateTeamProgressModalProps
     >
       <View style={styles.overlay}>
         <TaperedCircleBorder
-          percentage={`${status === "created" || status === "saved" ? 100 : progress}%`}
+          percentage={`${status === "created" || status === "saved" || status === "joined" ? 100 : progress}%`}
           borderColor={Colors.light.dullWhiteOpacity}
           size={Math.min(width * 0.58, 210)}
           variant="illuminated"

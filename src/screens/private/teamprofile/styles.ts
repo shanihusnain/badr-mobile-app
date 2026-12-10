@@ -58,7 +58,7 @@ export const teamProfileStyles = StyleSheet.create({
   },
   tabsRow: {
     position: "absolute",
-    top: 108,
+    top: 116,
     left: 16,
     right: 16,
     flexDirection: "row",
@@ -210,11 +210,12 @@ export const teamProfileStyles = StyleSheet.create({
   sheetActionCard: {
     borderRadius: 11,
   },
+  inviteContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+  },
   inviteSection: {
     marginBottom: 20,
-  },
-  inviteFirstSection: {
-    marginTop: 107,
   },
   inviteTitle: {
     color: Colors.light.white,
@@ -230,7 +231,7 @@ export const teamProfileStyles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontSize: 12,
-    lineHeight: 12,
+    lineHeight: 15,
     textAlign: "center",
     marginBottom: 14,
     fontWeight: "500",
@@ -238,6 +239,10 @@ export const teamProfileStyles = StyleSheet.create({
   inviteDescriptionBold: {
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
+  },
+  referralShareButton: {
+    width: "96%",
+    alignSelf: "center",
   },
   codeRow: {
     flexDirection: "row",
