@@ -1,4 +1,7 @@
 import { Colors } from "@/constants/theme";
+import { getDetailedIbadahIcon } from "@/src/screens/private/home/components/DetailedIbadahsProgressCards";
+import type { GoalId } from "@/src/screens/private/home/components/goalsData";
+import { ms } from "@/src/utils/responsive";
 import {
   getFigmaForcedSmallCapsTextStyle,
   prepareFigmaForcedSmallCapsText,
@@ -13,7 +16,46 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+/**
+ * Backend team metric (TEAM_METRICS) → the goal whose detailed-ibadah icon
+ * represents it. Unknown metrics fall back to the default praying icon.
+ */
+const METRIC_ICON_GOAL: Record<string, GoalId> = {
+  PRAYER_SUNNAH_RAWATIB: "prayer-sunnah",
+  PRAYER_WUDHU: "prayer-tahiyyat",
+  PRAYER_MOSQUE: "prayer-fiveDailyPrayers",
+  PRAYER_DUHA: "prayer-duha",
+  PRAYER_QIYAM: "prayer-qiyam",
+  PRAYER_MISSED_PAST: "prayer-missed",
+  PRAYER_MASJID: "prayer-tahiyyatMasjid",
+  PRAYER_TAWBAH: "prayer-tawbah",
+  PRAYER_ISTIKHARA: "prayer-istikhara",
+  PRAYER_SHUKR: "prayer-shukr",
+  QURAN_JUZ_RECITED: "quran-recitationByJuz",
+  QURAN_COMPLETIONS: "quran-recitationByCompletion",
+  QURAN_SURAHS_RECITED: "quran-recitationBySurah-daily",
+  QURAN_SURAHS_MEMORIZED: "quran-memorisationBySurah",
+  QURAN_HIZB_MEMORIZED: "quran-memorisationByHizb",
+  QURAN_JUZ_MEMORIZED: "quran-memorisationByJuz",
+  QURAN_LISTENING: "quran-listening",
+  QURAN_TAJWEED: "quran-Tajweed",
+  FASTING_MISSED_RAMADAN: "fasting-ramadan",
+  FASTING_MONDAY_THURSDAY: "fasting-mondayThursday",
+  FASTING_WHITE_DAYS: "fasting-whiteDays",
+  FASTING_DAWOOD: "fasting-Dawwod",
+  SADAQAH_MISSED_ZAKAT: "sadaqah-zakat",
+  SADAQAH_PARENTS: "sadaqah-jariyah",
+  SADAQAH_VOLUNTEERING: "sadaqah-volunteering",
+  SADAQAH_WATER_WELLS: "sadaqah-jariyah",
+  SADAQAH_MOSQUES: "sadaqah-jariyah",
+  SADAQAH_KAFFARAH: "sadaqah-kafarah",
+  SADAQAH_FIDYA: "sadaqah-fidya",
+  SADAQAH_LILLAH: "sadaqah-Lillah",
+};
+
 type LeaderboardToggleRowProps = {
+  /** Backend metric key (e.g. PRAYER_DUHA) — picks the icon. */
+  metric?: string;
   label: string;
   enabled: boolean;
   canEnable?: boolean;
@@ -32,6 +74,7 @@ const THUMB_OVERHANG_ON = 3;
 const THUMB_TRAVEL = TRACK_WIDTH - THUMB_SIZE + THUMB_OVERHANG_ON;
 
 export function LeaderboardToggleRow({
+  metric,
   label,
   enabled,
   canEnable = true,
@@ -75,7 +118,15 @@ export function LeaderboardToggleRow({
 
   return (
     <Pressable style={styles.row} onPress={handlePress}>
-      <Text style={styles.label}>{displayLabel}</Text>
+      <View style={styles.labelGroup}>
+        <View style={styles.iconWrapper}>
+          {getDetailedIbadahIcon(
+            (metric && METRIC_ICON_GOAL[metric]) as GoalId,
+            Colors.light.white,
+          )}
+        </View>
+        <Text style={styles.label}>{displayLabel}</Text>
+      </View>
       <View style={styles.switchHitArea} pointerEvents="none">
         <View style={styles.switchBox}>
           {/* Sibling (not parent) so the 80% track opacity doesn't fade the thumb. */}
@@ -99,10 +150,29 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     gap: 12,
   },
+  labelGroup: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  /** Same icon circle as DetailedIbadahsProgressCard. */
+  iconWrapper: {
+    width: ms(32),
+    height: ms(32),
+    borderRadius: ms(16),
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: ms(12),
+    backgroundColor: Colors.light.ibadahIconCircleBg,
+  },
+  /** Same title style as DetailedIbadahsProgressCard (15 / 20, forced small caps). */
   label: {
     flex: 1,
+    flexShrink: 1,
     ...getFigmaForcedSmallCapsTextStyle({
-      fontSize: 14,
+      fontSize: ms(15),
+      lineHeight: ms(20),
       letterSpacing: 0,
       color: Colors.light.white,
     }),

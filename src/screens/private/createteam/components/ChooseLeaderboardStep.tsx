@@ -169,6 +169,7 @@ export function ChooseLeaderboardStep({
           {activeCategoryData?.metrics.map((metric) => (
             <LeaderboardToggleRow
               key={metric.metric}
+              metric={metric.metric}
               label={metric.label}
               enabled={selectedIds.includes(metric.metric)}
               canEnable={selectedIds.length < maxMetricsPerCategory}
