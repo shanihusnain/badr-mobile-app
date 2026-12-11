@@ -35,6 +35,7 @@ import type { LoggingFlowTemplate } from "./types";
 import { WeeklyProgressSection } from "./components/WeeklyProgressSection";
 import { PastAchievementsSection } from "./components/PastAchievementsSection";
 import { MemorisationSurahProvider } from "./memorisationSurahContext";
+import { splitLoggingHeaderTitle } from "./loggingHeaderTitle";
 import { MemorisationHizbProvider } from "./memorisationHizbContext";
 import { MemorisationJuzProvider } from "./memorisationJuzContext";
 import { RecitationSurahProvider } from "./recitationSurahContext";
@@ -712,14 +713,36 @@ function GoalProgressLoggingSadaqahLoadingGate({
   return <>{children}</>;
 }
 
+/**
+ * Logging header. The screen title comes from the backend frame of whichever
+ * goal frame provider wraps the screen (prayer / Quran / fasting / sadaqah).
+ */
 function LoggingAwareHeader(
-  props: React.ComponentProps<typeof HeaderWithCrossTitleDynamicIcon>,
+  props: Omit<
+    React.ComponentProps<typeof HeaderWithCrossTitleDynamicIcon>,
+    "title" | "secondTitle"
+  >,
 ) {
   const isLoggingOverlayActive =
     useLoggingOverlay()?.isLoggingOverlayActive ?? false;
+  const prayerFrame = useOptionalPrayerGoalFrameContext();
+  const quranFrame = useOptionalQuranGoalFrameContext();
+  const fastingFrame = useOptionalFastingGoalFrameContext();
+  const sadaqahFrame = useOptionalSadaqahGoalFrameContext();
+  const backendTitle =
+    prayerFrame?.frame?.title ??
+    quranFrame?.frame?.title ??
+    fastingFrame?.frame?.title ??
+    sadaqahFrame?.frame?.title;
+  const { title, secondTitle } = useMemo(
+    () => splitLoggingHeaderTitle(backendTitle),
+    [backendTitle],
+  );
   return (
     <HeaderWithCrossTitleDynamicIcon
       {...props}
+      title={title}
+      secondTitle={secondTitle}
       forloggingFlow={isLoggingOverlayActive}
     />
   );
@@ -922,44 +945,6 @@ export const GoalProgressLoggingScreen = ({
     isCompletionGoalId(goalId) ||
     isJuzRecitationGoalId(goalId);
 
-  const memorisationHeaderTitle = isMemorisationGoal
-    ? "QURAN MEMORIZATION"
-    : null;
-
-  const memorisationHeaderSecondTitle = isSurahMemorisationGoalId(goalId)
-    ? "BY SURAH"
-    : isHizbMemorisationGoalId(goalId)
-      ? "BY HIZB"
-      : isJuzMemorisationGoalId(goalId)
-        ? "BY JUZ"
-        : undefined;
-
-  /** Two-line header keeps fontSize 14 (no auto-shrink) like Quran flows. */
-  const dawoodHeaderTitle =
-    goalId === "fasting-Dawwod" ? "THE FAST OF PROPHET" : null;
-  const dawoodHeaderSecondTitle =
-    goalId === "fasting-Dawwod" ? "DAWOOD (AS)" : undefined;
-
-  const shortenedPrayerHeaderTitle =
-    goalId === "prayer-duha"
-      ? "DUHA"
-      : goalId === "prayer-tawbah"
-        ? "TAWBAH"
-        : goalId === "prayer-istikhara"
-          ? "ISTIKHARA"
-          : goalId === "prayer-shukr"
-            ? "SHUKR"
-            : null;
-
-  const whiteDaysHeaderTitle = isWhiteDaysFastsGoalId(goalId)
-    ? "THE WHITE DAYS"
-    : null;
-
-  /** Two-line header (Figma) — avoid single-line shrink of the long title. */
-  const kaffarahHeaderTitle =
-    goalId === "sadaqah-kafarah" ? "KAFFARAH FOR BREAKING" : null;
-  const kaffarahHeaderSecondTitle =
-    goalId === "sadaqah-kafarah" ? "FASTS OR OATHS" : undefined;
 
   const memorisationTitleOptions = isMemorisationGoal
     ? [
@@ -978,15 +963,6 @@ export const GoalProgressLoggingScreen = ({
       ]
     : undefined;
 
-  const recitationHeaderTitle = isRecitationGoal ? "QURAN RECITATION" : null;
-
-  const recitationHeaderSecondTitle = isSurahRecitationGoalId(goalId)
-    ? "BY SURAH"
-    : isCompletionGoalId(goalId)
-      ? "BY COMPLETION"
-      : isJuzRecitationGoalId(goalId)
-        ? "BY JUZ"
-        : undefined;
 
   /** Synthetic dropdown values so daily + weekly Surah share one "BY SURAH" option. */
   const RECITATION_SURAH_DROPDOWN_VALUE = "quran-recitationBySurah";
@@ -1133,28 +1109,6 @@ export const GoalProgressLoggingScreen = ({
               pointerEvents="box-none"
             >
               <LoggingAwareHeader
-                title={
-                  memorisationHeaderTitle
-                    ? memorisationHeaderTitle
-                    : recitationHeaderTitle
-                      ? recitationHeaderTitle
-                      : dawoodHeaderTitle
-                        ? dawoodHeaderTitle
-                        : shortenedPrayerHeaderTitle
-                          ? shortenedPrayerHeaderTitle
-                          : whiteDaysHeaderTitle
-                            ? whiteDaysHeaderTitle
-                            : kaffarahHeaderTitle
-                              ? kaffarahHeaderTitle
-                              : (goalData.title?.toUpperCase() ??
-                                goalData.label.toUpperCase())
-                }
-                secondTitle={
-                  memorisationHeaderSecondTitle ??
-                  recitationHeaderSecondTitle ??
-                  dawoodHeaderSecondTitle ??
-                  kaffarahHeaderSecondTitle
-                }
                 titleDropdownOptions={
                   memorisationTitleOptions ?? recitationTitleOptions
                 }
