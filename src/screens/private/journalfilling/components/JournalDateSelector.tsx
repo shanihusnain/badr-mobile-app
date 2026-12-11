@@ -27,6 +27,7 @@ function JournalDateSelectorComponent({
 }: JournalDateSelectorProps) {
   const scrollRef = useRef<ScrollView>(null);
   const selectedIndex = dates.findIndex((item) => item.isSelected);
+  const todayIndex = dates.findIndex((item) => item.isToday);
 
   useEffect(() => {
     if (selectedIndex < 0 || !scrollRef.current) return;
@@ -57,10 +58,13 @@ function JournalDateSelectorComponent({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {dates.map((item) => (
+        {dates.map((item, index) => (
           <DateCapsule
             key={item.date}
             item={item}
+            isMissed={
+              todayIndex >= 0 && index < todayIndex && !item.isCompleted
+            }
             onPress={() => handlePress(item.date)}
           />
         ))}
@@ -71,10 +75,11 @@ function JournalDateSelectorComponent({
 
 type DateCapsuleProps = {
   item: JournalDateCapsule;
+  isMissed: boolean;
   onPress: () => void;
 };
 
-function DateCapsule({ item, onPress }: DateCapsuleProps) {
+function DateCapsule({ item, isMissed, onPress }: DateCapsuleProps) {
   const scale = useRef(new Animated.Value(1)).current;
   const isDimmed = !item.isSelected && !item.isCompleted;
   console.log("item", item);
@@ -130,12 +135,17 @@ function DateCapsule({ item, onPress }: DateCapsuleProps) {
           {item.dayOfMonth}
         </Text>
         <View
-          style={[styles.indicatorSlot, isDimmed && styles.pastDateIndicator]}
+          style={[
+            styles.indicatorSlot,
+            isDimmed && !isMissed && styles.pastDateIndicator,
+          ]}
         >
           {item.isCompleted ? (
             <View style={styles.indicatorCompleted}>
               <CheckIcon size={20} color={Colors.light.white} />
             </View>
+          ) : isMissed ? (
+            <View style={styles.indicatorMissed} />
           ) : (
             <View style={styles.indicatorIncomplete} />
           )}
@@ -158,7 +168,7 @@ const styles = StyleSheet.create({
     width: CAPSULE_WIDTH,
     minHeight: 76,
     borderRadius: 36,
-    backgroundColor: Colors.light.insightpill,
+    backgroundColor: Colors.light.journalDatePill,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 10,
@@ -199,6 +209,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.green,
     alignItems: "center",
     justifyContent: "center",
+  },
+  indicatorMissed: {
+    width: 20,
+    height: 20,
+    borderRadius: 30,
+    backgroundColor: Colors.light.journalMissedDay,
   },
   indicatorIncomplete: {
     width: 20,

@@ -59,7 +59,7 @@ export const journalConsistencySectionStyles = StyleSheet.create({
     height: ms(18),
     paddingHorizontal: ms(3),
     alignSelf: "flex-start",
-    maxWidth: "100%",
+    minWidth: ms(96),
   },
   deltaNeutralDot: {
     width: ms(6),
