@@ -10,6 +10,7 @@ import { ReferFriendIcon } from "@/assets/icons";
 import { ImageBackground } from "expo-image";
 import referafriendbackgroundimage from "@/assets/images/referafriendbackgroungimage.png";
 import { useConnectHomeData } from "@/src/api/queries/useConnectHomeData";
+import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 
 export default function FriendReferralScreen() {
   const navigation = useNavigation();
@@ -72,14 +73,20 @@ export default function FriendReferralScreen() {
             <ReferFriendIcon size={34} color={Colors.light.dullWhite} />
           </View>
 
-          <Text style={styles.title}>UNLOCK FREE MONTHS</Text>
+          <Text style={styles.title}>
+            {prepareFigmaForcedSmallCapsText("UNLOCK FREE MONTHS")}
+          </Text>
           <Text style={styles.description}>
-            GET 1 FREE MONTH OF MEMBERSHIP FOR EVERY FRIEND WHO JOINS BADR
+            {prepareFigmaForcedSmallCapsText(
+              "GET 1 FREE MONTH OF MEMBERSHIP FOR EVERY FRIEND WHO JOINS BADR",
+            )}
           </Text>
           <View style={styles.buttonContainer}>
             <PrimaryButton
               text="SHARE MY REFERRAL CODE"
               onPress={handleShare}
+              forceSmallCaps
+              style={styles.shareButton}
             />
           </View>
         </View>

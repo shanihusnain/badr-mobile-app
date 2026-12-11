@@ -1,6 +1,7 @@
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
 import { getFigmaForcedSmallCapsTextStyle } from "@/src/utils/figmaTypography";
+import { ms } from "@/src/utils/responsive";
 import { StyleSheet } from "react-native";
 
 export const teamProfileStyles = StyleSheet.create({
@@ -63,12 +64,12 @@ export const teamProfileStyles = StyleSheet.create({
     right: 16,
     flexDirection: "row",
     alignItems: "center",
-    gap: 18,
+    gap: ms(12),
     zIndex: 2,
   },
   tab: {
     paddingBottom: 8,
-    maxWidth: "48%",
+    flexShrink: 0,
   },
   tabActive: {
     borderBottomWidth: 2,
@@ -78,16 +79,19 @@ export const teamProfileStyles = StyleSheet.create({
     borderBottomColor: Colors.light.white,
   },
   tabRankActive: {
-    maxWidth: "58%",
+    flexShrink: 1,
   },
   tabText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    fontSize: 14,
+    fontSize: ms(14),
     textTransform: "uppercase",
   },
   tabTextRank: {
+    flexShrink: 1,
+  },
+  tabRankText: {
     flexShrink: 1,
   },
   tabTextInactive: {
@@ -97,6 +101,7 @@ export const teamProfileStyles = StyleSheet.create({
     color: Colors.light.grey,
   },
   tabWithChevron: {
+    flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,

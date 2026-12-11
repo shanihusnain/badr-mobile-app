@@ -57,10 +57,13 @@ export function TeamProfileTabs({
         <Text
           style={[
             styles.tabText,
+            styles.tabRankText,
             !rankActive && styles.tabTextInactiveGrey,
             activeTab === "rank" && !rankHighlighted && styles.tabTextRank,
           ]}
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
         >
           {middleTabLabel}
         </Text>

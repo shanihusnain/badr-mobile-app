@@ -15,6 +15,7 @@ import { useValidations } from "@/src/validations/useValidations";
 import { fonts } from "@/assets/fonts";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { moonimage } from "@/assets/images";
+import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 
 type Plan = "1_month" | "3_months" | "6_months" | null;
 type DeliveryMethod = "recipient" | "me";
@@ -88,7 +89,9 @@ export default function GiftCurrentMemberScreen() {
             {step === 1 && (
               <>
                 <View style={styles.headerTitleContainer}>
-                  <Text style={styles.title}>SELECT GIFT EXTENSION</Text>
+                  <Text style={styles.title}>
+                    {prepareFigmaForcedSmallCapsText("SELECT GIFT EXTENSION")}
+                  </Text>
                   <Text style={styles.subtitle}>
                     Current members apply this digital{"\n"}extension to their membership
                   </Text>
@@ -121,7 +124,11 @@ export default function GiftCurrentMemberScreen() {
                   </View>
                 </View>
 
-                <Text style={styles.step2Title}>ADD A PERSONAL TOUCH{"\n"}TO YOUR GIFT</Text>
+                <Text style={styles.step2Title}>
+                  {prepareFigmaForcedSmallCapsText(
+                    "ADD A PERSONAL TOUCH\nTO YOUR GIFT",
+                  )}
+                </Text>
                 <Text style={styles.step2Subtitle}>
                   Send your gift recipient a personalized message.
                 </Text>
@@ -152,6 +159,7 @@ export default function GiftCurrentMemberScreen() {
                       control={control}
                       name="recipientName"
                       inputStyle={styles.input}
+                      labelStyle={styles.inputLabelGrey}
                     />
                     <TopSpace top={20} />
 
@@ -161,6 +169,7 @@ export default function GiftCurrentMemberScreen() {
                       control={control}
                       name="recipientEmail"
                       inputStyle={styles.input}
+                      labelStyle={styles.inputLabelGrey}
                       keyboardType="email-address"
                       autoCapitalize="none"
                     />
@@ -177,6 +186,7 @@ export default function GiftCurrentMemberScreen() {
                       }}
                       multiline
                       label="Personalized Message"
+                      labelStyle={styles.inputLabelGrey}
                       containerStyle={{
                         marginBottom: 30,
                         height: 300,
@@ -194,18 +204,20 @@ export default function GiftCurrentMemberScreen() {
                     <TopSpace top={20} />
                     <CustomTextInput
                       label="Your Name"
-                      placeholder="Layla Najia"
+                      placeholder="Enter your name"
                       control={control}
                       name="yourName"
                       inputStyle={styles.input}
+                      labelStyle={styles.inputLabelGrey}
                     />
                     <TopSpace top={20} />
                     <CustomTextInput
                       label="Email Address"
-                      placeholder="layla.najia@gmail.com"
+                      placeholder="Enter your email"
                       control={control}
                       name="recipientEmail"
                       inputStyle={styles.input}
+                      labelStyle={styles.inputLabelGrey}
                       keyboardType="email-address"
                       autoCapitalize="none"
                     />
@@ -215,7 +227,12 @@ export default function GiftCurrentMemberScreen() {
             )}
             {/* Render bottom button for Step 1 or Step 2 (me) */}
             {!(step === 2 && deliveryMethod === "recipient") && (
-              <View style={styles.buttonContainer}>
+              <View
+                style={[
+                  styles.buttonContainer,
+                  step === 2 && styles.step2ButtonContainer,
+                ]}
+              >
                 <PrimaryButton
                   text="NEXT"
                   onPress={handleNext}

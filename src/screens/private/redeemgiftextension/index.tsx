@@ -14,6 +14,7 @@ import { BlackScreenWrapper } from "@/components/atoms/BlackScreenWrapper";
 import { BadarNameLogo } from "@/assets/icons";
 import CustomTextInput from "@/components/atoms/CustomTextInput";
 import {moonimage} from "@/assets/images";
+import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 
 export default function RedeemGiftExtensionScreen() {
   const { control, watch } = useForm({
@@ -42,7 +43,9 @@ export default function RedeemGiftExtensionScreen() {
             <BadarNameLogo size={44} color={Colors.light.white} />
           </View>
 
-          <Text style={styles.title}>REDEEM GIFT EXTENSION</Text>
+          <Text style={styles.title}>
+            {prepareFigmaForcedSmallCapsText("REDEEM GIFT EXTENSION")}
+          </Text>
           <Text style={styles.subtitle}>
             Apply your gift to your membership
           </Text>
