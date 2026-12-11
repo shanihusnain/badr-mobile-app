@@ -88,13 +88,13 @@ export const paymentStyles = StyleSheet.create({
         marginBottom: 8,
     },
     rowTextLight: {
-        color: Colors.light.dullWhite,
+        color: Colors.light.white,
         fontFamily: fonts.primary.regular,
         fontSize: 14,
     },
     rowTextBold: {
         color: Colors.light.white,
-        fontFamily: fonts.primary.semiBold,
+        fontFamily: fonts.primary.regular,
         fontSize: 14,
     },
     divider: {
@@ -111,8 +111,9 @@ export const paymentStyles = StyleSheet.create({
     },
     sectionTitle: {
         color: Colors.light.subtext,
-        fontFamily: fonts.primary.medium,
+        fontFamily: fonts.primary.regular,
         fontSize: 12,
+        lineHeight: 14,
     },
     scanCardContainer: {
         flexDirection: "row",
@@ -122,6 +123,7 @@ export const paymentStyles = StyleSheet.create({
         color: Colors.light.green,
         fontFamily: fonts.primary.medium,
         fontSize: 12,
+        lineHeight: 18,
         marginLeft: 4,
     },
     cardInputContainer: {

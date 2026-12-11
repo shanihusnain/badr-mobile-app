@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { getFigmaForcedSmallCapsTextStyle } from "@/src/utils/figmaTypography";
 
 export const giftCurrentMemberStyles = StyleSheet.create({
   safeArea: {
@@ -22,18 +23,19 @@ export const giftCurrentMemberStyles = StyleSheet.create({
     width: "100%",
   },
   title: {
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: 24,
+    }),
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontSize: 18,
-    textTransform: "uppercase",
     marginBottom: 8,
     textAlign: "center",
   },
   subtitle: {
-    color: Colors.light.dullWhite,
+    color: Colors.light.white,
+    opacity: 0.8,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 15,
     textAlign: "center",
     paddingHorizontal: 16,
   },
@@ -66,18 +68,22 @@ export const giftCurrentMemberStyles = StyleSheet.create({
   },
   optionDuration: {
     color: Colors.light.green,
-    fontFamily: fonts.primary.medium,
+    fontFamily: fonts.primary.semiBold,
     fontSize: 12,
     marginBottom: 4,
   },
   optionPrice: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
+    fontFamily: fonts.primary.medium,
     fontSize: 12,
+    fontWeight: "600",
   },
   buttonContainer: {
     marginTop: "auto",
     paddingBottom: 40,
+  },
+  step2ButtonContainer: {
+    paddingTop: 20,
   },
   nextButtonInactive: {
     backgroundColor: "#1A4D3E", // Darker green for inactive state
@@ -104,18 +110,19 @@ export const giftCurrentMemberStyles = StyleSheet.create({
     justifyContent: "center",
   },
   step2Title: {
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: 24,
+    }),
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontSize: 16,
-    textTransform: "uppercase",
     marginBottom: 8,
     textAlign: "center",
   },
   step2Subtitle: {
-    color: Colors.light.dullWhite,
+    color: Colors.light.white,
+    opacity: 0.8,
     fontFamily: fonts.primary.regular,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 18,
     textAlign: "center",
     marginBottom: 32,
     paddingHorizontal: 16,
@@ -148,26 +155,34 @@ export const giftCurrentMemberStyles = StyleSheet.create({
   radioText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 16,
     flex: 1,
   },
   inputLabel: {
-    color: Colors.light.subtext,
-    fontFamily: fonts.primary.medium,
-    fontSize: 12,
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: Colors.light.calendarBg,
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
     fontSize: 14,
+    marginTop: 16,
+    marginBottom: 8,
   },
+  inputLabelGrey: {
+    color: Colors.light.grey,
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
+    fontSize: 12,
+    lineHeight: 14,
+    letterSpacing: 0,
+  },
+  // input: {
+  //   backgroundColor: Colors.light.calendarBg,
+  //   borderRadius: 6,
+  //   paddingHorizontal: 12,
+  //   paddingVertical: 14,
+  //   color: Colors.light.white,
+  //   fontFamily: fonts.primary.medium,
+  //   fontSize: 14,
+  // },
   multilineInputContainer: {
     backgroundColor: Colors.light.calendarBg,
     borderRadius: 6,

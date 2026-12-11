@@ -195,7 +195,7 @@ export default function PrivateLayout() {
               <HeaderWithCrossTitleDynamicIcon
                 title="MY ACCOUNT"
                 navigation={navigation}
-                iconName="chevron-left"
+                iconName="x"
               />
             ),
           }}

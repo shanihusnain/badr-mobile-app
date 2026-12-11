@@ -100,7 +100,7 @@ export default function MyAccountScreen() {
   );
 
   return (
-    <BlackScreenWrapper>
+    <BlackScreenWrapper edges={["bottom", "left", "right"]}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
