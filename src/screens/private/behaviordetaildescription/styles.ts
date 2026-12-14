@@ -1,5 +1,6 @@
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 import { StyleSheet } from "react-native";
 
 export const behaviorDetailStyles = StyleSheet.create({
@@ -37,6 +38,7 @@ export const behaviorDetailStyles = StyleSheet.create({
     flex: 1,
     minHeight: 500,
     backgroundColor: Colors.light.blackBackground,
+    marginTop: ms(30),
   },
   heroSticky: {
     width: "100%",
