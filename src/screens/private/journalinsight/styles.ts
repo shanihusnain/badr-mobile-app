@@ -193,4 +193,15 @@ export const journalInsightStyles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
   },
+  periodCountRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: ms(1),
+  },
+  periodUnitText: {
+    fontSize: ms(7),
+    fontWeight: "500",
+    color: Colors.light.white,
+    fontFamily: fonts.primary.medium,
+  },
 });

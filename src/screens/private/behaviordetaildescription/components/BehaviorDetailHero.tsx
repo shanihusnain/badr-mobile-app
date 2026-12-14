@@ -72,7 +72,12 @@ export function BehaviorDetailHero({
             variant="illuminated"
             showCompleteCheckIcon={false}
           >
-            <Text style={styles.heroRingCount}>{periodCount}</Text>
+            <View style={styles.heroRingCountRow}>
+              <Text style={styles.heroRingCount}>{periodCount}</Text>
+              <Text style={styles.heroRingUnit}>
+                {periodCount === 1 ? "day" : "days"}
+              </Text>
+            </View>
           </TaperedCircleBorder>
         </View>
       ) : null}

@@ -1545,7 +1545,7 @@ export default function HomeScreen() {
 
           {canExpandDashboard ? (
             <TouchableOpacity
-              style={styles.showMoreButton}
+              style={[styles.showMoreButton, { marginTop: 4 }]}
               activeOpacity={0.8}
               onPress={() => setIsDashboardExpanded((prev) => !prev)}
             >
@@ -1563,15 +1563,19 @@ export default function HomeScreen() {
               />
             </TouchableOpacity>
           ) : null}
-          <FastingOverviewCalendarSection date={todayDateKey} />
-          <TimeSpentOverview
-            onExpandPress={() => {
-              setIsTimeSpentOpen(true);
-              handleBottomSheetChange("timeSpent", 0);
-            }}
-            selectedDate={todayDateKey}
-            showChartHint={false}
-          />
+          <View style={{ marginTop: -8 }}>
+            <FastingOverviewCalendarSection date={todayDateKey} />
+          </View>
+          <View style={{ marginTop: 4 }}>
+            <TimeSpentOverview
+              onExpandPress={() => {
+                setIsTimeSpentOpen(true);
+                handleBottomSheetChange("timeSpent", 0);
+              }}
+              selectedDate={todayDateKey}
+              showChartHint={false}
+            />
+          </View>
         </Animated.ScrollView>
 
         {!isAnyBottomSheetOpen ? (
