@@ -28,6 +28,7 @@ type WarningModalProps = {
   onSecondaryPress?: () => void;
   onBackdropPress?: () => void;
   /** Optional overrides — defaults keep existing WarningModal look elsewhere. */
+  containerStyle?: StyleProp<ViewStyle>;
   primaryButtonStyle?: StyleProp<ViewStyle>;
   primaryButtonTextStyle?: StyleProp<TextStyle>;
   secondaryButtonTextStyle?: StyleProp<TextStyle>;
@@ -52,6 +53,7 @@ export default function WarningModal({
   onPrimaryPress,
   onSecondaryPress,
   onBackdropPress,
+  containerStyle,
   primaryButtonStyle,
   primaryButtonTextStyle,
   secondaryButtonTextStyle,
@@ -83,7 +85,7 @@ export default function WarningModal({
   const body = (
     <Pressable style={styles.overlay} onPress={handleBackdropPress}>
       <Pressable
-        style={styles.modalContainer}
+        style={[styles.modalContainer, containerStyle]}
         onPress={(e) => e.stopPropagation()}
       >
         {showCloseButton ? (

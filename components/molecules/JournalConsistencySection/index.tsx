@@ -25,6 +25,7 @@ export type JournalConsistencySectionProps = {
   deltaLabelFormatter?: (period: PlanJournalPeriod) => string;
   useAbsoluteDelta?: boolean;
   isLoading?: boolean;
+  showInfoIcon?: boolean;
 };
 
 export function JournalConsistencySection({
@@ -41,6 +42,7 @@ export function JournalConsistencySection({
   deltaLabelFormatter,
   useAbsoluteDelta = false,
   isLoading = false,
+  showInfoIcon = true,
 }: JournalConsistencySectionProps) {
   const showPlaceholders =
     isLoading || activeSnapshot.consistencyPercent == null;
@@ -67,12 +69,17 @@ export function JournalConsistencySection({
       <View style={styles.achievementBlock}>
         <View style={styles.consistencyCaptionRow}>
           <Text style={styles.achievementCaption}>CONSISTENCY</Text>
-          <Pressable
-            style={styles.consistencyInfoBadge}
-            onPress={() => router.push("/helpconsistency")}
-          >
-            <ExclamationIconWithCircel color={Colors.light.white} size={ms(8)} />
-          </Pressable>
+          {showInfoIcon ? (
+            <Pressable
+              style={styles.consistencyInfoBadge}
+              onPress={() => router.push("/helpconsistency")}
+            >
+              <ExclamationIconWithCircel
+                color={Colors.light.white}
+                size={ms(8)}
+              />
+            </Pressable>
+          ) : null}
         </View>
         <Text style={styles.achievementPercent}>
           {!showPlaceholders ? (

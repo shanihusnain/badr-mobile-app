@@ -144,6 +144,8 @@ export function HomeGoalCycleCalendar({
             showSelectedBorder={false}
             selectedCycleStartMarkerStyle={{ width: ms(34), height: s(48) }}
             selectedCycleStartHijriStyle={{ color: Colors.light.white }}
+            cycleStartTopPadding={ms(22)}
+            cycleStartRowGap={ms(3)}
             onDayPress={(date) => {
               if (date < windowStart || date > maxDate || date > windowEnd) {
                 return;
