@@ -939,6 +939,7 @@ export const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: ms(14),
     color: Colors.light.white,
+    opacity: 0.75,
     marginBottom: ms(16),
   },
   dayProgressCard: {

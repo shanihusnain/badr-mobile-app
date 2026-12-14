@@ -76,6 +76,17 @@ export const behaviorDetailStyles = StyleSheet.create({
     fontFamily: fonts.primary.regular,
     lineHeight: 38,
   },
+  heroRingCountRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 3,
+  },
+  heroRingUnit: {
+    color: Colors.light.white,
+    fontSize: 14,
+    fontWeight: "500",
+    fontFamily: fonts.primary.medium,
+  },
   summaryText: {
     fontSize: 14,
     fontWeight: "500",

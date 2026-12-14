@@ -99,7 +99,12 @@ export function JournalInsightBehaviorCard({
             borderColor={Colors.light.ringTrackEmpty}
             variant="illuminated"
           >
-            <Text style={styles.periodCountText}>{periodCount}</Text>
+            <View style={styles.periodCountRow}>
+              <Text style={styles.periodCountText}>{periodCount}</Text>
+              <Text style={styles.periodUnitText}>
+                {periodCount === 1 ? "day" : "days"}
+              </Text>
+            </View>
           </TaperedCircleBorder>
         </View>
       </View>

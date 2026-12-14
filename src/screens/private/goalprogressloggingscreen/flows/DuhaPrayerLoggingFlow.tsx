@@ -13,6 +13,9 @@ import {
   DurationStep,
   getCurrentStartTimeParts,
   isDurationEntered,
+  minutesToStartTimeParts,
+  parseFlexibleTimeToStartTimeParts,
+  startTimePartsToMinutes,
 } from "../components/TimePickerSteps";
 import { FlowCard } from "../components/FlowCard";
 import {
@@ -40,6 +43,7 @@ import {
 } from "@/assets/icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useGetDashboardDataForDate } from "@/src/api/queries/useGetDashboardDataForDate";
 
 type DuhaPrayerStepId =
   | "date"
@@ -95,17 +99,63 @@ export default function DuhaPrayerLoggingFlow({
   const frameLoading =
     prayerFrame?.isLoading || (!frame && !prayerFrame?.isError);
   const prayerType = resolvePrayerTypeFromGoalId(goalData.id) ?? "DUHA";
+  const { data: dashboardForDate } = useGetDashboardDataForDate(
+    flowMode === "active" ? selectedDate : "",
+  );
+  const duhaStartTime = useMemo(() => {
+    const timeline = dashboardForDate?.prayerTimesCard?.timeline;
+    if (!Array.isArray(timeline)) return null;
+
+    const duhaItem = timeline.find(({ key, label }) => {
+      const normalizedKey = String(key ?? "")
+        .trim()
+        .toLowerCase();
+      const normalizedLabel = String(label ?? "")
+        .trim()
+        .toLowerCase();
+      return (
+        normalizedKey === "duha" || normalizedLabel.includes("duha")
+      );
+    });
+    const explicitStart = parseFlexibleTimeToStartTimeParts(duhaItem?.time);
+    if (explicitStart) return explicitStart;
+
+    const sunriseItem = timeline.find(({ key, label }) => {
+      const normalizedKey = String(key ?? "")
+        .trim()
+        .toLowerCase();
+      const normalizedLabel = String(label ?? "")
+        .trim()
+        .toLowerCase();
+      return (
+        normalizedKey === "sunrise" ||
+        normalizedKey === "shurooq" ||
+        normalizedLabel.includes("sunrise")
+      );
+    });
+    const sunriseTime = parseFlexibleTimeToStartTimeParts(sunriseItem?.time);
+    return sunriseTime
+      ? minutesToStartTimeParts(startTimePartsToMinutes(sunriseTime) + 15)
+      : null;
+  }, [dashboardForDate?.prayerTimesCard?.timeline]);
 
   const applyDayDetailPrefill = useCallback(
     (prefill: SinglePrayerDayDetailPrefill) => {
       setPrayersCount(prefill.count);
-      setStartHour(prefill.startHour);
-      setStartMinute(prefill.startMinute);
-      setStartPeriod(prefill.startPeriod);
+      const startParts = prefill.hasExistingLog ? prefill : duhaStartTime;
+      if (startParts) {
+        setStartHour(startParts.startHour ?? startParts.hour);
+        setStartMinute(startParts.startMinute ?? startParts.minute);
+        setStartPeriod(startParts.startPeriod ?? startParts.period);
+      } else {
+        setStartHour(prefill.startHour);
+        setStartMinute(prefill.startMinute);
+        setStartPeriod(prefill.startPeriod);
+      }
       setDurationHours(prefill.durationHours);
       setDurationMinutes(prefill.durationMinutes);
     },
-    [],
+    [duhaStartTime],
   );
 
   const { dayDetailLoadingState } = useSinglePrayerDayDetailPrefill({
@@ -197,7 +247,7 @@ export default function DuhaPrayerLoggingFlow({
   };
 
   const resetFlow = useCallback(() => {
-    const now = getCurrentStartTimeParts();
+    const now = duhaStartTime ?? getCurrentStartTimeParts();
     setFlowMode("collapsed");
     setStepIndex(0);
     setSelectedDate(toDateString(new Date()));
@@ -208,7 +258,7 @@ export default function DuhaPrayerLoggingFlow({
     setDurationHours("0");
     setDurationMinutes("0");
     setIsPeriodDropdownOpen(false);
-  }, []);
+  }, [duhaStartTime]);
 
   const handleConfirm = () => {
     if (isLogging || dayDetailLoadingState || quantityValue < 1) return;

@@ -121,24 +121,16 @@ export const JournalCustomizeBottomSheet = forwardRef<
 
   const handleSelectJournalTab = useCallback(
     (tabId: number) => {
-      const selectedTabIndex = journalTabs.findIndex(
-        (tab) => tab.id === selectedJournalTab,
-      );
-      const nextTabIndex = journalTabs.findIndex((tab) => tab.id === tabId);
       const hasSelectedBehavior = journalHabits.some((habit) => habit.isAdded);
 
-      if (
-        selectedJournalTab !== 1 &&
-        nextTabIndex > selectedTabIndex &&
-        !hasSelectedBehavior
-      ) {
+      if (tabId !== selectedJournalTab && !hasSelectedBehavior) {
         setIsSelectionWarningVisible(true);
         return;
       }
 
       onSelectJournalTab(tabId);
     },
-    [journalHabits, journalTabs, onSelectJournalTab, selectedJournalTab],
+    [journalHabits, onSelectJournalTab, selectedJournalTab],
   );
 
   const handleToggleHabit = useCallback(
