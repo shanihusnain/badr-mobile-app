@@ -144,7 +144,7 @@ export type HomeDashboardData = {
   header: HomeDashboardHeader;
   prayerTimesCard?: HomePrayerTimesCard | null;
   categories?: HomeDashboardCategory[] | null;
-  greetingCard?: HomeGreetingCard | null;
+  greetingCard?: HomeGreetingCard[] | HomeGreetingCard | null;
   moonCard?: HomeMoonCard | null;
   dailyContent?: HomeDailyContentItem[] | null;
   journalCard?: HomeJournalCard | null;

@@ -718,21 +718,21 @@ export default function HomeScreen() {
   );
 
   const translatedWelcomeCards = useMemo(() => {
-    const greeting = dashboardData?.greetingCard;
-    if (!greeting) return [];
+    const raw = dashboardData?.greetingCard;
+    const greetings = Array.isArray(raw) ? raw : raw ? [raw] : [];
 
-    const title =
-      typeof greeting.title === "string" ? greeting.title.trim() : "";
-    const description =
-      typeof greeting.description === "string"
-        ? greeting.description.trim()
-        : "";
-
-    if (!title && !description) return [];
-
-    return [
-      {
-        id: 1,
+    return greetings
+      .map((greeting) => ({
+        title:
+          typeof greeting?.title === "string" ? greeting.title.trim() : "",
+        description:
+          typeof greeting?.description === "string"
+            ? greeting.description.trim()
+            : "",
+      }))
+      .filter(({ title, description }) => title || description)
+      .map(({ title, description }, index) => ({
+        id: index + 1,
         title,
         content: description,
         highlightedTexts: [
@@ -740,8 +740,7 @@ export default function HomeScreen() {
           ...(description.match(/\bday\s+\d+\b/i) ?? []),
           ...(description.match(/\b\d+%/) ?? []),
         ],
-      },
-    ];
+      }));
   }, [dashboardData?.greetingCard, welcomeHighlightTexts]);
 
   // Inspiration carousel — prefer dashboard `dailyContent`, else i18n fallbacks.
