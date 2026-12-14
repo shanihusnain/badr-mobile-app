@@ -158,6 +158,9 @@ export type CalendarGridProps = {
   selectedCycleStartMarkerStyle?: ViewStyle;
   /** cycle_start: optional style override for the selected Hijri date. */
   selectedCycleStartHijriStyle?: TextStyle;
+  /** Home cycle calendar: optional top offset and row spacing overrides. */
+  cycleStartTopPadding?: number;
+  cycleStartRowGap?: number;
 };
 
 // ── Ring colour constants are defined in constants/theme.ts ──────────────────
@@ -261,6 +264,8 @@ export const CalendarGrid = ({
   showSelectedBorder = true,
   selectedCycleStartMarkerStyle,
   selectedCycleStartHijriStyle,
+  cycleStartTopPadding,
+  cycleStartRowGap,
 }: CalendarGridProps) => {
   const { t } = useTypedTranslation();
   const markedSet = new Set(markedDates);
@@ -917,6 +922,8 @@ export const CalendarGrid = ({
             styles.dayCell,
             (mode === "cycle_start" || mode === "white_days_achievement") &&
               styles.cycleStartDayCell,
+            mode === "cycle_start" &&
+              cycleStartRowGap != null && { marginBottom: cycleStartRowGap },
             mode === "dob" && styles.dobDayCell,
             mode === "planned_progress" && styles.plannedProgressDayCell,
             mode !== "cycle_start" ? cellBg : null,
@@ -1084,6 +1091,10 @@ export const CalendarGrid = ({
           style={[
             isCycleStartMode ? styles.cycleStartGrid : styles.cycleGrid,
             mode === "planned_progress" && styles.plannedProgressGrid,
+            mode === "cycle_start" &&
+              cycleStartTopPadding != null && {
+                paddingTop: cycleStartTopPadding,
+              },
             {
               backgroundColor: bgColor ?? Colors.light.calendarBg,
             },

@@ -15,7 +15,7 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import Svg, { Path } from "react-native-svg";
 import { TaperedCircleBorder } from "@/components/atoms/TaperedCircleBorder";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
@@ -323,16 +323,30 @@ function MorphRingItem({
               styles.chevronSlot,
               styles.chevronTrailing,
               language === "ar"
-                ? { right: "100%", marginRight: ms(2) }
-                : { left: "100%", marginLeft: ms(2) },
+                ? { right: "100%", marginRight: ms(1) }
+                : { left: "100%", marginLeft: ms(1) },
             ]}
           >
-            <MaterialIcons
-              name={language === "ar" ? "chevron-left" : "chevron-right"}
-              size={16}
-              color={Colors.light.white}
-              style={styles.chevronIcon}
-            />
+            <Svg
+              width={ms(16)}
+              height={ms(16)}
+              viewBox="0 0 20 20"
+              fill="none"
+              opacity={0.65}
+              style={
+                language === "ar"
+                  ? styles.chevronIconRtl
+                  : undefined
+              }
+            >
+              <Path
+                d="M7 4.5L12.5 10L7 15.5"
+                stroke={Colors.light.white}
+                strokeWidth={2.4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
           </View>
         </View>
       </Animated.View>
@@ -603,8 +617,8 @@ const styles = StyleSheet.create({
     }),
   },
   chevronSlot: {
-    width: ms(16),
-    height: ms(16),
+    width: ms(18),
+    height: ms(18),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -614,9 +628,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     height: "100%",
   },
-  chevronIcon: {
-    opacity: 0.65,
-    transform: [{ translateY: ms(1) }],
+  chevronIconRtl: {
+    transform: [{ scaleX: -1 }],
   },
   sideLabel: {
     ...getFigmaForcedSmallCapsTextStyle({

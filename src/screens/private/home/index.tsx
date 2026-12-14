@@ -1674,8 +1674,10 @@ export default function HomeScreen() {
           "HIDE YOUR DAILY GOAL ENTRIES?"
         }
         message={
-          myDayDetails?.hidePopup?.description?.trim() ||
-          "Your data stays saved, but you won't see the daily breakdown."
+          (
+            myDayDetails?.hidePopup?.description?.trim() ||
+            "Your data stays saved, but you won't see the daily breakdown."
+          ).replace(/\beach day\b/gi, "daily")
         }
         primaryButtonText={
           myDayDetails?.hidePopup?.confirm?.trim() || "YES, HIDE"
@@ -1683,6 +1685,7 @@ export default function HomeScreen() {
         secondaryButtonText={
           myDayDetails?.hidePopup?.cancel?.trim() || "CANCEL"
         }
+        containerStyle={{ paddingVertical: ms(24) }}
         primaryButtonVariant="green"
         primaryButtonLoading={isTogglingMyDay}
         onPrimaryPress={handleConfirmHideMyDay}

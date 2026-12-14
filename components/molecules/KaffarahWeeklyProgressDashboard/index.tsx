@@ -188,7 +188,7 @@ export function KaffarahWeeklyProgressDashboard({
               ? ""
               : totalThisWeek === 1
                 ? " total meal/clothing this week"
-                : " total meals/clothings this week"}
+                : " total meals/clothing this week"}
           </Text>
         </View>
       }

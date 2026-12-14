@@ -127,6 +127,7 @@ export const BehaviorDetailDescription = ({
                   }
                   useAbsoluteDelta
                   isLoading={isLoading}
+                  showInfoIcon={false}
                 />
 
                 <Text style={styles.summaryText}>
