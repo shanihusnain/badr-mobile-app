@@ -1564,7 +1564,6 @@ export default function HomeScreen() {
             </TouchableOpacity>
           ) : null}
           <FastingOverviewCalendarSection date={todayDateKey} />
-          <TopSpace top={16} />
           <TimeSpentOverview
             onExpandPress={() => {
               setIsTimeSpentOpen(true);
