@@ -1,5 +1,11 @@
 import { Colors } from "@/constants/theme";
-import { View, Text, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { fonts } from "@/assets/fonts";
 import { ms, s } from "@/src/utils/responsive";
 
@@ -17,12 +23,17 @@ type Props = {
     text: string,
     highlightedTexts: string[],
   ) => Array<{ text: string; highlighted: boolean }>;
+  style?: StyleProp<ViewStyle>;
 };
+
+/** Shared with SwipeCardDeck so the dim overlay matches the card corners. */
+export const CONTAINER_CARD_RADIUS = ms(16);
 
 export const ContainerCard = ({
   item,
   cardWidth,
   renderTextWithHighlight,
+  style,
 }: Props) => {
   const textParts = renderTextWithHighlight(
     item.content,
@@ -30,7 +41,7 @@ export const ContainerCard = ({
   );
 
   return (
-    <View style={[styles.card, { width: cardWidth }]}>
+    <View style={[styles.card, { width: cardWidth }, style]}>
       {/* Title */}
       <Text style={styles.title}>{item.title}</Text>
 
@@ -52,7 +63,7 @@ export const ContainerCard = ({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.light.welcomeCardHome,
-    borderRadius: ms(16),
+    borderRadius: CONTAINER_CARD_RADIUS,
     padding: ms(12),
     justifyContent: "center",
     minHeight: s(160),

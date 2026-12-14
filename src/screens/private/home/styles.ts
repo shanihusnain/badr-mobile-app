@@ -34,9 +34,7 @@ export const styles = StyleSheet.create({
   homeRefreshLoader: {
     alignItems: "center",
     justifyContent: "center",
-    paddingBottom: ms(8),
-    paddingTop: ms(19),
-    // minHeight: ms(28),
+    paddingVertical: ms(8),
   },
   homeRefreshLoaderInner: {
     flex: 0,

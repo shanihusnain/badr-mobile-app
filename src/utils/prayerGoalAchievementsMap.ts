@@ -13,6 +13,7 @@ import type {
   PrayerPastAchievement,
   PastAchievementPeriod,
 } from "@/src/screens/private/goalprogressloggingscreen/prayerPastAchievementData";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 export type QiyamAchievementsMapOptions = {
   qiyamCategoryKey?: "AFTER_ISHA" | "TAHAJJUD";
@@ -47,16 +48,7 @@ function isQiyamAchievementsData(data: PrayerGoalAchievementsData): boolean {
 }
 
 function computeYAxis(stackTotals: number[], lineValues: number[] = []) {
-  const maxStack = Math.max(...stackTotals, 0);
-  const maxLine = Math.max(...lineValues, 0);
-  const maxVal = Math.max(maxStack, maxLine);
-  const yMax = Math.max(10, Math.ceil(maxVal / 5) * 5);
-  const step = yMax <= 15 ? 5 : yMax <= 25 ? 5 : 10;
-  const yTicks = Array.from(
-    { length: Math.floor(yMax / step) + 1 },
-    (_, index) => index * step,
-  );
-  return { yMax, yTicks };
+  return buildChartYAxis([...stackTotals, ...lineValues]);
 }
 
 export function formatPrayerAchievementsDateRange(
@@ -79,12 +71,12 @@ export function formatPrayerAchievementsDateRange(
   const end = moment(String(periodEnd), "YYYY-MM-DD", true);
   if (!start.isValid() || !end.isValid()) return "";
 
-  const year = end.format("YY");
+  // Same year → no year shown; only a range crossing years carries it.
   if (start.month() === end.month() && start.year() === end.year()) {
-    return `${start.format("MMM D")} — ${end.format("D")}, ${year}`;
+    return `${start.format("MMM D")} — ${end.format("D")}`;
   }
   if (start.year() === end.year()) {
-    return `${start.format("MMM D")} — ${end.format("MMM D")}, ${year}`;
+    return `${start.format("MMM D")} — ${end.format("MMM D")}`;
   }
   return `${start.format("MMM D, YY")} — ${end.format("MMM D, YY")}`;
 }

@@ -4,6 +4,7 @@ import type {
   QuranHoursPastAchievement,
   QuranPastChartItem,
 } from "./quranHoursPastAchievementData";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 export type CompletionAnalyticsView =
   | "completedVsIncomplete"
@@ -166,14 +167,7 @@ function buildChartFromSlice(slice: CompletionPeriodSlice): QuranPastChartItem[]
 }
 
 function computeYAxis(chartData: QuranPastChartItem[]) {
-  const maxStack = Math.max(...chartData.map((item) => item.stackTotalHours), 0);
-  const yMax = Math.max(4, Math.ceil(maxStack));
-  const step = yMax <= 4 ? 1 : yMax <= 8 ? 2 : 4;
-  const yTicks = Array.from(
-    { length: Math.floor(yMax / step) + 1 },
-    (_, index) => index * step,
-  );
-  return { yMax, yTicks };
+  return buildChartYAxis(chartData.map((item) => item.stackTotalHours));
 }
 
 function sliceToAchievement(slice: CompletionPeriodSlice): QuranHoursPastAchievement {

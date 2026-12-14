@@ -348,6 +348,11 @@ export default function HomeScreen() {
   const yesterdayJournalPromptShownRef = useRef(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isHomeRefreshing, setIsHomeRefreshing] = useState(false);
+  // Native RefreshControl state — released right after the pull so iOS doesn't
+  // keep the content inset (empty gap above the header). Our own loader below
+  // the header tracks the actual refetch via isHomeRefreshing.
+  const [isPullControlRefreshing, setIsPullControlRefreshing] =
+    useState(false);
 
   const [isPrayerCardVisible, setIsPrayerCardVisible] = useState(true);
   const [activeInspirationIndex, setActiveInspirationIndex] = useState(0);
@@ -911,6 +916,8 @@ export default function HomeScreen() {
   const handleHomeRefresh = useCallback(async () => {
     if (isHomeRefreshing) return;
     setIsHomeRefreshing(true);
+    setIsPullControlRefreshing(true);
+    requestAnimationFrame(() => setIsPullControlRefreshing(false));
     try {
       await Promise.all([
         queryClient.invalidateQueries({
@@ -955,7 +962,7 @@ export default function HomeScreen() {
           stickyHeaderIndices={[1]}
           refreshControl={
             <RefreshControl
-              refreshing={isHomeRefreshing}
+              refreshing={isPullControlRefreshing}
               onRefresh={handleHomeRefresh}
               tintColor="transparent"
               colors={["transparent"]}
@@ -968,14 +975,6 @@ export default function HomeScreen() {
           {/* Child 0 — everything above the rings, grouped so the sticky index
             stays 1 regardless of the loader / prayer card. */}
           <View>
-            {isHomeRefreshing ? (
-              <View style={styles.homeRefreshLoader}>
-                <LoadingComponent
-                  size="medium"
-                  style={styles.homeRefreshLoaderInner}
-                />
-              </View>
-            ) : null}
             {/* Avatar + Streak row */}
             <View style={styles.topSection}>
               <View style={styles.avatarContainer}>
@@ -1077,6 +1076,15 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
 
+            {/* Pull-to-refresh loader — below the header row, above the logo */}
+            {isHomeRefreshing ? (
+              <View style={styles.homeRefreshLoader}>
+                <LoadingComponent
+                  size="medium"
+                  style={styles.homeRefreshLoaderInner}
+                />
+              </View>
+            ) : null}
             {/* Badr Logo */}
             <View style={styles.badrLogoContainer}>
               <BadarNameLogo size={26} />

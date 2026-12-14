@@ -45,6 +45,7 @@ import {
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import { AchivementArrowIcon } from "@/assets/icons";
@@ -1011,9 +1012,10 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
             <Text
               style={[
                 styles.statValueCompleted,
-                analyticsView === "inMosqueVsOutOfMosque" && {
-                  color: "#00E5FF",
-                },
+                  analyticsView === "inMosqueVsOutOfMosque" && {
+                    color: "#00E5FF",
+                  },
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
               ]}
             >
               {showPlaceholders
@@ -1036,12 +1038,13 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
                     : t("progressLogging.incomplete")}
             </Text>
             <Text
-              style={
+              style={[
                 analyticsView === "completedVsTimeSpent" ||
-                  analyticsView === "completedByCategory"
-                  ? styles.statValueTimeSpent
-                  : styles.statValueIncomplete
-              }
+                    analyticsView === "completedByCategory"
+                    ? styles.statValueTimeSpent
+                    : styles.statValueIncomplete,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
             >
               {showPlaceholders
                 ? LOADING_DASH

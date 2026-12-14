@@ -231,16 +231,20 @@ export const CycleStartTab = ({
   // Gregorian range for the currently displayed 28-day window.
   const monthRangeLabel = (() => {
     const dayFmt = i18n.language === "ar" ? "D MMMM" : "MMM D";
-    const endFmt = i18n.language === "ar" ? "D MMMM, YYYY" : "MMM D, YYYY";
+    // Year only when the window crosses into a new year.
+    const rangeFmt =
+      windowStartMoment.year() === windowEndMoment.year()
+        ? dayFmt
+        : `${dayFmt}, YYYY`;
     const startFmt = windowStartMoment
       .clone()
       .locale(i18n.language)
-      .format(dayFmt)
+      .format(rangeFmt)
       .toUpperCase();
     const endLabel = windowEndMoment
       .clone()
       .locale(i18n.language)
-      .format(endFmt)
+      .format(rangeFmt)
       .toUpperCase();
     return localizeNumber(`${startFmt}  –  ${endLabel}`, i18n.language);
   })();

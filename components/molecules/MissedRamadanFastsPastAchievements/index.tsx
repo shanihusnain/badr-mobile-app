@@ -39,6 +39,7 @@ import {
 } from "@/src/screens/private/goalprogressloggingscreen/missedRamadanFastsPastAchievementData";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import { applyTimeSpentOnlyGreenChart } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationPastAchievementData";
@@ -906,13 +907,14 @@ export function MissedRamadanFastsPastAchievements({
               {t("progressLogging.completed")}
             </Text>
             <Text
-              style={
+              style={[
                 isDawood
-                  ? styles.statValueCompletedDawood
-                  : isDetailed
-                    ? styles.statValueCompletedRamadan
-                    : styles.statValueCompleted
-              }
+                    ? styles.statValueCompletedDawood
+                    : isDetailed
+                      ? styles.statValueCompletedRamadan
+                      : styles.statValueCompleted,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
             >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
@@ -930,12 +932,13 @@ export function MissedRamadanFastsPastAchievements({
                   : t("progressLogging.incomplete")}
             </Text>
             <Text
-              style={
+              style={[
                 (!isDawood && analyticsView === "completedVsTime") ||
-                  (isDawood && dawoodAnalyticsView === "completedVsTime")
-                  ? styles.statValueTimeSpent
-                  : styles.statValueIncomplete
-              }
+                    (isDawood && dawoodAnalyticsView === "completedVsTime")
+                    ? styles.statValueTimeSpent
+                    : styles.statValueIncomplete,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
             >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA

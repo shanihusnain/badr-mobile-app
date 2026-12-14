@@ -1,30 +1,34 @@
 import { Text, View } from "react-native";
 import type { BehaviorDetailChartBar } from "../behaviorDetailMockData";
 import { behaviorDetailStyles as styles } from "../styles";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 type BehaviorDetailPeriodChartProps = {
   bars: BehaviorDetailChartBar[];
   yMax: number;
 };
 
-const CHART_Y_MAX = 8;
-const Y_TICKS = [8, 6, 4, 2, 0];
-
 export function BehaviorDetailPeriodChart({
   bars,
+  yMax,
 }: BehaviorDetailPeriodChartProps) {
   const chartHeight = 160;
+  const { yMax: chartYMax, yTicks } = buildChartYAxis([
+    yMax,
+    ...bars.map((bar) => bar.value),
+  ]);
+  const ticksTopDown = [...yTicks].reverse();
 
   return (
     <View style={styles.chartSection}>
       <View style={styles.chartPlotRow}>
         <View style={[styles.chartYAxis, { height: chartHeight }]}>
-          {Y_TICKS.map((tick) => (
+          {ticksTopDown.map((tick) => (
             <View
               key={tick}
               style={[
                 styles.chartYAxisTick,
-                { top: `${((CHART_Y_MAX - tick) / CHART_Y_MAX) * 100}%` },
+                { top: `${((chartYMax - tick) / chartYMax) * 100}%` },
               ]}
             >
               <Text style={styles.chartYAxisLabel}>{tick}</Text>
@@ -33,19 +37,19 @@ export function BehaviorDetailPeriodChart({
         </View>
 
         <View style={[styles.chartBarsArea, { height: chartHeight }]}>
-          {Y_TICKS.map((tick) => (
+          {ticksTopDown.map((tick) => (
             <View
               key={`grid-${tick}`}
               style={[
                 styles.chartGridLine,
-                { top: `${((CHART_Y_MAX - tick) / CHART_Y_MAX) * 100}%` },
+                { top: `${((chartYMax - tick) / chartYMax) * 100}%` },
               ]}
             />
           ))}
           {bars.map((bar) => {
             const barHeight = Math.max(
               4,
-              (Math.min(bar.value, CHART_Y_MAX) / CHART_Y_MAX) * chartHeight,
+              (Math.min(bar.value, chartYMax) / chartYMax) * chartHeight,
             );
 
             return (

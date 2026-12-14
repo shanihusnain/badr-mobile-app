@@ -1,6 +1,7 @@
 import { GoalId } from "../home/components/goalsData";
 import { formatTotalTime } from "../home/timeSpentData";
 import type { QuranPastChartItem } from "./quranHoursPastAchievementData";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 export type PastAchievementPeriod = "monthly" | "threeMonths" | "sixMonths";
 
@@ -79,14 +80,7 @@ function buildPeriodChart(
 }
 
 function computeYAxis(chartData: PrayerPastChartItem[]) {
-  const maxStack = Math.max(...chartData.map((item) => item.stackTotalHours), 0);
-  const yMax = Math.max(10, Math.ceil(maxStack / 5) * 5);
-  const step = yMax <= 15 ? 5 : yMax <= 25 ? 5 : 10;
-  const yTicks = Array.from(
-    { length: Math.floor(yMax / step) + 1 },
-    (_, index) => index * step
-  );
-  return { yMax, yTicks };
+  return buildChartYAxis(chartData.map((item) => item.stackTotalHours));
 }
 
 export function applyPrayerAnalyticsView(

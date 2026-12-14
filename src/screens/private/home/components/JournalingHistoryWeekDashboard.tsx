@@ -45,6 +45,7 @@ type JournalingDayRingProps = {
 
 function JournalingDayRing({ logged }: JournalingDayRingProps) {
   if (logged) {
+    console.log("logged", logged);
     return (
       <View style={styles.ringLogged}>
         <AntDesign name="check" size={12} color={Colors.light.white} />
@@ -84,8 +85,7 @@ export function JournalingHistoryWeekDashboard({
               "homeScreen.weeklyProgress_daySun") as never,
           );
           const dateNumber =
-            typeof day.dayNumber === "number" &&
-            Number.isFinite(day.dayNumber)
+            typeof day.dayNumber === "number" && Number.isFinite(day.dayNumber)
               ? day.dayNumber
               : getDayOfMonth(day.date);
           const labelText =
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     lineHeight: 11,
     fontWeight: "700",
     fontFamily: fonts.primary.semiBold,
-  
+
     textAlign: "center",
   },
   dayLabelToday: {

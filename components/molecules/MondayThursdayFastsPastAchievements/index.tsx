@@ -39,6 +39,7 @@ import { applyTimeSpentOnlyGreenChart } from "@/src/screens/private/goalprogress
 import type { PastAchievementPeriod } from "@/src/screens/private/goalprogressloggingscreen/quranHoursPastAchievementData";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievements/QuranHoursPastAchievementChartBlock";
@@ -738,7 +739,12 @@ export function MondayThursdayFastsPastAchievements({
             <Text style={styles.statLabel}>
               {t("progressLogging.completed")}
             </Text>
-            <Text style={styles.statValueCompleted}>
+            <Text
+              style={[
+                styles.statValueCompleted,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
+            >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
                 : formatMondayThursdayFastCountLabel(displayCompleted)}
@@ -751,11 +757,12 @@ export function MondayThursdayFastsPastAchievements({
                 : t("progressLogging.incomplete")}
             </Text>
             <Text
-              style={
+              style={[
                 analyticsView === "completedVsTime"
-                  ? styles.statValueTimeSpent
-                  : styles.statValueIncomplete
-              }
+                    ? styles.statValueTimeSpent
+                    : styles.statValueIncomplete,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
             >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA

@@ -1,5 +1,13 @@
+import type { TextStyle } from "react-native";
+import { Colors } from "@/constants/theme";
+
 /** Shown when a past-achievement chart period has no goal/data. */
 export const PAST_ACHIEVEMENT_NO_DATA = "--";
+
+/** Stat values (completed / incomplete / time spent) show the no-data dash in white. */
+export const PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE: TextStyle = {
+  color: Colors.light.white,
+};
 
 /** Empty bar/period: no completed and no incomplete (no goal was set). */
 export function isPastAchievementBarEmpty(

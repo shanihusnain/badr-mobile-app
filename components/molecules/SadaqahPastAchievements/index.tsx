@@ -29,6 +29,7 @@ import { PastAchievementStudyMaterial } from "@/components/molecules/PastAchieve
 import { formatTotalTime } from "@/src/screens/private/home/timeSpentData";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import { InsightCard } from "../InsightCard";
@@ -585,7 +586,12 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
       return (
         <View style={styles.statColumn}>
           <Text style={styles.statLabel}>TIME SPENT</Text>
-          <Text style={styles.statValueIncomplete}>
+          <Text
+            style={[
+              styles.statValueIncomplete,
+              showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+            ]}
+          >
             {showNoDataDash
               ? PAST_ACHIEVEMENT_NO_DATA
               : formatTotalTime(displayTimeSpentMinutes / 60)}
@@ -596,7 +602,12 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
     return (
       <View style={styles.statColumn}>
         <Text style={styles.statLabel}>INCOMPLETE</Text>
-        <Text style={styles.statValueIncomplete}>
+        <Text
+          style={[
+            styles.statValueIncomplete,
+            showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+          ]}
+        >
           {showNoDataDash
             ? PAST_ACHIEVEMENT_NO_DATA
             : formatAmount(displayBaseIncomplete)}
@@ -971,7 +982,12 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
         <View style={styles.statsRow}>
           <View style={styles.statColumn}>
             <Text style={styles.statLabel}>COMPLETED</Text>
-            <Text style={styles.statValueCompleted}>
+            <Text
+              style={[
+                styles.statValueCompleted,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
+            >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
                 : formatAmount(displayBaseCompleted)}

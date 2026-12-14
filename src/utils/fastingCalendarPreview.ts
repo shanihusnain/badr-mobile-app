@@ -203,7 +203,7 @@ function buildGregorianRangeLabel(startDate: string, endDate: string): string {
   const start = moment(startDate, "YYYY-MM-DD");
   const end = moment(endDate, "YYYY-MM-DD");
   if (start.year() === end.year()) {
-    return `${start.format("MMM D")} - ${end.format("MMM D")}, ${start.year()}`;
+    return `${start.format("MMM D")} - ${end.format("MMM D")}`;
   }
   return `${start.format("MMM D, YYYY")} - ${end.format("MMM D, YYYY")}`;
 }

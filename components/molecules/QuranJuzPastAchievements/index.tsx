@@ -36,6 +36,7 @@ import { applyTimeSpentOnlyGreenChart } from "@/src/screens/private/goalprogress
 import type { PastAchievementPeriod } from "@/src/screens/private/goalprogressloggingscreen/quranHoursPastAchievementData";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import type { JuzRecitationGoalId } from "@/src/screens/private/goalprogressloggingscreen/types";
@@ -585,7 +586,12 @@ export function QuranJuzPastAchievements({
     <View style={styles.statsRow}>
       <View style={styles.statColumn}>
         <Text style={styles.statLabel}>{t("progressLogging.completed")}</Text>
-        <Text style={styles.statValueCompleted}>
+        <Text
+          style={[
+            styles.statValueCompleted,
+            noData && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+          ]}
+        >
           {noData
             ? PAST_ACHIEVEMENT_NO_DATA
             : formatJuzCountLabel(displayBaseCompleted)}
@@ -598,11 +604,12 @@ export function QuranJuzPastAchievements({
             : t("progressLogging.incomplete")}
         </Text>
         <Text
-          style={
+          style={[
             analyticsView === "completedVsTimeSpent"
-              ? styles.statValueCompleted
-              : styles.statValueIncomplete
-          }
+                ? styles.statValueCompleted
+                : styles.statValueIncomplete,
+            noData && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+          ]}
         >
           {analyticsView === "completedVsTimeSpent"
             ? noData

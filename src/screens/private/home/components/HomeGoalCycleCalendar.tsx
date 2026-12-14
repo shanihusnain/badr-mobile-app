@@ -67,16 +67,9 @@ export function HomeGoalCycleCalendar({
   const rangeLabel = useMemo(() => {
     const start = moment(windowStart, "YYYY-MM-DD");
     const end = moment(windowEnd, "YYYY-MM-DD");
-    const startFmt = start
-      .clone()
-      .locale("en")
-      .format("MMM D")
-      .toUpperCase();
-    const endFmt = end
-      .clone()
-      .locale("en")
-      .format("MMM D, YYYY")
-      .toUpperCase();
+    const dayFmt = start.year() === end.year() ? "MMM D" : "MMM D, YYYY";
+    const startFmt = start.clone().locale("en").format(dayFmt).toUpperCase();
+    const endFmt = end.clone().locale("en").format(dayFmt).toUpperCase();
     return localizeNumber(`${startFmt} - ${endFmt}`, i18n.language);
   }, [i18n.language, windowEnd, windowStart]);
 

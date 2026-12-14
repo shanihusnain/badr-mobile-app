@@ -13,6 +13,7 @@ import {
   normalizeDateString,
   type MondayThursdayFastLogRecord,
 } from "./mondayThursdayFastsData";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 export type MondayThursdayAnalyticsView =
   | "completedVsIncomplete"
@@ -504,18 +505,7 @@ function buildPeriodBar(
 }
 
 function computeYAxis(chartData: QuranPastChartItem[]) {
-  const maxStack = Math.max(
-    ...chartData.map((item) => item.stackTotalHours),
-    0,
-  );
-  const yMax = Math.max(3, Math.ceil(maxStack));
-  const step = yMax <= 3 ? 1 : yMax <= 9 ? 3 : Math.ceil(yMax / 3);
-  const yTicks = Array.from(
-    { length: Math.floor(yMax / step) + 1 },
-    (_, index) => index * step,
-  );
-
-  return { yMax, yTicks };
+  return buildChartYAxis(chartData.map((item) => item.stackTotalHours));
 }
 
 function computeTimeYAxis(chartData: QuranPastChartItem[]) {

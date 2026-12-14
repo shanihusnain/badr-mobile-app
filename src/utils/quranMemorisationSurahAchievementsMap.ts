@@ -22,6 +22,7 @@ import {
   buildEmptyPastAchievementPeriodScaffold,
   buildPastAchievementSlotDateLabel,
 } from "@/src/utils/prayerGoalAchievementsMap";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 function toFiniteNumber(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -33,19 +34,7 @@ function toFiniteNumber(value: unknown): number | null {
 }
 
 function computeYAxis(stackTotals: number[], apiYMax?: number | null) {
-  const maxStack = Math.max(...stackTotals, 0);
-  const fromApi = toFiniteNumber(apiYMax);
-  const yMax = Math.max(
-    fromApi != null && fromApi > 0 ? fromApi : 0,
-    Math.max(1, Math.ceil(maxStack / 5) * 5 || 1),
-  );
-  const step = yMax <= 1 ? 1 : yMax <= 15 ? 5 : yMax <= 25 ? 5 : 10;
-  const yTicks = Array.from(
-    { length: Math.floor(yMax / step) + 1 },
-    (_, index) => index * step,
-  );
-  if (yTicks[yTicks.length - 1] < yMax) yTicks.push(yMax);
-  return { yMax, yTicks };
+  return buildChartYAxis([...stackTotals, toFiniteNumber(apiYMax)]);
 }
 
 function isPlaceholderSlotLabel(label: string): boolean {

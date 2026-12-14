@@ -1,5 +1,6 @@
 import moment from "moment-hijri";
 import i18next from "i18next";
+import { buildChartYAxis, type ChartYAxis } from "@/src/utils/chartYAxis";
 
 export type TimeSpentPeriod = "week" | "month";
 export type TimeSpentTab = "All" | "Prayer" | "Quran" | "Fasting" | "Sadaqah";
@@ -111,24 +112,9 @@ export function formatHoursToTimeLabel(hours: number): string {
   return `${h}${hourLabel} ${m}${minLabel}`;
 }
 
-/** Default axis when there is no data: 0, 5, 10, 15. */
-const EMPTY_Y_AXIS_MAX = 15;
-
-/**
- * Y-axis uses three equal whole-number steps and grows with the data.
- * With no data, falls back to 0, 5, 10, 15.
- */
-export function buildTimeSpentYAxis(maxBarHours: number): {
-  yMax: number;
-  yTicks: number[];
-} {
-  const step =
-    maxBarHours > 0
-      ? Math.max(1, Math.ceil(maxBarHours / 3))
-      : EMPTY_Y_AXIS_MAX / 3;
-  const yMax = step * 3;
-  const yTicks = [0, step, step * 2, yMax];
-  return { yMax, yTicks };
+/** Y-axis follows the shared design scale (see `buildChartYAxis`). */
+export function buildTimeSpentYAxis(maxBarHours: number): ChartYAxis {
+  return buildChartYAxis([maxBarHours]);
 }
 
 export function formatHoursToClockLabel(hours: number): string {

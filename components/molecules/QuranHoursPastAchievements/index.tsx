@@ -36,6 +36,7 @@ import {
 import type { QuranHoursGoalId } from "@/src/screens/private/goalprogressloggingscreen/types";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import { QuranHoursPastAchievementChartBlock } from "./QuranHoursPastAchievementChartBlock";
@@ -656,8 +657,12 @@ export function QuranHoursPastAchievements({
             }
             completedLabel={t("progressLogging.completed")}
             incompleteLabel={t("progressLogging.incomplete")}
-            completedValueColor={Colors.light.green}
-            incompleteValueColor={Colors.light.yellow}
+            completedValueColor={
+              showNoDataDash ? Colors.light.white : Colors.light.green
+            }
+            incompleteValueColor={
+              showNoDataDash ? Colors.light.white : Colors.light.yellow
+            }
           />
         ) : (
           <View style={styles.statsRow}>
@@ -665,7 +670,12 @@ export function QuranHoursPastAchievements({
               <Text style={styles.statLabel}>
                 {t("progressLogging.completed")}
               </Text>
-              <Text style={styles.statValueCompleted}>
+              <Text
+                style={[
+                  styles.statValueCompleted,
+                  showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+                ]}
+              >
                 {showNoDataDash
                   ? PAST_ACHIEVEMENT_NO_DATA
                   : formatDuration(hoursToMinutes(displayCompletedHours))}
@@ -675,7 +685,12 @@ export function QuranHoursPastAchievements({
               <Text style={styles.statLabel}>
                 {t("progressLogging.incomplete")}
               </Text>
-              <Text style={styles.statValueIncomplete}>
+              <Text
+                style={[
+                  styles.statValueIncomplete,
+                  showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+                ]}
+              >
                 {showNoDataDash
                   ? PAST_ACHIEVEMENT_NO_DATA
                   : formatDuration(hoursToMinutes(displayIncompleteHours))}

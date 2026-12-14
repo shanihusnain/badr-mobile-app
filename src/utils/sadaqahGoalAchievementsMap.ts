@@ -12,6 +12,7 @@ import {
   buildEmptyPastAchievementPeriodScaffold,
   formatPrayerAchievementsDateRange,
 } from "@/src/utils/prayerGoalAchievementsMap";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 /** Empty x-axis shell while achievements load (same gate as prayer). */
 export function createEmptySadaqahPastAchievement(
@@ -70,17 +71,7 @@ function getSignedDelta(delta: SadaqahGoalAchievementsData["delta"]): number {
 }
 
 function computeYAxis(chartData: SadaqahPastChartItem[]) {
-  const maxStack = Math.max(
-    ...chartData.map((item) => item.stackTotalAmount),
-    0,
-  );
-  const yMax = Math.max(10, Math.ceil(maxStack / 5) * 5);
-  const step = yMax <= 15 ? 5 : yMax <= 25 ? 5 : yMax <= 100 ? 25 : 50;
-  const yTicks = Array.from(
-    { length: Math.floor(yMax / step) + 1 },
-    (_, index) => index * step,
-  );
-  return { yMax, yTicks };
+  return buildChartYAxis(chartData.map((item) => item.stackTotalAmount));
 }
 
 function bucketHasNumericData(bucket: SadaqahAchievementsBucket): boolean {
