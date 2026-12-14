@@ -1,6 +1,8 @@
 import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { getFigmaForcedSmallCapsTextStyle } from "@/src/utils/figmaTypography";
+import { ms } from "@/src/utils/responsive";
 
 export const appSettingStyles = StyleSheet.create({
     safeArea: {
@@ -18,7 +20,7 @@ export const appSettingStyles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 18,
-        backgroundColor: Colors.light.greybuttonBackground,
+        backgroundColor: Colors.light.ibadahProgressCardBg,
         justifyContent: "center",
         alignItems: "center",
         zIndex: 1,
@@ -62,10 +64,10 @@ export const appSettingStyles = StyleSheet.create({
 
     },
     listText: {
+         ...getFigmaForcedSmallCapsTextStyle({
+             fontSize: ms(14),
+         }),
         color: Colors.light.white,
-        fontFamily: fonts.primary.semiBold,
-        fontSize: 12,
-        // letterSpacing: 0.5,
     },
     moonImage: {
         width: 28,

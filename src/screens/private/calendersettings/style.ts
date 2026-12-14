@@ -40,7 +40,7 @@ export const calendarSettingStyles = StyleSheet.create({
     content: {
         flex: 1,
         //paddingHorizontal: 24,
-        paddingTop: 16,
+        paddingTop: -10,
     },
     optionRow: {
         flexDirection: "row",

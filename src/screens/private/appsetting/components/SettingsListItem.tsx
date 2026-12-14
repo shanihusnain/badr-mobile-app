@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import { appSettingStyles as styles } from "../styles";
+import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 
 type SettingItem = {
   id: string;
@@ -38,7 +39,9 @@ export default function SettingsListItem({ item }: Props) {
     <Pressable key={item.id} style={styles.listItem} onPress={handlePress}>
       <View style={styles.listIconContainer}>
         {item.icon}
-        <Text style={styles.listText}>{item.title}</Text>
+        <Text style={styles.listText}>
+          {prepareFigmaForcedSmallCapsText(item.title)}
+        </Text>
       </View>
     </Pressable>
   );
