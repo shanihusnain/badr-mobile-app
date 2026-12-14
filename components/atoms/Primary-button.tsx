@@ -24,6 +24,7 @@ interface PrimaryButtonProps extends PressableProps {
   forceSmallCaps?: boolean;
   /** Compact height for in-sheet goal Save actions (smaller than sheet NEXT). */
   size?: "default" | "compact";
+  variant?: "filled" | "outlined";
 }
 
 export default function PrimaryButton({
@@ -35,6 +36,7 @@ export default function PrimaryButton({
   isLoading,
   forceSmallCaps = false,
   size = "default",
+  variant = "filled",
   ...props
 }: PrimaryButtonProps) {
   const showLoading = Boolean(isLoading);
@@ -49,6 +51,7 @@ export default function PrimaryButton({
         typeof style === "function" ? style(state) : style,
         showLoading && styles.buttonLoading,
         showDisabled && styles.buttonDisabled,
+        variant === "outlined" && styles.buttonOutlined,
         state.pressed && !showDisabled && !showLoading && styles.buttonPressed,
       ]}
       onPress={onPress}
@@ -62,6 +65,7 @@ export default function PrimaryButton({
           style={[
             styles.buttonText,
             showDisabled && styles.buttonTextDisabled,
+            variant === "outlined" && styles.buttonTextOutlined,
             forceSmallCaps &&
               getFigmaForcedSmallCapsTextStyle({
                 fontSize: ms(16),
@@ -104,6 +108,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.disabledButtonColor,
     borderColor: Colors.light.disabledButtonColor,
   },
+  buttonOutlined: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: Colors.light.dullWhite,
+    width: "92%",
+    
+    alignSelf: "center",
+  },
   buttonText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
@@ -113,6 +125,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
   },
   buttonTextDisabled: {
+    color: Colors.light.white,
+  },
+  buttonTextOutlined: {
     color: Colors.light.white,
   },
 });

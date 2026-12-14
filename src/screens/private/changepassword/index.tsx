@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { View, KeyboardAvoidingView, Platform, Text } from "react-native";
+import React from "react";
+import { View, KeyboardAvoidingView, Platform } from "react-native";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,23 +22,26 @@ export default function ChangePasswordScreen() {
   const { user } = useAuth();
   const { confirmPasswordSchema } = useValidations();
   const { mutateAsync: sendOtp, isPending } = useForgotPassword();
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-
+  const changePasswordSchema = confirmPasswordSchema.and(
+    z.object({
+      currentPassword: z.string().min(1, "Please enter your current password"),
+    }),
+  );
   const {
     control,
     handleSubmit,
     formState: { errors, isValid },
-  } = useForm<z.infer<typeof confirmPasswordSchema>>({
-    resolver: zodResolver(confirmPasswordSchema),
+  } = useForm<z.infer<typeof changePasswordSchema>>({
+    resolver: zodResolver(changePasswordSchema),
     mode: "onChange",
     defaultValues: {
+      currentPassword: "",
       password: "",
       confirmPassword: "",
     },
   });
 
-  const onSave = async (data: z.infer<typeof confirmPasswordSchema>) => {
+  const onSave = async (data: z.infer<typeof changePasswordSchema>) => {
     const email = user?.email?.trim();
     if (!email) {
       showToast("error", t("validations.emailRequired"));
@@ -72,9 +75,23 @@ export default function ChangePasswordScreen() {
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <Text style={styles.helperText}>
-          We will email a verification code to confirm this change.
-        </Text>
+        <View style={styles.inputGroup}>
+          <CustomTextInput
+            label="Current Password"
+            placeholder="Enter your current password"
+            control={control}
+            name="currentPassword"
+            secureTextEntry
+            containerStyle={styles.inputBox}
+            inputStyle={styles.inputText}
+            labelStyle={styles.label}
+            errors={
+              errors.currentPassword?.message
+                ? [errors.currentPassword.message]
+                : []
+            }
+          />
+        </View>
 
         <View style={styles.inputGroup}>
           <CustomTextInput
@@ -82,9 +99,7 @@ export default function ChangePasswordScreen() {
             placeholder="Your password must be at least 8 characters"
             control={control}
             name="password"
-            secureTextEntry={!showNew}
-            showEye
-            onToggleEye={() => setShowNew((prev) => !prev)}
+            secureTextEntry
             containerStyle={styles.inputBox}
             inputStyle={styles.inputText}
             labelStyle={styles.label}
@@ -98,9 +113,7 @@ export default function ChangePasswordScreen() {
             placeholder="Confirm your new password"
             control={control}
             name="confirmPassword"
-            secureTextEntry={!showConfirm}
-            showEye
-            onToggleEye={() => setShowConfirm((prev) => !prev)}
+            secureTextEntry
             containerStyle={styles.inputBox}
             inputStyle={styles.inputText}
             labelStyle={styles.label}
@@ -114,15 +127,12 @@ export default function ChangePasswordScreen() {
 
         <View style={styles.bottomSection}>
           <PrimaryButton
-            text="CONTINUE"
+            text="SAVE"
             onPress={handleSubmit(onSave)}
             disabled={!isValid || isPending}
             isLoading={isPending}
-            style={
-              isValid && !isPending
-                ? undefined
-                : { backgroundColor: Colors.light.greybuttonversion }
-            }
+            variant="outlined"
+            textStyle={{ color: Colors.light.disabledButtonColor }}
           />
         </View>
       </KeyboardAvoidingView>

@@ -11,6 +11,7 @@ import PrimaryButton from "@/components/atoms/Primary-button";
 import CustomTextInput from "@/components/atoms/CustomTextInput";
 import { useAuth } from "@/provider/useAuth";
 import { useUpdateProfile } from "@/src/api/mutations/useUpdateProfile";
+import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 
 const changeEmailSchema = z.object({
   email: z
@@ -61,7 +62,9 @@ export default function ChangeEmailIdScreen() {
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <Text style={styles.sectionTitle}>EDIT EMAIL</Text>
+        <Text style={styles.sectionTitle}>
+          {prepareFigmaForcedSmallCapsText("EDIT EMAIL")}
+        </Text>
 
         <Text style={styles.description}>
           This will change the account email you use to sign in with{" "}
