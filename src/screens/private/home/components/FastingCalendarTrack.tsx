@@ -60,7 +60,7 @@ export function FastingCalendarTrack({
           variant="completed"
         />
       ) : null}
-      <TopSpace top={-6} />
+      <TopSpace top={-18} />
       <FastingCycleDates
         startDate={windowStartDate}
         endDate={windowEndDate}
@@ -80,6 +80,7 @@ export function FastingCalendarTrack({
             <View style={styles.fastingCalendarWrapper}>
               <CalendarGrid
                 mode="planned_progress"
+                expandColumns
                 currentDate={currentDate ?? windowStartDate}
                 windowStartDate={windowStartDate}
                 windowEndDate={windowEndDate}

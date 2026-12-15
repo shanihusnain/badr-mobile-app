@@ -100,12 +100,7 @@ export function JournalingHistoryWeekDashboard({
               activeOpacity={canPress ? 0.75 : 1}
               disabled={!canPress}
             >
-              <View
-                style={[styles.dayItem, day.isToday && styles.dayItemToday]}
-              >
-                {day.isToday ? (
-                  <View style={styles.dayItemTodayBackground} />
-                ) : null}
+              <View style={styles.dayItem}>
                 <JournalingDayRing logged={day.loggedJournal} />
                 <Text
                   style={[styles.dayLabel, day.isToday && styles.dayLabelToday]}
@@ -177,19 +172,6 @@ const styles = StyleSheet.create({
     gap: 8,
     position: "relative",
   },
-  /** Extra gap drops the day label lower inside the today highlight. */
-  dayItemToday: {
-    gap: 14,
-  },
-  dayItemTodayBackground: {
-    position: "absolute",
-    top: -7,
-    right: -8,
-    bottom: -10,
-    left: -8,
-    backgroundColor: Colors.light.dayProgressCardBg,
-    borderRadius: 8,
-  },
   ringLogged: {
     width: RING_SIZE,
     height: RING_SIZE,
@@ -217,8 +199,6 @@ const styles = StyleSheet.create({
   },
   dayLabelToday: {
     color: Colors.light.white,
-    // Nudge label down inside the today highlight without resizing it.
-    transform: [{ translateY: 3 }],
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
   },

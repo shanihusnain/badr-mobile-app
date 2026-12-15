@@ -611,6 +611,7 @@ const styles = StyleSheet.create({
   underLabel: {
     ...getFigmaForcedSmallCapsTextStyle({
       fontSize: ms(14),
+      lineHeight: ms(18),
       letterSpacing: ms(0.4),
       color: Colors.light.white,
       textAlign: "center",
@@ -624,9 +625,8 @@ const styles = StyleSheet.create({
   },
   chevronTrailing: {
     position: "absolute",
-    top: 0,
-    bottom: 0,
-    height: "100%",
+    top: "50%",
+    transform: [{ translateY: ms(-9) }],
   },
   chevronIconRtl: {
     transform: [{ scaleX: -1 }],

@@ -108,7 +108,7 @@ export function FastingLegendItem({
       </View>
       <View style={styles.fastingLegendTextCol}>
         {lines.map((line) => (
-          <Text key={line} style={styles.fastingLegendText} numberOfLines={1}>
+          <Text key={line} style={styles.fastingLegendText} numberOfLines={2}>
             {line}
           </Text>
         ))}
