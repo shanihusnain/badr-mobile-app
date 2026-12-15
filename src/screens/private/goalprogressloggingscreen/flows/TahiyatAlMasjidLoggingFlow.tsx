@@ -20,6 +20,7 @@ import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
+  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { useLogTahiyatAlMasjidGoal } from "@/src/api/mutations/useLogTahiyatAlMasjidGoal";
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
@@ -130,7 +131,7 @@ export default function TahiyatAlMasjidLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = false;
+  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
 
   const { mutateAsync: logTahiyat, isPending: isLogging } =

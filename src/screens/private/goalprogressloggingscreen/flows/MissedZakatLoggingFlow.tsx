@@ -38,6 +38,7 @@ import {
   getSadaqahFrameAchievementPct,
   getSadaqahFrameCurrencyCode,
   getSadaqahFrameFlowCardTitle,
+  sadaqahFrameShowsInsights,
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
@@ -125,7 +126,7 @@ export default function MissedZakatLoggingFlow({
     ? getSadaqahFrameFlowCardTitle(frame)
     : `${currencyCode} Toward Missed Zakat`;
   const achievementPct = getSadaqahFrameAchievementPct(frame);
-  const showInsights = false;
+  const showInsights = sadaqahFrameShowsInsights(frame);
   const canLog = frame ? Boolean(frame.items?.[0]?.canLog ?? true) : true;
   const goalCompleted =
     achievementPct >= 100 ||

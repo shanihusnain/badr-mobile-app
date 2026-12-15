@@ -10,6 +10,7 @@ import {
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import {
   quranFrameCycleEnded,
+  quranFrameShowsInsights,
 } from "@/src/utils/quranGoalFrameMap";
 import { stripEnglishParenthetical } from "@/src/utils/quranGoalMap";
 import { GoalData } from "../../home/components/goalsData";
@@ -49,11 +50,13 @@ export function SurahRecitationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const showInsights = false;
   const isFullyAchieved =
     (quranFrame?.frame?.goal.achievementPct ?? 0) >= 100 ||
     goal.completed === true ||
     goal.status === "achieved";
+  const showInsights =
+    isFullyAchieved ||
+    (quranFrame?.frame ? quranFrameShowsInsights(quranFrame.frame) : false);
 
   const statusChip = useMemo(
     () =>

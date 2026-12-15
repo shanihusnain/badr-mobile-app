@@ -39,6 +39,7 @@ import {
   getSunnahAfterDhuhrPrayersPerDay,
   getSunnahBeforeAsrPrayersPerDay,
   getPrayerFrameAchievementLabel,
+  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
 import { useGetDashboardDataForDate } from "@/src/api/queries/useGetDashboardDataForDate";
@@ -342,7 +343,7 @@ export default function SunnahRawatibLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = false;
+  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
 
   const todayString = toDateString(new Date());

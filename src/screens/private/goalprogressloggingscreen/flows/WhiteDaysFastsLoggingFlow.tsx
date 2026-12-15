@@ -31,6 +31,7 @@ import { usePrefillFastingTimesFromApi } from "../hooks/usePrefillFastingTimesFr
 import {
   getFastingFrameAchievementLabel,
   getFastingFrameAchievementPct,
+  fastingFrameShowsInsights,
 } from "@/src/utils/fastingGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
@@ -132,7 +133,7 @@ export default function WhiteDaysFastsLoggingFlow({
     count: summaryCount,
   });
 
-  const showInsights = false;
+  const showInsights = frame ? fastingFrameShowsInsights(frame) : false;
   const canLog =
     Boolean(frame?.items?.[0]?.canLog) && navigationOptions.length > 0;
   const goalCompleted =

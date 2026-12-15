@@ -275,7 +275,23 @@ export function sadaqahFrameShowsInsights(
     .trim()
     .toUpperCase();
   if (status === "COMPLETED") return true;
-  return Boolean(frame.cycle?.isEnded);
+  if (frame.cycle?.isEnded) return true;
+
+  const dayNumber = frame.cycle?.dayNumber;
+  const totalDays = frame.cycle?.totalDays;
+  if (
+    dayNumber != null &&
+    totalDays != null &&
+    totalDays > 0 &&
+    dayNumber >= totalDays
+  ) {
+    return true;
+  }
+
+  const cycleEnd = String(frame.cycle?.endDate ?? "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(cycleEnd)
+    ? moment().format("YYYY-MM-DD") >= cycleEnd
+    : false;
 }
 
 export function getSadaqahFrameAchievementLabel(

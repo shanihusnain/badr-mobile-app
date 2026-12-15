@@ -41,6 +41,7 @@ import {
   getSadaqahFrameAchievementPct,
   getSadaqahFrameCurrencyCode,
   getSadaqahFrameFlowCardTitle,
+  sadaqahFrameShowsInsights,
   sadaqahUiCategoryToCauseCategory,
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
@@ -132,7 +133,7 @@ export default function LillahLoggingFlow({ goalData, onLogComplete }: Props) {
     ? getSadaqahFrameFlowCardTitle(frame)
     : `${currencyCode} Toward Lillah Donations`;
   const achievementPct = getSadaqahFrameAchievementPct(frame);
-  const showInsights = false;
+  const showInsights = sadaqahFrameShowsInsights(frame);
   const canLog = frame ? Boolean(frame.items?.[0]?.canLog ?? true) : true;
   const goalCompleted =
     achievementPct >= 100 ||
