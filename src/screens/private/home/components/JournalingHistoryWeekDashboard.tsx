@@ -34,11 +34,6 @@ const DAY_TRANSLATION_KEYS: Record<string, string> = {
   Sat: "homeScreen.weeklyProgress_daySat",
 };
 
-function getDayOfMonth(date: string): number {
-  const day = Number.parseInt(date.slice(8, 10), 10);
-  return Number.isNaN(day) ? 0 : day;
-}
-
 type JournalingDayRingProps = {
   logged: boolean;
 };
@@ -84,12 +79,6 @@ export function JournalingHistoryWeekDashboard({
             (DAY_TRANSLATION_KEYS[day.day] ??
               "homeScreen.weeklyProgress_daySun") as never,
           );
-          const dateNumber =
-            typeof day.dayNumber === "number" && Number.isFinite(day.dayNumber)
-              ? day.dayNumber
-              : getDayOfMonth(day.date);
-          const labelText =
-            dateNumber > 0 ? `${dayLabel} ${dateNumber}` : dayLabel;
           const canPress = Boolean(onDayPress) && !day.isFuture;
 
           return (
@@ -106,7 +95,7 @@ export function JournalingHistoryWeekDashboard({
                   style={[styles.dayLabel, day.isToday && styles.dayLabelToday]}
                   numberOfLines={1}
                 >
-                  {labelText}
+                  {dayLabel}
                 </Text>
               </View>
             </TouchableOpacity>

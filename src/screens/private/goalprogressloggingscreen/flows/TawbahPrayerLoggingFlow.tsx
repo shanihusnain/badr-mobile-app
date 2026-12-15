@@ -25,6 +25,7 @@ import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
+  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { useLogTawbahPrayerGoal } from "@/src/api/mutations/useLogTawbahPrayerGoal";
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
@@ -135,7 +136,7 @@ export default function TawbahPrayerLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = false;
+  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
   const quantityValue = parseInt(prayersCount || "0", 10) || 0;
 

@@ -1231,6 +1231,7 @@ export const styles = StyleSheet.create({
   dayProgressTimeBadge: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: ms(3),
     backgroundColor: Colors.light.green,
     borderRadius: ms(6),
@@ -1240,8 +1241,8 @@ export const styles = StyleSheet.create({
     width: ms(100),
   },
   dayProgressTimeBadgeIconSlot: {
-    width: ms(20),
-    height: ms(20),
+    width: ms(19),
+    height: ms(19),
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",

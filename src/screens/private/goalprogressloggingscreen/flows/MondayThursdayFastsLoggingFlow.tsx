@@ -38,6 +38,7 @@ import { usePrefillFastingTimesFromApi } from "../hooks/usePrefillFastingTimesFr
 import {
   getFastingFrameAchievementLabel,
   getFastingFrameAchievementPct,
+  fastingFrameShowsInsights,
 } from "@/src/utils/fastingGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
@@ -177,7 +178,7 @@ export default function MondayThursdayFastsLoggingFlow({
     getFastingFrameAchievementPct(frame) >= 100 ||
     String(frame?.goal?.status ?? "").toUpperCase() === "COMPLETED";
 
-  const showInsights = false;
+  const showInsights = frame ? fastingFrameShowsInsights(frame) : false;
   const canLog =
     Boolean(frameItem?.canLog) && dateOptions.length > 0;
 
