@@ -18,8 +18,8 @@ export const HOME_FASTING_FALLBACK_TABS: HomeFastingCalendarTab[] = [
 ];
 
 export const HOME_FASTING_FALLBACK_VIEWS: HomeFastingCalendarView[] = [
-  { key: "PLANNED", label: "Planned" },
-  { key: "PROGRESS", label: "Planned vs. Progress" },
+  { key: "PLANNED", label: "Planned Fasts" },
+  { key: "PROGRESS", label: "Planned Fasts vs. Progress" },
 ];
 
 const TAB_MARKER_META: Record<
@@ -124,7 +124,10 @@ export function resolveHomeFastingViews(
   if (Array.isArray(views) && views.length > 0) {
     return views.map((view) => ({
       key: normalizeFastingViewKey(view.key),
-      label: String(view.label ?? view.key ?? "").trim() || String(view.key),
+      label:
+        normalizeFastingViewKey(view.key) === "PLANNED"
+          ? "Planned Fasts"
+          : "Planned Fasts vs. Progress",
     }));
   }
   return HOME_FASTING_FALLBACK_VIEWS;

@@ -110,6 +110,7 @@ export const journalInsightStyles = StyleSheet.create({
     fontFamily: fonts.primary.regular,
     lineHeight: ms(20),
     letterSpacing: 0.1,
+    opacity: 0.9,
     marginTop: ms(9),
   },
   behaviorDescriptionInline: {
@@ -119,6 +120,7 @@ export const journalInsightStyles = StyleSheet.create({
     fontFamily: fonts.primary.medium,
     lineHeight: ms(20),
     letterSpacing: 0.1,
+    opacity: 0.9,
     marginTop: ms(4),
   },
   weekDaysRow: {

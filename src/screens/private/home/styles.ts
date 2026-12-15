@@ -92,7 +92,7 @@ export const styles = StyleSheet.create({
   // Streak Counter Box
   streakBox: {
     width: s(56),
-    height: ms(35),
+    height: ms(30),
     borderRadius: ms(6),
     backgroundColor: Colors.light.greybuttonBackground,
     justifyContent: "center",
@@ -117,14 +117,14 @@ export const styles = StyleSheet.create({
     paddingHorizontal: ms(4),
     paddingVertical: ms(6),
     gap: ms(2),
-    height: s(40),
+    height: s(34),
   },
   todayButtonTextContainer: {
     backgroundColor: Colors.light.calendarBg,
     borderRadius: ms(8),
     paddingHorizontal: ms(14),
     paddingVertical: 0,
-    height: ms(36),
+    height: ms(30),
     justifyContent: "center",
     alignItems: "center",
   },
@@ -1684,7 +1684,7 @@ export const styles = StyleSheet.create({
   },
   timeSpentZeroAxisLabel: {
     position: "absolute",
-    left: ms(8),
+    left: ms(0),
     color: Colors.light.grey,
     fontFamily: fonts.primary.regular,
     fontSize: ms(10),

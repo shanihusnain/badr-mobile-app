@@ -152,6 +152,8 @@ export type CalendarGridProps = {
   bgColor?: string;
   /** Optional footer rendered inside the calendar card (e.g. cycle start summary). */
   footer?: ReactNode;
+  /** Give this calendar's columns more horizontal room without affecting other grids. */
+  expandColumns?: boolean;
   /** cycle_start: draw the outline around the selected day chip. */
   showSelectedBorder?: boolean;
   /** cycle_start: optional style override for the selected day chip. */
@@ -240,6 +242,7 @@ export const CalendarGrid = ({
   currentDate,
   windowStartDate,
   windowEndDate,
+  expandColumns = false,
   markedDates = [],
   completedFastDates = [],
   incompletePlannedFastDates = [],
@@ -980,7 +983,10 @@ export const CalendarGrid = ({
                   ? styles.plannedProgressDayMarker
                   : undefined,
                 showPlannedProgressTodayBg
-                  ? styles.plannedProgressTodayMarker
+                  ? [
+                      styles.plannedProgressTodayMarker,
+                      expandColumns && styles.expandedTodayMarker,
+                    ]
                   : undefined,
               ]}
             >
@@ -990,21 +996,36 @@ export const CalendarGrid = ({
                     style={[
                       styles.completedOuterRing,
                       { borderColor: markerColor },
+                      expandColumns && styles.compactCompletedOuterRing,
                     ]}
                   >
                     <View
                       style={[
                         styles.completedInnerFill,
                         { backgroundColor: markerColor },
+                        expandColumns && styles.compactCompletedInnerFill,
                       ]}
                     >
-                      <Text style={[styles.dayGregorian, textStyle]}>
+                      <Text
+                        style={[
+                          styles.dayGregorian,
+                          textStyle,
+                          expandColumns && styles.compactDayGregorian,
+                        ]}
+                      >
                         {dayNumber}
                       </Text>
                     </View>
                   </View>
                 ) : (
-                  <View style={[styles.circle, ringStyle, circleStyle]}>
+                  <View
+                    style={[
+                      styles.circle,
+                      ringStyle,
+                      circleStyle,
+                      expandColumns && styles.compactRing,
+                    ]}
+                  >
                     {showCompletedDot && markerColor ? (
                       <View
                         style={[
@@ -1018,6 +1039,7 @@ export const CalendarGrid = ({
                         styles.dayGregorian,
                         textStyle,
                         showCompletedDot && styles.dayGregorianAboveDot,
+                        expandColumns && styles.compactDayGregorian,
                       ]}
                     >
                       {dayNumber}
@@ -1052,6 +1074,7 @@ export const CalendarGrid = ({
                           styles.dayHijri,
                           styles.plannedProgressDayHijri,
                           hijriStyle,
+                          expandColumns && styles.compactDayHijri,
                         ]
                       : [styles.dayHijri, textStyle]
                 }
@@ -1091,6 +1114,7 @@ export const CalendarGrid = ({
           style={[
             isCycleStartMode ? styles.cycleStartGrid : styles.cycleGrid,
             mode === "planned_progress" && styles.plannedProgressGrid,
+            expandColumns && styles.expandedColumnsGrid,
             mode === "cycle_start" &&
               cycleStartTopPadding != null && {
                 paddingTop: cycleStartTopPadding,
@@ -1286,6 +1310,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  compactRing: {
+    width: ms(22),
+    height: ms(22),
+    minWidth: ms(22),
+    minHeight: ms(22),
+    maxWidth: ms(22),
+    maxHeight: ms(22),
+    borderRadius: ms(11),
+  },
+  compactCompletedOuterRing: {
+    width: ms(22),
+    height: ms(22),
+    borderRadius: ms(11),
+  },
+  compactCompletedInnerFill: {
+    width: ms(16),
+    height: ms(16),
+    borderRadius: ms(8),
+  },
   missedWarningIcon: {
     position: "absolute",
     bottom: 0,
@@ -1311,6 +1354,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.medium,
     lineHeight: ms(14),
     textAlign: "center",
+  },
+  compactDayGregorian: {
+    fontSize: ms(11),
+    lineHeight: ms(13),
   },
   dayGregorianAboveDot: {
     zIndex: 2,
@@ -1346,6 +1393,12 @@ const styles = StyleSheet.create({
   plannedProgressTodayMarker: {
     backgroundColor: Colors.light.calendarTodayBg,
   },
+  expandedTodayMarker: {
+    paddingHorizontal: ms(0.9),
+    paddingBottom: ms(8),
+    position: "relative",
+    top: ms(3),
+  },
   plannedProgressTodayGregorian: {
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
@@ -1354,6 +1407,10 @@ const styles = StyleSheet.create({
   plannedProgressDayHijri: {
     marginTop: ms(2),
     lineHeight: ms(12),
+  },
+  compactDayHijri: {
+    fontSize: ms(9),
+    lineHeight: ms(11),
   },
   /**
    * Cell hugs its content (24 ring slot + 2 gap + 12 Hijri line = 38) so the
@@ -1369,6 +1426,9 @@ const styles = StyleSheet.create({
    */
   plannedProgressGrid: {
     paddingTop: 0,
+  },
+  expandedColumnsGrid: {
+    paddingHorizontal: ms(4),
   },
   /** Figma: 16 between the weekday names and the first row of dates. */
   plannedProgressWeekdayLabel: {

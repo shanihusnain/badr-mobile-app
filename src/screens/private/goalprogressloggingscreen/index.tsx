@@ -950,15 +950,15 @@ export const GoalProgressLoggingScreen = ({
     ? [
         {
           value: "quran-memorisationBySurah",
-          label: "QURAN MEMORIZATION BY SURAH",
+          label: "SURAH MEMORIZATION",
         },
         {
           value: "quran-memorisationByHizb",
-          label: "QURAN MEMORIZATION BY HIZB",
+          label: "HIZB MEMORIZATION",
         },
         {
           value: "quran-memorisationByJuz",
-          label: "QURAN MEMORIZATION BY JUZ",
+          label: "JUZ MEMORIZATION",
         },
       ]
     : undefined;
@@ -971,15 +971,15 @@ export const GoalProgressLoggingScreen = ({
     ? [
         {
           value: RECITATION_SURAH_DROPDOWN_VALUE,
-          label: "QURAN RECITATION BY SURAH",
+          label: "QURAN RECITATION (SURAH)",
         },
         {
           value: "quran-recitationByJuz",
-          label: "QURAN RECITATION BY JUZ",
+          label: "QURAN RECITATION (JUZ)",
         },
         {
           value: "quran-recitationByCompletion",
-          label: "QURAN RECITATION BY COMPLETION",
+          label: "QURAN COMPLETION",
         },
       ]
     : undefined;
