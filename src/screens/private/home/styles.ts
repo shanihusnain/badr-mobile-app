@@ -35,6 +35,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: ms(8),
+    transform: [{ translateY: ms(-9) }],
   },
   homeRefreshLoaderInner: {
     flex: 0,
@@ -79,9 +80,9 @@ export const styles = StyleSheet.create({
   },
   // Avatar Container (Circular, No Edit Button)
   avatarContainer: {
-    width: s(40),
-    height: s(40),
-    borderRadius: ms(35),
+    width: s(34),
+    height: s(34),
+    borderRadius: ms(17),
     backgroundColor: Colors.light.calendarBg,
     justifyContent: "center",
     alignItems: "center",
@@ -662,12 +663,15 @@ export const styles = StyleSheet.create({
   journalContainer: {
     width: CARD_WIDTH,
     height: s(150),
-    backgroundColor: Colors.light.greybuttonBackground,
     borderRadius: ms(16),
     padding: ms(16),
     alignSelf: "center",
     marginBottom: HOME_SECTION_GAP,
     gap: ms(10),
+    overflow: "hidden",
+  },
+  journalContainerImage: {
+    borderRadius: ms(16),
   },
   journalTitle: {
     fontFamily: fonts.primary.semiBold || "SF Pro Text",
@@ -781,15 +785,14 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
   },
   customizeText: {
-    fontFamily: fonts.primary.semiBold || "SF Pro Text",
-    fontWeight: "600",
-    fontSize: ms(14),
-    lineHeight: ms(14),
-    letterSpacing: 0,
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(14),
+      lineHeight: ms(14),
+      color: Colors.light.green,
+      textAlign: "right",
+    }),
     color: Colors.light.green,
     textAlign: "right",
-    textTransform: "uppercase",
-    fontVariant: ["small-caps"],
   },
   // Category Filter Section — inter-block gap owned here (HOME_SECTION_GAP only)  /** Tighter gap above Today's Goals Progress (My Day tabs only). */
   /**

@@ -46,6 +46,7 @@ export function GoalTabContent({ studyMaterial }: GoalTabContentProps) {
           text="PLAN NEXT MONTH'S GOALS"
           onPress={() => {}}
           style={styles.goalPlanButton}
+          textStyle={styles.goalPlanButtonText}
           variant="green"
           size="compact"
         />
