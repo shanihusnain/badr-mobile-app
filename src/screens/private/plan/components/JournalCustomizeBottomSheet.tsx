@@ -9,6 +9,7 @@ import {
   toJournalBehaviorCategoryParam,
   useGetJournalBehaviors,
   type JournalBehavior,
+  type JournalBehaviorCategory,
 } from "@/src/api/queries/useGetJournalBehavior";
 import BottomSheet, {
   BottomSheetFlatList,
@@ -28,10 +29,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { planStyles as styles } from "../styles";
 import { PlanTabBar } from "./PlanTabBar";
 import { useToggleTheBehvaior } from "@/src/api/mutations/useToggleTheBehvaior";
+import { useSaveJournalBehaviorSelections } from "@/src/api/mutations/useSaveJournalBehaviorSelections";
+import { getApiErrorMessage } from "@/src/config/toastConfig";
 import { ms } from "@/src/utils/responsive";
 
 const CUSTOMIZE_DESCRIPTION =
   'Inspired by the Hadith of the Prophet (PBUH),"The most beloved of you to Allah are the best of you in character," this feature allows you to select behaviors and practices to track daily, fostering growth in your character.';
+/** Minimum time the "Customizing" ring runs, even if the save returns sooner. */
 const CUSTOMIZE_LOADING_DURATION_MS = 3000;
 
 type PlanTab = {
@@ -42,6 +46,56 @@ type PlanTab = {
 type JournalHabitRow = JournalBehavior & {
   isAdded: boolean;
 };
+
+/**
+ * Categories in the tab being left that would stay with no selection.
+ * - A category tab: warn when none of its behaviors is selected.
+ * - The All tab: warn only when nothing at all is selected (otherwise the user
+ *   could never leave All to fill an empty category on its own tab).
+ * Categories with no behaviors are never flagged (nothing to select).
+ * Labels come from the backend: `categories[].label`, then `categoryLabel`.
+ */
+function getEmptyCategoryLabels(
+  habits: JournalHabitRow[],
+  backendCategories: JournalBehaviorCategory[] | undefined,
+  isAllTab: boolean,
+): string[] {
+  if (isAllTab && habits.some((habit) => habit.isAdded)) return [];
+  return getCategoriesWithNoSelection(habits, backendCategories);
+}
+
+/** Labels of every category (present in `habits`) with zero selected. */
+function getCategoriesWithNoSelection(
+  habits: JournalHabitRow[],
+  backendCategories: JournalBehaviorCategory[] | undefined,
+): string[] {
+  if (habits.length === 0) return [];
+
+  const byCategory = new Map<string, { label: string; selected: number }>();
+  for (const habit of habits) {
+    const key = String(habit.category ?? "").trim().toUpperCase();
+    const entry = byCategory.get(key) ?? {
+      label:
+        backendCategories
+          ?.find((category) => String(category.key).toUpperCase() === key)
+          ?.label?.trim() ||
+        habit.categoryLabel?.trim() ||
+        key,
+      selected: 0,
+    };
+    if (habit.isAdded) entry.selected += 1;
+    byCategory.set(key, entry);
+  }
+
+  return [...byCategory.values()]
+    .filter((entry) => entry.selected === 0)
+    .map((entry) => entry.label);
+}
+
+/** Same wording as the backend's 400 for this rule. */
+function buildEmptyCategoryWarning(labels: string[]): string {
+  return `Choose at least one behavior in each category: ${labels.join(", ")}.`;
+}
 
 type JournalCustomizeBottomSheetProps = {
   journalTabs: PlanTab[];
@@ -67,14 +121,21 @@ export const JournalCustomizeBottomSheet = forwardRef<
   ref,
 ) {
   const safeAreaInsets = useSafeAreaInsets();
+  /**
+   * Taps not yet confirmed by the backend (behaviorId → selected). Kept across
+   * tab switches; each entry is dropped once every loaded backend list agrees,
+   * or when its request fails.
+   */
   const [selectionOverrides, setSelectionOverrides] = useState<
     Record<string, boolean>
   >({});
+  /** Latest tap per behavior, so an older request can't undo a newer tap. */
+  const toggleSeqRef = useRef<Record<string, number>>({});
   const [customizationProgress, setCustomizationProgress] = useState(0);
   const [isCustomizing, setIsCustomizing] = useState(false);
   const [isCustomized, setIsCustomized] = useState(false);
-  const [isSelectionWarningVisible, setIsSelectionWarningVisible] =
-    useState(false);
+  /** Backend error `message` for the warning modal; null when hidden. */
+  const [warningMessage, setWarningMessage] = useState<string | null>(null);
   const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
     null,
   );
@@ -88,10 +149,38 @@ export const JournalCustomizeBottomSheet = forwardRef<
 
   const categoryParam = toJournalBehaviorCategoryParam(selectedJournalTabTitle);
   const { data: journalBehaviors } = useGetJournalBehaviors(categoryParam);
+  // Every category — the Customize PUT replaces the whole selection.
+  const { data: allJournalBehaviors } = useGetJournalBehaviors();
 
+  // Drop overrides the backend now reflects in every loaded list (current tab
+  // and All), so neither the counts nor the Customize payload use stale data.
   useEffect(() => {
-    setSelectionOverrides({});
-  }, [categoryParam]);
+    const sources = [
+      journalBehaviors?.behaviors,
+      allJournalBehaviors?.behaviors,
+    ].filter((list): list is JournalBehavior[] => Array.isArray(list));
+    if (sources.length === 0) return;
+
+    setSelectionOverrides((previous) => {
+      let changed = false;
+      const next: Record<string, boolean> = {};
+      for (const [behaviorId, isSelected] of Object.entries(previous)) {
+        const synced = sources.every((list) => {
+          const match = list.find((b) => b.behaviorId === behaviorId);
+          return match == null || match.isSelected === isSelected;
+        });
+        const seenSomewhere = sources.some((list) =>
+          list.some((b) => b.behaviorId === behaviorId),
+        );
+        if (synced && seenSomewhere) {
+          changed = true;
+        } else {
+          next[behaviorId] = isSelected;
+        }
+      }
+      return changed ? next : previous;
+    });
+  }, [journalBehaviors?.behaviors, allJournalBehaviors?.behaviors]);
 
   useEffect(
     () => () => {
@@ -118,39 +207,101 @@ export const JournalCustomizeBottomSheet = forwardRef<
   }, [journalBehaviors?.behaviors, selectionOverrides]);
 
   const { mutate: toggleJournalingBehavior } = useToggleTheBehvaior();
+  const { mutateAsync: saveSelections } = useSaveJournalBehaviorSelections();
 
-  const handleSelectJournalTab = useCallback(
-    (tabId: number) => {
-      const hasSelectedBehavior = journalHabits.some((habit) => habit.isAdded);
-
-      if (tabId !== selectedJournalTab && !hasSelectedBehavior) {
-        setIsSelectionWarningVisible(true);
-        return;
-      }
-
-      onSelectJournalTab(tabId);
-    },
-    [journalHabits, onSelectJournalTab, selectedJournalTab],
-  );
+  const clearOverride = useCallback((behaviorId: string) => {
+    setSelectionOverrides((previous) => {
+      if (!(behaviorId in previous)) return previous;
+      const { [behaviorId]: _removed, ...rest } = previous;
+      return rest;
+    });
+  }, []);
 
   const handleToggleHabit = useCallback(
     (behaviorId: string, isAdded: boolean) => {
       const isSelected = !isAdded;
+      const seq = (toggleSeqRef.current[behaviorId] ?? 0) + 1;
+      toggleSeqRef.current[behaviorId] = seq;
       setSelectionOverrides((previous) => ({
         ...previous,
         [behaviorId]: isSelected,
       }));
-      toggleJournalingBehavior({ behaviorId, isSelected });
+      toggleJournalingBehavior(
+        { behaviorId, isSelected },
+        {
+          // Backend rejected it (e.g. last behavior in a category): undo the
+          // tick — unless a newer tap superseded it — and show its message.
+          onError: (error) => {
+            if (toggleSeqRef.current[behaviorId] === seq) {
+              clearOverride(behaviorId);
+            }
+            setWarningMessage(getApiErrorMessage(error));
+          },
+        },
+      );
     },
-    [toggleJournalingBehavior],
+    [clearOverride, toggleJournalingBehavior],
   );
 
-  const handleCustomizePress = useCallback(() => {
+  const isAllTab = categoryParam == null;
+
+  // Leaving a tab with an empty category shows the warning (the backend can't
+  // see tab switches). Counts use backend `isSelected` plus pending taps.
+  const handleSelectJournalTab = useCallback(
+    (tabId: number) => {
+      if (tabId === selectedJournalTab) return;
+      // Going to All is always allowed: it lists the empty category's
+      // behaviors too, and the backend still rejects Customize if any
+      // category is left empty.
+      const destinationTab = journalTabs.find((tab) => tab.id === tabId);
+      const isGoingToAllTab =
+        destinationTab != null &&
+        toJournalBehaviorCategoryParam(destinationTab.title) == null;
+      // Current tab not loaded yet (or failed): nothing known to be empty.
+      if (isGoingToAllTab || journalBehaviors?.behaviors == null) {
+        onSelectJournalTab(tabId);
+        return;
+      }
+      const emptyLabels = getEmptyCategoryLabels(
+        journalHabits,
+        journalBehaviors.categories ?? allJournalBehaviors?.categories,
+        isAllTab,
+      );
+      if (emptyLabels.length > 0) {
+        setWarningMessage(buildEmptyCategoryWarning(emptyLabels));
+        return;
+      }
+      onSelectJournalTab(tabId);
+    },
+    [
+      allJournalBehaviors?.categories,
+      isAllTab,
+      journalBehaviors?.behaviors,
+      journalBehaviors?.categories,
+      journalHabits,
+      journalTabs,
+      onSelectJournalTab,
+      selectedJournalTab,
+    ],
+  );
+
+  const stopProgress = useCallback(() => {
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current);
+      progressIntervalRef.current = null;
+    }
+  }, []);
+
+  const handleCustomizePress = useCallback(async () => {
     if (isCustomizing || isCustomized) return;
 
-    const selectedBehaviorIds = journalHabits
-      .filter((habit) => habit.isAdded)
-      .map((habit) => habit.behaviorId);
+    // Full selection across all categories, with this tab's pending taps.
+    const selectedBehaviorIds = (allJournalBehaviors?.behaviors ?? [])
+      .filter(
+        (behavior) =>
+          selectionOverrides[behavior.behaviorId] ?? behavior.isSelected,
+      )
+      .map((behavior) => behavior.behaviorId);
     const startedAt = Date.now();
 
     setCustomizationProgress(0);
@@ -158,27 +309,53 @@ export const JournalCustomizeBottomSheet = forwardRef<
 
     progressIntervalRef.current = setInterval(() => {
       const elapsed = Date.now() - startedAt;
+      // Hold short of 100% until the backend has accepted the selection.
       setCustomizationProgress(
-        Math.min(100, (elapsed / CUSTOMIZE_LOADING_DURATION_MS) * 100),
+        Math.min(95, (elapsed / CUSTOMIZE_LOADING_DURATION_MS) * 100),
       );
     }, 30);
 
-    completionTimeoutRef.current = setTimeout(() => {
-      if (progressIntervalRef.current) {
-        clearInterval(progressIntervalRef.current);
-        progressIntervalRef.current = null;
+    try {
+      await Promise.all([
+        saveSelections({ behaviorIds: selectedBehaviorIds }),
+        new Promise<void>((resolve) => {
+          completionTimeoutRef.current = setTimeout(
+            resolve,
+            CUSTOMIZE_LOADING_DURATION_MS,
+          );
+        }),
+      ]);
+    } catch (error) {
+      if (completionTimeoutRef.current) {
+        clearTimeout(completionTimeoutRef.current);
+        completionTimeoutRef.current = null;
       }
-      setCustomizationProgress(100);
+      stopProgress();
+      setCustomizationProgress(0);
       setIsCustomizing(false);
-      setIsCustomized(true);
+      setWarningMessage(getApiErrorMessage(error));
+      return;
+    }
 
-      closeTimeoutRef.current = setTimeout(() => {
-        onCustomizePress?.(selectedBehaviorIds);
-        setCustomizationProgress(0);
-        setIsCustomized(false);
-      }, 700);
-    }, CUSTOMIZE_LOADING_DURATION_MS);
-  }, [isCustomized, isCustomizing, journalHabits, onCustomizePress]);
+    stopProgress();
+    setCustomizationProgress(100);
+    setIsCustomizing(false);
+    setIsCustomized(true);
+
+    closeTimeoutRef.current = setTimeout(() => {
+      onCustomizePress?.(selectedBehaviorIds);
+      setCustomizationProgress(0);
+      setIsCustomized(false);
+    }, 700);
+  }, [
+    allJournalBehaviors?.behaviors,
+    isCustomized,
+    isCustomizing,
+    onCustomizePress,
+    saveSelections,
+    selectionOverrides,
+    stopProgress,
+  ]);
 
   const renderFooter = useCallback(
     (props: BottomSheetFooterProps) => (
@@ -213,7 +390,8 @@ export const JournalCustomizeBottomSheet = forwardRef<
               <CheckIcon color={Colors.light.white} />
             </View>
           ) : (
-            <PlusAddIcon color={Colors.light.white} />
+            // Same diameter as the green tick circle (journalCustomizeHabitCheckWrap).
+            <PlusAddIcon size={ms(28)} color={Colors.light.white} />
           )}
         </Pressable>
       </View>
@@ -246,11 +424,7 @@ export const JournalCustomizeBottomSheet = forwardRef<
         <TopSpace top={ms(16)} />
       </>
     ),
-    [
-      handleSelectJournalTab,
-      journalTabs,
-      selectedJournalTab,
-    ],
+    [handleSelectJournalTab, journalTabs, selectedJournalTab],
   );
 
   return (
@@ -308,14 +482,15 @@ export const JournalCustomizeBottomSheet = forwardRef<
           </View>
         </>
       ) : null}
+      {/* Backend error text, or the tab-switch warning (backend labels). */}
       <WarningModal
-        visible={isSelectionWarningVisible}
+        visible={warningMessage != null}
         title="ACTION REQUIRED"
-        message="Please select at least one behavior per category to continue."
+        message={warningMessage ?? ""}
         primaryButtonText="OK"
         secondaryButtonText={null}
-        onPrimaryPress={() => setIsSelectionWarningVisible(false)}
-        onBackdropPress={() => setIsSelectionWarningVisible(false)}
+        onPrimaryPress={() => setWarningMessage(null)}
+        onBackdropPress={() => setWarningMessage(null)}
       />
     </BottomSheetWrapper>
   );

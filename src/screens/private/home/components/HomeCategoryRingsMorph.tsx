@@ -2,9 +2,11 @@ import React, { useCallback, useMemo, useState } from "react";
 import {
   Dimensions,
   type LayoutChangeEvent,
+  type NativeSyntheticEvent,
   Pressable,
   StyleSheet,
   Text,
+  type TextLayoutEventData,
   View,
 } from "react-native";
 import Animated, {
@@ -15,7 +17,6 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import Svg, { Path } from "react-native-svg";
 import { TaperedCircleBorder } from "@/components/atoms/TaperedCircleBorder";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
@@ -24,6 +25,7 @@ import {
   prepareFigmaForcedSmallCapsText,
 } from "@/src/utils/figmaTypography";
 import { ms, s } from "@/src/utils/responsive";
+import { CategoryRingChevronIcon } from "@/assets/icons";
 
 /** Figma: visible ring is 76 tall on an 812 tall artboard. */
 const DESIGN_RING_VISIBLE = 76;
@@ -115,6 +117,10 @@ type ItemGeometry = {
   labelHeight: number;
 };
 
+/** Source icon is 6×9; keep its proportions when sizing by height. */
+const CHEVRON_ASPECT = 6 / 9;
+const CHEVRON_FALLBACK_HEIGHT = ms(9);
+
 function collapseProgress(y: number, pin: number) {
   "worklet";
   if (pin <= 0 || y <= pin) return 0;
@@ -155,6 +161,17 @@ function MorphRingItem({
   const compactCx = compactX + HOME_RING_SIZE_SMALL / 2;
   const compactCy = COMPACT_BAR_H / 2;
   const largeCy = HOME_RING_SIZE_LARGE / 2;
+
+  // Chevron height = the label's rendered small-caps letter height (x-height
+  // of the font actually used), measured so it matches on iOS and Android.
+  const [chevronHeight, setChevronHeight] = useState(CHEVRON_FALLBACK_HEIGHT);
+  const handleLabelTextLayout = useCallback(
+    (event: NativeSyntheticEvent<TextLayoutEventData>) => {
+      const xHeight = event.nativeEvent.lines[0]?.xHeight ?? 0;
+      if (xHeight > 0) setChevronHeight(xHeight);
+    },
+    [],
+  );
 
   const percentLabel = useMemo(() => {
     const n = Number.parseFloat(String(category.percentage).replace("%", ""));
@@ -315,7 +332,11 @@ function MorphRingItem({
       >
         {/* Text is centered under the ring; the chevron hangs off its end. */}
         <View>
-          <Text style={styles.underLabel} numberOfLines={1}>
+          <Text
+            style={styles.underLabel}
+            numberOfLines={1}
+            onTextLayout={handleLabelTextLayout}
+          >
             {prepareFigmaForcedSmallCapsText(label)}
           </Text>
           <View
@@ -327,26 +348,9 @@ function MorphRingItem({
                 : { left: "100%", marginLeft: ms(1) },
             ]}
           >
-            <Svg
-              width={ms(16)}
-              height={ms(16)}
-              viewBox="0 0 20 20"
-              fill="none"
-              opacity={0.65}
-              style={
-                language === "ar"
-                  ? styles.chevronIconRtl
-                  : undefined
-              }
-            >
-              <Path
-                d="M7 4.5L12.5 10L7 15.5"
-                stroke={Colors.light.white}
-                strokeWidth={2.4}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
+            <View style={language === "ar" ? styles.chevronIconRtl : undefined}>
+              <CategoryRingChevronIcon height={ms(10)} width={ms(8)} />
+            </View>
           </View>
         </View>
       </Animated.View>

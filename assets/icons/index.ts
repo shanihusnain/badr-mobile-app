@@ -94,6 +94,7 @@ import { ConnectTabIcon } from "./ConnectTabIcon";
 import { CheckIcon } from "./CheckIcon";
 import { CheckCircleOutlineIcon } from "./CheckCircleOutlineIcon";
 import { PlusAddIcon } from "./PlusAddIcon";
+import { CategoryRingChevronIcon } from "./CategoryRingChevronIcon";
 import { CloseMicroIcon } from "./CloseMicroIcon";
 import { CrossIcon } from "./CrossIcon";
 import { CtaChevronRightIcon } from "./CtaChevronRightIcon";
@@ -411,6 +412,7 @@ export {
   CheckIcon,
   CheckCircleOutlineIcon,
   PlusAddIcon,
+  CategoryRingChevronIcon,
   CloseMicroIcon,
   CrossIcon,
   CtaChevronRightIcon,

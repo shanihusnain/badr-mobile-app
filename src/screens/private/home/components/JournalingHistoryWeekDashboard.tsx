@@ -36,11 +36,17 @@ const DAY_TRANSLATION_KEYS: Record<string, string> = {
 
 type JournalingDayRingProps = {
   logged: boolean;
+  /** Day the user can still log (not in the future). */
+  canLog: boolean;
 };
 
-function JournalingDayRing({ logged }: JournalingDayRingProps) {
+/**
+ * Same states as the fill-journal date pill:
+ * logged → green check; loggable but not logged → solid grey;
+ * not loggable (future) → white outline, no fill.
+ */
+function JournalingDayRing({ logged, canLog }: JournalingDayRingProps) {
   if (logged) {
-    console.log("logged", logged);
     return (
       <View style={styles.ringLogged}>
         <AntDesign name="check" size={12} color={Colors.light.white} />
@@ -48,7 +54,7 @@ function JournalingDayRing({ logged }: JournalingDayRingProps) {
     );
   }
 
-  return <View style={styles.ringEmpty} />;
+  return <View style={canLog ? styles.ringMissed : styles.ringLocked} />;
 }
 
 export function JournalingHistoryWeekDashboard({
@@ -90,7 +96,10 @@ export function JournalingHistoryWeekDashboard({
               disabled={!canPress}
             >
               <View style={styles.dayItem}>
-                <JournalingDayRing logged={day.loggedJournal} />
+                <JournalingDayRing
+                  logged={day.loggedJournal}
+                  canLog={!day.isFuture}
+                />
                 <Text
                   style={[styles.dayLabel, day.isToday && styles.dayLabelToday]}
                   numberOfLines={1}
@@ -169,13 +178,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  ringEmpty: {
+  ringMissed: {
+    width: RING_SIZE,
+    height: RING_SIZE,
+    borderRadius: RING_SIZE / 2,
+    backgroundColor: Colors.light.journalMissedDay,
+  },
+  ringLocked: {
     width: RING_SIZE,
     height: RING_SIZE,
     borderRadius: RING_SIZE / 2,
     borderWidth: 1,
-    borderColor: Colors.light.grey,
-    backgroundColor: Colors.light.greybuttonBackground,
+    borderColor: Colors.light.white,
   },
   dayLabel: {
     color: Colors.light.grey,

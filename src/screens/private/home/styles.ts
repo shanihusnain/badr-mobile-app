@@ -546,11 +546,15 @@ export const styles = StyleSheet.create({
 
   inspirationScrollContainer: {
     gap: ms(16),
+    // Every card stretches to the tallest one, so all cards share one height.
+    alignItems: "stretch",
   },
 
   inspirationCard: {
     width: CARD_WIDTH,
-    height: s(130),
+    // Design height for short content; grows (all cards together) so long
+    // backend text is never clipped.
+    minHeight: s(130),
     borderRadius: ms(16),
     padding: ms(16),
     justifyContent: "flex-start",

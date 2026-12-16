@@ -6,7 +6,12 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, type ViewProps } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+} from "react-native-reanimated";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import BottomSheet, {
   BottomSheetFlatList,
@@ -223,7 +228,6 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
       DashboardCategoryType.ALL,
     );
     const [openRowId, setOpenRowId] = useState<string | null>(null);
-    const [pendingKeys, setPendingKeys] = useState<Set<string>>(new Set());
     const listRef = useRef<BottomSheetFlatListMethods>(null);
 
     const { data: customizeData, isFetching } =
@@ -233,10 +237,9 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
       DashboardCategoryType.ALL,
     );
 
-    const { mutate: addWidget, isPending: isAdding } =
-      useAddHomeDashboardWidget();
-    const { mutate: removeWidget, isPending: isRemoving } =
-      useRemoveHomeDashboardWidget();
+    // Both mutations update the cached lists optimistically (instant UI).
+    const { mutate: addWidget } = useAddHomeDashboardWidget();
+    const { mutate: removeWidget } = useRemoveHomeDashboardWidget();
 
     const tabs = useMemo(() => {
       const sourceTabs =
@@ -344,59 +347,28 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
       }
     }, [addTabs, selectedAddTab]);
 
+    // Scroll to the add pool when its filter changes — not on every add/remove,
+    // which now update the lists instantly.
     useEffect(() => {
       const frame = requestAnimationFrame(() => {
         listRef.current?.scrollToEnd({ animated: true });
       });
       return () => cancelAnimationFrame(frame);
-    }, [selectedAddTab, addPoolItems.length]);
-
-    const markPending = useCallback((key: string, pending: boolean) => {
-      setPendingKeys((prev) => {
-        const next = new Set(prev);
-        if (pending) next.add(key);
-        else next.delete(key);
-        return next;
-      });
-    }, []);
+    }, [selectedAddTab]);
 
     const handleDelete = useCallback(
       (rowId: string) => {
-        if (pendingKeys.has(rowId) || isRemoving) return;
-        markPending(rowId, true);
-        removeWidget(
-          { key: rowId, tab: selectedDashboardTab },
-          {
-            onSettled: () => {
-              markPending(rowId, false);
-              setOpenRowId(null);
-            },
-          },
-        );
+        setOpenRowId(null);
+        removeWidget({ key: rowId, tab: selectedDashboardTab });
       },
-      [
-        isRemoving,
-        markPending,
-        pendingKeys,
-        removeWidget,
-        selectedDashboardTab,
-      ],
+      [removeWidget, selectedDashboardTab],
     );
 
     const handleAddItem = useCallback(
       (entry: ActiveDashboardItem) => {
-        if (pendingKeys.has(entry.key) || isAdding) return;
-        markPending(entry.key, true);
-        addWidget(
-          { key: entry.key, tab: selectedAddTab },
-          {
-            onSettled: () => {
-              markPending(entry.key, false);
-            },
-          },
-        );
+        addWidget({ key: entry.key, tab: selectedAddTab });
       },
-      [addWidget, isAdding, markPending, pendingKeys, selectedAddTab],
+      [addWidget, selectedAddTab],
     );
 
     const sheetTitle =
@@ -459,20 +431,19 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
         const titleKey = `homeScreen.dashboardItem_${keyBase}_title` as any;
         const translatedTitle =
           t(titleKey) === titleKey ? item.name : t(titleKey);
-        const isPending = pendingKeys.has(item.key);
 
         return (
-          <View style={styles.rowWrapper}>
+          <Animated.View
+            style={styles.rowWrapper}
+            entering={FadeIn.duration(180)}
+            exiting={FadeOut.duration(150)}
+          >
             <SwipeToDeleteRow
               rowId={item.key}
               onDelete={handleDelete}
               onSwipeOpen={handleSwipeOpen}
               openRowId={openRowId}
-              contentStyle={[
-                styles.listItem,
-                styles.addListItem,
-                isPending && styles.rowPending,
-              ]}
+              contentStyle={[styles.listItem, styles.addListItem]}
             >
               <View style={styles.addListItemLeading}>
                 <View style={styles.listItemIconCircle}>
@@ -486,10 +457,10 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
                 <EqualSign />
               </View>
             </SwipeToDeleteRow>
-          </View>
+          </Animated.View>
         );
       },
-      [handleDelete, handleSwipeOpen, openRowId, pendingKeys, t],
+      [handleDelete, handleSwipeOpen, openRowId, t],
     );
 
     const ListHeaderComponent = useCallback(
@@ -567,7 +538,6 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
             </Text>
           ) : (
             addPoolItems.map((item) => {
-              const isPending = pendingKeys.has(item.key);
               const keyBase = item.name
                 .toLowerCase()
                 .replace(/[^a-z0-9]+/g, "-")
@@ -579,14 +549,15 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
                 t(titleKey) === titleKey ? item.name : t(titleKey);
 
               return (
-                <View key={item.key} style={styles.rowWrapper}>
+                <Animated.View
+                  key={item.key}
+                  style={styles.rowWrapper}
+                  entering={FadeIn.duration(180)}
+                  exiting={FadeOut.duration(150)}
+                  layout={ROW_LAYOUT_TRANSITION}
+                >
                   <Pressable
-                    style={[
-                      styles.listItem,
-                      styles.addListItem,
-                      isPending && styles.rowPending,
-                    ]}
-                    disabled={isPending}
+                    style={[styles.listItem, styles.addListItem]}
                     onPress={() => handleAddItem(item)}
                   >
                     <View style={styles.addListItemLeading}>
@@ -599,7 +570,7 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
                     </View>
                     <AddGoalIcon />
                   </Pressable>
-                </View>
+                </Animated.View>
               );
             })
           )}
@@ -610,7 +581,6 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
         addSectionTitle,
         addTabs,
         handleAddItem,
-        pendingKeys,
         selectedAddTab,
         t,
       ],
@@ -635,6 +605,7 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
           }
           keyExtractor={(item) => item.key}
           renderItem={renderDashboardItem}
+          CellRendererComponent={AnimatedListCell}
           ListHeaderComponent={ListHeaderComponent}
           ListFooterComponent={
             selectedDashboardTab === DashboardCategoryType.TIME_SPENT
@@ -649,6 +620,21 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
     );
   },
 );
+
+const ROW_LAYOUT_TRANSITION = LinearTransition.duration(220);
+
+/** FlatList cell that slides into place when a row above it is added/removed. */
+function AnimatedListCell({ style, onLayout, children }: ViewProps) {
+  return (
+    <Animated.View
+      style={style}
+      onLayout={onLayout}
+      layout={ROW_LAYOUT_TRANSITION}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 const styles = StyleSheet.create({
   header: {
@@ -716,9 +702,6 @@ const styles = StyleSheet.create({
   rowWrapper: {
     marginBottom: 12,
     paddingHorizontal: 20,
-  },
-  rowPending: {
-    opacity: 0.55,
   },
   listItem: {
     backgroundColor: Colors.light.greybuttonBackground,
