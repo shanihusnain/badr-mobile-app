@@ -1465,7 +1465,7 @@ export const styles = StyleSheet.create({
   },
   /** Speed dial option the backend says isn't available right now. */
   fabOptionRowDisabled: {
-    opacity: 0.4,
+    opacity: 0.7,
   },
   fabOptionLabel: {
     flex: 1,
