@@ -1029,8 +1029,19 @@ export const styles = StyleSheet.create({
     // or content is locked to the viewport and cannot scroll horizontally.
     paddingHorizontal: ms(12),
   },
+  fastingViewTabsRow: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ms(6),
+  },
   fastingViewTab: {
-    paddingHorizontal: ms(16),
+    // Size each tab to its label first, then share leftover row width —
+    // long labels (e.g. "Planned fasts") get room, short ones give it up.
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
+    paddingHorizontal: ms(8),
   },
   fastingGoalTotalCard: {
     flexDirection: "row",

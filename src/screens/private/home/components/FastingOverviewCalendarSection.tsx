@@ -101,8 +101,7 @@ export function FastingOverviewCalendarSection({
     [fastingCalendar?.days],
   );
   const markers = useMemo(
-    () =>
-      mapHomeFastingDaysToMarkers(fastingCalendar?.days, selectedTabKey),
+    () => mapHomeFastingDaysToMarkers(fastingCalendar?.days, selectedTabKey),
     [fastingCalendar?.days, selectedTabKey],
   );
   const legendEntries = useMemo(
@@ -188,14 +187,8 @@ export function FastingOverviewCalendarSection({
         count={labels.goalValue}
         unit={labels.goalUnit}
       />
-      <ScrollView
-        horizontal
-        style={styles.fastingCalendarTabsScroll}
-        contentContainerStyle={styles.fastingCalendarTabsContent}
-        showsHorizontalScrollIndicator={false}
-        nestedScrollEnabled
-        scrollEventThrottle={16}
-      >
+      {/* Full-width row: tabs split the same width as the Completed card. */}
+      <View style={styles.fastingViewTabsRow}>
         {views.map((view) => (
           <Tabs
             key={view.key}
@@ -204,10 +197,11 @@ export function FastingOverviewCalendarSection({
             selectedTab={selectedViewLabel}
             bgColor={Colors.light.blackBackground}
             tabStyle={styles.fastingViewTab}
+            singleLine
             inactiveTextColor="#D7D7D7"
           />
         ))}
-      </ScrollView>
+      </View>
       <FastingCalendarTrack
         variant={trackVariant}
         showLegendCard={showLegendCard}
