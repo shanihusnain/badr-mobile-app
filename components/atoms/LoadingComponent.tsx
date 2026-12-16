@@ -8,9 +8,11 @@ import { s } from "@/src/utils/responsive";
 export const LoadingComponent = ({
   size,
   style,
+  ringSize: ringSizeOverride,
 }: {
   size: "small" | "medium" | "large";
   style?: StyleProp<ViewStyle>;
+  ringSize?: number;
 }) => {
   const [dummyPercentage, setDummyPercentage] = useState(0);
   useEffect(() => {
@@ -21,7 +23,8 @@ export const LoadingComponent = ({
   }, []);
 
   const ringSize =
-    size === "small" ? s(20) : size === "medium" ? s(60) : s(100);
+    ringSizeOverride ??
+    (size === "small" ? s(20) : size === "medium" ? s(60) : s(100));
   const fontSize =
     size === "small" ? s(10) : size === "medium" ? s(14) : s(28);
 

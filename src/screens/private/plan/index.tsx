@@ -23,8 +23,9 @@ function todayDateKey() {
 }
 
 export default function PlanScreen() {
-  const { customizeJournal } = useLocalSearchParams<{
+  const { customizeJournal, journal } = useLocalSearchParams<{
     customizeJournal?: string | string[];
+    journal?: string | string[];
   }>();
   const {
     tabs,
@@ -46,6 +47,15 @@ export default function PlanScreen() {
   const shouldOpenJournalCustomizer = Array.isArray(customizeJournal)
     ? customizeJournal[0] === "true"
     : customizeJournal === "true";
+  const shouldOpenJournalTab = Array.isArray(journal)
+    ? journal[0] === "true"
+    : journal === "true";
+
+  useEffect(() => {
+    if (shouldOpenJournalTab) {
+      setSelectedTab(2);
+    }
+  }, [setSelectedTab, shouldOpenJournalTab]);
 
   useFocusEffect(
     useCallback(() => {

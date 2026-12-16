@@ -57,7 +57,8 @@ export const planStyles = StyleSheet.create({
   goalsHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(20),
+    justifyContent: "space-between",
+    width: "100%",
   },
   goalsTitle: {
     fontWeight: "500",
@@ -65,18 +66,24 @@ export const planStyles = StyleSheet.create({
     lineHeight: ms(20),
     fontFamily: fonts.primary.medium,
     color: Colors.light.white,
+    flexShrink: 0,
   },
   goalPlanButton: {
-    width: "66%",
+    width: "62%",
+    flexShrink: 1,
     borderWidth: 1,
     borderColor: Colors.light.green,
     alignItems: "center",
     justifyContent: "center",
     paddingTop: ms(4),
     paddingBottom: ms(4),
+    paddingHorizontal: ms(6),
     minHeight: ms(28),
-    borderRadius: ms(6),
-    marginLeft: ms(35),
+    borderRadius: ms(4),
+  },
+  goalPlanButtonText: {
+    fontSize: ms(12),
+    lineHeight: ms(16),
   },
   goalProgressCard: {
     paddingVertical: ms(10),

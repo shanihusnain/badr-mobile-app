@@ -79,7 +79,10 @@ import {
   resolveMyDayFilters,
 } from "./mapMyDayDetails";
 import { fonts } from "@/assets/fonts";
-import { hometabcard } from "@/assets/images";
+import {
+  hometabcard,
+  JournalCustomizeCardImage,
+} from "@/assets/images";
 import { FastingOverviewCalendarSection } from "./components/FastingOverviewCalendarSection";
 import { TimeSpentOverview } from "./components/TimeSpentOverview";
 import { TimeSpentBottomSheet } from "./components/TimeSpentBottomSheet";
@@ -679,6 +682,13 @@ export default function HomeScreen() {
     });
   }, [journalCard?.journalDate, router]);
 
+  const handleBehaviorInsightsPress = useCallback(() => {
+    router.push({
+      pathname: "/(tabs)/(plan)",
+      params: { journal: "true" },
+    });
+  }, [router]);
+
   const handleCustomizeJournalPress = useCallback(() => {
     router.push("/(private)/journalappsetting");
   }, [router]);
@@ -981,7 +991,7 @@ export default function HomeScreen() {
                 {user?.avatarUrl ? (
                   <Image
                     source={{ uri: user.avatarUrl }}
-                    style={{ width: 40, height: 40, borderRadius: 20 }}
+                    style={{ width: 36, height: 36, borderRadius: 18 }}
                     contentFit="cover"
                   />
                 ) : (
@@ -1081,6 +1091,7 @@ export default function HomeScreen() {
               <View style={styles.homeRefreshLoader}>
                 <LoadingComponent
                   size="medium"
+                  ringSize={ms(36)}
                   style={styles.homeRefreshLoaderInner}
                 />
               </View>
@@ -1270,7 +1281,12 @@ export default function HomeScreen() {
 
           {/* Customize journal — only when home API sends customizeJournalCard */}
           {customizeJournalCard != null ? (
-            <View style={styles.journalContainer}>
+            <ImageBackground
+              source={JournalCustomizeCardImage}
+              style={styles.journalContainer}
+              imageStyle={styles.journalContainerImage}
+              resizeMode="cover"
+            >
               <Text style={styles.journalTitle}>
                 {customizeJournalCard.title?.trim() ||
                   t("homeScreen.customizeJournalTitle")}
@@ -1297,7 +1313,7 @@ export default function HomeScreen() {
                   color={Colors.light.green}
                 />
               </TouchableOpacity>
-            </View>
+            </ImageBackground>
           ) : null}
           {/* My Day */}
 
@@ -1470,7 +1486,7 @@ export default function HomeScreen() {
                 buttonLabel={journalCardButton}
                 onDayPress={handleJournalDayPress}
                 onPressHeader={handleJournalCardButtonPress}
-                onBehaviorInsightsPress={handleJournalCardButtonPress}
+                onBehaviorInsightsPress={handleBehaviorInsightsPress}
               />
             </View>
           ) : null}
@@ -1485,8 +1501,10 @@ export default function HomeScreen() {
               onPress={() => dashboardSheetRef.current?.expand()}
             >
               <Text style={styles.customizeText}>
-                {homeDashboard?.customizeLabel?.trim() ||
-                  t("homeScreen.customize")}
+                {prepareFigmaForcedSmallCapsText(
+                  homeDashboard?.customizeLabel?.trim() ||
+                    t("homeScreen.customize"),
+                )}
               </Text>
               <CustomizeBadgeSettingIcon size={16} color={Colors.light.green} />
             </TouchableOpacity>
