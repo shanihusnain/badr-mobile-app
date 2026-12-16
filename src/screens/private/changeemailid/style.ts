@@ -12,6 +12,7 @@ export const changeEmailStyles = StyleSheet.create({
     container: {
         flex: 1,
         //paddingHorizontal: 24,
+        marginTop: ms(-14),
     },
     header: {
         flexDirection: "row",
@@ -72,5 +73,9 @@ export const changeEmailStyles = StyleSheet.create({
     bottomSection: {
         marginTop: "auto",
         paddingBottom: 32,
+    },
+    saveButton: {
+        width: "95%",
+        alignSelf: "center",
     },
 });

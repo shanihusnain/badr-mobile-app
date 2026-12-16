@@ -40,7 +40,7 @@ export const calendarSettingStyles = StyleSheet.create({
     content: {
         flex: 1,
         //paddingHorizontal: 24,
-        paddingTop: -10,
+        marginTop: -14,
     },
     optionRow: {
         flexDirection: "row",
@@ -49,10 +49,10 @@ export const calendarSettingStyles = StyleSheet.create({
         marginLeft: 13,
     },
     radioOuter: {
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        borderWidth: 2,
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        borderWidth: 1.5,
         borderColor: Colors.light.subtext,
         justifyContent: "center",
         alignItems: "center",
@@ -74,6 +74,9 @@ export const calendarSettingStyles = StyleSheet.create({
         //paddingHorizontal: 24,
         paddingBottom: 40,
         paddingTop: 16,
+    },
+    saveButton: {
+        width: "95%",
     },
     infoContainer: {
         flexDirection: "row",

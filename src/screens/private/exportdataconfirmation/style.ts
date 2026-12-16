@@ -1,6 +1,8 @@
 import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
+import { getFigmaForcedSmallCapsTextStyle } from "@/src/utils/figmaTypography";
 
 export const exportDataConfirmationStyles = StyleSheet.create({
     safeArea: {
@@ -41,7 +43,7 @@ export const exportDataConfirmationStyles = StyleSheet.create({
     },
     content: {
         flex: 1,
-        paddingHorizontal: 24,
+        paddingHorizontal: ms(8),
     },
     card: {
         backgroundColor: Colors.light.greybuttonBackground,
@@ -49,17 +51,18 @@ export const exportDataConfirmationStyles = StyleSheet.create({
         padding: 20,
     },
     cardTitle: {
+        ...getFigmaForcedSmallCapsTextStyle({
+            fontSize: ms(16),
+        }),
         color: Colors.light.white,
-        fontFamily: fonts.primary.semiBold,
-        fontSize: 13,
-        letterSpacing: 0.5,
-        marginBottom: 12,
-        textTransform: "uppercase",
+        marginBottom: ms(12),
     },
     cardText: {
-        color: Colors.light.dullWhite,
+        color: Colors.light.white,
+        opacity: 0.8,
         fontFamily: fonts.primary.regular,
         fontSize: 14,
+        letterSpacing: 0.1,
         lineHeight: 20,
         marginBottom: 20,
     },
@@ -68,11 +71,10 @@ export const exportDataConfirmationStyles = StyleSheet.create({
         alignItems: "center",
     },
     linkText: {
+        ...getFigmaForcedSmallCapsTextStyle({
+            fontSize: ms(14),
+        }),
         color: Colors.light.white,
-        fontFamily: fonts.primary.bold,
-        fontSize: 12,
-        letterSpacing: 0.5,
-        marginRight: 4,
-        textTransform: "uppercase",
+        marginRight: ms(4),
     },
 });

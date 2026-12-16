@@ -86,6 +86,7 @@ export default function CalendarSettingsScreen() {
               onPress={handleSave}
               variant="green"
               disabled={updateSettings.isPending}
+              style={styles.saveButton}
             />
             <View style={styles.infoContainer}>
               <Feather name="info" size={14} color={Colors.light.subtext} />

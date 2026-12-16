@@ -93,11 +93,12 @@ export default function ChangeEmailIdScreen() {
             onPress={handleSubmit(onSave)}
             disabled={!isValid || isPending}
             isLoading={isPending}
-            style={
+            style={[
+              styles.saveButton,
               isValid && !isPending
-                ? undefined
-                : { backgroundColor: Colors.light.inactivegreen }
-            }
+                ? null
+                : { backgroundColor: Colors.light.inactivegreen },
+            ]}
           />
         </View>
       </KeyboardAvoidingView>
