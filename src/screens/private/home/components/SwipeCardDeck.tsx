@@ -32,33 +32,49 @@ const SCREEN_H_PADDING = 16;
 /** Initial guess until the real card height is measured. */
 const CARD_HEIGHT = 160;
 const SWIPE_THRESHOLD = 100;
-const STACK_OFFSET_Y = 8;
-const STACK_SCALE = 0.04;
+/** How far each under-card's bottom edge peeks below the card above it. */
+const STACK_PEEK_Y = 14;
+/** Horizontal inset (per side) of each under-card relative to the one above. */
+const STACK_INSET_X = 12;
 const MAX_ROTATION = 5;
 const EMPTY_AUTO_COLLAPSE_MS = 1500;
 const COLLAPSE_DURATION_MS = 320;
-/** Cards deeper than this sit exactly behind the last visible layer. */
-const MAX_STACK_LEVEL = 2;
 /**
- * Overlay opacity per stack level (tinted with the screen background) — the
- * strip peeking below the top card reads darker but stays visible against
- * the page instead of blending into it.
+ * Only one under-card is visible (matches design); deeper cards sit exactly
+ * behind it until they move up.
  */
-const STACK_DIM = [0, 0.4, 0.6];
+const MAX_STACK_LEVEL = 1;
+/**
+ * Black overlay opacity per stack level — the strip peeking below the top
+ * card reads slightly darker but stays clearly visible against the page.
+ */
+const STACK_DIM = [0, 0.25];
+
+/** Scale for a stack level so each side is inset by STACK_INSET_X per level. */
+const getStackScale = (level: number, cardWidth: number) => {
+  "worklet";
+  return 1 - (2 * STACK_INSET_X * level) / cardWidth;
+};
 
 /**
- * Height the deck actually paints: under-cards are shifted down by
- * STACK_OFFSET_Y and scaled around their center, so each layer's bottom edge
- * peeks out by (offset - height * scale / 2). Sizing the deck to this keeps
- * the gap below it identical for one card or many.
+ * translateY for a stack level: the card is scaled around its center, so
+ * shift it down by the shrink amount plus the peek so its bottom edge shows
+ * exactly STACK_PEEK_Y * level below the top card.
  */
+const getStackOffset = (
+  level: number,
+  cardWidth: number,
+  cardHeight: number,
+) => {
+  "worklet";
+  const scale = getStackScale(level, cardWidth);
+  return (cardHeight * (1 - scale)) / 2 + STACK_PEEK_Y * level;
+};
+
+/** Height the deck paints, so the gap below it is identical for any count. */
 const getStackHeight = (cardHeight: number, cardCount: number) => {
   const levels = Math.min(Math.max(cardCount - 1, 0), MAX_STACK_LEVEL);
-  const peekPerLevel = Math.max(
-    STACK_OFFSET_Y - (cardHeight * STACK_SCALE) / 2,
-    0,
-  );
-  return cardHeight + peekPerLevel * levels;
+  return cardHeight + STACK_PEEK_Y * levels;
 };
 
 type SwipeCardDeckProps = {
@@ -173,10 +189,10 @@ const DeckSwipeCard = ({
       Extrapolation.CLAMP,
     );
     const nextLevel = Math.min(stackIndex - 1, MAX_STACK_LEVEL);
-    const baseOffset = STACK_OFFSET_Y * level;
-    const baseScale = 1 - STACK_SCALE * level;
-    const nextOffset = STACK_OFFSET_Y * nextLevel;
-    const nextScale = 1 - STACK_SCALE * nextLevel;
+    const baseOffset = getStackOffset(level, cardWidth, cardHeight);
+    const baseScale = getStackScale(level, cardWidth);
+    const nextOffset = getStackOffset(nextLevel, cardWidth, cardHeight);
+    const nextScale = getStackScale(nextLevel, cardWidth);
 
     return {
       transform: [
@@ -417,7 +433,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: Colors.light.blackBackground,
+    backgroundColor: "#000",
     borderRadius: CONTAINER_CARD_RADIUS,
   },
   remainingBadge: {
