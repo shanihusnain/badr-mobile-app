@@ -689,6 +689,13 @@ export default function HomeScreen() {
     });
   }, [router]);
 
+  const handleSetNextMonthsGoals = useCallback(() => {
+    router.push({
+      pathname: "/(private)/goalplanner",
+      params: { tab: "cycle" },
+    });
+  }, [router]);
+
   const handleCustomizeJournalPress = useCallback(() => {
     router.push("/(private)/journalappsetting");
   }, [router]);
@@ -1608,6 +1615,7 @@ export default function HomeScreen() {
           <HomeFabSpeedDial
             bottomInset={0}
             onAddDailyProgress={handleAddDailyProgress}
+            onSetNextMonthsGoals={handleSetNextMonthsGoals}
             onCompleteJournal={handleCompleteJournal}
             completeJournalEnabled={completeJournalEnabled}
           />
