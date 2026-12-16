@@ -6,6 +6,7 @@ import { Colors } from "@/constants/theme";
 import { exportDataStyles as styles } from "./style";
 import { useRouter } from "expo-router";
 import SecondaryButton from "@/components/atoms/Secondary-button";
+import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 
 export default function ExportDataScreen() {
     const router = useRouter();
@@ -40,11 +41,13 @@ export default function ExportDataScreen() {
                 </Text>
 
                 <Pressable style={styles.linkRow} onPress={handleLearnMore}>
-                    <Text style={styles.linkText}>LEARN MORE</Text>
+                    <Text style={styles.linkText}>
+                        {prepareFigmaForcedSmallCapsText("LEARN MORE")}
+                    </Text>
                     <Feather name="chevron-right" size={16} color={Colors.light.white} />
                 </Pressable>
 
-                <Text style={styles.descriptionText}>
+                <Text style={[styles.descriptionText, styles.exportInfoText]}>
                     Your export will be sent to your account email
                     address once ready. You can update your account
                     if this email is incorrect:{" "}
@@ -52,7 +55,9 @@ export default function ExportDataScreen() {
                 </Text>
 
                 <Pressable style={styles.linkRow} onPress={handleUpdateAccount}>
-                    <Text style={styles.linkText}>UPDATE YOUR ACCOUNT</Text>
+                    <Text style={styles.linkText}>
+                        {prepareFigmaForcedSmallCapsText("UPDATE YOUR ACCOUNT")}
+                    </Text>
                     <Feather name="chevron-right" size={16} color={Colors.light.white} />
                 </Pressable>
             </ScrollView>
@@ -62,6 +67,7 @@ export default function ExportDataScreen() {
                     text="CREATE EXPORT"
                     onPress={handleCreateExport}
                     variant="green"
+                    style={styles.createExportButton}
                 />
             </View>
         </BlackScreenWrapper>

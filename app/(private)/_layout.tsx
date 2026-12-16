@@ -433,7 +433,7 @@ export default function PrivateLayout() {
               <HeaderWithCrossTitleDynamicIcon
                 title="CALENDAR SETTINGS"
                 navigation={navigation}
-                iconName="chevron-left"
+                iconName="x"
               />
             ),
           }}
@@ -498,7 +498,7 @@ export default function PrivateLayout() {
               <HeaderWithCrossTitleDynamicIcon
                 title="HIDE METRICS"
                 navigation={navigation}
-                iconName="chevron-left"
+                iconName="x"
               />
             ),
           }}
@@ -537,7 +537,20 @@ export default function PrivateLayout() {
               <HeaderWithCrossTitleDynamicIcon
                 title="EXPORT BADR DATA"
                 navigation={navigation}
-                iconName="chevron-left"
+                iconName="x"
+              />
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="exportdataconfirmation"
+          options={{
+            headerShown: true,
+            header: ({ navigation }) => (
+              <HeaderWithCrossTitleDynamicIcon
+                title="EXPORT BADR DATA"
+                navigation={navigation}
+                iconName="x"
               />
             ),
           }}

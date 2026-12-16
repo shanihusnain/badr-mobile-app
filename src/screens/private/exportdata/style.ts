@@ -1,6 +1,8 @@
 import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
+import { getFigmaForcedSmallCapsTextStyle } from "@/src/utils/figmaTypography";
 
 export const exportDataStyles = StyleSheet.create({
     safeArea: {
@@ -42,13 +44,18 @@ export const exportDataStyles = StyleSheet.create({
     content: {
         flex: 1,
        // paddingHorizontal: 24,
+       marginTop: -14,
     },
     descriptionText: {
-        color: Colors.light.dullWhite,
+        color: Colors.light.white,
+        opacity: 0.8,
         fontFamily: fonts.primary.regular,
         fontSize: 14,
-        lineHeight: 22,
+        lineHeight: 19,
         marginBottom: 16,
+    },
+    exportInfoText: {
+        marginTop: -10,
     },
     emailText: {
         color: Colors.light.green,
@@ -59,16 +66,19 @@ export const exportDataStyles = StyleSheet.create({
         marginBottom: 40,
     },
     linkText: {
+        ...getFigmaForcedSmallCapsTextStyle({
+            fontSize: ms(14),
+            lineHeight: ms(18),
+        }),
         color: Colors.light.white,
-        fontFamily: fonts.primary.bold,
-        fontSize: 12,
-        letterSpacing: 0.5,
-        marginRight: 4,
-        textTransform: "uppercase",
+        marginRight: ms(4),
     },
     bottomContainer: {
        // paddingHorizontal: 24,
         paddingBottom: 40,
         paddingTop: 16,
+    },
+    createExportButton: {
+        width: "95%",
     },
 });

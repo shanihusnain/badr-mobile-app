@@ -4,6 +4,7 @@ import { Colors } from "@/constants/theme";
 import { hideMetricsStyles as styles } from "../style";
 import { SwitchButton } from "@/components/atoms/SwitchButton";
 import { SharedValue } from "react-native-reanimated";
+import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 
 type Props = {
   title: string;
@@ -16,7 +17,9 @@ export default function SettingCard({ title, description, value, onToggle }: Pro
   return (
     <View style={styles.settingBlock}>
       <View style={styles.settingRow}>
-        <Text style={styles.settingTitle}>{title}</Text>
+        <Text style={styles.settingTitle}>
+          {prepareFigmaForcedSmallCapsText(title)}
+        </Text>
         <SwitchButton
           value={value}
           onPress={onToggle}
