@@ -54,6 +54,7 @@ import {
 } from "./components/DetailedIbadahsProgressCards";
 import {
   HOME_DASHBOARD_CATEGORY_COLOR,
+  countTimeSpentWidgets,
   mapHomeDashboardGoalRows,
   resolveGoalVisibleCount,
   resolveHomeDashboardTabs,
@@ -818,6 +819,10 @@ export default function HomeScreen() {
   }, []);
 
   const { data: homeDashboard } = useGetHomeDashboard(selectedDashboardTab);
+  // Time Spent card shows only while it is on My Dashboard (backend ALL list).
+  const { data: allHomeDashboard } = useGetHomeDashboard("ALL");
+  const isTimeSpentOnDashboard =
+    countTimeSpentWidgets(allHomeDashboard?.widgets) > 0;
   const dashboardTabs = useMemo(
     () => resolveHomeDashboardTabs(homeDashboard?.tabs),
     [homeDashboard?.tabs],
@@ -1599,16 +1604,18 @@ export default function HomeScreen() {
           <View style={{ marginTop: -8 }}>
             <FastingOverviewCalendarSection date={todayDateKey} />
           </View>
-          <View style={{ marginTop: 4 }}>
-            <TimeSpentOverview
-              onExpandPress={() => {
-                setIsTimeSpentOpen(true);
-                handleBottomSheetChange("timeSpent", 0);
-              }}
-              selectedDate={todayDateKey}
-              showChartHint={false}
-            />
-          </View>
+          {isTimeSpentOnDashboard ? (
+            <View style={{ marginTop: 4 }}>
+              <TimeSpentOverview
+                onExpandPress={() => {
+                  setIsTimeSpentOpen(true);
+                  handleBottomSheetChange("timeSpent", 0);
+                }}
+                selectedDate={todayDateKey}
+                showChartHint={false}
+              />
+            </View>
+          ) : null}
         </Animated.ScrollView>
 
         {!isAnyBottomSheetOpen ? (
@@ -1709,12 +1716,10 @@ export default function HomeScreen() {
           myDayDetails?.hidePopup?.title?.trim() ||
           "HIDE YOUR DAILY GOAL ENTRIES?"
         }
-        message={
-          (
-            myDayDetails?.hidePopup?.description?.trim() ||
-            "Your data stays saved, but you won't see the daily breakdown."
-          ).replace(/\beach day\b/gi, "daily")
-        }
+        message={(
+          myDayDetails?.hidePopup?.description?.trim() ||
+          "Your data stays saved, but you won't see the daily breakdown."
+        ).replace(/\beach day\b/gi, "daily")}
         primaryButtonText={
           myDayDetails?.hidePopup?.confirm?.trim() || "YES, HIDE"
         }

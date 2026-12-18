@@ -25,12 +25,20 @@ function tabOfQueryKey(queryKey: QueryKey): string {
 }
 
 function tabShowsWidget(tab: string, widget: DashboardCustomizeWidget) {
+  if (tab === "ALL") return true;
+  // The Time Spent card may come without a category; it lives in its own tab.
+  if (
+    String(widget.kind ?? "")
+      .trim()
+      .toUpperCase() === "TIME_SPENT"
+  ) {
+    return tab === "TIME_SPENT";
+  }
   return (
-    tab === "ALL" ||
     tab ===
-      String(widget.category ?? "")
-        .trim()
-        .toUpperCase()
+    String(widget.category ?? "")
+      .trim()
+      .toUpperCase()
   );
 }
 

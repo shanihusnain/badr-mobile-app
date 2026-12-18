@@ -7,7 +7,11 @@ export type DashboardWidgetCategory =
   | typeof DashboardCategoryType.PRAYER
   | typeof DashboardCategoryType.QURAN
   | typeof DashboardCategoryType.FASTING
-  | typeof DashboardCategoryType.SADAQAH;
+  | typeof DashboardCategoryType.SADAQAH
+  | typeof DashboardCategoryType.TIME_SPENT;
+
+/** Widget key of the Time Spent card (POST/DELETE /home/dashboard/widgets/TIME_SPENT). */
+export const TIME_SPENT_WIDGET_KEY = "TIME_SPENT";
 
 export type DashboardWidgetCatalogEntry = {
   key: string;
@@ -15,7 +19,7 @@ export type DashboardWidgetCatalogEntry = {
   name: string;
 };
 
-/** Goal widgets that can be POST/DELETE'd. Excludes FASTING_CALENDAR and TIME_SPENT. */
+/** Widgets that can be POST/DELETE'd from Customize. Excludes FASTING_CALENDAR. */
 export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetCatalogEntry[] = [
   // Prayer
   {
@@ -160,6 +164,13 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetCatalogEntry[] = [
     key: "SADAQAH_PARENTS",
     category: DashboardCategoryType.SADAQAH,
     name: "Sadaqah for Parents",
+  },
+
+  // Time Spent card
+  {
+    key: TIME_SPENT_WIDGET_KEY,
+    category: DashboardCategoryType.TIME_SPENT,
+    name: "Time Spent",
   },
 ];
 
