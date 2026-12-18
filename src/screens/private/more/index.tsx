@@ -14,12 +14,12 @@ import {
   ProfileInformationIcon,
   FilterIcon,
   HelpingIcon,
-  MoreTabIcon,
   GiftIcon,
   SettingIcon,
   PrivacyIcon,
   ServiceIcon,
-  TutorialIcon,
+  GettingStarted,
+  AboutIcon,
 } from "@/assets/icons";
 import MoreActionButton from "@/components/atoms/MoreActionButton";
 import { useLogout } from "@/src/api/mutations/useLogout";
@@ -142,15 +142,15 @@ export default function MoreScreen() {
     {
       type: "item",
       key: "tutorial",
-      title: "TUTORIAL",
-      icon: <TutorialIcon size={24} color={Colors.light.subtext} />,
+      title: "GETTING STARTED",
+      icon: <GettingStarted width={22} height={22} />,
       onPress: handleTutorial,
     },
     {
       type: "item",
       key: "about",
       title: "ABOUT",
-      icon: <MoreTabIcon size={20} color={Colors.light.subtext} />,
+      icon: <AboutIcon size={24} />,
       onPress: handleAbout,
     },
   ];

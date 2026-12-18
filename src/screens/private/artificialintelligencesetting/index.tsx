@@ -6,10 +6,13 @@ import { Colors } from "@/constants/theme";
 import { aiSettingStyles as styles } from "./style";
 import { SwitchButton } from "@/components/atoms/SwitchButton";
 import { useSettingsBoolean } from "@/src/hooks/useSettingsBoolean";
+import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 
 export default function ArtificialIntelligenceSettingScreen() {
   const { value: memoryEnabled, toggle: handleToggleMemory } =
     useSettingsBoolean("aiMemoryEnabled", true);
+  const { value: modeInsightsEnabled, toggle: handleToggleModeInsights } =
+    useSettingsBoolean("statusInsightsEnabled", true);
 
   const handleLearnMore = () => {
     // Handle learn more action, e.g. open webview or privacy policy screen
@@ -19,7 +22,9 @@ export default function ArtificialIntelligenceSettingScreen() {
     <BlackScreenWrapper>
       <ScrollView style={styles.content}>
         <View style={styles.memoryRow}>
-          <Text style={styles.sectionTitle}>MEMORY</Text>
+          <Text style={styles.sectionTitle}>
+            {prepareFigmaForcedSmallCapsText("MEMORY")}
+          </Text>
           <SwitchButton
             value={memoryEnabled}
             onPress={handleToggleMemory}
@@ -43,6 +48,31 @@ export default function ArtificialIntelligenceSettingScreen() {
           and never shared{"\n"}
           with a third party.
         </Text>
+
+        <View style={styles.modeInsightsDivider} />
+        <View style={styles.modeInsightsSection}>
+          <View style={styles.modeInsightsRow}>
+            <Text style={styles.sectionTitle}>
+              {prepareFigmaForcedSmallCapsText("MODE INSIGHTS")}
+            </Text>
+            <SwitchButton
+              value={modeInsightsEnabled}
+              onPress={handleToggleModeInsights}
+              trackColors={{
+                off: Colors.light.subtext,
+                on: Colors.light.dullWhiteOpacity,
+              }}
+              thumbColors={{ off: Colors.light.white, on: Colors.light.green }}
+              size="small"
+            />
+          </View>
+
+          <Text style={[styles.descriptionText, styles.modeInsightsDescription]}>
+            Receive AI-powered insights on your goals and{"\n"}
+            journal activity, tailored to the modes you select in{"\n"}
+            your journal.
+          </Text>
+        </View>
 
         <View style={styles.separator} />
 

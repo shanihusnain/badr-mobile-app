@@ -16,8 +16,7 @@ export const MoonIcon = ({
   color?: string;
   size?: number;
 }) => {
-  return
-  (
+  return (
     <Svg
 
       width={size}

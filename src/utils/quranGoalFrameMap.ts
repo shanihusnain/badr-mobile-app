@@ -159,7 +159,7 @@ export function mapQuranMemorisationFrameWeekDays(
       date: normalizeFrameDate(day.date) ?? day.date,
       ayahsLogged: isLogged ? ayahsLogged : 0,
       isLogged,
-      isBestDay: false,
+      isBestDay: isLogged && (Boolean(day.isBestDay) || state === "BEST_DAY"),
       isToday,
       isFuture,
       countLabel,

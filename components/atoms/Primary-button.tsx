@@ -8,6 +8,7 @@ import {
   Text,
   StyleProp,
   TextStyle,
+  ViewStyle,
   ActivityIndicator,
 } from "react-native";
 import { ms } from "@/src/utils/responsive";
@@ -20,6 +21,7 @@ interface PrimaryButtonProps extends PressableProps {
   text: string;
   onPress: () => void;
   textStyle?: StyleProp<TextStyle>;
+  disabledStyle?: StyleProp<ViewStyle>;
   isLoading?: boolean;
   forceSmallCaps?: boolean;
   /** Compact height for in-sheet goal Save actions (smaller than sheet NEXT). */
@@ -32,6 +34,7 @@ export default function PrimaryButton({
   onPress,
   style,
   textStyle,
+  disabledStyle,
   disabled,
   isLoading,
   forceSmallCaps = false,
@@ -51,6 +54,7 @@ export default function PrimaryButton({
         typeof style === "function" ? style(state) : style,
         showLoading && styles.buttonLoading,
         showDisabled && styles.buttonDisabled,
+        showDisabled && disabledStyle,
         variant === "outlined" && styles.buttonOutlined,
         state.pressed && !showDisabled && !showLoading && styles.buttonPressed,
       ]}

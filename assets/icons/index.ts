@@ -236,6 +236,8 @@ import { ServiceIcon } from "./ServiceIcon";
 
 //T
 import { TutorialIcon } from "./TutorialIcon";
+import { GettingStarted } from "./GettingStarted";
+import { AboutIcon } from "./AboutIcon";
 import { ThreeDotsIcon } from "./ThreeDotsIcon";
 import { TimeSpentIcon } from "./TimeSpentIcon";
 import { TimePieceIcon } from "./TimePieceIcon";
@@ -425,6 +427,8 @@ export {
   ProfileInformationIcon,
   EmailIcon,
   TutorialIcon,
+  GettingStarted,
+  AboutIcon,
   BulbIcon,
   ReferUserIcon,
   EnterInviteCode,

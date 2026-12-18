@@ -79,8 +79,7 @@ function mapMemorisationDayToSinglePrayerDay(
     date: dateKey ?? day.date,
     prayersLogged: hasProgress ? day.ayahsLogged : 0,
     isLogged: hasProgress,
-    // Memorisation never surfaces BEST DAY — ignore backend flag.
-    isBestDay: false,
+    isBestDay: Boolean(day.isBestDay),
     isToday,
     isFuture: isToday ? false : !!day.isFuture,
     canDelete: day.canDelete,
