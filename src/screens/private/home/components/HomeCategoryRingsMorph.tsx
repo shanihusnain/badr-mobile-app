@@ -622,8 +622,8 @@ const styles = StyleSheet.create({
     }),
   },
   chevronSlot: {
-    width: ms(18),
-    height: ms(18),
+    width: ms(17.2),
+    height: ms(17.2),
     alignItems: "center",
     justifyContent: "center",
   },
