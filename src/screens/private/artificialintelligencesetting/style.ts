@@ -40,7 +40,7 @@ export const aiSettingStyles = StyleSheet.create({
     content: {
         flex: 1,
         //paddingHorizontal: 24,
-        paddingTop: 20,
+        paddingTop: 0,
     },
     memoryRow: {
         flexDirection: "row",
@@ -48,11 +48,28 @@ export const aiSettingStyles = StyleSheet.create({
         alignItems: "center",
         marginBottom: 16,
     },
+    modeInsightsRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 16,
+    },
+    modeInsightsDivider: {
+        height: 1,
+        backgroundColor: Colors.light.greybuttonBackground,
+        marginTop: 4,
+        marginBottom: 12,
+    },
+    modeInsightsSection: {
+        marginTop: 8,
+    },
+    modeInsightsDescription: {
+        marginTop: 4,
+    },
     sectionTitle: {
         color: Colors.light.white,
-        fontFamily: fonts.primary.semiBold,
-        fontSize: 13,
-        letterSpacing: 0.5,
+        fontFamily: fonts.primary.medium,
+        fontSize: 16,
     },
     descriptionText: {
         color: Colors.light.dullWhite,
@@ -68,7 +85,8 @@ export const aiSettingStyles = StyleSheet.create({
     separator: {
         height: 1,
         backgroundColor: Colors.light.greybuttonBackground,
-        marginVertical: 20,
+        marginTop: 12,
+        marginBottom: 20,
     },
     privacyCard: {
         backgroundColor: Colors.light.greybuttonBackground,

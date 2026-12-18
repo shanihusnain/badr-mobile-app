@@ -34,6 +34,7 @@ export function useCreateTeamSwipeSelect(
   initialItems: SwipeSelectItem[],
   uploadAspect: [number, number],
   initialSelected?: SwipeSelectItem | null,
+  onPermissionDenied?: () => void,
 ) {
   const withSelected = (list: SwipeSelectItem[]) =>
     initialSelected && !list.some((item) => item.id === initialSelected.id)
@@ -64,7 +65,10 @@ export function useCreateTeamSwipeSelect(
   const [aspectX, aspectY] = uploadAspect;
   const handleUpload = useCallback(async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!permission.granted) {
+      onPermissionDenied?.();
+      return;
+    }
 
     const result = await ImagePicker.launchImageLibraryAsync({
       allowsEditing: true,
@@ -82,7 +86,7 @@ export function useCreateTeamSwipeSelect(
 
     setItems((current) => [uploaded, ...current]);
     setActiveIndex(0);
-  }, [aspectX, aspectY]);
+  }, [aspectX, aspectY, onPermissionDenied]);
 
   return {
     items,
@@ -94,7 +98,7 @@ export function useCreateTeamSwipeSelect(
 }
 
 /** Figma swipe hint: fading chevrons either side of the hand + arrows. */
-export function CreateTeamSwipeHint() {
+export function CreateTeamSwipeHint({ handOffset = 0 }: { handOffset?: number }) {
   return (
     // Often sits over a swipeable carousel: let gestures pass through.
     <View style={styles.swipeHintRow} pointerEvents="none">
@@ -106,7 +110,7 @@ export function CreateTeamSwipeHint() {
         ))}
       </View>
 
-      <View style={styles.handGroup}>
+      <View style={[styles.handGroup, { transform: [{ translateY: handOffset }] }]}>
         <View style={styles.handArrows}>
           <SwipeArrowLeftIcon size={ms(16)} />
           <View style={styles.flipped}>
@@ -137,16 +141,18 @@ type CreateTeamSwipeControlsProps = {
   /** e.g. "Swipe to select a banner" (rendered in forced small caps). */
   hintLabel: string;
   onUpload: () => void;
+  handOffset?: number;
 };
 
 /** Swipe hint, label, OR divider and "Upload your own" (Figma steps 02/03). */
 export function CreateTeamSwipeControls({
   hintLabel,
   onUpload,
+  handOffset = 0,
 }: CreateTeamSwipeControlsProps) {
   return (
     <View pointerEvents="box-none">
-      <CreateTeamSwipeHint />
+      <CreateTeamSwipeHint handOffset={handOffset} />
 
       <Text style={styles.swipeHintText}>
         {prepareFigmaForcedSmallCapsText(hintLabel)}

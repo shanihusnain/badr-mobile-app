@@ -1,6 +1,10 @@
 import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { fs } from "@/src/utils/responsive";
+import {
+    getFigmaForcedSmallCapsTextStyle,
+} from "@/src/utils/figmaTypography";
 
 export const privacySettingStyles = StyleSheet.create({
     safeArea: {
@@ -40,7 +44,7 @@ export const privacySettingStyles = StyleSheet.create({
     content: {
         flex: 1,
         //paddingHorizontal: 24,
-        paddingTop: 20,
+        paddingTop: 0,
     },
     sectionHeaderRow: {
         flexDirection: "row",
@@ -48,11 +52,10 @@ export const privacySettingStyles = StyleSheet.create({
         marginBottom: 20,
     },
     sectionLabel: {
-        color: Colors.light.subtext,
-        fontFamily: fonts.primary.semiBold,
-        fontSize: 12,
-        letterSpacing: 0.5,
-        textTransform: "uppercase",
+        color: Colors.light.grey,
+        ...getFigmaForcedSmallCapsTextStyle({
+            fontSize: fs(14),
+        }),
         marginRight: 16,
     },
     sectionLine: {
@@ -71,9 +74,9 @@ export const privacySettingStyles = StyleSheet.create({
     },
     settingTitle: {
         color: Colors.light.white,
-        fontFamily: fonts.primary.semiBold,
-        fontSize: 13,
-        textTransform: "uppercase",
+        ...getFigmaForcedSmallCapsTextStyle({
+            fontSize: fs(16),
+        }),
         flex: 1,
         marginRight: 16,
     },
@@ -81,9 +84,18 @@ export const privacySettingStyles = StyleSheet.create({
         color: Colors.light.dullWhite,
         fontFamily: fonts.primary.regular,
         fontSize: 14,
-        lineHeight: 20,
     },
     deleteButtonContainer: {
         marginTop: 8,
-    }
+        width: "92%",
+        alignSelf: "center",
+    },
+    deactivateModal: {
+        paddingHorizontal: 24,
+        paddingVertical: 46,
+        width: "100%",
+    },
+    deactivateModalButtons: {
+        width: "94%",
+    },
 });

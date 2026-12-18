@@ -110,6 +110,9 @@ export const EditDisplayRankSheet = forwardRef<
 
   const canApply =
     !isApplying && !isLoadingMetrics && metricOptions.length > 0 && !!selectedMetricId;
+  const selectedMetricLabel =
+    metricOptions.find((metric) => metric.id === selectedMetricId)?.label ??
+    "DISPLAY RANK AS ...";
 
   const renderFooter = useCallback(
     (props: BottomSheetFooterProps) => (
@@ -164,7 +167,9 @@ export const EditDisplayRankSheet = forwardRef<
           }}
         >
           <Text style={styles.dropdownText} numberOfLines={1}>
-            {isMetricPickerOpen ? "DISPLAY RANK FOR..." : "DISPLAY RANK AS ..."}
+            {isMetricPickerOpen
+              ? "DISPLAY RANK FOR..."
+              : selectedMetricLabel.toUpperCase()}
           </Text>
           {isLoadingMetrics ? (
             <ActivityIndicator size="small" color={Colors.light.white} />

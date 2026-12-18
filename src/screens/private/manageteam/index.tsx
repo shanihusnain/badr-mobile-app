@@ -7,11 +7,13 @@ import { useAddTeamDescription } from "@/src/api/mutations/useAddTeamDescription
 import { useLeaveConnectTeam } from "@/src/api/mutations/useLeaveConnectTeam";
 import { useRemoveConnectTeamMember } from "@/src/api/mutations/useRemoveConnectTeamMember";
 import { useTransferConnectTeamOwnership } from "@/src/api/mutations/useTransferConnectTeamOwnership";
+import { useUpdateConnectTeamBanner } from "@/src/api/mutations/useUpdateConnectTeamBanner";
+import { useUpdateConnectTeamLogo } from "@/src/api/mutations/useUpdateConnectTeamLogo";
+import { isLocalImageUri, useUploadImage } from "@/src/api/mutations/useUploadImage";
 import { useGetConnectTeam } from "@/src/api/queries/useGetConnectTeam";
-import { showToast } from "@/src/config/toastConfig";
-import BottomSheet from "@gorhom/bottom-sheet";
+import { getApiErrorMessage, showToast } from "@/src/config/toastConfig";
+import BottomSheet, { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { Image } from "expo-image";
-import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   router,
@@ -31,7 +33,9 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LeaderboardToggleRow } from "../createteam/components/LeaderboardToggleRow";
 import { CreateTeamProgressModal } from "../createteam/components/CreateTeamProgressModal";
+import type { TeamBanner } from "../createteam/teamBannerMockData";
 import type { TeamMember } from "../teamprofile/mockData";
+import { EditBannerSheet } from "./components/EditBannerSheet";
 import { MemberPickerSheet } from "./components/MemberPickerSheet";
 import { manageTeamStyles as styles } from "./styles";
 
@@ -78,7 +82,30 @@ export const ManageTeam = () => {
   const { mutateAsync: leaveTeam, isPending: isLeavingTeam } =
     useLeaveConnectTeam();
   const { mutateAsync: transferOwnership } = useTransferConnectTeamOwnership();
+  const { mutateAsync: updateBanner } = useUpdateConnectTeamBanner();
+  const { mutateAsync: updateLogo } = useUpdateConnectTeamLogo();
+  const { mutateAsync: uploadImage } = useUploadImage();
   const [members, setMembers] = useState<TeamMember[]>([]);
+  const [isSavingBanner, setIsSavingBanner] = useState(false);
+  const [isSavingLogo, setIsSavingLogo] = useState(false);
+  const bannerSaveInProgress = useRef(false);
+  const logoSaveInProgress = useRef(false);
+  const bannerSheetRef = useRef<BottomSheetModal>(null);
+  const logoSheetRef = useRef<BottomSheetModal>(null);
+  const currentBanner = useMemo<TeamBanner>(
+    () => ({
+      id: teamDetail?.banner?.url === bannerUri ? teamDetail.banner.key : bannerUri,
+      uri: bannerUri,
+    }),
+    [bannerUri, teamDetail?.banner?.key, teamDetail?.banner?.url],
+  );
+  const currentLogo = useMemo<TeamBanner>(
+    () => ({
+      id: teamDetail?.logo?.url === logoUri ? teamDetail.logo.key : logoUri,
+      uri: logoUri,
+    }),
+    [logoUri, teamDetail?.logo?.key, teamDetail?.logo?.url],
+  );
 
   // Backend member list is the source of truth; refetches after a removal.
   useEffect(() => {
@@ -213,15 +240,59 @@ export const ManageTeam = () => {
     },
   );
 
-  const pickImage = useCallback(async (target: "banner" | "logo") => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      quality: 0.85,
-    });
-    if (result.canceled || !result.assets[0]?.uri) return;
-    if (target === "banner") setBannerUri(result.assets[0].uri);
-    else setLogoUri(result.assets[0].uri);
-  }, []);
+  const handleSaveBanner = useCallback(
+    async (banner: TeamBanner) => {
+      if (bannerSaveInProgress.current) return;
+      if (!teamId) {
+        showToast("error", "Missing team id");
+        return;
+      }
+
+      bannerSaveInProgress.current = true;
+      setIsSavingBanner(true);
+      try {
+        const bannerKey = isLocalImageUri(banner.uri)
+          ? (await uploadImage(banner.uri)).key
+          : banner.id;
+        const savedBanner = await updateBanner({ teamId, bannerKey });
+        setBannerUri(savedBanner.url);
+        bannerSheetRef.current?.dismiss();
+      } catch (error: unknown) {
+        showToast("error", getApiErrorMessage(error, "Failed to update team banner"));
+      } finally {
+        bannerSaveInProgress.current = false;
+        setIsSavingBanner(false);
+      }
+    },
+    [teamId, updateBanner, uploadImage],
+  );
+
+  const handleSaveLogo = useCallback(
+    async (logo: TeamBanner) => {
+      if (logoSaveInProgress.current) return;
+      if (!teamId) {
+        showToast("error", "Missing team id");
+        return;
+      }
+
+      logoSaveInProgress.current = true;
+      setIsSavingLogo(true);
+      try {
+        const logoKey = isLocalImageUri(logo.uri)
+          ? (await uploadImage(logo.uri)).key
+          : logo.id;
+        const savedLogo = await updateLogo({ teamId, logoKey });
+        setLogoUri(savedLogo.url);
+        logoSheetRef.current?.dismiss();
+      } catch (error: unknown) {
+        showToast("error", getApiErrorMessage(error, "Failed to update team logo"));
+      } finally {
+        logoSaveInProgress.current = false;
+        setIsSavingLogo(false);
+      }
+    },
+    [teamId, updateLogo, uploadImage],
+  );
 
   const openMemberSheet = useCallback((mode: "transfer" | "remove") => {
     setPickerMode(mode);
@@ -318,7 +389,7 @@ export const ManageTeam = () => {
 
           <Pressable
             style={styles.editBannerRow}
-            onPress={() => pickImage("banner")}
+            onPress={() => bannerSheetRef.current?.present()}
           >
             <View style={styles.editIconCircle}>
               <PencilIcon size={18} color={Colors.light.white} />
@@ -328,7 +399,7 @@ export const ManageTeam = () => {
         </View>
 
         <View style={styles.identityRow}>
-          <Pressable style={styles.logoWrap} onPress={() => pickImage("logo")}>
+          <Pressable style={styles.logoWrap} onPress={() => logoSheetRef.current?.present()}>
             <Image
               source={{ uri: logoUri }}
               style={styles.logo}
@@ -417,6 +488,23 @@ export const ManageTeam = () => {
         pendingTransferMember={pendingTransferMember}
         onConfirmTransfer={handleConfirmTransfer}
         onCancelTransfer={() => setPendingTransferMember(null)}
+      />
+
+      <EditBannerSheet
+        ref={bannerSheetRef}
+        currentBanner={currentBanner}
+        isSaving={isSavingBanner}
+        onClose={() => bannerSheetRef.current?.dismiss()}
+        onSave={handleSaveBanner}
+      />
+
+      <EditBannerSheet
+        ref={logoSheetRef}
+        variant="logo"
+        currentBanner={currentLogo}
+        isSaving={isSavingLogo}
+        onClose={() => logoSheetRef.current?.dismiss()}
+        onSave={handleSaveLogo}
       />
 
       <WarningModal
