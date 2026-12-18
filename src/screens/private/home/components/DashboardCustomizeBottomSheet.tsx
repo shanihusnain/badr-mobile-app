@@ -319,7 +319,10 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
 
     const renderFooter = useCallback(
       (props: BottomSheetFooterProps) => (
-        <BottomSheetFooter {...props}>
+        <BottomSheetFooter
+          {...props}
+          bottomInset={Math.max(0, safeAreaInsets.bottom - 8)}
+        >
           <View style={styles.saveFooter}>
             <PrimaryButton
               text={saveLabel}
