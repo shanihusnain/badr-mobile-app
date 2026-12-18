@@ -82,11 +82,12 @@ import {
 import { fonts } from "@/assets/fonts";
 import {
   hometabcard,
-  JournalCustomizeCardImage,
+  JournalCustomizeCardBackground,
 } from "@/assets/images";
 import { FastingOverviewCalendarSection } from "./components/FastingOverviewCalendarSection";
 import { TimeSpentOverview } from "./components/TimeSpentOverview";
 import { TimeSpentBottomSheet } from "./components/TimeSpentBottomSheet";
+import { FilterIcon } from "@/assets/icons";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import { HomeFabSpeedDial } from "./components/HomeFabSpeedDial";
 import { HomeGoalCycleCalendar } from "./components/HomeGoalCycleCalendar";
@@ -1294,37 +1295,46 @@ export default function HomeScreen() {
           {/* Customize journal — only when home API sends customizeJournalCard */}
           {customizeJournalCard != null ? (
             <ImageBackground
-              source={JournalCustomizeCardImage}
+              source={JournalCustomizeCardBackground}
               style={styles.journalContainer}
               imageStyle={styles.journalContainerImage}
               resizeMode="cover"
             >
-              <Text style={styles.journalTitle}>
-                {customizeJournalCard.title?.trim() ||
-                  t("homeScreen.customizeJournalTitle")}
-              </Text>
-              <Text style={styles.journalDescription}>
-                {customizeJournalCard.description?.trim() ||
-                  customizeJournalCard.subtitle?.trim() ||
-                  t("homeScreen.customizeJournalDesc")}
-              </Text>
-              <TouchableOpacity
-                style={styles.getStartedButton}
-                onPress={handleCustomizeJournalPress}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.getStartedText}>
-                  {customizeJournalCard.button?.trim() ||
-                    t("homeScreen.getStarted")}
-                </Text>
-                <Entypo
-                  name={
-                    i18n.language === "ar" ? "chevron-left" : "chevron-right"
-                  }
-                  size={24}
-                  color={Colors.light.green}
-                />
-              </TouchableOpacity>
+              <View style={styles.journalContentRow}>
+                <View style={styles.journalIconWrap}>
+                  <FilterIcon size={ms(35)} color={Colors.light.white} />
+                </View>
+                <View style={styles.journalTextBlock}>
+                  <Text style={styles.journalTitle}>
+                    {customizeJournalCard.title?.trim() ||
+                      t("homeScreen.customizeJournalTitle")}
+                  </Text>
+                  <Text style={styles.journalDescription}>
+                    {customizeJournalCard.description?.trim() ||
+                      customizeJournalCard.subtitle?.trim() ||
+                      t("homeScreen.customizeJournalDesc")}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.getStartedButton}
+                    onPress={handleCustomizeJournalPress}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.getStartedText}>
+                      {customizeJournalCard.button?.trim() ||
+                        t("homeScreen.getStarted")}
+                    </Text>
+                    <Entypo
+                      name={
+                        i18n.language === "ar"
+                          ? "chevron-left"
+                          : "chevron-right"
+                      }
+                      size={24}
+                      color={Colors.light.green}
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
             </ImageBackground>
           ) : null}
           {/* My Day */}
