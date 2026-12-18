@@ -1,3 +1,4 @@
+import type { ConnectRankPeriod } from "@/src/api/queries/useGetConnectTeam";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "..";
 
@@ -26,7 +27,7 @@ export type ConnectHomeTeamRank = {
   ordinal: string;
   of: number;
   metric: ConnectHomeTeamMetric;
-  period: "DAILY" | "WEEKLY" | "MONTHLY" | string;
+  period: ConnectRankPeriod;
   chipLabel: string;
 };
 

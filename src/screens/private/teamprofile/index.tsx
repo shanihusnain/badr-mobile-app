@@ -33,7 +33,7 @@ import {
   DEFAULT_TEAM_LOGO,
   type TeamMember,
 } from "./mockData";
-import { formatRankScore, type RankPeriod } from "./rankMockData";
+import type { ConnectRankPeriod } from "@/src/api/queries/useGetConnectTeam";
 import { teamProfileStyles as styles } from "./styles";
 
 type TeamTab = "info" | "rank" | "chat";
@@ -49,20 +49,6 @@ const FALLBACK_AVATAR =
 function asParamString(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0]?.trim() ?? "";
   return typeof value === "string" ? value.trim() : "";
-}
-
-function mapApiPeriodToRankPeriod(period: string | undefined): RankPeriod {
-  if (period === "WEEKLY" || period === "week") return "week";
-  if (period === "MONTHLY" || period === "monthly") return "monthly";
-  return "daily";
-}
-
-function mapRankPeriodToApi(
-  period: RankPeriod,
-): "DAILY" | "WEEKLY" | "MONTHLY" {
-  if (period === "week") return "WEEKLY";
-  if (period === "monthly") return "MONTHLY";
-  return "DAILY";
 }
 
 export const TeamProfile = () => {
@@ -92,7 +78,9 @@ export const TeamProfile = () => {
   /** Info/Rank scroll offset — the tabs scroll with the banner. */
   const scrollYRef = useRef(0);
   const [rankMetricId, setRankMetricId] = useState<string>("");
-  const [rankPeriod, setRankPeriod] = useState<RankPeriod>("daily");
+  const [rankPeriod, setRankPeriod] = useState<ConnectRankPeriod | null>(
+    null,
+  );
   const hasInitializedRankPrefs = useRef(false);
 
   const optionsSheetRef = useRef<BottomSheet>(null);
@@ -101,7 +89,7 @@ export const TeamProfile = () => {
   useEffect(() => {
     if (!teamDetail?.me || hasInitializedRankPrefs.current) return;
     setRankMetricId(teamDetail.me.displayMetric ?? "");
-    setRankPeriod(mapApiPeriodToRankPeriod(teamDetail.me.displayPeriod));
+    setRankPeriod(teamDetail.me.displayPeriod ?? null);
     hasInitializedRankPrefs.current = true;
   }, [teamDetail?.me]);
 
@@ -110,7 +98,7 @@ export const TeamProfile = () => {
     return {
       teamId,
       metric: rankMetricId || null,
-      period: mapRankPeriodToApi(rankPeriod),
+      period: rankPeriod,
     };
   }, [rankMetricId, rankPeriod, teamId]);
 
@@ -162,7 +150,6 @@ export const TeamProfile = () => {
       isAdmin: member.isAdmin,
     }));
   }, [teamDetail?.members]);
-  console.log("Members:", members);
 
   const meMember = useMemo(
     () => teamDetail?.members?.find((member) => member.isMe) ?? null,
@@ -179,6 +166,10 @@ export const TeamProfile = () => {
     return source.map((metric) => ({
       id: metric.metric,
       label: metric.label.toUpperCase(),
+      periods: (metric.periods ?? []).map((option) => ({
+        id: option.period,
+        label: option.tab,
+      })),
     }));
   }, [leaderboard?.metrics, teamDetail?.metrics]);
 
@@ -195,25 +186,21 @@ export const TeamProfile = () => {
       handle: member.username ? `@${member.username}` : "",
       avatarUri: member.avatarUrl?.trim() || FALLBACK_AVATAR,
       isAdmin: Boolean(member.isAdmin),
-      score: member.score,
+      scoreLabel: member.scoreLabel,
     }));
   }, [leaderboard?.members]);
 
-  const totalLabel =
-    leaderboard?.totalLabel ??
-    (typeof leaderboard?.total === "number"
-      ? `${formatRankScore(leaderboard.total)} total`
-      : "");
-  const periodLabel =
-    leaderboard?.periodLabel?.toUpperCase() ||
-    (rankPeriod === "daily"
-      ? "TODAY"
-      : rankPeriod === "week"
-        ? "MON - SUN"
-        : "MONTHLY");
-  const lastUpdated = leaderboard?.lastUpdated
-    ? `Last Updated: ${leaderboard.lastUpdated}`
-    : "";
+  const totalLabel = leaderboard?.totalLabel ?? "";
+  const periodLabel = leaderboard?.periodLabel?.toUpperCase() ?? "";
+  const lastUpdated = leaderboard?.lastUpdatedText ?? "";
+
+  // Each leaderboard has its own tabs; when the chosen period isn't one of
+  // them, its first is shown (same rule as the backend's resolvePeriod).
+  const rankPeriodTabs =
+    rankMetrics.find((metric) => metric.id === rankMetricId)?.periods ?? [];
+  const selectedRankPeriod = rankPeriodTabs.some((tab) => tab.id === rankPeriod)
+    ? (rankPeriod ?? undefined)
+    : rankPeriodTabs[0]?.id;
 
   const openOptionsSheet = useCallback(() => {
     setRankDropdownOpen(false);
@@ -510,7 +497,8 @@ export const TeamProfile = () => {
               <View style={styles.rankContentOffset}>
                 <ViewRankTab
                   metricLabel={selectedMetricLabel}
-                  period={rankPeriod}
+                  periods={rankPeriodTabs}
+                  period={selectedRankPeriod}
                   onPeriodChange={setRankPeriod}
                   totalLabel={totalLabel}
                   periodLabel={periodLabel}

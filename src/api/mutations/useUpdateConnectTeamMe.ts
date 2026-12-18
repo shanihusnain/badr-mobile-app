@@ -1,12 +1,15 @@
 import { getApiErrorMessage, showToast } from "@/src/config/toastConfig";
 import { CONNECT_HOME_QUERY_KEY } from "@/src/api/queries/useConnectHomeData";
-import { connectTeamQueryKey } from "@/src/api/queries/useGetConnectTeam";
+import {
+  connectTeamQueryKey,
+  type ConnectRankPeriod,
+} from "@/src/api/queries/useGetConnectTeam";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "..";
 
 export type UpdateConnectTeamMeBody = {
   displayMetric: string;
-  displayPeriod: "DAILY" | "WEEKLY" | "MONTHLY" | string;
+  displayPeriod: ConnectRankPeriod;
 };
 
 export type UpdateConnectTeamMePayload = {

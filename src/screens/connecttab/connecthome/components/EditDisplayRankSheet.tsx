@@ -17,8 +17,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  buildDisplayRankLabel,
-  DISPLAY_RANK_PERIODS,
   type DisplayRankMetric,
   type DisplayRankPeriod,
   type MyTeam,
@@ -34,7 +32,6 @@ type EditDisplayRankSheetProps = {
     teamId: string;
     metricId: string;
     period: DisplayRankPeriod;
-    displayRankLabel: string;
   }) => void;
   onChange?: (index: number) => void;
 };
@@ -61,7 +58,7 @@ export const EditDisplayRankSheet = forwardRef<
     team?.selectedMetricId ?? metricOptions[0]?.id ?? "",
   );
   const [selectedPeriod, setSelectedPeriod] = useState<DisplayRankPeriod>(
-    team?.selectedPeriod ?? "today",
+    team?.selectedPeriod ?? "DAILY",
   );
 
   useEffect(() => {
@@ -81,38 +78,34 @@ export const EditDisplayRankSheet = forwardRef<
     }
   }, [metricOptions, selectedMetricId]);
 
+  const selectedMetric = metricOptions.find(
+    (metric) => metric.id === selectedMetricId,
+  );
+  const periodOptions = selectedMetric?.periods ?? [];
+  // Each leaderboard offers its own periods; when the chosen one isn't among
+  // them, its first is used (same rule as the backend's resolvePeriod).
+  const effectivePeriod = periodOptions.some(
+    (period) => period.id === selectedPeriod,
+  )
+    ? selectedPeriod
+    : periodOptions[0]?.id;
+
   const handleApply = useCallback(() => {
-    if (!team || isApplying || !selectedMetricId) return;
-    const metricLabel =
-      metricOptions.find((item) => item.id === selectedMetricId)?.label;
+    if (!team || isApplying || !selectedMetricId || !effectivePeriod) return;
     onApply({
       teamId: team.id,
       metricId: selectedMetricId,
-      period: selectedPeriod,
-      displayRankLabel: metricLabel
-        ? `${
-            selectedPeriod === "today"
-              ? "DAILY"
-              : selectedPeriod === "week"
-                ? "WEEKLY"
-                : "MONTHLY"
-          } RANK FOR ${metricLabel}`
-        : buildDisplayRankLabel(selectedMetricId, selectedPeriod),
+      period: effectivePeriod,
     });
-  }, [
-    isApplying,
-    metricOptions,
-    onApply,
-    selectedMetricId,
-    selectedPeriod,
-    team,
-  ]);
+  }, [effectivePeriod, isApplying, onApply, selectedMetricId, team]);
 
   const canApply =
-    !isApplying && !isLoadingMetrics && metricOptions.length > 0 && !!selectedMetricId;
-  const selectedMetricLabel =
-    metricOptions.find((metric) => metric.id === selectedMetricId)?.label ??
-    "DISPLAY RANK AS ...";
+    !isApplying &&
+    !isLoadingMetrics &&
+    metricOptions.length > 0 &&
+    !!selectedMetricId &&
+    !!effectivePeriod;
+  const selectedMetricLabel = selectedMetric?.label ?? "DISPLAY RANK AS ...";
 
   const renderFooter = useCallback(
     (props: BottomSheetFooterProps) => (
@@ -223,8 +216,8 @@ export const EditDisplayRankSheet = forwardRef<
       {!isMetricPickerOpen ? (
         <View style={styles.periodSection}>
           <Text style={styles.periodHeading}>OVER THE COURSE OF...</Text>
-          {DISPLAY_RANK_PERIODS.map((period) => {
-            const isSelected = period.id === selectedPeriod;
+          {periodOptions.map((period) => {
+            const isSelected = period.id === effectivePeriod;
             return (
               <Pressable
                 key={period.id}

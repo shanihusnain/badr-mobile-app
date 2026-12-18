@@ -42,8 +42,6 @@ import {
 import { EditDisplayRankSheet } from "./components/EditDisplayRankSheet";
 import { MyTeamsList } from "./components/MyTeamsList";
 import {
-  buildDisplayRankLabel,
-  mapDisplayPeriodToApi,
   type DisplayRankMetric,
   type DisplayRankPeriod,
   type MyTeam,
@@ -75,14 +73,6 @@ function asNumber(value: unknown): number | undefined {
     : undefined;
 }
 
-function mapApiPeriodToDisplayPeriod(
-  period: string | undefined,
-): DisplayRankPeriod {
-  if (period === "WEEKLY" || period === "week") return "week";
-  if (period === "MONTHLY" || period === "month") return "month";
-  return "today";
-}
-
 function mapConnectHomeTeams(teams: ConnectHomeTeam[] | undefined): MyTeam[] {
   if (!Array.isArray(teams) || teams.length === 0) return [];
 
@@ -93,7 +83,6 @@ function mapConnectHomeTeams(teams: ConnectHomeTeam[] | undefined): MyTeam[] {
 
     const selectedMetricId =
       asString(team.rank?.metric?.metric) ?? "PRAYER_QIYAM";
-    const selectedPeriod = mapApiPeriodToDisplayPeriod(team.rank?.period);
 
     return [
       {
@@ -101,10 +90,8 @@ function mapConnectHomeTeams(teams: ConnectHomeTeam[] | undefined): MyTeam[] {
         name,
         avatarUri: asString(team.logo?.url) ?? "",
         selectedMetricId,
-        selectedPeriod,
-        displayRankLabel:
-          asString(team.rank?.chipLabel) ??
-          buildDisplayRankLabel(selectedMetricId, selectedPeriod),
+        selectedPeriod: team.rank?.period ?? "DAILY",
+        displayRankLabel: asString(team.rank?.chipLabel) ?? "",
         rankPosition: asNumber(team.rank?.position) ?? 0,
         rankTotal: asNumber(team.rank?.of) ?? 0,
       } satisfies MyTeam,
@@ -176,7 +163,13 @@ export const ConnectHome = () => {
       const id = asString(metric.metric);
       const label = asString(metric.label);
       if (!id || !label) return [];
-      return [{ id, label: label.toUpperCase() } satisfies DisplayRankMetric];
+      const periods = (metric.periods ?? []).map((option) => ({
+        id: option.period,
+        label: option.option,
+      }));
+      return [
+        { id, label: label.toUpperCase(), periods } satisfies DisplayRankMetric,
+      ];
     });
   }, [selectedTeamDetail?.metrics]);
 
@@ -186,15 +179,11 @@ export const ConnectHome = () => {
     const me = selectedTeamDetail?.me;
     if (!me) return selectedTeam;
 
-    const selectedMetricId =
-      asString(me.displayMetric) ?? selectedTeam.selectedMetricId;
-    const selectedPeriod = mapApiPeriodToDisplayPeriod(me.displayPeriod);
-
     return {
       ...selectedTeam,
-      selectedMetricId,
-      selectedPeriod,
-      displayRankLabel: buildDisplayRankLabel(selectedMetricId, selectedPeriod),
+      selectedMetricId:
+        asString(me.displayMetric) ?? selectedTeam.selectedMetricId,
+      selectedPeriod: me.displayPeriod ?? selectedTeam.selectedPeriod,
     };
   }, [selectedTeam, selectedTeamDetail?.me]);
 
@@ -251,14 +240,13 @@ export const ConnectHome = () => {
       teamId: string;
       metricId: string;
       period: DisplayRankPeriod;
-      displayRankLabel: string;
     }) => {
       try {
         await updateConnectTeamMe({
           teamId: payload.teamId,
           body: {
             displayMetric: payload.metricId,
-            displayPeriod: mapDisplayPeriodToApi(payload.period),
+            displayPeriod: payload.period,
           },
         });
         // Connect home + team detail caches are invalidated in the mutation.

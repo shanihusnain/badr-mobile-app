@@ -36,6 +36,7 @@ import { SunriseIcon } from "@/assets/icons/SunriseIcon";
 import { BadarNameLogo } from "@/assets/icons/BadarNameLogo";
 import type { HomePrayerTimelineItem } from "@/src/api/queries/useGetDashboardDataForDate";
 import { SwipeCardDeck } from "./components/SwipeCardDeck";
+import type { ContainerCardData } from "./components/ContainerCard";
 import { DailyProgressBottomSheet } from "./components/DailyProgressBottomSheet";
 import BottomSheet from "@gorhom/bottom-sheet";
 import { DaysTrackerContainer } from "@/components/molecules/DaysTrackerContainer";
@@ -766,6 +767,26 @@ export default function HomeScreen() {
       }));
   }, [dashboardData?.greetingCard, welcomeHighlightTexts]);
 
+  // Last 7 days of the cycle: the next-cycle card takes the greeting's place
+  // (Figma "Set next monthly goal card"). It can't be swiped away — the
+  // backend keeps sending it every day until the cycle ends.
+  const planNextMonthCard = dashboardData?.planNextMonthCard ?? null;
+  const planNextMonthCards = useMemo<ContainerCardData[]>(() => {
+    if (!planNextMonthCard) return [];
+    return [
+      {
+        id: 1,
+        title: planNextMonthCard.title,
+        content: planNextMonthCard.description,
+        highlightedTexts: [],
+        action: {
+          label: planNextMonthCard.button,
+          onPress: handleSetNextMonthsGoals,
+        },
+      },
+    ];
+  }, [handleSetNextMonthsGoals, planNextMonthCard]);
+
   // Inspiration carousel — prefer dashboard `dailyContent`, else i18n fallbacks.
   const translatedInspirationCards = useMemo(() => {
     const fromApi = mapDailyContentToInspirationCards(
@@ -1186,8 +1207,17 @@ export default function HomeScreen() {
             />
           </View>
 
-          {/* Welcome / info card deck — only when home API sends greetingCard */}
-          {translatedWelcomeCards.length > 0 ? (
+          {/* Next-cycle card (cycle's last week) or the welcome / info deck */}
+          {planNextMonthCards.length > 0 ? (
+            <View style={styles.containersSection}>
+              <SwipeCardDeck
+                data={planNextMonthCards}
+                renderTextWithHighlight={buildTextParts}
+                showPagination={false}
+                swipeEnabled={false}
+              />
+            </View>
+          ) : translatedWelcomeCards.length > 0 ? (
             <View style={styles.containersSection}>
               <SwipeCardDeck
                 data={translatedWelcomeCards}

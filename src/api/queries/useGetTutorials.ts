@@ -34,17 +34,20 @@ export type TutorialsData = {
   };
   video: {
     key: TutorialViewKey;
+    /** "Learn goal setting and logging". */
+    title: string;
     durationLabel: string;
     done: boolean;
     url?: string | null;
     thumbnailUrl?: string | null;
     imageUrl?: string | null;
   };
+  /** Null for a user who hasn't achieved any goal yet: no progress bar (Figma). */
   progress: {
     completed: number;
     total: number;
     label: string;
-  };
+  } | null;
   tasks: TutorialTask[];
 };
 

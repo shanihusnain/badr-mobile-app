@@ -88,6 +88,8 @@ type SwipeCardDeckProps = {
   /** Fires when the last card has been fully swiped away. */
   onAllCardsSwiped?: () => void;
   showPagination?: boolean;
+  /** False for cards the user can't dismiss (the next-cycle card). */
+  swipeEnabled?: boolean;
 };
 
 type DeckSwipeCardProps = {
@@ -103,6 +105,7 @@ type DeckSwipeCardProps = {
   dragX: SharedValue<number>;
   renderTextWithHighlight: SwipeCardDeckProps["renderTextWithHighlight"];
   onSwiped: () => void;
+  swipeEnabled: boolean;
 };
 
 const DeckSwipeCard = ({
@@ -116,12 +119,13 @@ const DeckSwipeCard = ({
   dragX,
   renderTextWithHighlight,
   onSwiped,
+  swipeEnabled,
 }: DeckSwipeCardProps) => {
   const level = Math.min(stackIndex, MAX_STACK_LEVEL);
   const translateX = useSharedValue(0);
 
   const panGesture = Gesture.Pan()
-    .enabled(stackIndex === 0)
+    .enabled(stackIndex === 0 && swipeEnabled)
     .activeOffsetX([-12, 12])
     .failOffsetY([-10, 10])
     .onUpdate((e) => {
@@ -264,6 +268,7 @@ export const SwipeCardDeck = ({
   onCardSwiped,
   onAllCardsSwiped,
   showPagination = true,
+  swipeEnabled = true,
 }: SwipeCardDeckProps) => {
   const { width: windowWidth } = useWindowDimensions();
   const cardWidth = windowWidth - SCREEN_H_PADDING * 2;
@@ -395,6 +400,7 @@ export const SwipeCardDeck = ({
                   dragX={dragX}
                   renderTextWithHighlight={renderTextWithHighlight}
                   onSwiped={stackIndex === 0 ? handleCardSwiped : () => {}}
+                  swipeEnabled={swipeEnabled}
                 />
               );
             })

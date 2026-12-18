@@ -139,6 +139,14 @@ export type HomeObligatoryPrayers = {
   card?: HomeObligatoryPrayersCard | null;
 };
 
+/** Last 7 days of the cycle (`daysLeft` 7 → 1); stays until the cycle ends. */
+export type HomePlanNextMonthCard = {
+  title: string;
+  description: string;
+  button: string;
+  daysLeft: number;
+};
+
 export type HomeDashboardData = {
   date: string;
   header: HomeDashboardHeader;
@@ -150,6 +158,7 @@ export type HomeDashboardData = {
   journalCard?: HomeJournalCard | null;
   customizeJournalCard?: HomeCustomizeJournalCard | null;
   obligatoryPrayers?: HomeObligatoryPrayers | null;
+  planNextMonthCard?: HomePlanNextMonthCard | null;
   /** Remaining payload keys left for later wiring steps. */
   [key: string]: unknown;
 };

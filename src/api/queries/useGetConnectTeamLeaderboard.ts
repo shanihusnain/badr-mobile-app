@@ -1,11 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "..";
+import type {
+  ConnectRankPeriod,
+  ConnectTeamPeriodOption,
+} from "./useGetConnectTeam";
 
 export type ConnectTeamLeaderboardMetric = {
   metric: string;
   label: string;
   category?: string;
   categoryLabel?: string;
+  /** This leaderboard's View Rank tabs, in Figma order. */
+  periods?: ConnectTeamPeriodOption[];
 };
 
 export type ConnectTeamLeaderboardMember = {
@@ -16,6 +22,8 @@ export type ConnectTeamLeaderboardMember = {
   rank: number;
   ordinal: string;
   score: number;
+  /** The row's score as shown, e.g. "58 prayers (11 days+)" or "1 completion + 8 juz". */
+  scoreLabel: string;
   isMe?: boolean;
   isAdmin?: boolean;
 };
@@ -23,11 +31,16 @@ export type ConnectTeamLeaderboardMember = {
 /** Unwrapped `data` from GET api/connect/teams/:teamId/leaderboard */
 export type ConnectTeamLeaderboardData = {
   metric: ConnectTeamLeaderboardMetric;
-  period: "DAILY" | "WEEKLY" | "MONTHLY" | string;
+  /** The period shown — the backend falls back to the metric's first tab. */
+  period: ConnectRankPeriod;
+  /** Tab text of `period`, e.g. "MON - SUN". */
   periodLabel?: string;
+  periods?: ConnectTeamPeriodOption[];
   total: number;
-  totalLabel?: string;
-  lastUpdated?: string;
+  /** Null when it can't be added up (Sadaqah given in different currencies). */
+  totalLabel?: string | null;
+  /** "Last Updated: 2:03 pm". */
+  lastUpdatedText?: string;
   range?: {
     from: string;
     to?: string;

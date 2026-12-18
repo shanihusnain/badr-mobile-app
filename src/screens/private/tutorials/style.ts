@@ -2,6 +2,10 @@ import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 
+/** Figma: every card is 343×190 with a 10pt radius. */
+const CARD_ASPECT_RATIO = 343 / 190;
+const CARD_RADIUS = 10;
+
 export const tutorialsStyles = StyleSheet.create({
   content: {
     flex: 1,
@@ -9,144 +13,92 @@ export const tutorialsStyles = StyleSheet.create({
   scrollContent: {
     paddingTop: 4,
     paddingBottom: 48,
+    gap: 16,
+  },
+  welcome: {
+    gap: 12,
   },
   welcomeTitle: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontSize: 22,
-    marginBottom: 10,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 18,
   },
   welcomeMessage: {
-    color: Colors.light.subtext,
+    color: Colors.light.white,
+    opacity: 0.8,
     fontFamily: fonts.primary.regular,
     fontSize: 14,
-    lineHeight: 22,
-    marginBottom: 20,
+    lineHeight: 21,
   },
-  videoCard: {
-    height: 188,
-    borderRadius: 14,
+  card: {
+    width: "100%",
+    aspectRatio: CARD_ASPECT_RATIO,
+    borderRadius: CARD_RADIUS,
     overflow: "hidden",
-    marginBottom: 28,
     backgroundColor: Colors.light.greybuttonBackground,
   },
-  videoImage: {
-    ...StyleSheet.absoluteFill,
-  },
-  videoGradient: {
-    ...StyleSheet.absoluteFill,
-  },
-  videoPlayCenter: {
-    ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  videoPlayCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "rgba(8, 26, 47, 0.55)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  videoFooter: {
+  cardImage: {
     position: "absolute",
-    left: 14,
-    right: 14,
-    bottom: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
   },
-  videoDurationRow: {
-    flexDirection: "row",
-    alignItems: "center",
+  cardImageCover: {
+    ...StyleSheet.absoluteFill,
   },
-  videoDuration: {
+  /** Figma stacks three 20% black fills: 1 - 0.8³ ≈ 49% black. */
+  cardDim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(0, 0, 0, 0.488)",
+  },
+  cardTitle: {
+    position: "absolute",
+    left: 15,
+    right: 15,
+    bottom: 14,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
-    marginLeft: 6,
-    letterSpacing: 0.3,
+    fontWeight: "500",
+    fontSize: 14,
+  },
+  videoInfo: {
+    position: "absolute",
+    left: 15,
+    bottom: 14,
+    width: 205,
+    gap: 6,
+  },
+  videoTitle: {
+    color: Colors.light.white,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 14,
+  },
+  videoDuration: {
+    color: Colors.light.graylightshade,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 10,
     textTransform: "uppercase",
   },
-  videoDoneBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: Colors.light.white,
-    alignItems: "center",
-    justifyContent: "center",
+  progress: {
+    gap: 8,
   },
   progressLabel: {
-    color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontSize: 12,
-    letterSpacing: 0.5,
+    color: Colors.light.graylightshade,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 16,
     textTransform: "uppercase",
-    marginBottom: 10,
   },
   progressTrack: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: Colors.light.greybuttonBackground,
-    marginBottom: 18,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.light.graylightshade,
     overflow: "hidden",
   },
   progressFill: {
     height: "100%",
-    borderRadius: 2,
+    borderRadius: 4,
     backgroundColor: Colors.light.green,
-  },
-  taskCard: {
-    width: "100%",
-    aspectRatio: 343 / 158,
-    borderRadius: 14,
-    overflow: "hidden",
-    marginBottom: 12,
-    backgroundColor: Colors.light.greybuttonBackground,
-  },
-  taskCardTall: {
-    aspectRatio: 343 / 226,
-  },
-  taskImage: {
-    ...StyleSheet.absoluteFill,
-  },
-  taskGradient: {
-    ...StyleSheet.absoluteFill,
-  },
-  taskTitleWrap: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    bottom: 16,
-  },
-  taskTitle: {
-    color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  taskTitleUpper: {
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  taskTitleHighlight: {
-    alignSelf: "flex-start",
-    backgroundColor: "#F5C518",
-    color: Colors.light.blackBackground,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    overflow: "hidden",
-  },
-  chartCanvas: {
-    ...StyleSheet.absoluteFill,
-    paddingTop: 18,
-    paddingHorizontal: 10,
-    paddingBottom: 46,
-    justifyContent: "flex-end",
   },
   loadingWrap: {
     flex: 1,

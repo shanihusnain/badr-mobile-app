@@ -1,7 +1,10 @@
 import { Colors } from "@/constants/theme";
+import Entypo from "@expo/vector-icons/Entypo";
 import {
+  I18nManager,
   View,
   Text,
+  TouchableOpacity,
   StyleSheet,
   type StyleProp,
   type ViewStyle,
@@ -14,6 +17,8 @@ export type ContainerCardData = {
   title: string;
   content: string;
   highlightedTexts: string[];
+  /** Green link under the text, e.g. "SET MY GOALS ›". */
+  action?: { label: string; onPress: () => void };
 };
 
 type Props = {
@@ -56,6 +61,22 @@ export const ContainerCard = ({
           </Text>
         ))}
       </Text>
+
+      {item.action ? (
+        <TouchableOpacity
+          style={styles.action}
+          onPress={item.action.onPress}
+          activeOpacity={0.8}
+          hitSlop={8}
+        >
+          <Text style={styles.actionText}>{item.action.label}</Text>
+          <Entypo
+            name={I18nManager.isRTL ? "chevron-left" : "chevron-right"}
+            size={20}
+            color={Colors.light.green}
+          />
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 };
@@ -84,6 +105,21 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     lineHeight: ms(20),
     letterSpacing: 0.1,
+  },
+  action: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ms(6),
+    alignSelf: "flex-start",
+    marginTop: ms(10),
+  },
+  actionText: {
+    color: Colors.light.green,
+    fontSize: ms(14),
+    lineHeight: ms(18),
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    textTransform: "uppercase",
   },
   highlightedText: {
     color: Colors.light.white,
