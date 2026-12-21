@@ -106,7 +106,6 @@ import {
 } from "@/src/api/queries/useGetJournalPrompt";
 import { useDismissJournalPrompt } from "@/src/api/mutations/useDismissJournalPrompt";
 import { useGetJournalPromptButton } from "@/src/api/queries/useGetJournalPromptButton";
-import { JournalFillingScreen } from "@/src/screens/private/journalfilling";
 import { useAuth } from "@/provider/useAuth";
 import { Image } from "expo-image";
 import {
@@ -350,7 +349,6 @@ export default function HomeScreen() {
   const goldenBottomSheetRef = useRef<BottomSheet>(null);
   const dashboardSheetRef = useRef<BottomSheet>(null);
   const [isTimeSpentOpen, setIsTimeSpentOpen] = useState(false);
-  const yesterdayJournalSheetRef = useRef<BottomSheet>(null);
   const yesterdayJournalPromptShownRef = useRef(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isHomeRefreshing, setIsHomeRefreshing] = useState(false);
@@ -649,12 +647,6 @@ export default function HomeScreen() {
         : null,
     [journalPromptStatus?.date, journalPromptStatus?.show],
   );
-  const journalPromptDisplayName = useMemo(() => {
-    const fromUsername = user?.username?.trim();
-    if (fromUsername) return fromUsername;
-    const email = user?.email?.trim() || "";
-    return email.split("@")[0]?.trim() || "";
-  }, [user?.email, user?.username]);
   const { mutate: swipeGreetingCard } = useSwipeGreetingCardHomeScreen();
 
   const handleGreetingCardsFullySwiped = useCallback(() => {
@@ -703,11 +695,6 @@ export default function HomeScreen() {
     router.push("/(private)/journalappsetting");
   }, [router]);
 
-  const closeYesterdayJournalSheet = useCallback(() => {
-    yesterdayJournalPromptShownRef.current = true;
-    yesterdayJournalSheetRef.current?.close();
-  }, []);
-
   // Auto-open journal filling (day pills + calendar) when yesterday is unlogged.
   useFocusEffect(
     useCallback(() => {
@@ -719,12 +706,19 @@ export default function HomeScreen() {
       const timer = setTimeout(() => {
         if (yesterdayJournalPromptShownRef.current) return;
         yesterdayJournalPromptShownRef.current = true;
-        yesterdayJournalSheetRef.current?.expand();
+        // Opening counts as seen: hide the prompt for the rest of the user's local today.
+        dismissJournalPrompt();
+        router.push({
+          pathname: "/(private)/journalfilling",
+          params: { date: yesterdayJournalPrompt.date },
+        });
       }, 450);
 
       return () => clearTimeout(timer);
     }, [
+      dismissJournalPrompt,
       isAnyBottomSheetOpen,
+      router,
       selectedMyDayDate,
       todayDateKey,
       yesterdayJournalPrompt,
@@ -1719,35 +1713,6 @@ export default function HomeScreen() {
           resumeTarget={dailyProgressResume}
           onResumeConsumed={handleDailyProgressResumeConsumed}
         />
-      </BottomSheetWrapper>
-
-      <BottomSheetWrapper
-        ref={yesterdayJournalSheetRef}
-        snapPoints={["92%"]}
-        bgColor={Colors.light.blackBackground}
-        borderRadius={30}
-        handleTopInset={8}
-        scrollable={false}
-        onChange={(index) => {
-          handleBottomSheetChange("yesterdayJournal", index);
-          // Any close (✕, swipe, after save) hides it for the rest of the user's local today.
-          if (index === -1 && yesterdayJournalPromptShownRef.current) {
-            dismissJournalPrompt();
-          }
-        }}
-      >
-        {yesterdayJournalPrompt ? (
-          <View
-            style={{ flex: 1, height: Dimensions.get("window").height * 0.88 }}
-          >
-            <JournalFillingScreen
-              presentation="sheet"
-              initialDateKey={yesterdayJournalPrompt.date}
-              userName={journalPromptDisplayName || undefined}
-              onClose={closeYesterdayJournalSheet}
-            />
-          </View>
-        ) : null}
       </BottomSheetWrapper>
 
       <WarningModal

@@ -629,6 +629,9 @@ export default function PrivateLayout() {
         <Stack.Screen
           name="journalfilling"
           options={{
+            // Client: full screen, slides up from the bottom.
+            presentation: "fullScreenModal",
+            animation: "slide_from_bottom",
             headerShown: true,
             headerTransparent: true,
             header: () => <JournalFillingHeader />,

@@ -7,12 +7,13 @@ import { exportDataStyles as styles } from "./style";
 import { useRouter } from "expo-router";
 import SecondaryButton from "@/components/atoms/Secondary-button";
 import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
+import { useGetMe } from "@/src/api/queries/useGetMe";
 
 export default function ExportDataScreen() {
     const router = useRouter();
 
-    // Dummy email for display, should be replaced with actual user email
-    const userEmail = "laylanajia@gmail.com";
+    const { data: meUser } = useGetMe();
+    const userEmail = meUser?.email ?? "";
 
     const handleBack = () => {
         router.back();
