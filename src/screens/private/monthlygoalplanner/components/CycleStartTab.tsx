@@ -12,12 +12,14 @@ import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { localizeNumber } from "@/src/utils/localizeNumbers";
 import { useStartEditCycleMutation } from "@/src/api/mutations/useStartEditCycle";
+import { normalizeGoalCycleResponse } from "@/src/api/queries/useGetGoalCycleById";
 import { ms } from "@/src/utils/responsive";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type Props = {
-  onCommit?: (startDate: string, endDate: string) => void;
+  /** Called after init succeeds, with the id of the cycle init returned. */
+  onCommit?: (startDate: string, endDate: string, cycleId: string | null) => void;
   onDateSelect?: (startDate: string, endDate: string) => void;
   /** Source-of-truth start date from API or parent (YYYY-MM-DD). */
   selectedStartDate?: string | null;
@@ -25,6 +27,11 @@ type Props = {
   selectedEndDate?: string | null;
   /** Original cycle start date from the backend (YYYY-MM-DD). */
   backendStartDate?: string | null;
+  /**
+   * Earliest day a cycle may start (YYYY-MM-DD). Defaults to tomorrow; while a
+   * running cycle is locked it is the day after that cycle ends.
+   */
+  minStartDate?: string | null;
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -35,12 +42,13 @@ export const CycleStartTab = ({
   selectedStartDate = null,
   selectedEndDate = null,
   backendStartDate = null,
+  minStartDate = null,
 }: Props) => {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const earliestStartDateString = useMemo(
-    () => moment().add(1, "day").format("YYYY-MM-DD"),
-    [],
+    () => minStartDate ?? moment().add(1, "day").format("YYYY-MM-DD"),
+    [minStartDate],
   );
   const [localCycleStartDate, setLocalCycleStartDate] = useState<string | null>(
     selectedStartDate,
@@ -82,7 +90,7 @@ export const CycleStartTab = ({
     setWindowStartDate(selectedStartDate);
   }, [selectedStartDate]);
 
-  // New users: pre-select tomorrow and show the cycle footer range.
+  // No cycle to plan yet: pre-select the earliest day and show the footer range.
   useEffect(() => {
     if (didApplyDefaultTomorrowRef.current) return;
     if (selectedStartDate || backendStartDate) return;
@@ -103,9 +111,9 @@ export const CycleStartTab = ({
 
   const handleDayPress = useCallback(
     (dateString: string) => {
-      // Today and past days are not valid cycle starts — earliest is tomorrow.
+      // Before the earliest start (tomorrow, or after the running cycle) is not valid.
       if (
-        moment(dateString, "YYYY-MM-DD").isBefore(moment().add(1, "day"), "day")
+        moment(dateString, "YYYY-MM-DD").isBefore(earliestStartDateString, "day")
       ) {
         return;
       }
@@ -117,26 +125,26 @@ export const CycleStartTab = ({
       setWindowStartDate(dateString);
       onDateSelect?.(dateString, endDate);
     },
-    [onDateSelect],
+    [earliestStartDateString, onDateSelect],
   );
 
   const goToPrevMonth = useCallback(() => {
     setWindowStartDate((prev) => {
-      const earliest = moment().add(1, "day").format("YYYY-MM-DD");
-      // Already at/before earliest future day — nowhere earlier is allowed.
-      if (!moment(prev, "YYYY-MM-DD").isAfter(moment().add(1, "day"), "day")) {
+      const earliest = earliestStartDateString;
+      // Already at/before the earliest start — nowhere earlier is allowed.
+      if (!moment(prev, "YYYY-MM-DD").isAfter(earliest, "day")) {
         return earliest;
       }
       const next = moment(prev, "YYYY-MM-DD")
         .subtract(1, "month")
         .format("YYYY-MM-DD");
-      // Month step may jump before earliest — clamp so tomorrow stays reachable.
-      if (moment(next, "YYYY-MM-DD").isBefore(moment().add(1, "day"), "day")) {
+      // Month step may jump before earliest — clamp so it stays reachable.
+      if (moment(next, "YYYY-MM-DD").isBefore(earliest, "day")) {
         return earliest;
       }
       return next;
     });
-  }, []);
+  }, [earliestStartDateString]);
 
   const goToNextMonth = useCallback(() => {
     setWindowStartDate((prev) =>
@@ -145,12 +153,12 @@ export const CycleStartTab = ({
   }, []);
 
   const canGoPrevMonth = useMemo(() => {
-    // Disable when the window already starts on the earliest future day.
+    // Disable when the window already starts on the earliest start day.
     return moment(windowStartDate, "YYYY-MM-DD").isAfter(
-      moment().add(1, "day"),
+      earliestStartDateString,
       "day",
     );
-  }, [windowStartDate]);
+  }, [earliestStartDateString, windowStartDate]);
 
   const commitCycle = useCallback(
     async (startDate: string) => {
@@ -159,8 +167,9 @@ export const CycleStartTab = ({
         .format("YYYY-MM-DD");
       try {
         // Navigate only after the cycle init API succeeds.
-        await startEditCycle({ startDate });
-        onCommit?.(startDate, endDate);
+        const response = await startEditCycle({ startDate });
+        const cycle = normalizeGoalCycleResponse(response);
+        onCommit?.(startDate, endDate, cycle?.id ?? null);
       } catch {
         // Error toast is handled by the mutation.
       }

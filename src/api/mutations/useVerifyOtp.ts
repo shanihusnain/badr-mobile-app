@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../index";
 import { getApiErrorMessage, showToast } from "@/src/config/toastConfig";
+import { isDeactivatedAccountData } from "./useAccountRecovery";
 
 export type VerifyOtpPayload = {
   otp: string;
@@ -25,6 +26,8 @@ export const useVerifyOtp = () => {
   return useMutation({
     mutationFn: verifyOtp,
     onSuccess: (data: any) => {
+      // The recovery popup replaces the toast for a deactivated account.
+      if (isDeactivatedAccountData(data?.data)) return;
       showToast("success", data?.message ?? "Email verified");
     },
     onError: (error: any) => {

@@ -92,7 +92,10 @@ export function normalizeAllQuranGoalsResponse(
 }
 
 const getAllQuranGoals = async (): Promise<AllQuranGoalsResponse> => {
-  const response = await api.get("api/goal-cycles/current/quran-goals");
+  // Planner-only read: ?planning=true returns the next cycle once planned (else the running one).
+  const response = await api.get("api/goal-cycles/current/quran-goals", {
+    params: { planning: true },
+  });
   const normalized = normalizeAllQuranGoalsResponse(response.data);
   if (__DEV__) {
     console.log(

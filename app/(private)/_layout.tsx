@@ -201,6 +201,10 @@ export default function PrivateLayout() {
           }}
         />
         <Stack.Screen
+          name="accountrecovered"
+          options={{ headerShown: false, gestureEnabled: false }}
+        />
+        <Stack.Screen
           name="privacysetting"
           options={{
             headerShown: true,

@@ -115,6 +115,10 @@ export default function AuthLayout() {
           }}
         />
         <Stack.Screen name="debitCredit" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="accountdeactivated"
+          options={{ headerShown: false, gestureEnabled: false }}
+        />
       </Stack>
     </PublicRoute>
   );

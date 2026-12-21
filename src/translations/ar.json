@@ -224,6 +224,8 @@
     "finishAndSaveModalTitle": "إنهاء وحفظ الأهداف",
     "finishAndSaveModalMessage": "سيتم قفل أهدافك لمساعدتك على الالتزام والاستمرارية، وتعزيز حياة إسلامية واعية ومُرضية. هل تريد الحفظ والالتزام الآن؟",
     "finishAndSaveYes": "نعم",
+    "finishAndSaveEditableMessage": "يمكنك تعديل أهدافك حتى {{date}}. بعد ذلك، سيتم قفلها لمساعدتك على الالتزام والاستمرارية.",
+    "finishAndSaveOk": "حسنًا",
     "finishAndSaveCancel": "إلغاء",
     "changeCycleStartModalTitle": "تغيير تاريخ بدء الدورة؟",
     "changeCycleStartModalMessage": "سيؤدي تغيير تاريخ بدء الدورة إلى مسح أهداف الصيام الخاصة بك. هل تريد المتابعة؟",

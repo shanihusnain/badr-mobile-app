@@ -41,8 +41,10 @@ export function normalizeFastingCalendarPreviewResponse(
 
 const getFastingCalendarPreview =
   async (): Promise<FastingCalendarPreviewData | null> => {
+    // Planner-only read: ?planning=true previews the next cycle once planned.
     const response = await api.get(
       "api/goal-cycles/current/fasting-goals/calendar-preview",
+      { params: { planning: true } },
     );
     return normalizeFastingCalendarPreviewResponse(response.data);
   };

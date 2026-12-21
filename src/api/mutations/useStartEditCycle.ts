@@ -7,10 +7,6 @@ const useStartEditCycle = async ({ startDate }: { startDate: string }) => {
     const response = await api.post("api/goal-cycles/init", {
       startDate,
     });
-
-    console.log("================================================");
-    console.log(response.data);
-    console.log("================================================");
     return response.data;
   } catch (error) {
     throw error;
@@ -26,6 +22,11 @@ export const useStartEditCycleMutation = () => {
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["me"] });
       queryClient.invalidateQueries({ queryKey: ["goal-cycle"] });
+      // Planner lists follow the cycle init just created or moved.
+      queryClient.invalidateQueries({ queryKey: ["all-prayer-goals"] });
+      queryClient.invalidateQueries({ queryKey: ["all-quran-goals"] });
+      queryClient.invalidateQueries({ queryKey: ["all-sadaqah-goals"] });
+      queryClient.invalidateQueries({ queryKey: ["quran-goal-detail"] });
       queryClient.invalidateQueries({ queryKey: ["all-fasting-goals"] });
       queryClient.invalidateQueries({ queryKey: ["fasting-calendar-preview"] });
       showToast("success", response.message);

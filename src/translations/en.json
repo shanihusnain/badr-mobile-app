@@ -224,6 +224,8 @@
     "finishAndSaveModalTitle": "FINISH AND SAVE GOALS",
     "finishAndSaveModalMessage": "Your goals will be locked to help you stay committed and consistent. Save and commit now?",
     "finishAndSaveYes": "YES",
+    "finishAndSaveEditableMessage": "You’ll have until {{date}} to make changes to your goals. After that, they’ll be locked to help you stay committed and consistent.",
+    "finishAndSaveOk": "OK",
     "finishAndSaveCancel": "Cancel",
     "changeCycleStartModalTitle": "CHANGE CYCLE START DATE?",
     "changeCycleStartModalMessage": "Changing your cycle start date will clear your fasting goals. Do you want to continue?",

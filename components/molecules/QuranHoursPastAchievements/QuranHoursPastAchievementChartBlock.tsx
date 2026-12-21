@@ -359,9 +359,14 @@ function BarValueLabels({
         const x = barCenterXs[index];
         if (!item || x == null || item.hours <= 0) return null;
 
-        const labelHeight = item.hours;
+        // Sit above the whole stacked bar (completed + incomplete), not at the
+        // completed segment's height.
+        const stackHeight = Math.min(
+          Math.max(item.completedHours, 0) + Math.max(item.incompleteHours, 0),
+          yMax,
+        );
         const barTop =
-          chartBounds.bottom - (labelHeight / yMax) * chartHeight - ms(20);
+          chartBounds.bottom - (stackHeight / yMax) * chartHeight - ms(20);
         const isSelected = selectedBarIndex === index;
         const isDimmed =
           selectedBarIndex !== null && selectedBarIndex !== index;
@@ -376,7 +381,8 @@ function BarValueLabels({
               valueLabelColor ? { color: valueLabelColor } : null,
               {
                 left: x,
-                top: Math.max(chartBounds.top, barTop),
+                // The chart's top padding leaves room for a full bar's label.
+                top: Math.max(0, barTop),
               },
             ]}
           >

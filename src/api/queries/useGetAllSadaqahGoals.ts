@@ -41,7 +41,10 @@ export function normalizeAllSadaqahGoalsResponse(
 }
 
 const getAllSadaqahGoals = async (): Promise<AllSadaqahGoalsResponse> => {
-  const response = await api.get("api/goal-cycles/current/sadaqah-goals");
+  // Planner-only read: ?planning=true returns the next cycle once planned (else the running one).
+  const response = await api.get("api/goal-cycles/current/sadaqah-goals", {
+    params: { planning: true },
+  });
   return normalizeAllSadaqahGoalsResponse(response.data);
 };
 

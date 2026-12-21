@@ -30,6 +30,8 @@ import {
   useRegister,
   type RegisterPayload,
 } from "@/src/api/mutations/useRegister";
+import { isDeactivatedSignUpData } from "@/src/api/mutations/useAccountRecovery";
+import { setPendingSignUpRecovery } from "@/src/utils/pendingSignUpRecovery";
 import { useUpdateProfile } from "@/src/api/mutations/useUpdateProfile";
 import { useAuth } from "@/provider/useAuth";
 import { useUploadAvatar } from "@/src/api/mutations/useUploadAvatar";
@@ -406,6 +408,17 @@ export default function CreateAccountScreen() {
         const response = await registerUser(payload);
         if (!response?.success) {
           throw new Error(response?.message ?? "Registration failed");
+        }
+
+        // Deactivated email: nothing is created and an OTP is sent. Keep the form for
+        // Recover Account / Start New, which come after the OTP.
+        if (isDeactivatedSignUpData(response.data)) {
+          setPendingSignUpRecovery({ form: payload, localImageUri });
+          router.replace({
+            pathname: "/(auth)/verifyemail/[fromsignup]",
+            params: { fromsignup: "true", email: payload.email },
+          });
+          return;
         }
 
         const authData = response.data ?? {};

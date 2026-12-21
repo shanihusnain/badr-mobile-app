@@ -251,7 +251,7 @@ export const QuranRecitationGoalSelection = ({
 
   const { data: goalDetail, isLoading: loadingDetail } = useGetQuranGoalByType(
     quranGoalType,
-    { enabled: isOpen && !!quranGoalType },
+    { enabled: isOpen && !!quranGoalType, planning: true },
   );
 
   // Detail endpoint wins; fall back to the list row for the active metric.

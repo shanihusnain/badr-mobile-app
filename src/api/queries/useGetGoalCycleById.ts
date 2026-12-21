@@ -107,6 +107,11 @@ export type GoalCycleDetail = {
   status?: string;
   totalDays?: number;
   committedAt?: string | null;
+  /** True once the cycle has started: its goals can no longer change. */
+  locked?: boolean;
+  /** Last day goals can change (YYYY-MM-DD): the day before the cycle starts. */
+  editableUntil?: string;
+  isLastEditDay?: boolean;
   prayerGoals?: CyclePrayerGoal[];
   quranGoals?: CycleQuranGoal[];
   fastingGoals?: CycleFastingGoal[];
@@ -123,8 +128,11 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 export function normalizeGoalCycleResponse(
   axiosData: unknown,
 ): GoalCycleDetail | null {
-  const root = asRecord(axiosData);
-  const payload = asRecord(root?.data) ?? root;
+  // Unwrap response envelopes ({ data: { data: cycle } }) until the cycle itself.
+  let payload = asRecord(axiosData);
+  while (payload && typeof payload.id !== "string" && asRecord(payload.data)) {
+    payload = asRecord(payload.data);
+  }
   if (!payload || typeof payload.id !== "string") return null;
   if (typeof payload.startDate !== "string") return null;
   if (typeof payload.endDate !== "string") return null;

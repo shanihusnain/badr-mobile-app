@@ -165,6 +165,7 @@ export const QuranTimeSelection = ({
 
   const { data: goalDetail, isLoading } = useGetQuranGoalByType(quranGoalType, {
     enabled: isOpen && !!quranGoalType,
+    planning: true,
   });
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, ScrollView } from "react-native";
+import { useRouter } from "expo-router";
 import { Colors } from "@/constants/theme";
 import { privacySettingStyles as styles } from "./style";
 import { SwitchButton } from "@/components/atoms/SwitchButton";
@@ -8,14 +9,45 @@ import { BlackScreenWrapper } from "@/components/atoms/BlackScreenWrapper";
 import { useSettingsBoolean } from "@/src/hooks/useSettingsBoolean";
 import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 import WarningModal from "@/components/atoms/WarningModal";
+import { useAuth } from "@/provider/useAuth";
+import { useDeactivateAccount } from "@/src/api/mutations/useDeactivateAccount";
 
 export default function PrivacySettingScreen() {
   const { value: receiveTeamInvitation, toggle: toggleReceiveTeamInvitation } =
     useSettingsBoolean("receiveTeamInvitation", true);
   const [showDeactivateModal, setShowDeactivateModal] = useState(false);
+  const router = useRouter();
+  const { signOut } = useAuth();
+  const { mutateAsync: deactivateAccount, isPending: deactivating } =
+    useDeactivateAccount();
 
   const handleDeleteAccount = () => {
     setShowDeactivateModal(true);
+  };
+
+  const closeDeactivateModal = () => {
+    if (!deactivating) setShowDeactivateModal(false);
+  };
+
+  // The backend ends every session, so the local one goes too (as on logout).
+  const handleConfirmDeactivate = async () => {
+    try {
+      const { data } = await deactivateAccount();
+      setShowDeactivateModal(false);
+      await signOut();
+      router.replace({
+        pathname: "/(auth)/accountdeactivated",
+        params: {
+          title: data.title,
+          description: data.description,
+          button: data.button,
+          redirectSeconds: String(data.redirectSeconds),
+          redirectText: data.redirectText,
+        },
+      });
+    } catch {
+      // Toast handled in useDeactivateAccount
+    }
   };
 
   return (
@@ -75,9 +107,10 @@ export default function PrivacySettingScreen() {
         containerStyle={styles.deactivateModal}
         primaryButtonSize="default"
         buttonContainerStyle={styles.deactivateModalButtons}
-        onPrimaryPress={() => setShowDeactivateModal(false)}
-        onSecondaryPress={() => setShowDeactivateModal(false)}
-        onBackdropPress={() => setShowDeactivateModal(false)}
+        primaryButtonLoading={deactivating}
+        onPrimaryPress={handleConfirmDeactivate}
+        onSecondaryPress={closeDeactivateModal}
+        onBackdropPress={closeDeactivateModal}
       />
     </BlackScreenWrapper>
   );

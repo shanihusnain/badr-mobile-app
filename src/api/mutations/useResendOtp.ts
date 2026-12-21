@@ -21,3 +21,24 @@ export const useResendOtp = () => {
     },
   });
 };
+
+const resendVerificationOtp = async (email: string) => {
+  const response = await api.post("api/auth/resend-verification-otp", {
+    email,
+  });
+  return response.data;
+};
+
+/** Sign-up OTP screen: resends the EMAIL_VERIFY code that verify-email checks. */
+export const useResendVerificationOtp = () => {
+  return useMutation({
+    mutationFn: resendVerificationOtp,
+    mutationKey: ["resend-verification-otp"],
+    onSuccess: (data: any) => {
+      showToast("success", data?.message ?? "OTP resent");
+    },
+    onError: (error: any) => {
+      showToast("error", error.response?.data?.message);
+    },
+  });
+};

@@ -1,5 +1,7 @@
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
+import moment from "moment-hijri";
+import { localizeNumber } from "@/src/utils/localizeNumbers";
 import { ScrollView as RNScrollView } from "react-native-gesture-handler";
 import {
   useCallback,
@@ -276,7 +278,7 @@ type Props = {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export const GoalPlannerSheet = ({ initialTab }: Props) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const { data: apiCurrencies } = useGetCurrencies();
@@ -490,7 +492,34 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
     isFetched: isMeFetched,
   } = useGetMe();
   const userId = meUser?.id ?? null;
-  const goalCycleId = meUser?.goalCycleId ?? null;
+  // The cycle running today. Once it has started it is locked, so the planner
+  // plans the next cycle instead: /me.nextCycleId, or the id init just returned.
+  const runningCycleId = meUser?.goalCycleId ?? null;
+  const {
+    data: runningCycle,
+    isError: isRunningCycleError,
+    isLoading: isRunningCycleLoading,
+    isFetching: isRunningCycleFetching,
+  } = useGetGoalCycleById(runningCycleId);
+  const isRunningCycleLocked = runningCycle?.locked === true;
+  // Kept per user so another account never picks up this account's cycle.
+  const [committedCycle, setCommittedCycle] = useState<{
+    userId: string | null;
+    cycleId: string;
+  } | null>(null);
+  const committedCycleId =
+    committedCycle?.userId === userId ? committedCycle.cycleId : null;
+  const goalCycleId =
+    committedCycleId ??
+    meUser?.nextCycleId ??
+    (runningCycle && !isRunningCycleLocked ? runningCycleId : null);
+  /** Earliest start for a new cycle: the day after a locked running cycle ends. */
+  const minCycleStartDate =
+    isRunningCycleLocked && runningCycle?.endDate
+      ? moment(runningCycle.endDate, "YYYY-MM-DD")
+          .add(1, "day")
+          .format("YYYY-MM-DD")
+      : null;
   const prevUserIdRef = useRef(userId);
   const prevGoalCycleIdRef = useRef(goalCycleId);
   const {
@@ -706,6 +735,14 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
     const waitingOnMe = !isMeFetched && isMeLoading && meUser == null;
     if (waitingOnMe) return true;
 
+    // Need the running cycle's lock to know which cycle the planner is for.
+    const waitingOnRunningCycle =
+      !!runningCycleId &&
+      !runningCycle &&
+      !isRunningCycleError &&
+      (isRunningCycleLoading || isRunningCycleFetching);
+    if (waitingOnRunningCycle) return true;
+
     const waitingOnCycle =
       !!goalCycleId &&
       !goalCycleDetail?.startDate &&
@@ -729,6 +766,11 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
     isMeFetched,
     isMeLoading,
     meUser,
+    runningCycleId,
+    runningCycle,
+    isRunningCycleError,
+    isRunningCycleLoading,
+    isRunningCycleFetching,
     goalCycleId,
     goalCycleDetail?.startDate,
     isGoalCycleError,
@@ -1312,8 +1354,9 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
   }, []);
 
   const handleCycleCommit = useCallback(
-    (startDate: string, endDate: string) => {
+    (startDate: string, endDate: string, cycleId: string | null) => {
       committedCycleThisSessionRef.current = true;
+      if (cycleId) setCommittedCycle({ userId, cycleId });
       userChoseCycleTabRef.current = false;
       postCommitTargetTabRef.current = "prayer";
       setCycleStartDate(startDate);
@@ -1336,7 +1379,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
         }
       }, 1200);
     },
-    [scrollTabBarToTab],
+    [scrollTabBarToTab, userId],
   );
 
   const fastingData = [
@@ -3077,6 +3120,24 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       clearTimeout(timer);
     };
   }, [activeTab, clearPendingAutoScrollTimers]);
+
+  /**
+   * Figma "Pop-up any day before {editableUntil}": while goals stay editable past
+   * today, the finish pop-up names the last edit day (backend editableUntil).
+   * On that last day (isLastEditDay) it asks "Save and commit now?" instead.
+   */
+  const finishSaveEditableUntilLabel = useMemo(() => {
+    const editableUntil = goalCycleDetail?.editableUntil;
+    if (!editableUntil || goalCycleDetail?.isLastEditDay !== false) return null;
+    const formatted = moment(editableUntil, "YYYY-MM-DD")
+      .locale(i18n.language)
+      .format(i18n.language === "ar" ? "D MMMM YYYY" : "MMM D, YYYY");
+    return localizeNumber(formatted, i18n.language);
+  }, [
+    goalCycleDetail?.editableUntil,
+    goalCycleDetail?.isLastEditDay,
+    i18n.language,
+  ]);
 
   const handleFooterPrimaryPress = useCallback(() => {
     if (!canPressFooterPrimary || isFinishingAndSaving) return;
@@ -5180,6 +5241,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
               selectedStartDate={cycleStartDate}
               selectedEndDate={cycleEndDate}
               backendStartDate={goalCycleDetail?.startDate ?? null}
+              minStartDate={minCycleStartDate}
               onDateSelect={handleCycleDateSelect}
               onCommit={handleCycleCommit}
             />
@@ -5292,8 +5354,18 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       <WarningModal
         visible={finishSaveModalVisible}
         title={t("monthlyGoalPlanner.finishAndSaveModalTitle")}
-        message={t("monthlyGoalPlanner.finishAndSaveModalMessage")}
-        primaryButtonText={t("monthlyGoalPlanner.finishAndSaveYes")}
+        message={
+          finishSaveEditableUntilLabel
+            ? t("monthlyGoalPlanner.finishAndSaveEditableMessage", {
+                date: finishSaveEditableUntilLabel,
+              })
+            : t("monthlyGoalPlanner.finishAndSaveModalMessage")
+        }
+        primaryButtonText={
+          finishSaveEditableUntilLabel
+            ? t("monthlyGoalPlanner.finishAndSaveOk")
+            : t("monthlyGoalPlanner.finishAndSaveYes")
+        }
         secondaryButtonText={t("monthlyGoalPlanner.finishAndSaveCancel")}
         primaryButtonVariant="green"
         primaryButtonSize="modal"
