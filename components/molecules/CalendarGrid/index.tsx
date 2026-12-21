@@ -1395,9 +1395,10 @@ const styles = StyleSheet.create({
   },
   expandedTodayMarker: {
     paddingHorizontal: ms(0.9),
-    paddingBottom: ms(8),
+    paddingTop: ms(6),
+    paddingBottom: ms(9),
     position: "relative",
-    top: ms(3),
+    top: ms(-3),
   },
   plannedProgressTodayGregorian: {
     fontFamily: fonts.primary.bold,

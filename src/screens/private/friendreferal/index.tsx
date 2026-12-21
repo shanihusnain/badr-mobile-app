@@ -36,7 +36,7 @@ export default function FriendReferralScreen() {
       headerShown: true,
       header: () => (
         <HeaderWithCrossTitleDynamicIcon
-          title="Refer a Friend"
+          title="REFER A FRIEND"
           titleHighlight=""
           navigation={navigation}
           bgcolor="transparent"
