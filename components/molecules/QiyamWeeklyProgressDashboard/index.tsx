@@ -6,6 +6,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   Pressable,
+  ActivityIndicator,
 } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
@@ -460,7 +461,15 @@ export function QiyamWeeklyProgressDashboard({
                           );
                         }}
                       >
-                        <BinIcon />
+                        {isDeletingLog ? (
+                          <ActivityIndicator
+                            size="small"
+                            color={Colors.light.white}
+                            style={styles.deleteLoading}
+                          />
+                        ) : (
+                          <BinIcon />
+                        )}
                       </Pressable>
                     ) : null}
                   </TouchableOpacity>
@@ -535,6 +544,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     position: "absolute",
     bottom: ms(-10),
+  },
+  deleteLoading: {
+    transform: [{ scale: 0.65 }],
   },
   // Figma "Today" day component (same in Prayer + Quran files): 50×93,
   // padding 6/2, content top-aligned.
