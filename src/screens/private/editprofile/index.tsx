@@ -227,7 +227,7 @@ export default function EditProfileScreen() {
 
   if (isMeLoading && !profile) {
     return (
-      <BlackScreenWrapper>
+      <BlackScreenWrapper edges={["bottom", "left", "right"]}>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
           <LoadingComponent size="large" />
         </View>
@@ -238,7 +238,7 @@ export default function EditProfileScreen() {
   const isSaving = isUpdating || isUploadingAvatar;
 
   return (
-    <BlackScreenWrapper>
+    <BlackScreenWrapper edges={["bottom", "left", "right"]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}

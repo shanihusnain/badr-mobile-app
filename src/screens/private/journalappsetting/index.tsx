@@ -1,12 +1,12 @@
 import React from "react";
 import { View, Text, Pressable, ScrollView } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/constants/theme";
 import { journalAppSettingStyles as styles } from "./style";
 import { useRouter } from "expo-router";
 import { SwitchButton } from "@/components/atoms/SwitchButton";
 import { BlackScreenWrapper } from "@/components/atoms/BlackScreenWrapper";
 import { useSettingsBoolean } from "@/src/hooks/useSettingsBoolean";
+import { FilterIcon } from "@/assets/icons";
 
 export default function JournalAppSettingScreen() {
   const router = useRouter();
@@ -21,8 +21,11 @@ export default function JournalAppSettingScreen() {
   };
 
   return (
-    <BlackScreenWrapper>
-      <ScrollView style={styles.content}>
+    <BlackScreenWrapper edges={["bottom", "left", "right"]}>
+      <ScrollView
+        style={styles.content}
+        contentContainerStyle={styles.contentContainer}
+      >
         <View style={styles.row}>
           <Text style={styles.sectionTitle}>JOURNAL</Text>
           <SwitchButton
@@ -46,12 +49,9 @@ export default function JournalAppSettingScreen() {
           style={styles.customizeButton}
           onPress={handleCustomizeJournal}
         >
-          <Feather
-            name="sliders"
-            size={18}
-            color={Colors.light.subtext}
-            style={styles.customizeIcon}
-          />
+          <View style={styles.customizeIcon}>
+            <FilterIcon size={19} color={Colors.light.subtext} />
+          </View>
           <Text style={styles.customizeText}>CUSTOMIZE JOURNAL</Text>
         </Pressable>
       </ScrollView>

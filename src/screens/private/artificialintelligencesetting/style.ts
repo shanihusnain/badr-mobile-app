@@ -70,6 +70,7 @@ export const aiSettingStyles = StyleSheet.create({
         color: Colors.light.white,
         fontFamily: fonts.primary.medium,
         fontSize: 16,
+        textTransform: "uppercase",
     },
     descriptionText: {
         color: Colors.light.dullWhite,

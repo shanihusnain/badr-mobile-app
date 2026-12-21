@@ -42,6 +42,8 @@ export const journalAppSettingStyles = StyleSheet.create({
     content: {
         flex: 1,
         //paddingHorizontal: 24,
+    },
+    contentContainer: {
         paddingTop: 16,
     },
     row: {
