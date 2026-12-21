@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   categoryChip: {
-    borderRadius: 20,
+    borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },

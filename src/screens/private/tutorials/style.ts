@@ -11,7 +11,7 @@ export const tutorialsStyles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: 4,
+    paddingTop: -5,
     paddingBottom: 48,
     gap: 16,
   },
