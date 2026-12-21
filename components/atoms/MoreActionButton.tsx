@@ -22,6 +22,7 @@ interface MoreActionButtonProps {
   onPress?: () => void;
   isHighlighted?: boolean;
   iconSize?: number;
+  iconStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
   /**
    * Visual style. Defaults to `default` (existing FlatList look).
@@ -38,6 +39,7 @@ export default function MoreActionButton({
   onPress,
   isHighlighted = false,
   iconSize = 20,
+  iconStyle,
   style,
   variant = "default",
 }: MoreActionButtonProps): ReactElement {
@@ -90,7 +92,9 @@ export default function MoreActionButton({
         isSheetVariant && styles.contentContainerSheet,
       ]}
     >
-      {iconNode ? <View style={styles.icon}>{iconNode}</View> : null}
+      {iconNode ? (
+        <View style={[styles.icon, iconStyle]}>{iconNode}</View>
+      ) : null}
       <View style={styles.textContainer}>
         <Text
           style={[
@@ -206,7 +210,7 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 12,
     fontWeight: "400",
-    marginTop: 4,
+    marginTop: 7,
   },
   descriptionHighlighted: {
     color: Colors.light.subtext,

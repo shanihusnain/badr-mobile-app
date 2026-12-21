@@ -98,6 +98,7 @@ export default function MoreScreen() {
       title: "GIFT A NEW MEMBER",
       description: "Gift a new member and get 1-month free",
       icon: <GiftIcon size={24} Color={Colors.light.subtext} />,
+      iconStyle: { transform: [{ translateY: -2 }] },
       onPress: handleGiftNewMember,
     },
     {
@@ -106,6 +107,7 @@ export default function MoreScreen() {
       title: "GIFT A CURRENT MEMBER",
       description: "Gift a current member an extension",
       icon: <RedeemGiftIcon size={24} color={Colors.light.subtext} />,
+      iconStyle: { transform: [{ translateY: -2 }] },
       onPress: handleGiftCurrentMember,
     },
     { type: "section", key: "s_account", title: "ACCOUNT & SETTINGS" },
@@ -163,6 +165,7 @@ export default function MoreScreen() {
         title={item.title}
         description={item.description}
         icon={item.icon}
+        iconStyle={item.iconStyle}
         isHighlighted={item.isHighlighted}
         style={[
           ["refer_friend", "gift_new", "my_account"].includes(item.key)

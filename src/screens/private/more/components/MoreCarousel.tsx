@@ -100,6 +100,7 @@ export default function MoreCarousel() {
                   name="chevron-right"
                   size={24}
                   color={Colors.light.white}
+                  style={styles.chevron}
                 />
               </View>
             </View>

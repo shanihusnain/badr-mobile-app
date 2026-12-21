@@ -97,7 +97,7 @@ export const moreCarouselStyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 14,
-    marginBottom: 4,
+    marginBottom: 8,
     textTransform: "uppercase",
   },
   description: {
@@ -106,6 +106,9 @@ export const moreCarouselStyles = StyleSheet.create({
     fontFamily: fonts.primary.regular,
     fontSize: 14,
     lineHeight: 18,
+  },
+  chevron: {
+    transform: [{ translateY: 10 }],
   },
   dotContainer: {
     flexDirection: "row",
