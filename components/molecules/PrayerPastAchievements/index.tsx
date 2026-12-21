@@ -1078,6 +1078,14 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
                 : () => {}
             }
             chartKey={`${goalId}-${period}-${analyticsView}-${selectedPrayerTab}-${showPlaceholders ? "loading" : showNoDataDash ? "empty" : "ready"}`}
+            // Bars use the colours of the values below the chart.
+            barColors={
+              analyticsView === "completedVsIncomplete"
+                ? [Colors.light.green, INCOMPLETE_BAR_COLOR]
+                : analyticsView === "completedVsTimeSpent"
+                  ? [Colors.light.green, Colors.light.white]
+                  : undefined
+            }
             yMax={resolvedAchievement.yMax}
             yTicks={resolvedAchievement.yTicks}
             showHint={

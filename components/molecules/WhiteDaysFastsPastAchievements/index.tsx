@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { CalendarGrid } from "@/components/molecules/CalendarGrid";
 import { Colors } from "@/constants/theme";
+import { INCOMPLETE_BAR_COLOR } from "../QuranHoursPastAchievements/pastAchievementStyles";
 import { fonts } from "@/assets/fonts";
 import { AchivementArrowIcon } from "@/assets/icons/AchivementArrowIcon";
 import {
@@ -241,8 +242,8 @@ const PERIOD_DELTA_LABEL_KEYS: Record<PastAchievementPeriod, string> = {
 };
 
 const WHITE_DAYS_BAR_COLORS: [string, string] = [
-  Colors.light.white,
-  "rgba(255, 255, 255, 0.4)",
+  Colors.light.green,
+  INCOMPLETE_BAR_COLOR,
 ];
 export function WhiteDaysFastsPastAchievements({
   refreshKey = 0,
@@ -1043,7 +1044,7 @@ export function WhiteDaysFastsPastAchievements({
               formatBarValue={chartFormatBarValue}
               barColors={
                 analyticsView === "completedVsTime"
-                  ? [Colors.light.white, Colors.light.white]
+                  ? [Colors.light.green, Colors.light.white]
                   : WHITE_DAYS_BAR_COLORS
               }
               valueLabelColor={Colors.light.white}
@@ -1317,19 +1318,19 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   statValueCompleted: {
-    color: Colors.light.white,
+    color: Colors.light.green,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueCompletedWhite: {
-    color: Colors.light.white,
+    color: Colors.light.green,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueIncomplete: {
-    color: Colors.light.white,
+    color: INCOMPLETE_BAR_COLOR,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",

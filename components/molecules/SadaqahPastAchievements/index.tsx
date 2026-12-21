@@ -588,7 +588,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
           <Text style={styles.statLabel}>TIME SPENT</Text>
           <Text
             style={[
-              styles.statValueIncomplete,
+              styles.statValueTimeSpent,
               showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
             ]}
           >
@@ -1018,6 +1018,14 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
                 : () => {}
             }
             chartKey={`${goalId}-${period}-${analyticsView}-${selectedTab}-${kaffarahFilter}-${showPlaceholders ? "loading" : showNoDataDash ? "empty" : "ready"}`}
+            // Bars use the colours of the values below the chart.
+            barColors={
+              analyticsView === "completedVsIncomplete"
+                ? [Colors.light.green, INCOMPLETE_BAR_COLOR]
+                : analyticsView === "completedVsTimeSpent"
+                  ? [Colors.light.green, Colors.light.white]
+                  : undefined
+            }
             yMax={
               showPlaceholders || showNoDataDash
                 ? emptyAchievement.yMax
@@ -1372,12 +1380,18 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   statValueCompleted: {
-    color: Colors.light.white,
+    color: Colors.light.green,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueIncomplete: {
+    color: INCOMPLETE_BAR_COLOR,
+    fontSize: ms(22),
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "700",
+  },
+  statValueTimeSpent: {
     color: Colors.light.white,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
