@@ -288,7 +288,8 @@ export const TeamProfile = () => {
   useLayoutEffect(() => {
     // Figma: only the rank view shows the team name; Info/Chat have no title.
     // The dropdown opening must not change it (that shifted the layout).
-    const headerTitle = activeTab === "rank" ? teamName.toUpperCase() : "";
+    const headerTitle =
+      activeTab === "rank" || rankDropdownOpen ? teamName.toUpperCase() : "";
 
     navigation.setOptions({
       header: ({ navigation: nav }: { navigation: typeof navigation }) => (
@@ -304,7 +305,7 @@ export const TeamProfile = () => {
         />
       ),
     });
-  }, [activeTab, navigation, openOptionsSheet, teamName]);
+  }, [activeTab, navigation, openOptionsSheet, rankDropdownOpen, teamName]);
 
   const memberCount = teamDetail?.memberCount ?? members.length;
   const memberCountLabel = `${memberCount} MEMBER${memberCount === 1 ? "" : "S"}`;
