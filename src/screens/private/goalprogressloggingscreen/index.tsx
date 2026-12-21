@@ -201,6 +201,7 @@ function GoalProgressLoggingBody({
   weeklyRefreshKey,
   setWeeklyRefreshKey,
   backgroundSource,
+  showPastAchievements,
 }: {
   goalData: NonNullable<ReturnType<typeof getResolvedGoalById>>;
   goalId: GoalId;
@@ -208,6 +209,7 @@ function GoalProgressLoggingBody({
   weeklyRefreshKey: number;
   setWeeklyRefreshKey: React.Dispatch<React.SetStateAction<number>>;
   backgroundSource?: ImageSourcePropType;
+  showPastAchievements: boolean;
 }) {
   const { t } = useTranslation();
   const [weekViewPercent, setWeekViewPercent] = useState<number | null>(null);
@@ -564,8 +566,12 @@ function GoalProgressLoggingBody({
       </WeeklyBrowseDispatchProvider>
       <TopSpace top={LOGGING_SCREEN_SPACING.afterDashboard} />
 
+      {/*
+        Kept mounted when Past Achievements is hidden: its onLayout is what
+        sizes the hero background (ends where this section starts).
+      */}
       <View
-        style={styles.pastAchievementsWrapper}
+        style={showPastAchievements ? styles.pastAchievementsWrapper : undefined}
         onLayout={
           hasHeroBackground
             ? (event) => {
@@ -576,10 +582,12 @@ function GoalProgressLoggingBody({
             : undefined
         }
       >
-        <PastAchievementsSection
-          goalData={liveGoalData}
-          refreshKey={weeklyRefreshKey}
-        />
+        {showPastAchievements ? (
+          <PastAchievementsSection
+            goalData={liveGoalData}
+            refreshKey={weeklyRefreshKey}
+          />
+        ) : null}
       </View>
     </>
   );
@@ -755,6 +763,7 @@ function GoalProgressLoggingContent({
   weeklyRefreshKey,
   setWeeklyRefreshKey,
   backgroundSource,
+  showPastAchievements,
 }: {
   goalData: NonNullable<ReturnType<typeof getResolvedGoalById>>;
   goalId: GoalId;
@@ -762,6 +771,7 @@ function GoalProgressLoggingContent({
   weeklyRefreshKey: number;
   setWeeklyRefreshKey: React.Dispatch<React.SetStateAction<number>>;
   backgroundSource?: ImageSourcePropType;
+  showPastAchievements: boolean;
 }) {
   const template = getLoggingFlowTemplate(goalId);
   const isSurahMemorisation =
@@ -781,6 +791,7 @@ function GoalProgressLoggingContent({
       weeklyRefreshKey={weeklyRefreshKey}
       setWeeklyRefreshKey={setWeeklyRefreshKey}
       backgroundSource={backgroundSource}
+      showPastAchievements={showPastAchievements}
     />
   );
 
@@ -1147,6 +1158,7 @@ export const GoalProgressLoggingScreen = ({
             weeklyRefreshKey={weeklyRefreshKey}
             setWeeklyRefreshKey={setWeeklyRefreshKey}
             backgroundSource={backgroundSource}
+            showPastAchievements={!fromDailyProgress}
           />
         </View>
       </ScrollView>

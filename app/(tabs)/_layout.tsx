@@ -17,6 +17,10 @@ export default function TabLayout() {
     <ProtectedRoute>
       <Tabs
         screenOptions={{
+          // Leaving a tab resets its nested stack to the root screen, so coming
+          // back (e.g. Plan -> journal insight -> Home -> Plan) starts fresh.
+          // Screen-local state is reset with useResetOnTabBlur.
+          popToTopOnBlur: true,
           tabBarActiveTintColor: Colors.light.green,
           tabBarInactiveTintColor: Colors.light.white,
           headerShown: false,
@@ -61,9 +65,6 @@ export default function TabLayout() {
           name="(connect)"
           options={{
             title: "Connect",
-            // Leaving Connect (or opening it via deep link into learnmore) was
-            // leaving learnmorescreen on the nested stack. Reset to index on blur.
-            popToTopOnBlur: true,
             tabBarIcon: ({ color }) => (
               <ConnectTabIcon size={ms(20)} color={color} />
             ),

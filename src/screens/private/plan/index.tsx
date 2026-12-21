@@ -7,7 +7,8 @@ import {
 } from "@/src/utils/consistencyBadge";
 import BottomSheet from "@gorhom/bottom-sheet";
 import { useQueryClient } from "@tanstack/react-query";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useResetOnTabBlur } from "@/hooks/useResetOnTabBlur";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GoalTabContent } from "./components/GoalTabContent";
 import { JournalCustomizeBottomSheet } from "./components/JournalCustomizeBottomSheet";
@@ -51,9 +52,13 @@ export default function PlanScreen() {
     ? journal[0] === "true"
     : journal === "true";
 
+  // Deep-link params are one-shot: clear them once used. Otherwise they stay on
+  // the route after a tab reset (customizeJournal would reopen the sheet on
+  // every focus), and a repeat navigation with the same value wouldn't re-trigger.
   useEffect(() => {
     if (shouldOpenJournalTab) {
       setSelectedTab(2);
+      router.setParams({ journal: undefined });
     }
   }, [setSelectedTab, shouldOpenJournalTab]);
 
@@ -64,11 +69,21 @@ export default function PlanScreen() {
       setSelectedTab(2);
       const timeout = setTimeout(() => {
         bottomSheetRef.current?.expand();
+        router.setParams({ customizeJournal: undefined });
       }, 250);
 
       return () => clearTimeout(timeout);
     }, [setSelectedTab, shouldOpenJournalCustomizer]),
   );
+
+  // Leaving the Plan tab resets it, so returning shows the default Goals view.
+  useResetOnTabBlur(() => {
+    setSelectedTab(tabs[0].id);
+    setSelectedJournalTab(journalTabs[0].id);
+    setPeriod(PERIODS[0]);
+    setInsightsEndDate(todayDateKey());
+    bottomSheetRef.current?.close();
+  });
 
   const { data: journalInsights, isFetching: isFetchingJournalInsights } =
     useGetJournalInsights(period.label, insightsEndDate);
