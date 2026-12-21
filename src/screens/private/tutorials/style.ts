@@ -104,7 +104,6 @@ export const tutorialsStyles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: 80,
   },
   emptyText: {
     color: Colors.light.subtext,
