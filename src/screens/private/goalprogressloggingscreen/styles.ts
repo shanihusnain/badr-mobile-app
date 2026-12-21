@@ -57,6 +57,18 @@ export const styles = StyleSheet.create({
   heroScrollScope: {
     position: "relative",
   },
+  /**
+   * No Past Achievements (opened from the home speed dial): content is at
+   * least screen height and the bottom padding lives inside the hero scope,
+   * so the background image reaches the bottom edge (Figma).
+   */
+  scrollContentFillScreen: {
+    flexGrow: 1,
+    paddingBottom: 0,
+  },
+  heroScrollScopeFillScreen: {
+    flexGrow: 1,
+  },
   /** Scrolls with content; height ends at weekly dashboard bottom. */
   heroBackground: {
     position: "absolute",
@@ -65,6 +77,10 @@ export const styles = StyleSheet.create({
     right: 0,
     zIndex: 0,
     overflow: "hidden",
+  },
+  /** Hero pinned to the full scroll scope instead of a measured height. */
+  heroBackgroundFill: {
+    bottom: 0,
   },
   scrollHeader: {
     zIndex: 2,

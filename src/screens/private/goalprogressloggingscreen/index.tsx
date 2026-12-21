@@ -224,6 +224,12 @@ function GoalProgressLoggingBody({
       ? styles.heroBackgroundScrimSoft
       : styles.heroBackgroundScrim;
   const [heroBottom, setHeroBottom] = useState(0);
+  const insets = useSafeAreaInsets();
+  /**
+   * Without Past Achievements the hero fills the whole screen (Figma), so it
+   * is pinned to the scroll scope instead of measured to that section.
+   */
+  const heroFillsScreen = !showPastAchievements;
   const prayerFrame = useOptionalPrayerGoalFrameContext();
   const quranFrame = useOptionalQuranGoalFrameContext();
   const fastingFrame = useOptionalFastingGoalFrameContext();
@@ -461,7 +467,11 @@ function GoalProgressLoggingBody({
         <View
           style={[
             styles.heroBackground,
-            heroBottom > 0 ? { height: heroBottom } : undefined,
+            heroFillsScreen
+              ? styles.heroBackgroundFill
+              : heroBottom > 0
+                ? { height: heroBottom }
+                : undefined,
           ]}
           pointerEvents="none"
           collapsable={false}
@@ -566,29 +576,28 @@ function GoalProgressLoggingBody({
       </WeeklyBrowseDispatchProvider>
       <TopSpace top={LOGGING_SCREEN_SPACING.afterDashboard} />
 
-      {/*
-        Kept mounted when Past Achievements is hidden: its onLayout is what
-        sizes the hero background (ends where this section starts).
-      */}
-      <View
-        style={showPastAchievements ? styles.pastAchievementsWrapper : undefined}
-        onLayout={
-          hasHeroBackground
-            ? (event) => {
-                // End hero at the top of Past Achievements so the image
-                // does not sit behind that section.
-                setHeroBottom(event.nativeEvent.layout.y);
-              }
-            : undefined
-        }
-      >
-        {showPastAchievements ? (
+      {showPastAchievements ? (
+        <View
+          style={styles.pastAchievementsWrapper}
+          onLayout={
+            hasHeroBackground
+              ? (event) => {
+                  // End hero at the top of Past Achievements so the image
+                  // does not sit behind that section.
+                  setHeroBottom(event.nativeEvent.layout.y);
+                }
+              : undefined
+          }
+        >
           <PastAchievementsSection
             goalData={liveGoalData}
             refreshKey={weeklyRefreshKey}
           />
-        ) : null}
-      </View>
+        </View>
+      ) : (
+        // Bottom breathing room kept inside the hero so no dark strip shows.
+        <View style={{ height: Math.max(insets.bottom, ms(16)) }} />
+      )}
     </>
   );
 }
@@ -1102,6 +1111,7 @@ export const GoalProgressLoggingScreen = ({
         contentContainerStyle={[
           styles.scrollContent,
           shouldUseBackground && styles.scrollContentWithHero,
+          fromDailyProgress && styles.scrollContentFillScreen,
         ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -1110,7 +1120,12 @@ export const GoalProgressLoggingScreen = ({
         bounces={false}
         removeClippedSubviews={false}
       >
-        <View style={styles.heroScrollScope}>
+        <View
+          style={[
+            styles.heroScrollScope,
+            fromDailyProgress && styles.heroScrollScopeFillScreen,
+          ]}
+        >
           {shouldUseBackground ? (
             <View
               style={[
