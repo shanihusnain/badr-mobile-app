@@ -5228,11 +5228,10 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
         ) : activeTab === "cycle" ? (
           <RNScrollView
             style={styles.list}
+            // Grows to the sheet height so COMMIT can sit at the bottom (Figma).
             contentContainerStyle={[
               styles.content,
-              {
-                paddingBottom: ms(48) + Math.max(insets.bottom, ms(20)),
-              },
+              { flexGrow: 1, paddingBottom: 0 },
             ]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -5517,7 +5516,8 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: ms(16),
     paddingBottom: ms(48),
-    paddingTop: ms(12),
+    // Figma: 20 between the tabs and the cycle text (10 here + tab bar's 10).
+    paddingTop: ms(10),
   },
   // ── Cycle Start tab
   monthNav: {

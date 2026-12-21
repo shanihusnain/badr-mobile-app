@@ -162,6 +162,8 @@ export type CalendarGridProps = {
   selectedCycleStartHijriStyle?: TextStyle;
   /** Home cycle calendar: optional top offset and row spacing overrides. */
   cycleStartTopPadding?: number;
+  /** Space under the last row in `cycle_start` mode (no footer). */
+  cycleStartBottomPadding?: number;
   cycleStartRowGap?: number;
 };
 
@@ -268,6 +270,7 @@ export const CalendarGrid = ({
   selectedCycleStartMarkerStyle,
   selectedCycleStartHijriStyle,
   cycleStartTopPadding,
+  cycleStartBottomPadding,
   cycleStartRowGap,
 }: CalendarGridProps) => {
   const { t } = useTypedTranslation();
@@ -1118,6 +1121,10 @@ export const CalendarGrid = ({
             mode === "cycle_start" &&
               cycleStartTopPadding != null && {
                 paddingTop: cycleStartTopPadding,
+              },
+            mode === "cycle_start" &&
+              cycleStartBottomPadding != null && {
+                paddingBottom: cycleStartBottomPadding,
               },
             {
               backgroundColor: bgColor ?? Colors.light.calendarBg,
