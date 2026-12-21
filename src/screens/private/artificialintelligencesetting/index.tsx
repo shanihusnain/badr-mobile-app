@@ -6,7 +6,6 @@ import { Colors } from "@/constants/theme";
 import { aiSettingStyles as styles } from "./style";
 import { SwitchButton } from "@/components/atoms/SwitchButton";
 import { useSettingsBoolean } from "@/src/hooks/useSettingsBoolean";
-import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 
 export default function ArtificialIntelligenceSettingScreen() {
   const { value: memoryEnabled, toggle: handleToggleMemory } =
@@ -23,7 +22,7 @@ export default function ArtificialIntelligenceSettingScreen() {
       <ScrollView style={styles.content}>
         <View style={styles.memoryRow}>
           <Text style={styles.sectionTitle}>
-            {prepareFigmaForcedSmallCapsText("MEMORY")}
+            MEMORY
           </Text>
           <SwitchButton
             value={memoryEnabled}
@@ -53,7 +52,7 @@ export default function ArtificialIntelligenceSettingScreen() {
         <View style={styles.modeInsightsSection}>
           <View style={styles.modeInsightsRow}>
             <Text style={styles.sectionTitle}>
-              {prepareFigmaForcedSmallCapsText("MODE INSIGHTS")}
+              MODE INSIGHTS
             </Text>
             <SwitchButton
               value={modeInsightsEnabled}

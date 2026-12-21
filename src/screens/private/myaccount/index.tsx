@@ -8,7 +8,7 @@ import MyAccountListItem from "./components/MyAccountListItem";
 import {
   CalendarIcon,
   PaymentIcon,
-  InBoxArrow,
+  MoonIcon,
   ReferFriendTabIcon,
   RedeemGiftIcon,
   ProfileInformationIcon,
@@ -21,6 +21,7 @@ type ListItem = {
   title: string;
   subtitle?: string;
   icon: React.ReactNode;
+  iconOpacity?: number;
   route?: string;
 };
 
@@ -28,7 +29,8 @@ const MEMBERSHIP_ITEMS: ListItem[] = [
   {
     title: "BADR MEMBERSHIP",
     subtitle: "Manage your membership",
-    icon: <InBoxArrow color={Colors.light.subtext} size={24} />,
+    icon: <MoonIcon size={24} />,
+    iconOpacity: 1,
     route: "/(private)/badarmembership",
   },
   {
@@ -95,6 +97,7 @@ export default function MyAccountScreen() {
       title={item.title}
       subtitle={item.subtitle}
       icon={item.icon}
+      iconOpacity={item.iconOpacity}
       onPress={() => handleItemPress(item)}
     />
   );
