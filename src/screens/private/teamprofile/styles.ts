@@ -34,14 +34,14 @@ export const teamProfileStyles = StyleSheet.create({
     right: 0,
     height: 355,
   },
-  // Figma stacks four rgba(0,0,0,0.2) fills: 1 - 0.8^4 ≈ 0.59.
+  // Keep the banner readable without obscuring the artwork.
   fullBannerDim: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     height: 355,
-    backgroundColor: "rgba(0, 0, 0, 0.59)",
+    backgroundColor: "rgba(0, 0, 0, 0.0.01)",
   },
   fullBannerShade: {
     position: "absolute",
@@ -76,7 +76,7 @@ export const teamProfileStyles = StyleSheet.create({
     borderBottomColor: Colors.light.green,
   },
   tabRankActiveColor: {
-    borderBottomColor: Colors.light.white,
+    borderBottomColor: Colors.light.green,
   },
   tabRankActive: {
     flexShrink: 1,

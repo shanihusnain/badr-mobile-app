@@ -52,11 +52,11 @@ export const helpCentreStyles = StyleSheet.create({
     sectionTitleUppercase: {
         color: Colors.light.white,
         fontFamily: fonts.primary.semiBold,
-        fontSize: 12,
-        letterSpacing: 0.5,
+        fontSize: 14,
+       
         textTransform: "uppercase",
         marginBottom: 14,
-        marginTop: 20,
+        marginTop: 14,
     },
     searchContainer: {
         flexDirection: "row",
@@ -96,8 +96,6 @@ export const helpCentreStyles = StyleSheet.create({
     answerContainer: {
         marginTop: 14,
         paddingTop: 14,
-        borderTopWidth: 1,
-        borderTopColor: Colors.light.divider,
     },
     answerText: {
         color: Colors.light.dullWhite,
