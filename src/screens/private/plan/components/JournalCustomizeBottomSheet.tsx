@@ -443,9 +443,6 @@ export const JournalCustomizeBottomSheet = forwardRef<
       >
         <View style={styles.journalCustomizeProgressOverlay}>
           <View style={styles.journalCustomizeProgressContainer}>
-            <Text style={styles.journalCustomizeSheetTitle}>
-              CUSTOMIZE YOUR JOURNAL
-            </Text>
             <View style={styles.journalCustomizeProgressRing}>
               <TaperedCircleBorder
                 percentage={`${customizationProgress}%`}
