@@ -19,6 +19,12 @@ export type PrayerPastChartItem = QuranPastChartItem & {
   /** Qiyam: nights count for line overlay and category stats. */
   nights?: number;
   lineValue?: number;
+  /** Backend % for this bar (header % when the bar is selected). */
+  bucketPct?: number | null;
+  /** Backend goal for this bar; null = no goal set then (shows --). */
+  bucketGoal?: number | null;
+  /** Already shaped for the time / category view by the API mapper. */
+  timeViewStacked?: boolean;
 };
 
 export type PrayerPastAchievement = {
@@ -33,6 +39,8 @@ export type PrayerPastAchievement = {
   totalTimeSpentMinutes: number;
   /** Period-level summary from achievements API when present. */
   summaryText?: string | null;
+  /** Backend sends no period % for this view (Qiyam category time tabs). */
+  periodPercentUnavailable?: boolean;
   yMax: number;
   yTicks: number[];
   pageCount: number;
@@ -94,6 +102,8 @@ export function applyPrayerAnalyticsView(
   // When time spent view is active, the "incomplete" part of the bar represents time spent
   // and we scale the Y axis appropriately for minutes/hours.
   const chartData = achievement.chartData.map((item: any) => {
+    // Already shaped for the time view by the API mapper (Five Daily).
+    if (item.timeViewStacked) return item;
     const timeSpentHours = (item.timeSpentMinutes ?? 0) / 60;
     return {
       ...item,

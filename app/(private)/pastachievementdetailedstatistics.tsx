@@ -4,7 +4,6 @@ import type { GoalId } from "@/src/screens/private/home/components/goalsData";
 import { getGoalById } from "@/src/screens/private/home/components/goalsData";
 import Header from "@/components/Header";
 import PastAchievementDetailedStatisticsScreen from "@/src/screens/private/pastachievementdetailedstatistics";
-import { getActiveRecitationSurahGoal } from "@/src/screens/private/goalprogressloggingscreen/recitationSurahContext";
 import type { PastAchievementDetailedRouteParams } from "@/src/screens/private/pastachievementdetailedstatistics/routeParams";
 
 function resolveDetailedStatisticsTitle(
@@ -16,21 +15,7 @@ function resolveDetailedStatisticsTitle(
     return "DETAILED STATISTICS";
   }
 
-  if (params.goalCategory === "surah" && params.selectedSurahId) {
-    const surahGoal = getActiveRecitationSurahGoal(params.selectedSurahId);
-    if (surahGoal?.surahName) {
-      return surahGoal.surahName.toUpperCase();
-    }
-  }
-
-  if (
-    params.goalCategory === "juz" &&
-    params.selectedJuzFilter &&
-    params.selectedJuzFilter !== "all"
-  ) {
-    return `JUZ ${params.selectedJuzFilter}`;
-  }
-
+  // Recitation by Surah / Juz: Figma keeps the goal title even when a chip is selected.
   if (
     params.goalCategory === "memorisation_juz" &&
     params.selectedMemorisationJuzFilter &&
@@ -49,7 +34,9 @@ function resolveDetailedStatisticsTitle(
     return `HIZB ${hizbNumber}`;
   }
 
-  return goalData.title?.toUpperCase() ?? "DETAILED STATISTICS";
+  // Figma titles carry no cadence suffix: "Quran Recitation By Surah (Daily)" → "QURAN RECITATION BY SURAH".
+  const title = goalData.title?.replace(/\s*\((daily|weekly)\)\s*$/i, "");
+  return title?.toUpperCase() ?? "DETAILED STATISTICS";
 }
 
 export default function PastAchievementDetailedStatistics() {

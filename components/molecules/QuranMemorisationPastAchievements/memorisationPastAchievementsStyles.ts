@@ -438,7 +438,8 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
     fontWeight: "700",
   },
   statValueIncomplete: {
-    color: Colors.light.warning,
+    // Figma: incomplete is #E0A739 (theme yellow).
+    color: Colors.light.yellow,
     fontSize: 22,
     fontFamily: fonts.primary.bold,
     fontWeight: "700",

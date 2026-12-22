@@ -301,7 +301,11 @@ export function QuranHoursPastAchievements({
 
   const showNoDataDash =
     showPlaceholders ||
-    isPastAchievementBarEmpty(displayCompletedHours, displayIncompleteHours);
+    // Period-level emptiness only: a selected empty bar shows its 0 values.
+    isPastAchievementBarEmpty(
+      achievement.completedHours,
+      achievement.incompleteHours,
+    );
 
   const mappedAchievement = achievement as MappedQuranHoursAchievements;
   const apiNarrative =

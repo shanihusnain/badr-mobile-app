@@ -123,13 +123,13 @@ export const pastAchievementStyles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginTop: ms(8),
-    gap: ms(3),
+    gap: ms(4),
   },
   paginationDot: {
     width: ms(6),
     height: ms(6),
     borderRadius: ms(3),
-    backgroundColor: Colors.light.dullWhite,
+    backgroundColor: Colors.light.paginationInactiveDot,
   },
   paginationDotActive: {
     backgroundColor: Colors.light.green,

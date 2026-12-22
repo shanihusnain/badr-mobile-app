@@ -152,6 +152,7 @@ export type PrayerGoalAchievementsData = {
   timeSpentSummaryText?: string | null;
   totalMinutesSpent: number;
   timeSpentPct?: number | null;
+  timeSpentDelta?: number | null;
   keyInsights?: PrayerAchievementsKeyInsights | null;
   canNavigateBack: boolean;
   canNavigateForward: boolean;

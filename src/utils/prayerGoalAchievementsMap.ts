@@ -386,6 +386,8 @@ function mapOnTimeVsQadha(
       timeSpentMinutes: 0,
       stackTotalPrayers: stack,
       completedDeltaPct: item.completedDeltaPct ?? null,
+      bucketPct: item.bucketPct ?? null,
+      bucketGoal: item.bucketGoal ?? null,
       bucketSummaryText: item.bucketSummaryText ?? null,
     } as PrayerPastAchievement["chartData"][number];
   });
@@ -439,34 +441,38 @@ function mapTimeSpentView(
   const chartData = items.map((item, index) => {
     const onTime = item.onTime ?? 0;
     const qadha = item.qadha ?? 0;
-    const completed = onTime + qadha;
+    const stack = onTime + qadha;
     const minutes = item.minutesSpent ?? 0;
     return {
       xLabel: `w${index + 1}`,
       dateLabel: weekDateLabel(item.weekLabel, data.period),
-      completedHours: completed,
-      incompleteHours: 0,
-      hours: completed,
-      stackTotalHours: completed,
-      completedPrayers: completed,
-      incompletePrayers: 0,
+      // Figma: on-time (green) + qadha (yellow) stacked, time spent above the bar.
+      completedHours: onTime,
+      incompleteHours: qadha,
+      hours: minutes / 60,
+      stackTotalHours: stack,
+      completedPrayers: onTime,
+      incompletePrayers: qadha,
       timeSpentMinutes: minutes,
-      stackTotalPrayers: completed,
-      completedDeltaPct: null,
+      stackTotalPrayers: stack,
+      timeViewStacked: true,
+      // Time view: header % / delta chip read the bar's time figures.
+      completedDeltaPct: item.timeSpentDeltaPct ?? null,
       timeSpentDeltaPct: item.timeSpentDeltaPct ?? null,
+      bucketPct: item.bucketTimeSpentPct ?? null,
       bucketSummaryText: item.bucketTimeSpentSummaryText ?? null,
     } as PrayerPastAchievement["chartData"][number];
   });
 
-  const completedTotal =
-    (data.completedCount ?? 0) + (data.qadhaCount ?? 0);
-
-  return finalizeAchievement(
+  return withTimeSpentHeader(
     data,
-    chartData,
-    completedTotal,
-    0,
-    data.timeSpentSummaryText,
+    finalizeAchievement(
+      data,
+      chartData,
+      data.completedCount ?? 0,
+      data.qadhaCount ?? 0,
+      data.timeSpentSummaryText,
+    ),
   );
 }
 
@@ -503,6 +509,8 @@ function mapQiyamChartBuckets(
       stackTotalPrayers,
       completedDeltaPct: item.completedDeltaPct ?? null,
       timeSpentDeltaPct: timeItem?.timeSpentDeltaPct ?? null,
+      bucketPct: item.bucketPct ?? null,
+      bucketGoal: item.bucketGoal ?? null,
       bucketSummaryText: item.bucketSummaryText ?? null,
     } as PrayerPastAchievement["chartData"][number];
   });
@@ -516,74 +524,124 @@ function mapQiyamChartBuckets(
   );
 }
 
+/** Time views: header shows the period's time-spent % and its delta. */
+function withTimeSpentHeader(
+  data: PrayerGoalAchievementsData,
+  achievement: PrayerPastAchievement,
+): PrayerPastAchievement {
+  return {
+    ...achievement,
+    achievementPercent: data.timeSpentPct ?? 0,
+    previousPeriodDeltaPercent: data.timeSpentDelta ?? null,
+  };
+}
+
+/**
+ * Figma (Qiyam, Completed by Category): green bars of that category only,
+ * NIGHTS as the second stat, the category's own %, delta and sentence.
+ */
 function mapQiyamCategoryView(
   data: PrayerGoalAchievementsData,
   categoryKey: "AFTER_ISHA" | "TAHAJJUD",
 ): PrayerPastAchievement {
   const category = data.completedByCategoryData?.[categoryKey];
-  if (!category) {
-    return mapQiyamChartBuckets(
-      data,
-      data.chartData ?? [],
-      resolveQiyamTimeSeries(data),
-      data.completedCount ?? 0,
-      data.incompleteCount ?? 0,
-      data.summaryText,
-    );
-  }
-
-  return mapQiyamChartBuckets(
+  const mapped = mapQiyamChartBuckets(
     data,
-    category.chartData ?? [],
+    category?.chartData ?? [],
     [],
-    category.completed ?? 0,
-    category.nights ?? 0,
-    category.summaryText,
+    category?.completed ?? 0,
+    category?.nights ?? 0,
+    category?.summaryText ?? null,
   );
+  const chartData = mapped.chartData.map((item) => ({
+    ...item,
+    incompleteHours: 0,
+    stackTotalHours: item.completedHours,
+    // Second stat in this view is NIGHTS.
+    incompletePrayers: item.nights ?? 0,
+    timeViewStacked: true,
+  }));
+  return {
+    ...mapped,
+    chartData,
+    achievementPercent: category?.achievementPct ?? 0,
+    previousPeriodDeltaPercent: category?.delta ?? null,
+    ...computeYAxis(
+      chartData.map((item) => item.stackTotalHours),
+      chartData.map((item) => item.lineValue ?? 0),
+    ),
+  };
 }
 
+/**
+ * Figma (Qiyam, Completed vs. Time Spent): green completed bars of the chosen
+ * chip (All / After Isha / Tahajjud), the bar's time spent above it.
+ */
 function mapQiyamTimeSpentView(
   data: PrayerGoalAchievementsData,
   timeKey: QiyamAchievementsMapOptions["qiyamTimeKey"] = "all",
 ): PrayerPastAchievement {
   const timeSeries = resolveQiyamTimeSeries(data, timeKey);
-  const chartItems = data.chartData ?? [];
+  const category =
+    timeKey === "afterIsha"
+      ? data.completedByCategoryData?.AFTER_ISHA
+      : timeKey === "tahajjud"
+        ? data.completedByCategoryData?.TAHAJJUD
+        : null;
+  const chartItems = category ? category.chartData ?? [] : data.chartData ?? [];
 
   const chartData = chartItems.map((item, index) => {
     const completed = item.completed ?? 0;
-    const incomplete = item.incomplete ?? 0;
     const nights = item.nights ?? 0;
     const timeItem = timeSeries.find((t) => t.weekLabel === item.weekLabel);
     const minutes = timeItem?.minutesSpent ?? 0;
-    const stack = completed + incomplete;
 
     return {
       xLabel: `w${index + 1}`,
       dateLabel: weekDateLabel(item.weekLabel, data.period),
       completedHours: completed,
-      incompleteHours: incomplete,
-      hours: completed,
-      stackTotalHours: stack,
+      incompleteHours: 0,
+      // Bar label = time spent.
+      hours: minutes / 60,
+      stackTotalHours: completed,
       completedPrayers: completed,
-      incompletePrayers: incomplete,
+      incompletePrayers: 0,
       nights,
       lineValue: nights,
       timeSpentMinutes: minutes,
-      stackTotalPrayers: stack,
-      completedDeltaPct: item.completedDeltaPct ?? null,
+      stackTotalPrayers: completed,
+      completedDeltaPct: timeItem?.timeSpentDeltaPct ?? null,
       timeSpentDeltaPct: timeItem?.timeSpentDeltaPct ?? null,
-      bucketSummaryText:
-        timeItem?.bucketTimeSpentSummaryText ?? item.bucketSummaryText ?? null,
+      bucketPct: timeItem?.bucketTimeSpentPct ?? null,
+      bucketGoal: item.bucketGoal ?? null,
+      bucketSummaryText: timeItem?.bucketTimeSpentSummaryText ?? null,
+      timeViewStacked: true,
     } as PrayerPastAchievement["chartData"][number];
   });
 
-  return finalizeAchievement(
+  const achievement = finalizeAchievement(
     data,
     chartData,
-    data.completedCount ?? 0,
-    data.incompleteCount ?? 0,
-    data.timeSpentSummaryText,
+    category ? category.completed ?? 0 : data.completedCount ?? 0,
+    0,
+    // Backend has a period time sentence for "All" only.
+    category ? null : data.timeSpentSummaryText,
   );
+
+  if (!category) return withTimeSpentHeader(data, achievement);
+
+  // Backend sends no period time % / delta / total per category yet:
+  // total = the category's own time buckets; % and delta stay empty.
+  return {
+    ...achievement,
+    totalTimeSpentMinutes: timeSeries.reduce(
+      (sum, item) => sum + (item.minutesSpent ?? 0),
+      0,
+    ),
+    achievementPercent: 0,
+    previousPeriodDeltaPercent: null,
+    periodPercentUnavailable: true,
+  };
 }
 
 function mapQiyamAchievements(

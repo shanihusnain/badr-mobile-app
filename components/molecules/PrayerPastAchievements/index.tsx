@@ -24,13 +24,16 @@ import {
   type PrayerPastAchievement,
 } from "@/src/screens/private/goalprogressloggingscreen/prayerPastAchievementData";
 import type { PastAchievementPeriod } from "@/src/screens/private/goalprogressloggingscreen/quranHoursPastAchievementData";
-import { INCOMPLETE_BAR_COLOR } from "../QuranHoursPastAchievements/pastAchievementStyles";
+/** Figma: qadha / incomplete is #E0A739 (theme `yellow`) on every prayer goal. */
+const PRAYER_INCOMPLETE_COLOR = Colors.light.yellow;
+/** Figma: Five Daily in-mosque segment — cyan gradient, top → bottom. */
+const IN_MOSQUE_GRADIENT: [string, string] = ["#00EAD2", "#00BBE4"];
+const IN_MOSQUE_COLOR = "#01D6D9";
 import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievements/QuranHoursPastAchievementChartBlock";
 import { InsightCard } from "../InsightCard";
 import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
 import { PRAYER_INSIGHT_CARDS, type InsightCardData } from "./insightCardsData";
 import {
-  getGoalById,
   type GoalId,
 } from "@/src/screens/private/home/components/goalsData";
 import {
@@ -40,6 +43,7 @@ import {
 import {
   createEmptyPrayerPastAchievement,
   mapPrayerGoalAchievementsToUi,
+  type QiyamAchievementsMapOptions,
   shiftPrayerAchievementsPeriodStart,
 } from "@/src/utils/prayerGoalAchievementsMap";
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
@@ -56,6 +60,7 @@ import {
   progressSectionHeadingText,
 } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 import {
+  PastAchievementNarrativeText,
   PAST_ACHIEVEMENT_NARRATIVE_BOLD_STYLE,
   PAST_ACHIEVEMENT_NARRATIVE_TEXT_STYLE,
 } from "@/components/molecules/PastAchievementNarrativeText";
@@ -83,6 +88,24 @@ const PERIOD_DELTA_LABEL_KEYS: Record<PastAchievementPeriod, string> = {
   sixMonths: "progressLogging.previousSixMonthsShort",
 };
 
+const FIVE_DAILY_GOAL_ID = "prayer-fiveDailyPrayers";
+const QIYAM_GOAL_ID = "prayer-qiyam";
+/** Figma: Qiyam NIGHTS value uses the line colour. */
+const QIYAM_NIGHTS_COLOR = Colors.light.barlinecolor;
+
+/** Qiyam chip → mapper keys (category tab has no "All"). */
+function qiyamMapOptions(tab: string): QiyamAchievementsMapOptions {
+  return {
+    qiyamCategoryKey: tab === "Tahajjud" ? "TAHAJJUD" : "AFTER_ISHA",
+    qiyamTimeKey:
+      tab === "After Isha"
+        ? "afterIsha"
+        : tab === "Tahajjud"
+          ? "tahajjud"
+          : "all",
+  };
+}
+
 const ANALYTICS_VIEWS: PrayerAnalyticsView[] = [
   "completedVsIncomplete",
   "inMosqueVsOutOfMosque",
@@ -95,12 +118,6 @@ const ANALYTICS_VIEW_LABEL_KEYS: Record<PrayerAnalyticsView, string> = {
   completedVsTimeSpent: "progressLogging.analyticsCompletedVsTimeSpent",
   inMosqueVsOutOfMosque: "progressLogging.analyticsInMosqueVsOutOfMosque",
   completedByCategory: "Completed by Category",
-};
-
-const PERIOD_PHRASE: Record<PastAchievementPeriod, string> = {
-  monthly: "Over the past month",
-  threeMonths: "Over the past three months",
-  sixMonths: "Over the past six months",
 };
 
 const MISSED_PRAYER_TABS = ["All", "Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
@@ -357,8 +374,6 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
   );
   const [selectedBarIndex, setSelectedBarIndex] = useState<number | null>(null);
   const [hintDismissed, setHintDismissed] = useState(false);
-  const goalData = getGoalById(goalId);
-  const cleanGoalLabel = goalData?.title || "";
   const prayerType = resolvePrayerTypeFromGoalId(goalId);
   /** All prayer goals with a backend type use achievements API (same as fasting). */
   const usesAchievementsApi = !!prayerType;
@@ -392,10 +407,24 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
       if (!achievementsApiData) {
         return createEmptyPrayerPastAchievement(period);
       }
-      return mapPrayerGoalAchievementsToUi(achievementsApiData);
+      // Each tab maps its own backend series (Qiyam also by its chip).
+      return mapPrayerGoalAchievementsToUi(
+        achievementsApiData,
+        analyticsView,
+        goalId === QIYAM_GOAL_ID
+          ? qiyamMapOptions(selectedPrayerTab)
+          : undefined,
+      );
     }
     return getPrayerPastAchievement(goalId, period);
-  }, [usesAchievementsApi, achievementsApiData, goalId, period]);
+  }, [
+    usesAchievementsApi,
+    achievementsApiData,
+    goalId,
+    period,
+    analyticsView,
+    selectedPrayerTab,
+  ]);
 
   const baseAchievement = useMemo(() => {
     if (!baseAchievementRaw) return null;
@@ -476,7 +505,7 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
   useEffect(() => {
     setSelectedBarIndex(null);
     setHintDismissed(false);
-  }, [period, goalId, analyticsView, periodStartParam]);
+  }, [period, goalId, analyticsView, periodStartParam, selectedPrayerTab]);
 
   const handleBarPress = useCallback((index: number | null) => {
     setHintDismissed(true);
@@ -533,6 +562,11 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
     selectedBaseWeek?.incompleteHours ??
     baseAchievement?.incompletePrayers ??
     0;
+  /** Figma: Five Daily time view reads "ON TIME / QADHA" only when there is qadha. */
+  const showFiveDailyTimeQadha =
+    goalId === FIVE_DAILY_GOAL_ID &&
+    analyticsView === "completedVsTimeSpent" &&
+    displayBaseIncomplete > 0;
 
   const displayTimeSpent =
     selectedBaseWeek?.timeSpentMinutes ??
@@ -567,7 +601,11 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
   const showNoDataDash =
     showPlaceholders ||
     !hasLogs ||
-    isPastAchievementBarEmpty(displayBaseCompleted, displayBaseIncomplete);
+    // Period-level emptiness only: a selected empty bar shows its 0 values.
+    isPastAchievementBarEmpty(
+      baseAchievement?.completedPrayers ?? 0,
+      baseAchievement?.incompletePrayers ?? 0,
+    );
 
   const showDetailedStatsChevron = !isDetailed && hasLogs && !showNoDataDash;
 
@@ -595,11 +633,33 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
     displayedDeltaPct !== null &&
     Math.abs(displayedDeltaPct) > 0;
   const deltaIsPositive = (displayedDeltaPct ?? 0) > 0;
+  // Figma: a tapped week compares to the previous week, a tapped month
+  // (3M / 6M) to the previous month.
   const deltaPeriodLabel = t(
-    selectedBarIndex !== null && period === "monthly"
-      ? "progressLogging.previousWeek"
+    selectedBarIndex !== null
+      ? period === "monthly"
+        ? "progressLogging.previousWeek"
+        : "progressLogging.previousMonth"
       : PERIOD_DELTA_LABEL_KEYS[period],
   );
+
+  /** Figma: a tapped bar shows its own %, else the period's. */
+  const selectedBarPct = selectedBaseWeek?.bucketPct;
+  const headerPercent: number | null =
+    selectedBaseWeek && typeof selectedBarPct === "number"
+      ? selectedBarPct
+      : selectedBaseWeek
+        ? resolvedAchievement.achievementPercent
+        : resolvedAchievement.periodPercentUnavailable
+          ? null
+          : resolvedAchievement.achievementPercent;
+
+  /** Figma: a tapped bar shows the goal it counts toward (null → --). */
+  const headerGoal: number | null =
+    selectedBaseWeek && selectedBaseWeek.bucketGoal !== undefined
+      ? selectedBaseWeek.bucketGoal
+      : resolvedBaseAchievement.goalPrayers;
+  const isTimeView = analyticsView === "completedVsTimeSpent";
 
   if (!usesAchievementsApi && (!baseAchievement || !achievement)) {
     return null;
@@ -690,9 +750,9 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
               <Text style={styles.achievementPercent}>
                 {showPlaceholders
                   ? LOADING_DASH
-                  : showNoDataDash
+                  : showNoDataDash || headerPercent === null
                     ? PAST_ACHIEVEMENT_NO_DATA
-                    : formatNumber(resolvedAchievement.achievementPercent)}
+                    : formatNumber(headerPercent)}
               </Text>
               <Text style={styles.achievementPercentSymbol}>%</Text>
             </View>
@@ -794,64 +854,14 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
 
         {isDetailed && !showPlaceholders && (
           <>
-            <Text style={styles.summaryText}>
-              <Text>{PERIOD_PHRASE[period]}, you achieved </Text>
-              <Text style={styles.summaryBold}>
-                {formatNumber(resolvedBaseAchievement.achievementPercent)}%
-              </Text>
-              <Text> of your {cleanGoalLabel} prayer goals</Text>
-              {resolvedBaseAchievement.previousPeriodDeltaPercent !== null ? (
-                resolvedBaseAchievement.previousPeriodDeltaPercent === 0 ? (
-                  <Text>
-                    {" "}
-                    — the same as the previous {period === "monthly" && "month"}
-                    {period === "threeMonths" && (
-                      <>
-                        <Text style={styles.summaryBold}>3M</Text> period
-                      </>
-                    )}
-                    {period === "sixMonths" && (
-                      <>
-                        <Text style={styles.summaryBold}>6M</Text> period
-                      </>
-                    )}
-                    .
-                  </Text>
-                ) : (
-                  <>
-                    <Text> — </Text>
-                    <Text style={styles.summaryBold}>
-                      {formatNumber(
-                        Math.abs(
-                          resolvedBaseAchievement.previousPeriodDeltaPercent,
-                        ),
-                      )}
-                      %
-                    </Text>
-                    <Text>
-                      {" "}
-                      {resolvedBaseAchievement.previousPeriodDeltaPercent > 0
-                        ? "more"
-                        : "less"}{" "}
-                      than the previous {period === "monthly" && "month"}
-                      {period === "threeMonths" && (
-                        <>
-                          <Text style={styles.summaryBold}>3M</Text> period
-                        </>
-                      )}
-                      {period === "sixMonths" && (
-                        <>
-                          <Text style={styles.summaryBold}>6M</Text> period
-                        </>
-                      )}
-                      .
-                    </Text>
-                  </>
-                )
-              ) : (
-                <Text>.</Text>
-              )}
-            </Text>
+            {/* Backend sentence: the selected bar's, else the period's (per view). */}
+            <PastAchievementNarrativeText
+              narrative={
+                selectedBaseWeek
+                  ? selectedBaseWeek.bucketSummaryText
+                  : resolvedBaseAchievement.summaryText
+              }
+            />
 
             {(goalId === "prayer-missed" || goalId === "prayer-sunnah") && (
               <View style={styles.missedPrayerTabsWrapper}>
@@ -901,9 +911,9 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
             <Text style={styles.goalPillValue}>
               {showPlaceholders
                 ? LOADING_DASH
-                : showNoDataDash
+                : showNoDataDash || headerGoal === null
                   ? PAST_ACHIEVEMENT_NO_DATA
-                  : formatNumber(resolvedBaseAchievement.goalPrayers)}{" "}
+                  : formatNumber(headerGoal)}{" "}
             </Text>
             <View style={styles.goalPill}>
               <Text style={styles.goalPillText}>prayers</Text>
@@ -1008,18 +1018,20 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
         <View style={styles.statsRow}>
           <View style={styles.statColumn}>
             <Text style={styles.statLabel}>
-              {goalId === "prayer-fiveDailyPrayers"
+              {goalId === FIVE_DAILY_GOAL_ID
                 ? analyticsView === "inMosqueVsOutOfMosque"
                   ? "IN-MOSQUE"
-                  : "ON-TIME"
+                  : showFiveDailyTimeQadha
+                    ? "ON TIME / QADHA"
+                    : "ON TIME"
                 : t("progressLogging.completed")}
             </Text>
             <Text
               style={[
                 styles.statValueCompleted,
-                  analyticsView === "inMosqueVsOutOfMosque" && {
-                    color: "#00E5FF",
-                  },
+                analyticsView === "inMosqueVsOutOfMosque" && {
+                  color: IN_MOSQUE_COLOR,
+                },
                 showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
               ]}
             >
@@ -1028,6 +1040,14 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
                 : showNoDataDash
                   ? PAST_ACHIEVEMENT_NO_DATA
                   : formatPrayerCountLabel(displayBaseCompleted)}
+              {showFiveDailyTimeQadha && !showPlaceholders && !showNoDataDash ? (
+                <>
+                  <Text style={styles.statValueSeparator}> / </Text>
+                  <Text style={styles.statValueIncomplete}>
+                    {formatPrayerCountLabel(displayBaseIncomplete)}
+                  </Text>
+                </>
+              ) : null}
             </Text>
           </View>
           <View style={styles.statColumn}>
@@ -1048,6 +1068,17 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
                     analyticsView === "completedByCategory"
                     ? styles.statValueTimeSpent
                     : styles.statValueIncomplete,
+                // Figma: Five Daily / Qiyam time spent and out-of-mosque read green.
+                (goalId === FIVE_DAILY_GOAL_ID || goalId === QIYAM_GOAL_ID) &&
+                  (analyticsView === "completedVsTimeSpent" ||
+                    analyticsView === "inMosqueVsOutOfMosque") && {
+                    color: Colors.light.green,
+                  },
+                // Figma: Qiyam NIGHTS uses the line colour.
+                goalId === QIYAM_GOAL_ID &&
+                  analyticsView === "completedByCategory" && {
+                    color: QIYAM_NIGHTS_COLOR,
+                  },
                 showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
               ]}
             >
@@ -1086,10 +1117,24 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
             // Bars use the colours of the values below the chart.
             barColors={
               analyticsView === "completedVsIncomplete"
-                ? [Colors.light.green, INCOMPLETE_BAR_COLOR]
-                : analyticsView === "completedVsTimeSpent"
-                  ? [Colors.light.green, Colors.light.white]
-                  : undefined
+                ? [Colors.light.green, PRAYER_INCOMPLETE_COLOR]
+                : analyticsView === "inMosqueVsOutOfMosque"
+                  ? // Out-of-mosque (bottom) green, in-mosque (top) cyan.
+                    [Colors.light.green, IN_MOSQUE_COLOR]
+                  : analyticsView === "completedVsTimeSpent"
+                    ? goalId === FIVE_DAILY_GOAL_ID
+                      ? [Colors.light.green, PRAYER_INCOMPLETE_COLOR]
+                      : goalId === QIYAM_GOAL_ID
+                        ? [Colors.light.green, Colors.light.green]
+                        : [Colors.light.green, Colors.light.white]
+                    : analyticsView === "completedByCategory"
+                      ? [Colors.light.green, Colors.light.green]
+                      : undefined
+            }
+            secondSeriesGradient={
+              analyticsView === "inMosqueVsOutOfMosque"
+                ? IN_MOSQUE_GRADIENT
+                : undefined
             }
             yMax={resolvedAchievement.yMax}
             yTicks={resolvedAchievement.yTicks}
@@ -1099,19 +1144,30 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
               !showNoDataDash &&
               showChartHint
             }
-            onDismissHint={() => {
-              setHintDismissed(true);
-              if (resolvedAchievement.chartData.length > 0) {
-                setSelectedBarIndex(resolvedAchievement.chartData.length - 1);
-              }
-            }}
+            onDismissHint={() => setHintDismissed(true)}
             hintText={t("progressLogging.chartTapHint")}
             hintActionText={t("progressLogging.okGotIt")}
             pageCount={resolvedAchievement.pageCount}
             activePageIndex={
               selectedBarIndex ?? resolvedAchievement.activePageIndex
             }
-            formatBarValue={formatPrayerCountLabel}
+            // Figma: only the time view labels bars (time spent, all bars,
+            // hidden once a bar is tapped).
+            showBarValueLabels={
+              (goalId === FIVE_DAILY_GOAL_ID || goalId === QIYAM_GOAL_ID)
+                ? isTimeView && selectedBarIndex === null
+                : true
+            }
+            showAllBarValueLabels={
+              (goalId === FIVE_DAILY_GOAL_ID || goalId === QIYAM_GOAL_ID) &&
+              isTimeView
+            }
+            formatBarValue={
+              (goalId === FIVE_DAILY_GOAL_ID || goalId === QIYAM_GOAL_ID) &&
+              isTimeView
+                ? undefined
+                : formatPrayerCountLabel
+            }
             isPrayerGoal={true}
             showPagination={
               isDetailed && !showPlaceholders && !showNoDataDash
@@ -1411,8 +1467,11 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
+  statValueSeparator: {
+    color: Colors.light.dullWhite,
+  },
   statValueIncomplete: {
-    color: INCOMPLETE_BAR_COLOR,
+    color: PRAYER_INCOMPLETE_COLOR,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",

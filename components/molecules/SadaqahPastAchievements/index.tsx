@@ -486,7 +486,11 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
     (useAchievementsApi &&
       (Boolean(mappedApi?.locked) ||
         (isAchievementsError && !mappedApi))) ||
-    isPastAchievementBarEmpty(displayBaseCompleted, displayBaseIncomplete);
+    // Period-level emptiness only: a selected empty bar shows its 0 values.
+    isPastAchievementBarEmpty(
+      baseAchievement.completedAmount,
+      baseAchievement.incompleteAmount,
+    );
 
   const showDetailedStatsChevron = !isDetailed && hasLogs && !showNoDataDash;
 
@@ -1116,12 +1120,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
               !showNoDataDash &&
               showChartHint
             }
-            onDismissHint={() => {
-              setHintDismissed(true);
-              if (achievement.chartData.length > 0) {
-                setSelectedBarIndex(achievement.chartData.length - 1);
-              }
-            }}
+            onDismissHint={() => setHintDismissed(true)}
             hintText={t("progressLogging.chartTapHint")}
             hintActionText={t("progressLogging.okGotIt")}
             pageCount={

@@ -93,7 +93,11 @@ function bucketIncompleteUnits(bucket: QuranAchievementsBucket): number {
 }
 
 function bucketTimeSpentMinutes(bucket: QuranAchievementsBucket): number {
-  return Math.max(0, toFiniteNumber(bucket.timeSpentMinutes) ?? 0);
+  // Backend sends `timeMinutes`; `timeSpentMinutes` was never in the payload.
+  return Math.max(
+    0,
+    toFiniteNumber(bucket.timeMinutes ?? bucket.timeSpentMinutes) ?? 0,
+  );
 }
 
 function mapBucketsToChart(

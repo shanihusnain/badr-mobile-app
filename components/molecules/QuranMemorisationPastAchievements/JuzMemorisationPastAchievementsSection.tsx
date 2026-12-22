@@ -395,9 +395,10 @@ export function JuzMemorisationPastAchievements({
 
   const showNoDataDash =
     !hasLogs ||
+    // Period-level emptiness only: a selected empty bar shows its 0 values.
     isPastAchievementBarEmpty(
-      displayBaseCompleted,
-      displayBaseIncomplete,
+      baseAchievement.completedHours,
+      baseAchievement.incompleteHours,
     );
 
   const selectedPeriodTimeSpentMinutes =

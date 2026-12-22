@@ -87,19 +87,19 @@ export function GraphBarSelectionFooter({
 
 const styles = StyleSheet.create({
   wrapper: {
-    gap: ms(12),
-    marginTop: ms(12),
+    marginTop: ms(24),
   },
 
   closeButton: {
-    borderRadius: ms(10),
+    height: ms(40),
+    borderRadius: ms(4),
     borderWidth: 1,
     borderColor: Colors.light.green,
-    paddingVertical: ms(12),
     alignItems: "center",
+    justifyContent: "center",
   },
   closeButtonText: {
-    color: Colors.light.white,
+    color: Colors.light.green,
     fontSize: ms(12),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",

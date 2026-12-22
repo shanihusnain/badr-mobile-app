@@ -55,12 +55,15 @@ export function splitNarrativeEmphasis(narrative: string): Segment[] {
 }
 
 type Props = {
-  narrative: string;
+  /** Nothing renders when the backend sends no sentence. */
+  narrative: string | null | undefined;
   style?: StyleProp<TextStyle>;
 };
 
 export function PastAchievementNarrativeText({ narrative, style }: Props) {
-  const segments = useMemo(() => splitNarrativeEmphasis(narrative), [narrative]);
+  const text = narrative?.trim() ?? "";
+  const segments = useMemo(() => splitNarrativeEmphasis(text), [text]);
+  if (!text) return null;
   return (
     <Text style={[styles.text, style]}>
       {segments.map((segment, index) =>

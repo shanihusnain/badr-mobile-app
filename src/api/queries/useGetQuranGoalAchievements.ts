@@ -26,6 +26,9 @@ export type QuranAchievementsBucket = {
   completedAyahs?: number | null;
   incompleteAyahs?: number | null;
   timeSpentMinutes?: number | null;
+  /** Backend: minutes inside this bar, and the `14:15` label for the time mode. */
+  timeMinutes?: number | null;
+  timeLabel?: string | null;
   completedLabel?: string | null;
   incompleteLabel?: string | null;
   goalMinutes?: number | null;
@@ -75,6 +78,15 @@ export type QuranGoalAchievementsData = {
     completedAyahs?: number;
     incompleteAyahs?: number;
     timeSpentMinutes?: number;
+    /** Backend: time spent across the window. */
+    timeMinutes?: number;
+  } | null;
+  /** Backend: time spent for the "Completed vs. Time Spent" mode. */
+  timeSpent?: {
+    minutes?: number;
+    display?: string;
+    pctOfPeriod?: number;
+    delta?: QuranAchievementsDelta;
   } | null;
   chart?: {
     mode?: string;

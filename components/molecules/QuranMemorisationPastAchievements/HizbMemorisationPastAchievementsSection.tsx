@@ -354,7 +354,11 @@ export function HizbMemorisationPastAchievements({
   const showNoDataDash =
     showPlaceholders ||
     !hasLogs ||
-    isPastAchievementBarEmpty(displayBaseCompleted, displayBaseIncomplete);
+    // Period-level emptiness only: a selected empty bar shows its 0 values.
+    isPastAchievementBarEmpty(
+      baseAchievement.completedHours,
+      baseAchievement.incompleteHours,
+    );
 
   const selectedPeriodTimeSpentMinutes =
     selectedBarIndex !== null

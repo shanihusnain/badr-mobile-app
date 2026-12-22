@@ -39,6 +39,7 @@ import {
 } from "@/src/utils/pastAchievementNoData";
 import type { CompletionGoalId } from "@/src/screens/private/goalprogressloggingscreen/types";
 import { useGetQuranGoalAchievements } from "@/src/api/queries/useGetQuranGoalAchievements";
+import { resolveQuranAchievementHeader } from "@/src/utils/quranAchievementHeader";
 import { useGetQuranGoalByType } from "@/src/api/queries/useGetQuranGoalByType";
 import { resolveQuranTypeFromGoalId } from "@/src/utils/quranGoalMap";
 import { shiftPrayerAchievementsPeriodStart } from "@/src/utils/prayerGoalAchievementsMap";
@@ -377,12 +378,30 @@ export function QuranCompletionPastAchievements({
   const showNoDataDash =
     showPlaceholders ||
     !hasLogs ||
-    isPastAchievementBarEmpty(displayBaseCompleted, displayBaseIncomplete);
+    // Period-level emptiness only: a selected empty bar shows its 0 values.
+    isPastAchievementBarEmpty(
+      baseAchievement.completedHours,
+      baseAchievement.incompleteHours,
+    );
+
+  /** Backend header for the period or the tapped bar (Figma). */
+  const isTimeView = analyticsView === "completedVsTimeSpent";
+  const apiHeader =
+    usesAchievementsApi && !showPlaceholders
+      ? resolveQuranAchievementHeader(
+          achievementsApiData,
+          selectedBarIndex,
+          isTimeView,
+        )
+      : null;
+  const headerDeltaPct = apiHeader
+    ? (apiHeader.deltaPct ?? 0)
+    : baseAchievement.previousPeriodDeltaPercent;
 
   const showDeltaChip =
     !showPlaceholders &&
     !showNoDataDash &&
-    Math.abs(baseAchievement.previousPeriodDeltaPercent) > 0;
+    Math.abs(headerDeltaPct) > 0;
 
   const selectedPeriodTimeSpentMinutes =
     selectedBarIndex !== null
@@ -435,7 +454,7 @@ export function QuranCompletionPastAchievements({
     !hintDismissed &&
     selectedBarIndex === null &&
     !showPlaceholders;
-  const deltaIsPositive = baseAchievement.previousPeriodDeltaPercent >= 0;
+  const deltaIsPositive = headerDeltaPct >= 0;
 
   const showDetailedStatsChevron = useMemo(() => {
     if (isDetailed || showPlaceholders || showNoDataDash) return false;
@@ -597,7 +616,9 @@ export function QuranCompletionPastAchievements({
           {analyticsView === "completedVsTimeSpent"
             ? noData
               ? PAST_ACHIEVEMENT_NO_DATA
-              : formatCompletionTimeSpentLabel(selectedPeriodTimeSpentMinutes)
+              : formatCompletionTimeSpentLabel(
+                  apiHeader?.timeSpentMinutes ?? selectedPeriodTimeSpentMinutes,
+                )
             : noData
               ? PAST_ACHIEVEMENT_NO_DATA
               : formatCompletionCountLabel(displayBaseIncomplete)}
@@ -611,7 +632,10 @@ export function QuranCompletionPastAchievements({
       <View style={styles.achievementPeriodRow}>
         <View style={styles.achievementBlockCompact}>
           <Text style={styles.achievementCaptionCompact}>
-            {t("progressLogging.achievementsLabel").toUpperCase()}
+            {(isTimeView
+              ? t("progressLogging.timeSpentLabel")
+              : t("progressLogging.achievementsLabel")
+            ).toUpperCase()}
           </Text>
           <View style={styles.achievementPercentRow}>
             <Text style={styles.achievementPercentCompact}>
@@ -619,7 +643,11 @@ export function QuranCompletionPastAchievements({
                 ? LOADING_DASH
                 : showNoDataDash
                   ? PAST_ACHIEVEMENT_NO_DATA
-                  : formatNumber(baseAchievement.achievementPercent)}
+                  : apiHeader
+                    ? apiHeader.percent === null
+                      ? PAST_ACHIEVEMENT_NO_DATA
+                      : formatNumber(apiHeader.percent)
+                    : formatNumber(baseAchievement.achievementPercent)}
             </Text>
             {!showPlaceholders && !showNoDataDash ? (
               <Text style={styles.achievementPercentSymbolCompact}>%</Text>
@@ -639,7 +667,9 @@ export function QuranCompletionPastAchievements({
                 <NegativeProgressIcon />
               )}
               <Text style={styles.deltaTextCompact} numberOfLines={1}>
-                {`${formatNumber(Math.abs(baseAchievement.previousPeriodDeltaPercent))}% ${t(PERIOD_DELTA_LABEL_KEYS[period])}`}
+                {apiHeader?.deltaLabel
+                  ? formatNumber(apiHeader.deltaLabel)
+                  : `${formatNumber(Math.abs(headerDeltaPct))}% ${t(PERIOD_DELTA_LABEL_KEYS[period])}`}
               </Text>
             </View>
           ) : (
@@ -663,7 +693,7 @@ export function QuranCompletionPastAchievements({
           <Text style={styles.goalPillValue}>
             {showNoDataDash
               ? PAST_ACHIEVEMENT_NO_DATA
-              : formatNumber(displayGoalTotal)}
+              : formatNumber(apiHeader?.goalValue ?? displayGoalTotal)}
           </Text>
           <View style={styles.goalPill}>
             <Text style={styles.goalPillText}>
@@ -676,7 +706,7 @@ export function QuranCompletionPastAchievements({
           <Text style={styles.goalPillValue}>
             {showNoDataDash
               ? PAST_ACHIEVEMENT_NO_DATA
-              : formatNumber(displayGoalTotal)}{" "}
+              : formatNumber(apiHeader?.goalValue ?? displayGoalTotal)}{" "}
           </Text>
           <View style={styles.goalPill}>
             <Text style={styles.goalPillText}>
@@ -760,6 +790,10 @@ export function QuranCompletionPastAchievements({
   };
 
   const renderDetailedSummary = () => {
+    // Backend sentence for the period / tapped bar (time sentence in time mode).
+    if (apiHeader) {
+      return <PastAchievementNarrativeText narrative={apiHeader.narrative} />;
+    }
     if (
       selectedBarIndex !== null &&
       periodSlice.chartPeriods[selectedBarIndex] &&
@@ -921,9 +955,8 @@ export function QuranCompletionPastAchievements({
             hintText={t("progressLogging.chartTapHint")}
             hintActionText={t("progressLogging.okGotIt")}
             pageCount={
-              chartAchievement?.pageCount ??
-              chartAchievement?.chartData?.length ??
-              1
+              // Figma: one dot per bar, the tapped bar's dot active.
+              chartAchievement?.chartData?.length ?? 0
             }
             activePageIndex={
               isDetailed
@@ -931,11 +964,15 @@ export function QuranCompletionPastAchievements({
                 : 0
             }
             formatBarValue={chartFormatBarValue}
-            showPagination={!showNoDataDash}
+            showBarValueLabels={isTimeView && selectedBarIndex === null}
+            showAllBarValueLabels={isTimeView}
+            showPagination={
+              isDetailed && selectedBarIndex !== null && !showNoDataDash
+            }
             barColors={
               analyticsView === "completedVsTimeSpent"
                 ? [Colors.light.green, Colors.light.green]
-                : [Colors.light.green, Colors.light.warning]
+                : [Colors.light.green, Colors.light.yellow]
             }
           />
         </View>

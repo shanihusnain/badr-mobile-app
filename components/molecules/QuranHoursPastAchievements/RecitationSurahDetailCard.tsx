@@ -10,6 +10,7 @@ import type {
   RecitationSurahBreakdownRow,
 } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationPastAchievementData";
 import { ms } from "@/src/utils/responsive";
+import { InsightCardFlashIcon } from "@/assets/icons/InsightCardFlashIcon";
 
 type RecitationSurahDetailCardProps = {
   row: RecitationSurahBreakdownRow;
@@ -123,7 +124,7 @@ export function RecitationSurahDetailCard({
         </View>
 
         <View style={styles.streakCard}>
-          <Ionicons name="flame" size={ms(13)} color={Colors.light.warning} />
+          <InsightCardFlashIcon size={ms(12)} color={Colors.light.green} />
           <Text style={styles.streakText}>
             {t("progressLogging.recitationLongestStreak", {
               count: formatNumber(row.longestStreak),
