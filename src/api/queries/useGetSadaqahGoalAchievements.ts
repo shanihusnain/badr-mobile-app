@@ -59,7 +59,7 @@ export type SadaqahAchievementsTab = {
 
 /**
  * GET api/goal-cycles/current/sadaqah-goals/:sadaqahType/achievements
- * ?period=M|3M|6M&periodStart=&filter=ALL|MEALS|CLOTHING_ITEMS
+ * ?period=M|3M|6M&periodStart=&filter=<backend filter code>
  */
 export type SadaqahGoalAchievementsData = {
   sadaqahType?: string;
@@ -73,7 +73,7 @@ export type SadaqahGoalAchievementsData = {
   canNavigateBack?: boolean | null;
   canNavigateForward?: boolean | null;
   tabs?: SadaqahAchievementsTab[] | null;
-  /** Active filter code from API (`ALL`, `MEALS`, `CLOTHING_ITEMS`). */
+  /** Active backend filter code (for example `ALL`, `MEALS`, or `HONORING_PARENTS`). */
   filter?: string | null;
   filters?: SadaqahAchievementsFilter[] | null;
   isCategoryView?: boolean | null;
@@ -134,7 +134,7 @@ export const useGetSadaqahGoalAchievements = (
   options: {
     period: PastAchievementPeriod;
     periodStart?: string | null;
-    /** KAFFARAH: ALL | MEALS | CLOTHING_ITEMS */
+    /** Backend filter code for the active goal/category. */
     filter?: string | null;
     enabled?: boolean;
   },

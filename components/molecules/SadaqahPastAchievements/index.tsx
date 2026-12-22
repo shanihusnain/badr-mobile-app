@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,6 @@ import {
   ScrollView,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Colors } from "@/constants/theme";
@@ -36,6 +35,9 @@ import { InsightCard } from "../InsightCard";
 import { SADAQAH_INSIGHT_CARDS } from "./insightCardsData";
 import { useGetSadaqahGoalAchievements } from "@/src/api/queries/useGetSadaqahGoalAchievements";
 import { resolveSadaqahTypeFromGoalId } from "@/src/utils/sadaqahGoalMap";
+import { sadaqahUiCategoryToCauseCategory } from "@/src/utils/sadaqahGoalFrameMap";
+import { SADAQAH_JARIYAH_CATEGORIES } from "@/src/screens/private/goalprogressloggingscreen/sadaqahJariyahCategories";
+import { LILLAH_CATEGORIES } from "@/src/screens/private/goalprogressloggingscreen/lillahCategories";
 import {
   createEmptySadaqahPastAchievement,
   mapSadaqahApiKeyInsightsToCards,
@@ -77,40 +79,11 @@ const PERIOD_PHRASE: Record<PastAchievementPeriod, string> = {
 };
 
 // Category tabs per goal
-const VOLUNTEERING_TABS = [
-  "All",
-  "Distributing Food",
-  "Shaping Futures",
-  "Offering Compassion",
-];
-
 /** Past-achievement graph filter chips (design + API `filter` codes). */
 const VOLUNTEERING_FILTER_CHIPS: { code: string; label: string }[] = [
-  { code: "ALL", label: "All" },
   { code: "DISTRIBUTING_FOOD", label: "Distributing Food" },
   { code: "SHAPING_FUTURES", label: "Shaping Futures" },
   { code: "OFFERING_COMPASSION", label: "Offering Compassion" },
-];
-const SADAQAH_JARIYAH_TABS = [
-  "All",
-  "Honoring Parents",
-  "Sponsoring Orphans",
-  "Building Wells",
-  "Sustaining Mosques",
-  "Teaching Quran",
-  "Sheltering Lives",
-  "Providing Healthcare",
-  "Spreading Knowledge",
-  "Providing Clothing",
-  "Planting Trees",
-];
-const LILLAH_TABS = [
-  "All",
-  "Food Relief",
-  "Qurbani for the Poor",
-  "Household Essentials",
-  "Debt Assistance",
-  "Qard Hassan",
 ];
 const ZAKAT_TABS = [
   "All",
@@ -130,9 +103,6 @@ const FIDYA_TABS = [
 ];
 
 function getTabsForGoal(goalId: GoalId): string[] {
-  if (goalId === "sadaqah-volunteering") return VOLUNTEERING_TABS;
-  if (goalId === "sadaqah-jariyah") return SADAQAH_JARIYAH_TABS;
-  if (goalId === "sadaqah-Lillah") return LILLAH_TABS;
   if (goalId === "sadaqah-zakat") return ZAKAT_TABS;
   if (goalId === "sadaqah-kafarah") return KAFFARAH_TABS;
   if (goalId === "sadaqah-fidya") return FIDYA_TABS;
@@ -175,28 +145,29 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
   const [kaffarahFilter, setKaffarahFilter] = useState("ALL");
   /** VOLUNTEERING API filter code: ALL | DISTRIBUTING_FOOD | … */
   const [volunteeringFilter, setVolunteeringFilter] = useState("ALL");
+  const [jariyahFilter, setJariyahFilter] = useState<string | null>(null);
+  const [lillahFilter, setLillahFilter] = useState<string | null>(null);
   const goalData = getGoalById(goalId);
   const cleanGoalLabel = goalData?.title || "";
 
   const tabs = useMemo(() => getTabsForGoal(goalId), [goalId]);
 
-  useEffect(() => {
-    setSelectedTab("All");
-    setKaffarahFilter("ALL");
-    setVolunteeringFilter("ALL");
-  }, [goalId]);
-
-  useEffect(() => {
-    setApiPeriodStart(null);
-    setKaffarahFilter("ALL");
-    setVolunteeringFilter("ALL");
-  }, [period, goalId]);
+  const resetChartSelection = useCallback(() => {
+    setSelectedBarIndex(null);
+    setHintDismissed(false);
+  }, []);
 
   const achievementsFilter = isKaffarah
     ? kaffarahFilter
     : isVolunteering
-      ? volunteeringFilter
-      : undefined;
+      ? analyticsView === "completedByCategory"
+        ? volunteeringFilter
+        : "ALL"
+      : isJariyah && analyticsView === "completedByCategory"
+        ? jariyahFilter
+        : isLillah && analyticsView === "completedByCategory"
+          ? lillahFilter
+          : undefined;
 
   const {
     data: achievementsApiData,
@@ -252,27 +223,80 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
       Array.isArray(fromApi) &&
       fromApi.length > 0
     ) {
-      return fromApi.map((item) => ({
-        code: String(item.code ?? "")
-          .trim()
-          .toUpperCase(),
-        label: String(item.label ?? item.code ?? "").trim() || "All",
-      }));
+      return fromApi
+        .map((item) => ({
+          code: String(item.code ?? "")
+            .trim()
+            .toUpperCase(),
+          label: String(item.label ?? item.code ?? "").trim(),
+        }))
+        .filter(
+          (item, index, list) =>
+            Boolean(item.code) &&
+            item.code !== "ALL" &&
+            list.findIndex((candidate) => candidate.code === item.code) === index,
+        );
     }
     return VOLUNTEERING_FILTER_CHIPS;
   }, [achievementsApiData?.filters, isVolunteering]);
+
+  const isCauseCategoryGoal = isJariyah || isLillah;
+
+  const backendCauseCategoryFilters =
+    isCauseCategoryGoal && Array.isArray(achievementsApiData?.filters)
+      ? achievementsApiData.filters
+          .map((item) => ({
+            code: String(item.code ?? "")
+              .trim()
+              .toUpperCase(),
+            label: String(item.label ?? item.code ?? "").trim(),
+          }))
+          .filter(
+            (item, index, list) =>
+              Boolean(item.code) &&
+              item.code !== "ALL" &&
+              list.findIndex(
+                (candidate) => candidate.code === item.code,
+              ) === index,
+          )
+      : [];
+
+  const fallbackCauseCategoryFilters = useMemo(
+    () =>
+      isJariyah
+        ? SADAQAH_JARIYAH_CATEGORIES.map((category) => ({
+            code: sadaqahUiCategoryToCauseCategory(category.id),
+            label: category.label,
+          }))
+        : isLillah
+          ? LILLAH_CATEGORIES.map((category) => ({
+              code: sadaqahUiCategoryToCauseCategory(category.id),
+              label: category.label,
+            }))
+          : [],
+    [isJariyah, isLillah],
+  );
+
+  const causeCategoryFilters =
+    backendCauseCategoryFilters.length > 0
+      ? backendCauseCategoryFilters
+      : fallbackCauseCategoryFilters;
 
   const analyticsTabs = useMemo(() => {
     const fromApi = achievementsApiData?.tabs;
     if (Array.isArray(fromApi) && fromApi.length > 0) {
       return fromApi
         .map((tab) => {
-          const key = String(tab.key ?? "")
+          const key = `${tab.key ?? ""} ${tab.label ?? ""}`
             .trim()
-            .toUpperCase();
-          const view: SadaqahAnalyticsView = key.includes("TIME")
-            ? "completedVsTimeSpent"
-            : "completedVsIncomplete";
+            .toUpperCase()
+            .replace(/[\s-]+/g, "_");
+          const view: SadaqahAnalyticsView =
+            key.includes("CATEGORY")
+              ? "completedByCategory"
+              : key.includes("TIME")
+                ? "completedVsTimeSpent"
+                : "completedVsIncomplete";
           return {
             view,
             label: String(tab.label ?? "").trim() || tab.key,
@@ -288,6 +312,41 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
       { view: "completedVsTimeSpent" as const, label: "Completed vs. Time Spent" },
     ];
   }, [achievementsApiData?.tabs]);
+
+  const categoryOptions = isCauseCategoryGoal
+    ? causeCategoryFilters
+    : isVolunteering
+      ? volunteeringFilters
+      : tabs.map((tab) => ({ code: tab, label: tab }));
+
+  const selectAnalyticsView = (view: SadaqahAnalyticsView) => {
+    setAnalyticsView(view);
+    if (view === "completedByCategory" && isCauseCategoryGoal) {
+      if (isJariyah) {
+        setJariyahFilter(causeCategoryFilters[0]?.code ?? null);
+      } else if (isLillah) {
+        setLillahFilter(causeCategoryFilters[0]?.code ?? null);
+      }
+    } else if (view === "completedByCategory" && isVolunteering) {
+      setVolunteeringFilter(volunteeringFilters[0]?.code ?? "ALL");
+    }
+    resetChartSelection();
+  };
+
+  const selectedCauseCategoryLabel =
+    causeCategoryFilters.find(
+      (item) =>
+        item.code === (isJariyah ? jariyahFilter : lillahFilter),
+    )?.label ??
+    causeCategoryFilters[0]?.label ??
+    "";
+  const selectedVolunteeringLabel =
+    volunteeringFilters.find((item) => item.code === volunteeringFilter)?.label ??
+    volunteeringFilters[0]?.label ??
+    "";
+  const hasCategoryAnalyticsTab = analyticsTabs.some(
+    (tab) => tab.view === "completedByCategory",
+  );
 
   const studyMaterial = useMemo(() => getGoalById(goalId)?.studyMaterial ?? [], [goalId]);
   const mockKaffarahSubType =
@@ -348,11 +407,6 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
     [baseAchievement, analyticsView, isVolunteering]
   );
 
-  useEffect(() => {
-    setSelectedBarIndex(null);
-    setHintDismissed(false);
-  }, [period, goalId, analyticsView, apiPeriodStart, kaffarahFilter]);
-
   const handleBarPress = useCallback((index: number | null) => {
     setHintDismissed(true);
     setSelectedBarIndex((prev) => (prev === index ? null : index));
@@ -376,8 +430,11 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
       mappedApi.periodEnd,
       -1,
     );
-    if (next) setApiPeriodStart(next);
-  }, [canNavigateBack, mappedApi]);
+    if (next) {
+      resetChartSelection();
+      setApiPeriodStart(next);
+    }
+  }, [canNavigateBack, mappedApi, resetChartSelection]);
 
   const handleNavigateForward = useCallback(() => {
     if (!canNavigateForward || !mappedApi) return;
@@ -386,8 +443,11 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
       mappedApi.periodEnd,
       1,
     );
-    if (next) setApiPeriodStart(next);
-  }, [canNavigateForward, mappedApi]);
+    if (next) {
+      resetChartSelection();
+      setApiPeriodStart(next);
+    }
+  }, [canNavigateForward, mappedApi, resetChartSelection]);
 
   const selectedBaseWeek =
     selectedBarIndex !== null
@@ -526,7 +586,14 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
           <Text style={styles.summaryBold}>{formatNumber(baseAchievement.achievementPercent)}%</Text>
           <Text> of your {cleanGoalLabel} donations were toward </Text>
           <Text style={styles.summaryBold}>
-            {selectedTab === "All" ? "all categories" : selectedTab.toLowerCase()}
+            {(isCauseCategoryGoal
+              ? selectedCauseCategoryLabel
+              : isVolunteering
+                ? selectedVolunteeringLabel
+              : selectedTab === "All"
+                ? "all categories"
+                : selectedTab
+            ).toLowerCase()}
           </Text>
           <Text> — </Text>
           <Text style={styles.summaryBold}>{deltaAbs}%</Text>
@@ -674,7 +741,31 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
               return (
                 <Pressable
                   key={item}
-                  onPress={() => setPeriod(item)}
+                  onPress={() => {
+                    if (item === period) return;
+                    setPeriod(item);
+                    setApiPeriodStart(null);
+                    setKaffarahFilter("ALL");
+                    setVolunteeringFilter(
+                      isVolunteering &&
+                        analyticsView === "completedByCategory"
+                        ? (volunteeringFilters[0]?.code ?? "ALL")
+                        : "ALL",
+                    );
+                    setJariyahFilter(
+                      isJariyah &&
+                        analyticsView === "completedByCategory"
+                        ? (causeCategoryFilters[0]?.code ?? null)
+                        : null,
+                    );
+                    setLillahFilter(
+                      isLillah &&
+                        analyticsView === "completedByCategory"
+                        ? (causeCategoryFilters[0]?.code ?? null)
+                        : null,
+                    );
+                    resetChartSelection();
+                  }}
                   style={[
                     styles.periodButton,
                     isActive
@@ -793,7 +884,10 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
               return (
                 <TouchableOpacity
                   key={tab.code}
-                  onPress={() => setKaffarahFilter(tab.code)}
+                  onPress={() => {
+                    setKaffarahFilter(tab.code);
+                    resetChartSelection();
+                  }}
                   style={[
                     styles.categoryTab,
                     isActive
@@ -820,46 +914,6 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
                 </TouchableOpacity>
               );
             })}
-          </View>
-        )}
-
-        {/* ── Volunteering category chips (All / Distributing Food / …) ── */}
-        {isVolunteering && (
-          <View style={[styles.categoryTabsWrapper, { marginBottom: ms(6) }]}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.categoryTabsContainer}
-            >
-              {volunteeringFilters.map((tab) => {
-                const isActive = volunteeringFilter === tab.code;
-                return (
-                  <TouchableOpacity
-                    key={tab.code}
-                    onPress={() => setVolunteeringFilter(tab.code)}
-                    style={[
-                      styles.categoryTab,
-                      isActive
-                        ? styles.categoryTabActive
-                        : styles.categoryTabInactive,
-                      { paddingVertical: ms(4), paddingHorizontal: ms(12) },
-                    ]}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.categoryTabText,
-                        isActive
-                          ? styles.categoryTabTextActive
-                          : styles.categoryTabTextInactive,
-                      ]}
-                    >
-                      {tab.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
           </View>
         )}
 
@@ -903,7 +957,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
             return (
               <Pressable
                 key={tab.view}
-                onPress={() => setAnalyticsView(tab.view)}
+                onPress={() => selectAnalyticsView(tab.view)}
                 style={[
                   styles.analyticsButton,
                   isActive
@@ -924,12 +978,9 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
           })}
 
           {/* "Completed by Category" — hidden for Fidya, Kaffarah, and Zakat */}
-          {!isFidya && !isKaffarah && !isZakat && (
+          {!isFidya && !isKaffarah && !isZakat && !hasCategoryAnalyticsTab && (
             <Pressable
-              onPress={() => {
-                setAnalyticsView("completedByCategory");
-                setSelectedTab("All");
-              }}
+              onPress={() => selectAnalyticsView("completedByCategory")}
               style={[
                 styles.analyticsButton,
                 analyticsView === "completedByCategory"
@@ -950,19 +1001,37 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
         </ScrollView>
 
         {/* ── Category tabs (only when Completed by Category) ── */}
-        {isDetailed && analyticsView === "completedByCategory" && tabs.length > 0 && (
+        {analyticsView === "completedByCategory" &&
+          categoryOptions.length > 0 && (
           <View style={styles.categoryTabsWrapper}>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.categoryTabsContainer}
             >
-              {tabs.map((tab) => {
-                const isActive = selectedTab === tab;
+              {categoryOptions.map((tab) => {
+                const isActive = isCauseCategoryGoal
+                  ? (isJariyah
+                      ? jariyahFilter === tab.code
+                      : lillahFilter === tab.code)
+                  : isVolunteering
+                    ? volunteeringFilter === tab.code
+                    : selectedTab === tab.code;
                 return (
                   <TouchableOpacity
-                    key={tab}
-                    onPress={() => setSelectedTab(tab)}
+                    key={tab.code}
+                    onPress={() => {
+                      if (isJariyah) {
+                        setJariyahFilter(tab.code);
+                      } else if (isLillah) {
+                        setLillahFilter(tab.code);
+                      } else if (isVolunteering) {
+                        setVolunteeringFilter(tab.code);
+                      } else {
+                        setSelectedTab(tab.code);
+                      }
+                      resetChartSelection();
+                    }}
                     style={[
                       styles.categoryTab,
                       isActive ? styles.categoryTabActive : styles.categoryTabInactive,
@@ -974,7 +1043,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
                         isActive ? styles.categoryTabTextActive : styles.categoryTabTextInactive,
                       ]}
                     >
-                      {tab}
+                      {tab.label}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -1022,7 +1091,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
                 ? handleBarPress
                 : () => {}
             }
-            chartKey={`${goalId}-${period}-${analyticsView}-${selectedTab}-${kaffarahFilter}-${showPlaceholders ? "loading" : showNoDataDash ? "empty" : "ready"}`}
+            chartKey={`${goalId}-${period}-${analyticsView}-${selectedTab}-${kaffarahFilter}-${volunteeringFilter}-${jariyahFilter ?? "none"}-${lillahFilter ?? "none"}-${showPlaceholders ? "loading" : showNoDataDash ? "empty" : "ready"}`}
             // Bars use the colours of the values below the chart.
             barColors={
               analyticsView === "completedVsIncomplete"

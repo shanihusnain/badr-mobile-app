@@ -38,7 +38,7 @@ export function PastAchievementsSection({ goalData, refreshKey = 0 }: Props) {
   }
 
   if (goalData.category === "SADAQAH") {
-    return <SadaqahPastAchievements goalId={goalData.id} />;
+    return <SadaqahPastAchievements key={goalData.id} goalId={goalData.id} />;
   }
   if (
     template === "missed-ramadan-fasts" &&
