@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import {
   View,
   Text,
@@ -630,13 +631,11 @@ export function MondayThursdayFastsPastAchievements({
           <View style={styles.deltaSlot}>
             {showDeltaChip ? (
               <View style={styles.deltaBadge}>
-                <Ionicons
-                  name={deltaIsPositive ? "arrow-up" : "arrow-down"}
-                  size={ms(11)}
-                  color={
-                    deltaIsPositive ? Colors.light.green : Colors.light.subtext
-                  }
-                />
+                {deltaIsPositive ? (
+                  <PositiveProgressIcon />
+                ) : (
+                  <NegativeProgressIcon />
+                )}
                 <Text style={styles.deltaText} numberOfLines={1}>
                   {`${formatNumber(Math.abs(displayedDeltaPct ?? 0))}% ${t(
                     PERIOD_DELTA_LABEL_KEYS[period],

@@ -1,7 +1,8 @@
 import { TopSpace } from "@/components/atoms/TopSpace";
+import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
-import { AntDesign, Entypo } from "@expo/vector-icons";
+import { Entypo } from "@expo/vector-icons";
 import Feather from "@expo/vector-icons/Feather";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -186,15 +187,11 @@ export function TimeSpentOverview({
           <View style={styles.deltaSlot}>
             {showDeltaChip ? (
               <View style={styles.deltaBadge}>
-                <AntDesign
-                  name={deltaIsPositive ? "caret-up" : "caret-down"}
-                  size={14}
-                  color={
-                    deltaIsPositive
-                      ? Colors.light.green
-                      : Colors.light.graylightshade
-                  }
-                />
+                {deltaIsPositive ? (
+                  <PositiveProgressIcon />
+                ) : (
+                  <NegativeProgressIcon />
+                )}
                 <Text style={styles.deltaText}>
                   {timeSpentData?.badge.label}
                 </Text>

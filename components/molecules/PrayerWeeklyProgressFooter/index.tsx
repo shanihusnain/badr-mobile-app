@@ -1,6 +1,6 @@
 import React from "react";
+import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import { View, Text, StyleSheet, Platform } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTranslation } from "react-i18next";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
@@ -253,13 +253,11 @@ export function PrayerWeeklyProgressFooter({
         {streakLabel}
         <View style={styles.comparisonBadge}>
           {vsLastWeekMagnitude > 0 ? (
-            <Ionicons
-              name={vsLastWeekImproved ? "caret-up" : "caret-down"}
-              size={ms(13)}
-              color={
-                vsLastWeekImproved ? Colors.light.green : Colors.light.grey
-              }
-            />
+            vsLastWeekImproved ? (
+              <PositiveProgressIcon />
+            ) : (
+              <NegativeProgressIcon />
+            )
           ) : (
             <View style={styles.comparisonNeutralDot} />
           )}

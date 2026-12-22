@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import {
   View,
   Text,
@@ -788,11 +789,11 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
           direction === "DOWN" && styles.deltaBadgeNegative,
         ]}
       >
-        <Ionicons
-          name={direction === "UP" ? "arrow-up" : "arrow-down"}
-          size={ms(11)}
-          color={direction === "UP" ? Colors.light.green : Colors.light.subtext}
-        />
+        {direction === "UP" ? (
+          <PositiveProgressIcon />
+        ) : (
+          <NegativeProgressIcon />
+        )}
         <Text
           style={[
             styles.deltaText,

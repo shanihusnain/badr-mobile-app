@@ -1,10 +1,10 @@
 import { ExclamationIconWithCircel } from "@/assets/icons/ExclamationIconWithCircel";
+import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import { Colors } from "@/constants/theme";
 import type {
   PlanJournalConsistencySnapshot,
   PlanJournalPeriod,
 } from "@/src/screens/private/plan/planJournalConsistencyMockData";
-import AntDesign from "@expo/vector-icons/AntDesign";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, Text, TouchableOpacity, View } from "react-native";
@@ -94,15 +94,11 @@ export function JournalConsistencySection({
             {isDeltaZero ? (
               <View style={styles.deltaNeutralDot} />
             ) : (
-              <AntDesign
-                name={isDeltaUp ? "caret-up" : "caret-down"}
-                size={ms(10)}
-                color={
-                  isDeltaUp
-                    ? Colors.light.green
-                    : Colors.light.graylightshade
-                }
-              />
+              isDeltaUp ? (
+                <PositiveProgressIcon />
+              ) : (
+                <NegativeProgressIcon />
+              )
             )}
             <Text
               style={[
