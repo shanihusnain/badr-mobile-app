@@ -1,48 +1,60 @@
+import { useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { Stack } from "expo-router";
 import type { GoalId } from "@/src/screens/private/home/components/goalsData";
 import { getGoalById } from "@/src/screens/private/home/components/goalsData";
 import Header from "@/components/Header";
+import { splitLoggingHeaderTitle } from "@/src/screens/private/goalprogressloggingscreen/loggingHeaderTitle";
+import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
+import { resolveQuranTypeFromGoalId } from "@/src/utils/quranGoalMap";
+import { resolveFastingTypeFromGoalId } from "@/src/utils/fastingGoalMap";
+import { resolveSadaqahTypeFromGoalId } from "@/src/utils/sadaqahGoalMap";
 import PastAchievementDetailedStatisticsScreen from "@/src/screens/private/pastachievementdetailedstatistics";
 import type { PastAchievementDetailedRouteParams } from "@/src/screens/private/pastachievementdetailedstatistics/routeParams";
 
-function resolveDetailedStatisticsTitle(
-  goalId: GoalId,
-  params: PastAchievementDetailedRouteParams,
-): string {
-  const goalData = getGoalById(goalId);
-  if (!goalData) {
-    return "DETAILED STATISTICS";
-  }
+const FRAME_QUERY_PREFIXES = [
+  "prayer-goal-frame",
+  "quran-goal-frame",
+  "fasting-goal-frame",
+  "sadaqah-goal-frame",
+] as const;
 
-  // Recitation by Surah / Juz: Figma keeps the goal title even when a chip is selected.
-  if (
-    params.goalCategory === "memorisation_juz" &&
-    params.selectedMemorisationJuzFilter &&
-    params.selectedMemorisationJuzFilter !== "all"
-  ) {
-    const juzNumber = params.selectedMemorisationJuzFilter.replace(/^juz-/, "");
-    return `JUZ ${juzNumber}`;
-  }
-
-  if (
-    params.goalCategory === "hizb" &&
-    params.selectedHizbFilter &&
-    params.selectedHizbFilter !== "all"
-  ) {
-    const hizbNumber = params.selectedHizbFilter.replace(/^hizb-/, "");
-    return `HIZB ${hizbNumber}`;
-  }
-
-  // Figma titles carry no cadence suffix: "Quran Recitation By Surah (Daily)" → "QURAN RECITATION BY SURAH".
-  const title = goalData.title?.replace(/\s*\((daily|weekly)\)\s*$/i, "");
-  return title?.toUpperCase() ?? "DETAILED STATISTICS";
+/**
+ * The heading the goal progress logging screen shows: the backend frame title,
+ * read from the frame query that screen already ran for this goal.
+ */
+function useLoggingScreenTitle(goalId: GoalId): string {
+  const queryClient = useQueryClient();
+  return useMemo(() => {
+    const goalType =
+      resolvePrayerTypeFromGoalId(goalId) ??
+      resolveQuranTypeFromGoalId(goalId) ??
+      resolveFastingTypeFromGoalId(goalId) ??
+      resolveSadaqahTypeFromGoalId(goalId);
+    if (goalType) {
+      const cached = queryClient.getQueriesData<{ title?: string | null }>({
+        predicate: (query) =>
+          FRAME_QUERY_PREFIXES.includes(
+            query.queryKey[0] as (typeof FRAME_QUERY_PREFIXES)[number],
+          ) && query.queryKey[1] === goalType,
+      });
+      const backendTitle = cached
+        .map(([, data]) => data?.title?.trim())
+        .find((title): title is string => Boolean(title));
+      if (backendTitle) return backendTitle;
+    }
+    return getGoalById(goalId)?.title ?? "DETAILED STATISTICS";
+  }, [goalId, queryClient]);
 }
 
 export default function PastAchievementDetailedStatistics() {
   const params = useLocalSearchParams<PastAchievementDetailedRouteParams>();
   const goalId = (params.goalId ?? "") as GoalId;
-  const title = resolveDetailedStatisticsTitle(goalId, params);
+  // Same heading as the goal progress logging screen, split the same way.
+  const rawTitle = useLoggingScreenTitle(goalId);
+  const { title: firstLine, secondTitle } = splitLoggingHeaderTitle(rawTitle);
+  const title = secondTitle ? `${firstLine}\n${secondTitle}` : firstLine;
 
   return (
     <>

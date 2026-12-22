@@ -25,13 +25,18 @@ export type SadaqahAchievementsBucket = {
   goal?: number | null;
   completed?: number | null;
   incomplete?: number | null;
+  completedDisplay?: string | null;
+  incompleteDisplay?: string | null;
   achievementPct?: number | null;
-  achievementDelta?: number | null;
+  /** Chip against the bar before it; null on the first bar or with no comparison. */
+  achievementDelta?: SadaqahAchievementsDelta;
   minutes?: number | null;
+  /** `0:25` — the Time Spent bar label. */
   timeLabel?: string | null;
   timeDisplay?: string | null;
   timePct?: number | null;
-  timeDelta?: number | null;
+  timePctDisplay?: string | null;
+  timeDelta?: SadaqahAchievementsDelta;
   hasData?: boolean | null;
   narrative?: SadaqahAchievementsBucketNarrative | null;
 };
@@ -97,7 +102,7 @@ export type SadaqahGoalAchievementsData = {
   timeSpent?: {
     pct?: number | null;
     pctDisplay?: string | null;
-    delta?: number | null;
+    delta?: SadaqahAchievementsDelta;
     totalMinutes?: number | null;
     totalDisplay?: string | null;
     narrative?: string | null;

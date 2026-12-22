@@ -314,7 +314,8 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 0,
     paddingVertical: 2,
-    marginTop: 6,
+    // Narrative spacing: the 2 padding is this row's share of the 16 gap.
+    marginTop: 0,
     marginBottom: 6,
   },
   surahTab: {

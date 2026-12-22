@@ -744,6 +744,7 @@
     "memorisationSurahHelper": "اخترت {{surah}} ({{total}} آية)",
     "memorisationLogEntry": "{{count}} آية محفوظة",
     "memorisationAyahCount": "{{count}} آية",
+    "memorisationVerseCount": "{{count}} آية",
     "logProgress": "تسجيل التقدم",
     "studyMaterial": "تعرف على المزيد",
     "completionGoalTitle": "{{target}} ختمات قرآن — أنت الآن على C{{current}}",

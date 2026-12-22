@@ -1337,7 +1337,8 @@ const styles = StyleSheet.create({
   summaryText: { ...PAST_ACHIEVEMENT_NARRATIVE_TEXT_STYLE },
   summaryBold: { ...PAST_ACHIEVEMENT_NARRATIVE_BOLD_STYLE },
   missedPrayerTabsWrapper: {
-    marginTop: ms(6),
+    // 2 = this row's share of the 16 gap under the narrative.
+    marginTop: ms(2),
     marginBottom: ms(6),
     marginHorizontal: ms(-16), // to allow scroll bleeding if container has padding
   },

@@ -21,7 +21,6 @@ import {
   type SadaqahAnalyticsView,
 } from "@/src/screens/private/goalprogressloggingscreen/sadaqahPastAchievementData";
 import type { PastAchievementPeriod } from "@/src/screens/private/goalprogressloggingscreen/quranHoursPastAchievementData";
-import { INCOMPLETE_BAR_COLOR } from "../QuranHoursPastAchievements/pastAchievementStyles";
 import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievements/QuranHoursPastAchievementChartBlock";
 import { getGoalById, type GoalId } from "@/src/screens/private/home/components/goalsData";
 import { PastAchievementStudyMaterial } from "@/components/molecules/PastAchievementStudyMaterial";
@@ -51,6 +50,7 @@ import {
   progressSectionHeadingText,
 } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 import {
+  PastAchievementNarrativeText,
   PAST_ACHIEVEMENT_NARRATIVE_BOLD_STYLE,
   PAST_ACHIEVEMENT_NARRATIVE_TEXT_STYLE,
 } from "@/components/molecules/PastAchievementNarrativeText";
@@ -101,6 +101,19 @@ const FIDYA_TABS = [
   "Missed Fasts",
   "Elderly Exemption",
 ];
+
+/** Figma chip widths (All 92, Meals 92, Clothing Items 124), used as flex ratios. */
+const KAFFARAH_CHIP_WIDTH_RATIO: Record<string, number> = {
+  ALL: 92,
+  MEALS: 92,
+  CLOTHING_ITEMS: 124,
+};
+
+/** `0:25` — Time Spent bar label (hours in). */
+function formatClockLabel(hours: number): string {
+  const total = Math.max(0, Math.round(hours * 60));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
 
 function getTabsForGoal(goalId: GoalId): string[] {
   if (goalId === "sadaqah-zakat") return ZAKAT_TABS;
@@ -460,6 +473,9 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
     selectedBaseWeek?.incompleteAmount ?? baseAchievement.incompleteAmount;
   const displayTimeSpentMinutes =
     selectedBaseWeek?.timeSpentMinutes ?? baseAchievement.totalTimeSpentMinutes;
+  /** Figma: a tapped bar with nothing completed shows TIME SPENT as "--". */
+  const tappedBarHasNoDonations =
+    selectedBaseWeek != null && (selectedBaseWeek.completedAmount ?? 0) === 0;
 
   const hasLogs = useMemo(() => {
     if (showPlaceholders || !baseAchievement) return false;
@@ -483,9 +499,8 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
   const showNoDataDash =
     showPlaceholders ||
     !hasLogs ||
-    (useAchievementsApi &&
-      (Boolean(mappedApi?.locked) ||
-        (isAchievementsError && !mappedApi))) ||
+    // `locked` only hides trends (backend nulls them); figures still show.
+    (useAchievementsApi && isAchievementsError && !mappedApi) ||
     // Period-level emptiness only: a selected empty bar shows its 0 values.
     isPastAchievementBarEmpty(
       baseAchievement.completedAmount,
@@ -570,18 +585,75 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
 
   // Top-left metric label switches in time-spent view
   const topMetricLabel = isTimeSpentView
-    ? "TIME SPENT"
+    ? t("progressLogging.timeSpentLabel").toUpperCase()
     : t("progressLogging.achievementsLabel").toUpperCase();
-  const topMetricValue = isTimeSpentView
-    ? timeSpentPercent
-    : baseAchievement.achievementPercent;
+
+  /**
+   * Backend header (API goals): the tapped bar's figures, else the window's.
+   * Time view reads the time %, time chip and time sentence instead.
+   */
+  const apiHeader = mappedApi
+    ? selectedBaseWeek
+      ? {
+          percent: isTimeSpentView
+            ? (selectedBaseWeek.bucketTimePct ?? null)
+            : (selectedBaseWeek.bucketPct ?? null),
+          delta: isTimeSpentView
+            ? (selectedBaseWeek.bucketTimeDelta ?? null)
+            : (selectedBaseWeek.bucketDelta ?? null),
+          narrative: isTimeSpentView
+            ? selectedBaseWeek.narrativeTime
+            : selectedBaseWeek.narrativeCompletion,
+          goal: selectedBaseWeek.bucketGoal ?? null,
+          goalLabel: t("progressLogging.goal"),
+        }
+      : {
+          percent: isTimeSpentView
+            ? mappedApi.timeSpentPct
+            : baseAchievement.achievementPercent,
+          delta: isTimeSpentView ? mappedApi.timeSpentDelta : mappedApi.delta,
+          narrative: isTimeSpentView
+            ? mappedApi.timeSpentNarrative
+            : mappedApi.narrative,
+          goal: baseAchievement.goalAmount,
+          goalLabel: mappedApi.goalLabel ?? t("progressLogging.goal"),
+        }
+    : null;
+
+  const topMetricValue = apiHeader
+    ? apiHeader.percent
+    : isTimeSpentView
+      ? timeSpentPercent
+      : baseAchievement.achievementPercent;
+  const headerGoalAmount = apiHeader ? apiHeader.goal : baseAchievement.goalAmount;
+  /** Volunteering goal (hours): whole hours read "12 [hours]", else "2h 30m". */
+  const volunteeringGoalIsWholeHours =
+    headerGoalAmount != null &&
+    Math.abs(headerGoalAmount - Math.round(headerGoalAmount)) < 1e-6;
+  /** Figma: volunteering's category bars carry their hours ("1:30") like a time view. */
+  const showClockBarLabels =
+    isTimeSpentView ||
+    (isVolunteering && analyticsView === "completedByCategory");
+
+  /**
+   * M: a week holds no shortfall except the last one (backend puts the month's
+   * incomplete on it) — Figma dims INCOMPLETE and keeps the month's figure.
+   */
+  const dimIncompleteStat =
+    period === "monthly" &&
+    selectedBaseWeek != null &&
+    (selectedBaseWeek.incompleteAmount ?? 0) === 0;
 
   const periodLabel =
     period === "monthly" ? "month" : period === "threeMonths" ? "3M period" : "6M period";
 
   // Summary sentence
   const renderSummaryText = () => {
-    if (!isDetailed || showPlaceholders || showNoDataDash) return null;
+    if (!isDetailed || showPlaceholders) return null;
+    if (apiHeader) {
+      return <PastAchievementNarrativeText narrative={apiHeader.narrative} />;
+    }
+    if (showNoDataDash) return null;
 
     if (analyticsView === "completedByCategory") {
       return (
@@ -665,10 +737,11 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
           <Text
             style={[
               styles.statValueTimeSpent,
-              showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              (showNoDataDash || tappedBarHasNoDonations) &&
+                PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
             ]}
           >
-            {showNoDataDash
+            {showNoDataDash || tappedBarHasNoDonations
               ? PAST_ACHIEVEMENT_NO_DATA
               : formatTotalTime(displayTimeSpentMinutes / 60)}
           </Text>
@@ -676,7 +749,9 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
       );
     }
     return (
-      <View style={styles.statColumn}>
+      <View
+        style={[styles.statColumn, dimIncompleteStat && styles.statDimmed]}
+      >
         <Text style={styles.statLabel}>INCOMPLETE</Text>
         <Text
           style={[
@@ -686,11 +761,49 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
         >
           {showNoDataDash
             ? PAST_ACHIEVEMENT_NO_DATA
-            : formatAmount(displayBaseIncomplete)}
+            : formatAmount(
+                dimIncompleteStat
+                  ? baseAchievement.incompleteAmount
+                  : displayBaseIncomplete,
+              )}
         </Text>
       </View>
     );
   };
+
+  const renderDeltaChip = (
+    direction: "UP" | "DOWN" | "NEUTRAL",
+    label: string,
+  ) =>
+    direction === "NEUTRAL" ? (
+      <View style={[styles.deltaBadge, styles.deltaBadgeNeutral]}>
+        <Text style={styles.deltaText} numberOfLines={1}>
+          ● {label}
+        </Text>
+      </View>
+    ) : (
+      <View
+        style={[
+          styles.deltaBadge,
+          direction === "DOWN" && styles.deltaBadgeNegative,
+        ]}
+      >
+        <Ionicons
+          name={direction === "UP" ? "arrow-up" : "arrow-down"}
+          size={ms(11)}
+          color={direction === "UP" ? Colors.light.green : Colors.light.subtext}
+        />
+        <Text
+          style={[
+            styles.deltaText,
+            direction === "DOWN" && styles.deltaTextNegative,
+          ]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      </View>
+    );
 
   // Kaffarah GOAL row unit (from selected API filter)
   const kaffarahGoalUnit =
@@ -731,7 +844,7 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
             <Text style={styles.achievementCaption}>{topMetricLabel}</Text>
             <View style={styles.achievementPercentRow}>
               <Text style={styles.achievementPercent}>
-                {showNoDataDash
+                {showNoDataDash || topMetricValue == null
                   ? PAST_ACHIEVEMENT_NO_DATA
                   : formatNumber(topMetricValue)}
               </Text>
@@ -793,37 +906,15 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
 
         <View style={styles.deltaDateRow}>
           <View style={styles.deltaSlot}>
-            {!showPlaceholders && !showNoDataDash ? (
-              deltaIsZero ? (
-                <View style={[styles.deltaBadge, styles.deltaBadgeNeutral]}>
-                  <Text style={styles.deltaText}>● 0% previous month</Text>
-                </View>
-              ) : (
-                <View
-                  style={[
-                    styles.deltaBadge,
-                    !deltaIsPositive && styles.deltaBadgeNegative,
-                  ]}
-                >
-                  <Ionicons
-                    name={deltaIsPositive ? "arrow-up" : "arrow-down"}
-                    size={ms(11)}
-                    color={
-                      deltaIsPositive
-                        ? Colors.light.green
-                        : Colors.light.subtext
-                    }
-                  />
-                  <Text
-                    style={[
-                      styles.deltaText,
-                      !deltaIsPositive && styles.deltaTextNegative,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {deltaAbs}% previous month
-                  </Text>
-                </View>
+            {!showPlaceholders && !showNoDataDash && apiHeader?.delta ? (
+              renderDeltaChip(
+                apiHeader.delta.direction,
+                formatNumber(apiHeader.delta.label),
+              )
+            ) : !showPlaceholders && !showNoDataDash && !apiHeader ? (
+              renderDeltaChip(
+                deltaIsZero ? "NEUTRAL" : deltaIsPositive ? "UP" : "DOWN",
+                `${deltaAbs}% previous month`,
               )
             ) : (
               <View style={styles.deltaBadgePlaceholder} />
@@ -882,7 +973,16 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
 
         {/* ── Kaffarah filters from API (ALL / MEALS / CLOTHING_ITEMS) ── */}
         {isKaffarah && (
-          <View style={{ marginBottom: ms(12), flexDirection: "row", gap: ms(8) }}>
+          <View
+            style={{
+              // Figma: 16 under the narrative, 16 above GOAL (card gap 12 + these).
+              marginTop: ms(2),
+              marginBottom: ms(2),
+              flexDirection: "row",
+              alignSelf: "stretch",
+              gap: ms(8),
+            }}
+          >
             {kaffarahFilters.map((tab) => {
               const isActive = kaffarahFilter === tab.code;
               return (
@@ -897,14 +997,21 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
                     isActive
                       ? styles.categoryTabActive
                       : styles.categoryTabInactive,
+                    // Figma widths 92 / 92 / 124 — same ratio at any screen width.
                     {
+                      flexGrow: KAFFARAH_CHIP_WIDTH_RATIO[tab.code] ?? 92,
+                      flexShrink: 1,
+                      flexBasis: 0,
+                      minWidth: 0,
                       paddingVertical: ms(8),
-                      paddingHorizontal: ms(31),
+                      paddingHorizontal: ms(4),
                     },
                   ]}
                 >
                   <Text
                     numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
                     style={[
                       styles.categoryTabText,
                       isActive
@@ -923,25 +1030,32 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
 
         {/* ── GOAL row – full-width dark box ── */}
         <View
-          style={[
-            styles.goalHeader,
-            // Pull GOAL closer to volunteering category chips.
-            isVolunteering && { marginTop: ms(-3) },
-          ]}
+          style={styles.goalHeader}
         >
-          <Text style={styles.goalLabel}>{t("progressLogging.goal")}</Text>
+          <Text style={styles.goalLabel}>
+            {apiHeader?.goalLabel ?? t("progressLogging.goal")}
+          </Text>
           <View style={styles.goalValueRow}>
             <Text style={styles.goalValue}>
-              {showNoDataDash
+              {showNoDataDash || headerGoalAmount == null
                 ? PAST_ACHIEVEMENT_NO_DATA
                 : isVolunteering
-                  ? `${baseAchievement.goalAmount} hours`
-                  : formatAmount(baseAchievement.goalAmount)}
+                  ? volunteeringGoalIsWholeHours
+                    ? formatNumber(headerGoalAmount)
+                    : formatAmount(headerGoalAmount)
+                  : formatAmount(headerGoalAmount)}
             </Text>
+            {isVolunteering && volunteeringGoalIsWholeHours && !showNoDataDash && (
+              // Figma: "12 [hours]"; a part-hour goal reads "2h 30m" with no pill.
+              <View style={styles.goalUnitPill}>
+                <Text style={styles.goalUnitPillText}>hours</Text>
+              </View>
+            )}
             {(isFidya || isKaffarah) && (
               <View style={styles.goalUnitPill}>
                 <Text style={styles.goalUnitPillText}>
-                  {isFidya ? "meals" : kaffarahGoalUnit}
+                  {mappedApi?.goalUnit ??
+                    (isFidya ? "meals" : kaffarahGoalUnit)}
                 </Text>
               </View>
             )}
@@ -1099,10 +1213,8 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
             // Bars use the colours of the values below the chart.
             barColors={
               analyticsView === "completedVsIncomplete"
-                ? [Colors.light.green, INCOMPLETE_BAR_COLOR]
-                : analyticsView === "completedVsTimeSpent"
-                  ? [Colors.light.green, Colors.light.white]
-                  : undefined
+                ? [Colors.light.green, Colors.light.yellow]
+                : [Colors.light.green, Colors.light.green]
             }
             yMax={
               showPlaceholders || showNoDataDash
@@ -1121,7 +1233,11 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
               showChartHint
             }
             onDismissHint={() => setHintDismissed(true)}
-            hintText={t("progressLogging.chartTapHint")}
+            // Backend copy per period ("Tap and hold…" on 6M).
+            hintText={
+              achievementsApiData?.tapHint?.trim() ||
+              t("progressLogging.chartTapHint")
+            }
             hintActionText={t("progressLogging.okGotIt")}
             pageCount={
               showPlaceholders || showNoDataDash
@@ -1131,11 +1247,11 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
             activePageIndex={
               selectedBarIndex ?? achievement.activePageIndex
             }
-            formatBarValue={(val) =>
-              isTimeSpentView
-                ? formatTotalTime(val / 60)
-                : formatAmount(val)
-            }
+            // One dot per bar (prayer-style footer), the tapped bar's active.
+            // Figma: time labels ("0:20") over every bar until one is tapped; none otherwise.
+            formatBarValue={showClockBarLabels ? formatClockLabel : formatAmount}
+            showBarValueLabels={showClockBarLabels && selectedBarIndex === null}
+            showAllBarValueLabels={showClockBarLabels}
             isPrayerGoal={true}
             showPagination={
               isDetailed && !showPlaceholders && !showNoDataDash
@@ -1320,6 +1436,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    // 2 = this row's share of the 16 gap under the narrative (as other goals).
+    marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
     paddingHorizontal: ms(14),
     paddingVertical: ms(12),
@@ -1448,13 +1566,16 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   statValueIncomplete: {
-    color: INCOMPLETE_BAR_COLOR,
+    color: Colors.light.yellow,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
+  statDimmed: {
+    opacity: 0.3,
+  },
   statValueTimeSpent: {
-    color: Colors.light.white,
+    color: Colors.light.green,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",

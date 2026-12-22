@@ -1079,14 +1079,6 @@ function SurahMemorisationPastAchievements({
               {t("progressLogging.pastGoalAchievements")}
             </Text>
           </View>
-          {isSurahDrillDown && analyticsView === "completedVsIncomplete" ? (
-            <Text style={styles.drillDownHeader}>
-              {t("progressLogging.memorisationDrillDownHeader", {
-                analytics: t(ANALYTICS_VIEW_LABEL_KEYS[analyticsView]),
-                surah: surahDisplayName,
-              })}
-            </Text>
-          ) : null}
         </View>
 
         <View style={styles.achievementPeriodRow}>

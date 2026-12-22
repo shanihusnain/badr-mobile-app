@@ -25,6 +25,8 @@ const EMPHASIS_PATTERN = new RegExp(
     // Durations: "94h 51m", "14h", "45m"
     "\\d+h(?:\\s\\d+m)?",
     "\\d+m\\b",
+    // Money: "$40", "£1,200.50" — the symbol is bold with its amount.
+    "[$€£¥₹]\\d+(?:[.,]\\d+)*",
     // Percentages: "89%", "12.5%"
     "\\d+(?:\\.\\d+)?%",
     // Period codes: "3M", "6M"
@@ -79,7 +81,13 @@ export function PastAchievementNarrativeText({ narrative, style }: Props) {
   );
 }
 
-/** Figma narrative style — #D5D8DB ≈ dullWhite, 14 / 20, left aligned. */
+/**
+ * Figma narrative style — #D5D8DB ≈ dullWhite, 14 / 20, left aligned.
+ *
+ * Spacing (Figma: 16 above, 16 below on every goal): each card stacks with
+ * `gap: 12`, so the sentence adds 4 above; the block after it (GOAL row, filter
+ * chips) always brings its own 2, so the sentence adds 2 below.
+ */
 export const PAST_ACHIEVEMENT_NARRATIVE_TEXT_STYLE: TextStyle = {
   color: Colors.light.dullWhite,
   fontSize: ms(14),
@@ -88,6 +96,8 @@ export const PAST_ACHIEVEMENT_NARRATIVE_TEXT_STYLE: TextStyle = {
   fontWeight: "400",
   textAlign: "left",
   letterSpacing: 0,
+  marginTop: ms(4),
+  marginBottom: ms(2),
 };
 
 /** Emphasis is weight only — same colour as the body text. */

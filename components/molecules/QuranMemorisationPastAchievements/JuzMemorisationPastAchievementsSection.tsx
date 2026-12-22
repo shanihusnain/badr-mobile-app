@@ -1,3 +1,4 @@
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -224,12 +225,12 @@ export function JuzMemorisationPastAchievements({
       return t("monthlyGoalPlanner.juzUnit_other");
     }
     if (unit.includes("ayah") || unit.includes("verse")) {
-      return t("progressLogging.unitAyahs");
+      return t("progressLogging.juzVerseProgressUnit");
     }
     if (selectedJuzId === "all") {
       return t("monthlyGoalPlanner.juzUnit_other");
     }
-    return t("progressLogging.unitAyahs");
+    return t("progressLogging.juzVerseProgressUnit");
   }, [achievementsApiData?.goal?.unit, selectedJuzId, t]);
 
   const mappedApi = useMemo(() => {
@@ -353,7 +354,7 @@ export function JuzMemorisationPastAchievements({
         formatMemorisationJuzTimeSpentChip(Math.round(hours * 60));
     }
     return (value: number) =>
-      t("progressLogging.memorisationAyahCount", {
+      t("progressLogging.memorisationVerseCount", {
         count: formatNumber(value),
       });
   }, [analyticsView, formatNumber, t]);
@@ -687,8 +688,8 @@ export function JuzMemorisationPastAchievements({
       );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t("progressLogging.memorisationJuzDetailedSummaryBar", {
+        <PastAchievementNarrativeText
+          narrative={t("progressLogging.memorisationJuzDetailedSummaryBar", {
             range: selectedPeriod.dateLabel,
             memorized: formatNumber(selectedPeriod.completed),
             juz:
@@ -697,7 +698,7 @@ export function JuzMemorisationPastAchievements({
                 : juzDisplayName,
             percent: formatNumber(percent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -709,8 +710,8 @@ export function JuzMemorisationPastAchievements({
           : "progressLogging.memorisationJuzDetailedSummarySixMonths";
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(periodSlice.achievementPercent),
           memorized: formatNumber(periodSlice.memorizedAyahs),
           total: formatNumber(periodSlice.totalAyahs),
@@ -723,7 +724,7 @@ export function JuzMemorisationPastAchievements({
             ? t("progressLogging.periodComparisonIncrease")
             : t("progressLogging.periodComparisonDecrease"),
         })}
-      </Text>
+        />
     );
   };
 
@@ -949,14 +950,6 @@ export function JuzMemorisationPastAchievements({
               {t("progressLogging.pastGoalAchievements")}
             </Text>
           </View>
-          {isJuzDrillDown && analyticsView === "completedVsIncomplete" ? (
-            <Text style={styles.drillDownHeader}>
-              {t("progressLogging.memorisationJuzDrillDownHeader", {
-                analytics: t(ANALYTICS_VIEW_LABEL_KEYS[analyticsView]),
-                juz: juzDisplayName,
-              })}
-            </Text>
-          ) : null}
         </View>
 
         <View style={styles.achievementPeriodRow}>

@@ -1,3 +1,4 @@
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -728,8 +729,8 @@ export function HizbMemorisationPastAchievements({
       );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t("progressLogging.memorisationHizbDetailedSummaryBar", {
+        <PastAchievementNarrativeText
+          narrative={t("progressLogging.memorisationHizbDetailedSummaryBar", {
             range: selectedPeriod.dateLabel,
             memorized: formatNumber(selectedPeriod.completed),
             hizb:
@@ -738,7 +739,7 @@ export function HizbMemorisationPastAchievements({
                 : hizbDisplayName,
             percent: formatNumber(percent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -750,8 +751,8 @@ export function HizbMemorisationPastAchievements({
           : "progressLogging.memorisationHizbDetailedSummarySixMonths";
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(periodSlice.achievementPercent),
           memorized: formatNumber(periodSlice.memorizedAyahs),
           total: formatNumber(periodSlice.totalAyahs),
@@ -764,7 +765,7 @@ export function HizbMemorisationPastAchievements({
             ? t("progressLogging.periodComparisonIncrease")
             : t("progressLogging.periodComparisonDecrease"),
         })}
-      </Text>
+        />
     );
   };
 
@@ -1011,14 +1012,6 @@ export function HizbMemorisationPastAchievements({
               {t("progressLogging.pastGoalAchievements")}
             </Text>
           </View>
-          {isHizbDrillDown && analyticsView === "completedVsIncomplete" ? (
-            <Text style={styles.drillDownHeader}>
-              {t("progressLogging.memorisationHizbDrillDownHeader", {
-                analytics: t(ANALYTICS_VIEW_LABEL_KEYS[analyticsView]),
-                hizb: hizbDisplayName,
-              })}
-            </Text>
-          ) : null}
         </View>
 
         <View style={styles.achievementPeriodRow}>

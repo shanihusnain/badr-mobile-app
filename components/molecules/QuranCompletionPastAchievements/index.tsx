@@ -905,8 +905,8 @@ export function QuranCompletionPastAchievements({
           isDetailed ? (
             renderDetailedSummary()
           ) : (
-            <Text style={styles.summaryText}>
-              {t(GOAL_SUMMARY_KEY, {
+            <PastAchievementNarrativeText
+              narrative={t(GOAL_SUMMARY_KEY, {
                 percent: formatNumber(baseAchievement.achievementPercent),
                 delta: formatNumber(
                   Math.abs(baseAchievement.previousPeriodDeltaPercent),
@@ -915,7 +915,7 @@ export function QuranCompletionPastAchievements({
                   ? t("progressLogging.periodComparisonIncrease")
                   : t("progressLogging.periodComparisonDecrease"),
               })}
-            </Text>
+            />
           )
         ) : null}
 

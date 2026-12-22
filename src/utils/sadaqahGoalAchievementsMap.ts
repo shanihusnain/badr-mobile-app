@@ -4,6 +4,7 @@ import type {
   SadaqahGoalAchievementsData,
 } from "@/src/api/queries/useGetSadaqahGoalAchievements";
 import type {
+  SadaqahDeltaChip,
   SadaqahPastAchievement,
   SadaqahPastChartItem,
 } from "@/src/screens/private/goalprogressloggingscreen/sadaqahPastAchievementData";
@@ -70,6 +71,24 @@ function getSignedDelta(delta: SadaqahGoalAchievementsData["delta"]): number {
   return pct;
 }
 
+/** Backend chip → signed % + label. Null when the backend sends none (first bar, no comparison, locked). */
+export function toSadaqahDeltaChip(
+  delta: SadaqahGoalAchievementsData["delta"] | undefined,
+): SadaqahDeltaChip | null {
+  if (delta == null) return null;
+  const pct = Math.abs(toFiniteNumber(delta.pct) ?? 0);
+  const raw = String(delta.direction ?? "").toUpperCase();
+  const direction: SadaqahDeltaChip["direction"] =
+    raw === "UP" || raw === "DOWN" ? raw : "NEUTRAL";
+  const label = delta.label?.trim();
+  if (!label) return null;
+  return {
+    signedPct: direction === "DOWN" ? -pct : direction === "UP" ? pct : 0,
+    direction,
+    label,
+  };
+}
+
 function computeYAxis(chartData: SadaqahPastChartItem[]) {
   return buildChartYAxis(chartData.map((item) => item.stackTotalAmount));
 }
@@ -86,18 +105,28 @@ function bucketHasNumericData(bucket: SadaqahAchievementsBucket): boolean {
   );
 }
 
+/**
+ * Backend amounts are in the type's stored unit: volunteering sends MINUTES.
+ * The chart, its axis and the figures read hours, so scale them once here.
+ */
+function amountScale(data: SadaqahGoalAchievementsData): number {
+  return String(data.sadaqahType ?? "").toUpperCase() === "VOLUNTEERING"
+    ? 1 / 60
+    : 1;
+}
+
 function mapBucketsToChartData(
   buckets: SadaqahAchievementsBucket[],
+  scale = 1,
 ): SadaqahPastChartItem[] {
   return buckets.map((bucket, index) => {
     const start = normalizeDate(bucket.start);
     const end = normalizeDate(bucket.end);
     const label = bucket.label?.trim() || `W${index + 1}`;
-    const completedAmount = Math.max(0, toFiniteNumber(bucket.completed) ?? 0);
-    const incompleteAmount = Math.max(
-      0,
-      toFiniteNumber(bucket.incomplete) ?? 0,
-    );
+    const completedAmount =
+      Math.max(0, toFiniteNumber(bucket.completed) ?? 0) * scale;
+    const incompleteAmount =
+      Math.max(0, toFiniteNumber(bucket.incomplete) ?? 0) * scale;
     const stackTotalAmount = completedAmount + incompleteAmount;
     const timeSpentMinutes = Math.max(0, toFiniteNumber(bucket.minutes) ?? 0);
     const dateLabel =
@@ -114,6 +143,17 @@ function mapBucketsToChartData(
       incompleteAmount,
       stackTotalAmount,
       timeSpentMinutes,
+      bucketGoal:
+        toFiniteNumber(bucket.goal) == null
+          ? null
+          : (toFiniteNumber(bucket.goal) as number) * scale,
+      bucketPct: toFiniteNumber(bucket.achievementPct),
+      bucketDelta: toSadaqahDeltaChip(bucket.achievementDelta),
+      bucketTimePct: toFiniteNumber(bucket.timePct),
+      bucketTimeDelta: toSadaqahDeltaChip(bucket.timeDelta),
+      narrativeCompletion: bucket.narrative?.completion?.trim() || null,
+      narrativeTime: bucket.narrative?.time?.trim() || null,
+      timeLabel: bucket.timeLabel?.trim() || null,
     } as SadaqahPastChartItem;
   });
 }
@@ -126,8 +166,17 @@ export type MappedSadaqahAchievements = {
   periodStart: string | null;
   periodEnd: string | null;
   keyInsightsHeader: string | null;
+  /** Trends hidden by tenure; the graph, figures and dates still show. */
   locked: boolean;
   narrative: string | null;
+  /** "GOAL" (M) / "GOAL TOTAL" (3M, 6M). */
+  goalLabel: string | null;
+  /** GOAL pill: "meals", "clothing items", "meals / clothing items"; null when none (money). */
+  goalUnit: string | null;
+  delta: SadaqahDeltaChip | null;
+  timeSpentPct: number | null;
+  timeSpentDelta: SadaqahDeltaChip | null;
+  timeSpentNarrative: string | null;
 };
 
 export function mapSadaqahGoalAchievementsToUi(
@@ -140,13 +189,17 @@ export function mapSadaqahGoalAchievementsToUi(
     : [];
   const buckets = rawBuckets.filter(bucketHasNumericData);
   // Locked / all-null shell buckets must not become dummy bars.
+  // `locked` only hides trends (backend hideTrends) — bars still show.
+  const scale = amountScale(data);
   const chartData =
-    locked || buckets.length === 0
-      ? []
-      : mapBucketsToChartData(buckets);
+    buckets.length === 0 ? [] : mapBucketsToChartData(buckets, scale);
 
-  const completedFromTotals = toFiniteNumber(data.totals?.completed);
-  const incompleteFromTotals = toFiniteNumber(data.totals?.incomplete);
+  const scaled = (v: unknown) => {
+    const n = toFiniteNumber(v);
+    return n == null ? null : n * scale;
+  };
+  const completedFromTotals = scaled(data.totals?.completed);
+  const incompleteFromTotals = scaled(data.totals?.incomplete);
   const completedAmount =
     completedFromTotals ??
     chartData.reduce((sum, item) => sum + item.completedAmount, 0);
@@ -155,15 +208,13 @@ export function mapSadaqahGoalAchievementsToUi(
     chartData.reduce((sum, item) => sum + item.incompleteAmount, 0);
   const goalAmount = Math.max(
     0,
-    toFiniteNumber(data.goal?.value) ?? completedAmount + incompleteAmount,
+    scaled(data.goal?.value) ?? completedAmount + incompleteAmount,
   );
   const periodGoalAmount =
     chartData.length > 0 ? goalAmount / chartData.length : goalAmount;
 
-  const achievementPercent = Math.min(
-    100,
-    Math.max(0, Math.round(toFiniteNumber(data.achievementPct) ?? 0)),
-  );
+  // Backend figure as sent (no app clamp/rounding).
+  const achievementPercent = toFiniteNumber(data.achievementPct) ?? 0;
   const previousPeriodDeltaPercent = getSignedDelta(data.delta);
 
   const periodStart = normalizeDate(data.periodStart) || null;
@@ -213,6 +264,13 @@ export function mapSadaqahGoalAchievementsToUi(
     keyInsightsHeader: data.keyInsightsHeader?.trim() || null,
     locked,
     narrative: data.narrative?.trim() || null,
+    goalLabel: data.goal?.label?.trim() || null,
+    // Figma spaces the slash: "meals / clothing items".
+    goalUnit: data.goal?.unit?.trim().replace(/\s*\/\s*/g, " / ") || null,
+    delta: toSadaqahDeltaChip(data.delta),
+    timeSpentPct: toFiniteNumber(data.timeSpent?.pct),
+    timeSpentDelta: toSadaqahDeltaChip(data.timeSpent?.delta),
+    timeSpentNarrative: data.timeSpent?.narrative?.trim() || null,
   };
 }
 
