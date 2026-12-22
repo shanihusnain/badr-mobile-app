@@ -477,7 +477,7 @@ function formatCompletionJuzDisplay(juz: number): string {
   if (!Number.isFinite(juz)) return "0";
   if (Number.isInteger(juz)) return String(juz);
   // Keep short fractional display (matches frame totalDisplay style).
-  return String(Number(juz.toFixed(2)));
+  return String(Number(juz.toFixed(1)));
 }
 
 function parseCompletionAttemptFromJuzAttempts(
@@ -801,7 +801,7 @@ export function getQuranFrameVsLastWeekDisplay(
   if (display) {
     const numericDisplay = Number(display);
     if (Number.isFinite(numericDisplay)) {
-      return String(Number(numericDisplay.toFixed(2)));
+      return String(Number(numericDisplay.toFixed(1)));
     }
     return display;
   }

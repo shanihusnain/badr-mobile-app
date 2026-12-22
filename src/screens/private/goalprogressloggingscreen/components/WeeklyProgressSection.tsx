@@ -84,31 +84,15 @@ import { isHizbMemorisationGoalId } from "../quranMemorisationHizbTarget";
 import { isJuzMemorisationGoalId } from "../quranMemorisationJuzTarget";
 import { isSurahMemorisationGoalId } from "../quranMemorisationTarget";
 import {
-  canNavigateMissedRamadanFastWeek,
-  clampMissedRamadanFastWeekIndex,
-  getMissedRamadanFastCycleSummary,
-  getMissedRamadanFastTodayIndexInWeek,
   type MissedRamadanFastWeekSummary,
 } from "../missedRamadanFastsWeeklyData";
 import {
-  canNavigateMondayThursdayFastWeek,
-  clampMondayThursdayFastWeekIndex,
-  getMondayThursdayFastCycleSummary,
-  getMondayThursdayFastTodayIndexInWeek,
   type MondayThursdayFastWeekSummary,
 } from "../mondayThursdayFastsWeeklyData";
 import {
-  canNavigateWhiteDaysFastWeek,
-  clampWhiteDaysFastWeekIndex,
-  getWhiteDaysFastCycleSummary,
-  getWhiteDaysFastTodayIndexInWeek,
   type WhiteDaysFastWeekSummary,
 } from "../whiteDaysFastsWeeklyData";
 import {
-  canNavigateProphetDawoodFastWeek,
-  clampProphetDawoodFastWeekIndex,
-  getProphetDawoodFastCycleSummary,
-  getProphetDawoodFastTodayIndexInWeek,
   type ProphetDawoodFastWeekSummary,
 } from "../prophetDawoodFastsWeeklyData";
 import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
@@ -691,25 +675,9 @@ export function WeeklyProgressSection({
     return getQuranJuzCycleSummary();
   }, [template]);
 
-  const missedRamadanCycle = useMemo(() => {
-    if (template !== "missed-ramadan-fasts") return null;
-    return getMissedRamadanFastCycleSummary();
-  }, [template, refreshKey]);
 
-  const mondayThursdayCycle = useMemo(() => {
-    if (template !== "monday-thursday-fasts") return null;
-    return getMondayThursdayFastCycleSummary();
-  }, [template, refreshKey]);
 
-  const whiteDaysCycle = useMemo(() => {
-    if (template !== "white-days-fasts") return null;
-    return getWhiteDaysFastCycleSummary();
-  }, [template, refreshKey]);
 
-  const prophetDawoodCycle = useMemo(() => {
-    if (template !== "prophet-dawood-fasts") return null;
-    return getProphetDawoodFastCycleSummary();
-  }, [template, refreshKey]);
   useEffect(() => {
     if (recitationCycle) {
       setWeekIndex(recitationCycle.activeWeekIndex);
@@ -739,30 +707,6 @@ export function WeeklyProgressSection({
       setWeekIndex(hizbMemorisationCycle.activeWeekIndex);
     }
   }, [hizbMemorisationCycle, goalData.id, memorisationHizbFilter]);
-
-  useEffect(() => {
-    if (missedRamadanCycle) {
-      setWeekIndex(missedRamadanCycle.activeWeekIndex);
-    }
-  }, [missedRamadanCycle, goalData.id, refreshKey]);
-
-  useEffect(() => {
-    if (mondayThursdayCycle) {
-      setWeekIndex(mondayThursdayCycle.activeWeekIndex);
-    }
-  }, [mondayThursdayCycle, goalData.id, refreshKey]);
-
-  useEffect(() => {
-    if (whiteDaysCycle) {
-      setWeekIndex(whiteDaysCycle.activeWeekIndex);
-    }
-  }, [whiteDaysCycle, goalData.id, refreshKey]);
-
-  useEffect(() => {
-    if (prophetDawoodCycle) {
-      setWeekIndex(prophetDawoodCycle.activeWeekIndex);
-    }
-  }, [prophetDawoodCycle, goalData.id, refreshKey]);
 
   const quranRecitationWeek = useMemo(() => {
     if (!recitationCycle) return null;
@@ -850,42 +794,19 @@ export function WeeklyProgressSection({
     return getQuranJuzWeekSummary(weekIndex);
   }, [juzCycle, weekIndex]);
 
-  const missedRamadanWeek = useMemo(() => {
-    if (!missedRamadanCycle) return null;
-    return missedRamadanCycle.weeks[clampMissedRamadanFastWeekIndex(weekIndex)];
-  }, [missedRamadanCycle, weekIndex]);
-
-  const mondayThursdayWeek = useMemo(() => {
-    if (!mondayThursdayCycle) return null;
-    return mondayThursdayCycle.weeks[
-      clampMondayThursdayFastWeekIndex(weekIndex)
-    ];
-  }, [mondayThursdayCycle, weekIndex]);
-
-  const whiteDaysWeek = useMemo(() => {
-    if (!whiteDaysCycle) return null;
-    return whiteDaysCycle.weeks[clampWhiteDaysFastWeekIndex(weekIndex)];
-  }, [whiteDaysCycle, weekIndex]);
-
-  const prophetDawoodWeek = useMemo(() => {
-    if (!prophetDawoodCycle) return null;
-    return prophetDawoodCycle.weeks[clampProphetDawoodFastWeekIndex(weekIndex)];
-  }, [prophetDawoodCycle, weekIndex]);
-
   useEffect(() => {
     if (template !== "monday-thursday-fasts") {
       onWeekProgressPercentChange?.(null);
       return;
     }
 
+    const frame = fastingFrame?.frame;
     onWeekProgressPercentChange?.(
-      mondayThursdayWeek?.cumulativeCompletionPercent ?? null,
+      frame
+        ? mapMondayThursdayFrameWeekSummary(frame).cumulativeCompletionPercent
+        : null,
     );
-  }, [
-    template,
-    mondayThursdayWeek?.cumulativeCompletionPercent,
-    onWeekProgressPercentChange,
-  ]);
+  }, [template, fastingFrame?.frame, onWeekProgressPercentChange]);
 
   const activeRecitationSurahName = useMemo(() => {
     if (!isSurahRecitationGoalId(goalData.id)) return undefined;
@@ -925,38 +846,6 @@ export function WeeklyProgressSection({
 
   const handleHizbMemorisationNextWeek = useCallback(() => {
     setWeekIndex((current) => clampHizbMemorisationWeekIndex(current + 1));
-  }, []);
-
-  const handleMissedRamadanPrevWeek = useCallback(() => {
-    setWeekIndex((current) => clampMissedRamadanFastWeekIndex(current - 1));
-  }, []);
-
-  const handleMissedRamadanNextWeek = useCallback(() => {
-    setWeekIndex((current) => clampMissedRamadanFastWeekIndex(current + 1));
-  }, []);
-
-  const handleMondayThursdayPrevWeek = useCallback(() => {
-    setWeekIndex((current) => clampMondayThursdayFastWeekIndex(current - 1));
-  }, []);
-
-  const handleMondayThursdayNextWeek = useCallback(() => {
-    setWeekIndex((current) => clampMondayThursdayFastWeekIndex(current + 1));
-  }, []);
-
-  const handleWhiteDaysPrevWeek = useCallback(() => {
-    setWeekIndex((current) => clampWhiteDaysFastWeekIndex(current - 1));
-  }, []);
-
-  const handleWhiteDaysNextWeek = useCallback(() => {
-    setWeekIndex((current) => clampWhiteDaysFastWeekIndex(current + 1));
-  }, []);
-
-  const handleProphetDawoodPrevWeek = useCallback(() => {
-    setWeekIndex((current) => clampProphetDawoodFastWeekIndex(current - 1));
-  }, []);
-
-  const handleProphetDawoodNextWeek = useCallback(() => {
-    setWeekIndex((current) => clampProphetDawoodFastWeekIndex(current + 1));
   }, []);
 
   const quranFlow = getQuranHoursFlowDefinition(goalData.id);
@@ -1624,41 +1513,17 @@ export function WeeklyProgressSection({
           />
         );
       }
-
-      if (!fastingFrame.isError) {
-        return (
-          <MissedRamadanFastsWeeklyProgressDashboard
-            weekSummary={MISSED_RAMADAN_LOADING_WEEK_SUMMARY}
-            selectedDayIndex={0}
-            loading
-          />
-        );
-      }
     }
 
-    if (missedRamadanWeek) {
-      const missedRamadanTodayIndex = getMissedRamadanFastTodayIndexInWeek(
-        missedRamadanWeek.weekDays,
-      );
-
-      return (
-        <MissedRamadanFastsWeeklyProgressDashboard
-          weekSummary={missedRamadanWeek}
-          selectedDayIndex={missedRamadanTodayIndex}
-          onDeleted={onDeleted}
-          onPrevWeek={
-            canNavigateMissedRamadanFastWeek(weekIndex, "prev")
-              ? handleMissedRamadanPrevWeek
-              : undefined
-          }
-          onNextWeek={
-            canNavigateMissedRamadanFastWeek(weekIndex, "next")
-              ? handleMissedRamadanNextWeek
-              : undefined
-          }
-        />
-      );
-    }
+    // Frame API is the only source: no local/mock fallback. On error, show the
+    // empty placeholder week (not loading) instead of made-up dates.
+    return (
+      <MissedRamadanFastsWeeklyProgressDashboard
+        weekSummary={MISSED_RAMADAN_LOADING_WEEK_SUMMARY}
+        selectedDayIndex={0}
+        loading={fastingFrame ? !fastingFrame.isError : true}
+      />
+    );
   }
 
   if (template === "monday-thursday-fasts") {
@@ -1693,41 +1558,17 @@ export function WeeklyProgressSection({
           />
         );
       }
-
-      if (!fastingFrame.isError) {
-        return (
-          <MondayThursdayFastsWeeklyProgressDashboard
-            weekSummary={MONDAY_THURSDAY_LOADING_WEEK_SUMMARY}
-            selectedDayIndex={0}
-            loading
-          />
-        );
-      }
     }
 
-    if (mondayThursdayWeek) {
-      const mondayThursdayTodayIndex = getMondayThursdayFastTodayIndexInWeek(
-        mondayThursdayWeek.weekDays,
-      );
-
-      return (
-        <MondayThursdayFastsWeeklyProgressDashboard
-          weekSummary={mondayThursdayWeek}
-          selectedDayIndex={mondayThursdayTodayIndex}
-          onDeleted={onDeleted}
-          onPrevWeek={
-            canNavigateMondayThursdayFastWeek(weekIndex, "prev")
-              ? handleMondayThursdayPrevWeek
-              : undefined
-          }
-          onNextWeek={
-            canNavigateMondayThursdayFastWeek(weekIndex, "next")
-              ? handleMondayThursdayNextWeek
-              : undefined
-          }
-        />
-      );
-    }
+    // Frame API is the only source: no local/mock fallback. On error, show the
+    // empty placeholder week (not loading) instead of made-up dates.
+    return (
+      <MondayThursdayFastsWeeklyProgressDashboard
+        weekSummary={MONDAY_THURSDAY_LOADING_WEEK_SUMMARY}
+        selectedDayIndex={0}
+        loading={fastingFrame ? !fastingFrame.isError : true}
+      />
+    );
   }
 
   if (template === "white-days-fasts") {
@@ -1761,41 +1602,17 @@ export function WeeklyProgressSection({
           />
         );
       }
-
-      if (!fastingFrame.isError) {
-        return (
-          <WhiteDaysFastsWeeklyProgressDashboard
-            weekSummary={WHITE_DAYS_LOADING_WEEK_SUMMARY}
-            selectedDayIndex={0}
-            loading
-          />
-        );
-      }
     }
 
-    if (whiteDaysWeek) {
-      const whiteDaysTodayIndex = getWhiteDaysFastTodayIndexInWeek(
-        whiteDaysWeek.weekDays,
-      );
-
-      return (
-        <WhiteDaysFastsWeeklyProgressDashboard
-          weekSummary={whiteDaysWeek}
-          selectedDayIndex={whiteDaysTodayIndex}
-          onDeleted={onDeleted}
-          onPrevWeek={
-            canNavigateWhiteDaysFastWeek(weekIndex, "prev")
-              ? handleWhiteDaysPrevWeek
-              : undefined
-          }
-          onNextWeek={
-            canNavigateWhiteDaysFastWeek(weekIndex, "next")
-              ? handleWhiteDaysNextWeek
-              : undefined
-          }
-        />
-      );
-    }
+    // Frame API is the only source: no local/mock fallback. On error, show the
+    // empty placeholder week (not loading) instead of made-up dates.
+    return (
+      <WhiteDaysFastsWeeklyProgressDashboard
+        weekSummary={WHITE_DAYS_LOADING_WEEK_SUMMARY}
+        selectedDayIndex={0}
+        loading={fastingFrame ? !fastingFrame.isError : true}
+      />
+    );
   }
 
   if (template === "prophet-dawood-fasts") {
@@ -1830,41 +1647,17 @@ export function WeeklyProgressSection({
           />
         );
       }
-
-      if (!fastingFrame.isError) {
-        return (
-          <ProphetDawoodFastsWeeklyProgressDashboard
-            weekSummary={PROPHET_DAWOOD_LOADING_WEEK_SUMMARY}
-            selectedDayIndex={0}
-            loading
-          />
-        );
-      }
     }
 
-    if (prophetDawoodWeek) {
-      const prophetDawoodTodayIndex = getProphetDawoodFastTodayIndexInWeek(
-        prophetDawoodWeek.weekDays,
-      );
-
-      return (
-        <ProphetDawoodFastsWeeklyProgressDashboard
-          weekSummary={prophetDawoodWeek}
-          selectedDayIndex={prophetDawoodTodayIndex}
-          onDeleted={onDeleted}
-          onPrevWeek={
-            canNavigateProphetDawoodFastWeek(weekIndex, "prev")
-              ? handleProphetDawoodPrevWeek
-              : undefined
-          }
-          onNextWeek={
-            canNavigateProphetDawoodFastWeek(weekIndex, "next")
-              ? handleProphetDawoodNextWeek
-              : undefined
-          }
-        />
-      );
-    }
+    // Frame API is the only source: no local/mock fallback. On error, show the
+    // empty placeholder week (not loading) instead of made-up dates.
+    return (
+      <ProphetDawoodFastsWeeklyProgressDashboard
+        weekSummary={PROPHET_DAWOOD_LOADING_WEEK_SUMMARY}
+        selectedDayIndex={0}
+        loading={fastingFrame ? !fastingFrame.isError : true}
+      />
+    );
   }
 
   if (template === "tahiyat-ul-wudhu") {

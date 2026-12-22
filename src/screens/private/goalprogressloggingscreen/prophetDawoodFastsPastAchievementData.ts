@@ -47,6 +47,12 @@ export type ProphetDawoodPeriodSlice = {
     completed: number;
     incomplete: number;
     timeSpentMinutes: number;
+    /** Backend bucket fields — shown in the header when this bar is selected. */
+    goal?: number | null;
+    achievementPct?: number | null;
+    timePct?: number | null;
+    completionNarrative?: string | null;
+    timeNarrative?: string | null;
   }>;
   targetFasts: number;
   completedFasts: number;

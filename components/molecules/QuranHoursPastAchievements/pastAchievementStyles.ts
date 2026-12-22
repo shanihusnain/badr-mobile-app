@@ -25,7 +25,10 @@ export const pastAchievementStyles = StyleSheet.create({
     bottom: ms(200),
     width: "45%",
     maxWidth: ms(140),
-    zIndex: 3,
+    // Must sit above barHitArea (zIndex 4) or tapping "OK, got it" selects
+    // the bar underneath it.
+    zIndex: 10,
+    elevation: 10,
   },
   chartHintBubble: {
     borderRadius: ms(4),

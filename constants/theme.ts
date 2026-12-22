@@ -73,6 +73,10 @@ export const Colors = {
     lightgreenbadgecolor: "#C1F0C1",
     achievementbarblue: "#00E5FF",
     barlinecolor: "#61C8A6",
+    /** Figma Mon/Thu goal colour (numbers, time bars, calendar). */
+    monThuGreen: "#43BB93",
+    /** Figma Mon/Thu completed bar in Completed vs. Incomplete. */
+    monThuBarGreen: "#61C8A6",
     moretabcolor: "#141414CC",
     inactivegreen: "#1A4D3E",
     redeemgiftbuttoncolor: "#8c94a1",
@@ -170,6 +174,10 @@ export const Colors = {
     lightgreenbadgecolor: "#C1F0C1",
     achievementbarblue: "#00E5FF",
     barlinecolor: "#61C8A6",
+    /** Figma Mon/Thu goal colour (numbers, time bars, calendar). */
+    monThuGreen: "#43BB93",
+    /** Figma Mon/Thu completed bar in Completed vs. Incomplete. */
+    monThuBarGreen: "#61C8A6",
     moretabcolor: "#141414CC",
     inactivegreen: "#1A4D3E",
     redeemgiftbuttoncolor: "#8c94a1",

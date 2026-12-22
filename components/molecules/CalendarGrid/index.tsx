@@ -302,18 +302,30 @@ export const CalendarGrid = ({
 
   const cycleWeeks =
     windowStart && windowEnd ? buildCycleWeeks(windowStart, windowEnd) : null;
+  const isMonthAchievementMode =
+    mode === "dawood_achievement" ||
+    mode === "monday_thursday_achievement" ||
+    mode === "missed_ramadan_achievement";
+  // Achievement calendars follow the backend period (periodStart–periodEnd),
+  // which can span two months; fall back to a month grid only without one.
+  const useAchievementWindow =
+    isMonthAchievementMode && Boolean(windowStartDate && windowEndDate);
   const monthWeeks =
     mode === "dob"
       ? buildMonthWeeks(currentDate, { hideOutsideMonth: true })
-      : mode === "dawood_achievement" ||
-          mode === "monday_thursday_achievement" ||
-          mode === "missed_ramadan_achievement"
+      : isMonthAchievementMode && !useAchievementWindow
         ? buildMonthWeeks(currentDate)
         : null;
   const gridWeeks: (string | null)[][] | null =
     monthWeeks ?? cycleWeeks ?? null;
 
   const displayedMonth = moment(currentDate, "YYYY-MM-DD");
+
+  const isOutsideAchievementRange = (dayMoment: moment.Moment) =>
+    useAchievementWindow && windowStart && windowEnd
+      ? dayMoment.isBefore(windowStart, "day") ||
+        dayMoment.isAfter(windowEnd, "day")
+      : !dayMoment.isSame(displayedMonth, "month");
 
   const isDobDateDisabled = (ds: string) => {
     if (mode !== "dob") return false;
@@ -633,7 +645,7 @@ export const CalendarGrid = ({
       // ── Missed Ramadan past achievements ───────────────────────────────
       case "missed_ramadan_achievement": {
         const dayMoment = moment(ds, "YYYY-MM-DD");
-        if (!dayMoment.isSame(displayedMonth, "month")) {
+        if (isOutsideAchievementRange(dayMoment)) {
           cellOpacity = 0.25;
           textStyle = { color: Colors.light.grey };
           break;
@@ -648,12 +660,13 @@ export const CalendarGrid = ({
           showCompletedDot = true;
           textStyle = { color: Colors.light.white };
         } else if (missedFastSet.has(ds)) {
+          // Legend: goal-colored ring + warning badge.
           circleStyle = {
             borderWidth: 1,
-            borderColor: Colors.light.warning,
+            borderColor: Colors.light.ringRamadan,
           };
           showMissedWarning = true;
-          textStyle = { color: Colors.light.warning };
+          textStyle = { color: Colors.light.ringRamadan };
         } else if (incompletePlannedFastSet.has(ds)) {
           circleStyle = {
             borderWidth: 1,
@@ -674,7 +687,7 @@ export const CalendarGrid = ({
           missedFastSet.has(ds) ||
           incompletePlannedFastSet.has(ds);
 
-        if (!dayMoment.isSame(displayedMonth, "month")) {
+        if (isOutsideAchievementRange(dayMoment)) {
           cellOpacity = 0.25;
           textStyle = { color: Colors.light.grey };
           break;
@@ -685,36 +698,46 @@ export const CalendarGrid = ({
         }
 
         if (completedFastSet.has(ds)) {
-          markerColor = Colors.light.green;
+          markerColor = Colors.light.monThuGreen;
           circleStyle = {
             borderWidth: 1,
-            borderColor: Colors.light.green,
+            borderColor: Colors.light.monThuGreen,
           };
           showCompletedDot = true;
           textStyle = { color: Colors.light.blackBackground };
         } else if (missedFastSet.has(ds)) {
+          // Legend: goal-colored ring + warning badge.
           circleStyle = {
             borderWidth: 1,
-            borderColor: Colors.light.warning,
+            borderColor: Colors.light.monThuGreen,
           };
           showMissedWarning = true;
-          textStyle = { color: Colors.light.warning };
+          textStyle = { color: Colors.light.monThuGreen };
         } else if (incompletePlannedFastSet.has(ds)) {
           circleStyle = {
             borderWidth: 1,
-            borderColor: Colors.light.green,
+            borderColor: Colors.light.monThuGreen,
             backgroundColor: "transparent",
           };
           cellOpacity = 0.65;
-          textStyle = { color: Colors.light.green };
+          textStyle = { color: Colors.light.monThuGreen };
         }
         break;
       }
 
       // ── White Days past achievements (28-day cycle window) ───────────────
       case "white_days_achievement": {
+        // A backend marker always wins over the local Hijri calculation
+        // (moment-hijri can be a day off from the backend's hijriDay).
+        const hasBackendMarker =
+          completedFastSet.has(ds) ||
+          missedFastSet.has(ds) ||
+          incompletePlannedFastSet.has(ds);
         const isWhiteDay =
-          hijriDay === 13 || hijriDay === 14 || hijriDay === 15;
+          hasBackendMarker ||
+          hijriDay === 13 ||
+          hijriDay === 14 ||
+          hijriDay === 15;
 
         if (menstruationSet.has(ds)) {
           if (isWhiteDay) {
@@ -742,10 +765,11 @@ export const CalendarGrid = ({
         }
 
         if (completedFastSet.has(ds)) {
+          // Legend: white ring + white dot.
           markerColor = Colors.light.white;
           circleStyle = {
             borderWidth: 1,
-            borderColor: "#000000",
+            borderColor: Colors.light.white,
           };
           showCompletedDot = true;
           textStyle = { color: Colors.light.blackBackground };
@@ -773,7 +797,7 @@ export const CalendarGrid = ({
           missedFastSet.has(ds) ||
           incompletePlannedFastSet.has(ds);
 
-        if (!dayMoment.isSame(displayedMonth, "month")) {
+        if (isOutsideAchievementRange(dayMoment)) {
           cellOpacity = 0.25;
           textStyle = { color: Colors.light.grey };
           break;
@@ -792,12 +816,13 @@ export const CalendarGrid = ({
           showCompletedDot = true;
           textStyle = { color: Colors.light.white };
         } else if (missedFastSet.has(ds)) {
+          // Legend: goal-colored ring + warning badge.
           circleStyle = {
             borderWidth: 1,
-            borderColor: Colors.light.warning,
+            borderColor: Colors.light.ringDawood,
           };
           showMissedWarning = true;
-          textStyle = { color: Colors.light.warning };
+          textStyle = { color: Colors.light.ringDawood };
         } else if (incompletePlannedFastSet.has(ds)) {
           circleStyle = {
             borderWidth: 1,

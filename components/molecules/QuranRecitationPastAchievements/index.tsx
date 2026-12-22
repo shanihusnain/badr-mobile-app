@@ -77,6 +77,7 @@ import type { InsightCardData } from "../PrayerPastAchievements/insightCardsData
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { memorisationPastAchievementStyles as styles } from "../QuranMemorisationPastAchievements/memorisationPastAchievementsStyles";
 import { ms } from "@/src/utils/responsive";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 
 export type QuranRecitationPastAchievementsProps = {
   goalId: SurahRecitationGoalId;
@@ -1117,14 +1118,14 @@ const surahContext = useOptionalRecitationSurahContext();
         );
 
         return (
-          <Text style={styles.summaryTextDetailed}>
-            {t("progressLogging.recitationDetailedSummaryWeekSurah", {
+          <PastAchievementNarrativeText
+          narrative={t("progressLogging.recitationDetailedSummaryWeekSurah", {
               week: formatNumber(selectedBarIndex + 1),
               completed: formatNumber(selectedChartPeriod.completed),
               surah: surahDisplayName,
               percent: formatNumber(weekPercent),
             })}
-          </Text>
+        />
         );
       }
 
@@ -1138,11 +1139,11 @@ const surahContext = useOptionalRecitationSurahContext();
           selectedChartPeriod.incomplete === 0
         ) {
           return (
-            <Text style={styles.summaryTextDetailed}>
-              {t("progressLogging.recitationNoDataForMonthRange", {
+            <PastAchievementNarrativeText
+          narrative={t("progressLogging.recitationNoDataForMonthRange", {
                 range: selectedChartPeriod.dateLabel,
               })}
-            </Text>
+        />
           );
         }
 
@@ -1159,22 +1160,22 @@ const surahContext = useOptionalRecitationSurahContext();
         );
 
         return (
-          <Text style={styles.summaryTextDetailed}>
-            {t("progressLogging.recitationDetailedSummaryMonthBarSurah", {
+          <PastAchievementNarrativeText
+          narrative={t("progressLogging.recitationDetailedSummaryMonthBarSurah", {
               range: selectedChartPeriod.dateLabel,
               completed: formatNumber(selectedChartPeriod.completed),
               surah: surahDisplayName,
               percent: formatNumber(monthPercent),
             })}
-          </Text>
+        />
         );
       }
 
       if (!hasLogs) {
         return (
-          <Text style={styles.summaryTextDetailed}>
-            {t("progressLogging.recitationNoDataForPeriod")}
-          </Text>
+          <PastAchievementNarrativeText
+          narrative={t("progressLogging.recitationNoDataForPeriod")}
+        />
         );
       }
 
@@ -1186,8 +1187,8 @@ const surahContext = useOptionalRecitationSurahContext();
             : "progressLogging.recitationDetailedSummarySixMonthsSurah";
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t(summaryKey, {
+        <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
             percent: formatNumber(periodSlice.achievementPercent),
             surah: surahDisplayName,
             completed: formatNumber(displayBaseCompleted),
@@ -1200,7 +1201,7 @@ const surahContext = useOptionalRecitationSurahContext();
               ? t("progressLogging.periodComparisonIncrease")
               : t("progressLogging.periodComparisonDecrease"),
           })}
-        </Text>
+        />
       );
     }
 
@@ -1213,8 +1214,8 @@ const surahContext = useOptionalRecitationSurahContext();
             : "progressLogging.recitationDetailedSummarySixMonthsAll";
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t(summaryKey, {
+        <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
             percent: formatNumber(periodSlice.achievementPercent),
             goalTotal: formatNumber(periodSlice.goalTotal),
             completed: formatNumber(displayBaseCompleted),
@@ -1225,13 +1226,13 @@ const surahContext = useOptionalRecitationSurahContext();
               ? t("progressLogging.periodComparisonIncrease")
               : t("progressLogging.periodComparisonDecrease"),
           })}
-        </Text>
+        />
       );
     }
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t("progressLogging.recitationDetailedSummarySingle", {
+      <PastAchievementNarrativeText
+          narrative={t("progressLogging.recitationDetailedSummarySingle", {
           percent: formatNumber(baseAchievement.achievementPercent),
           surah: surahDisplayName || "Quran Recitation",
           delta: formatNumber(
@@ -1247,7 +1248,7 @@ const surahContext = useOptionalRecitationSurahContext();
                 ? t("progressLogging.periodComparisonThreeMonths")
                 : t("progressLogging.periodComparisonSixMonths"),
         })}
-      </Text>
+        />
     );
   };
 return (

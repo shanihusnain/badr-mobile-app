@@ -41,6 +41,8 @@ export type WhiteDaysPeriodSlice = {
   completedDates: string[];
   missedDates: string[];
   upcomingDates: string[];
+  /** Backend EXCUSED marker (menstruation). */
+  excusedDates?: string[];
   calendarMonthDate: string;
 };
 

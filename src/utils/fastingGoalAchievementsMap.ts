@@ -98,8 +98,23 @@ function mapBucketsToChartPeriods(
       completed,
       incomplete,
       timeSpentMinutes,
+      goal: toFiniteNumber(bucket.goal),
+      achievementPct: toFiniteNumber(bucket.achievementPct),
+      timePct: toFiniteNumber(bucket.timePct),
+      completionNarrative: bucket.narrative?.completion?.trim() || null,
+      timeNarrative: bucket.narrative?.time?.trim() || null,
     };
   });
+}
+
+/** timeSpent.delta may arrive as a number or as a { direction, pct } object. */
+function getSignedTimeDelta(delta: unknown): number {
+  if (delta == null) return 0;
+  if (typeof delta === "number") return Number.isFinite(delta) ? delta : 0;
+  if (typeof delta === "object") {
+    return getSignedDelta(delta as FastingGoalAchievementsData["delta"]);
+  }
+  return 0;
 }
 
 function classifyCalendarMarker(marker: string | null | undefined): {
@@ -107,6 +122,7 @@ function classifyCalendarMarker(marker: string | null | undefined): {
   skipped?: boolean;
   upcoming?: boolean;
   incompletePlanned?: boolean;
+  excused?: boolean;
 } {
   const m = String(marker ?? "")
     .trim()
@@ -121,11 +137,14 @@ function classifyCalendarMarker(marker: string | null | undefined): {
   ) {
     return { completed: true };
   }
-  if (m === "MISSED" || m === "SKIPPED") {
+  if (m === "MISSED" || m === "SKIPPED" || m === "INCOMPLETE") {
     return { skipped: true, incompletePlanned: true };
   }
   if (m === "UPCOMING" || m === "PLANNED" || m === "DUE") {
     return { upcoming: true, incompletePlanned: true };
+  }
+  if (m === "EXCUSED") {
+    return { excused: true };
   }
   return {};
 }
@@ -135,6 +154,7 @@ function mapCalendarDates(calendar: FastingAchievementsCalendarDay[] | null | un
   const skippedDates: string[] = [];
   const upcomingDates: string[] = [];
   const incompletePlannedDates: string[] = [];
+  const excusedDates: string[] = [];
 
   for (const day of calendar ?? []) {
     const date = normalizeDate(day.date);
@@ -144,6 +164,7 @@ function mapCalendarDates(calendar: FastingAchievementsCalendarDay[] | null | un
     if (kind.skipped) skippedDates.push(date);
     if (kind.upcoming) upcomingDates.push(date);
     if (kind.incompletePlanned) incompletePlannedDates.push(date);
+    if (kind.excused) excusedDates.push(date);
   }
 
   return {
@@ -151,6 +172,7 @@ function mapCalendarDates(calendar: FastingAchievementsCalendarDay[] | null | un
     skippedDates,
     upcomingDates,
     incompletePlannedDates,
+    excusedDates,
   };
 }
 
@@ -166,9 +188,13 @@ export type MappedMissedRamadanAchievements = {
   periodEnd: string | null;
   narrative: string | null;
   totalTimeSpentMinutes: number;
+  /** Backend timeSpent.pct / narrative / delta for the Completed vs. Time Spent view. */
+  timeSpentPct: number | null;
+  timeSpentNarrative: string | null;
+  timeSpentDeltaPercent: number;
 };
 
-/** Empty scaffold while achievements API is loading or locked. */
+/** Empty scaffold while achievements API is loading. */
 export function createEmptyMissedRamadanAchievements(
   period: PastAchievementPeriod,
 ): MappedMissedRamadanAchievements {
@@ -209,6 +235,7 @@ export function createEmptyMissedRamadanAchievements(
     incompletePlannedDates: [],
     skippedDates: [],
     upcomingDates: [],
+    excusedDates: [],
     calendarMonthDate: monthStart,
   };
   return {
@@ -240,6 +267,9 @@ export function createEmptyMissedRamadanAchievements(
     periodEnd: null,
     narrative: null,
     totalTimeSpentMinutes: 0,
+    timeSpentPct: null,
+    timeSpentNarrative: null,
+    timeSpentDeltaPercent: 0,
   };
 }
 
@@ -278,7 +308,8 @@ export function mapFastingGoalAchievementsToMissedRamadan(
     100,
     Math.max(0, Math.round(toFiniteNumber(data.achievementPct) ?? 0)),
   );
-  const previousPeriodDeltaPercent = getSignedDelta(data.delta);
+  // locked = account too new to compare periods: hide only the trend chip.
+  const previousPeriodDeltaPercent = locked ? 0 : getSignedDelta(data.delta);
 
   let periodStartDate = normalizeDate(data.periodStart);
   let periodEndDate = normalizeDate(data.periodEnd);
@@ -330,6 +361,7 @@ export function mapFastingGoalAchievementsToMissedRamadan(
     incompletePlannedDates: calendarDates.incompletePlannedDates,
     skippedDates: calendarDates.skippedDates,
     upcomingDates: calendarDates.upcomingDates,
+    excusedDates: calendarDates.excusedDates,
     calendarMonthDate,
   };
 
@@ -381,6 +413,9 @@ export function mapFastingGoalAchievementsToMissedRamadan(
     periodEnd: periodEndDate || null,
     narrative: data.narrative?.trim() || null,
     totalTimeSpentMinutes,
+    timeSpentPct: toFiniteNumber(data.timeSpent?.pct),
+    timeSpentNarrative: data.timeSpent?.narrative?.trim() || null,
+    timeSpentDeltaPercent: locked ? 0 : getSignedTimeDelta(data.timeSpent?.delta),
   };
 }
 
@@ -457,7 +492,8 @@ export function mapFastingApiKeyInsightsToCards(
 ): InsightCardData[] {
   const { period, noDataLabel, isLoading = false } = options;
   const insights = data?.keyInsights;
-  const forceNoData = Boolean(data?.locked) || isLoading;
+  // `locked` hides only the trend comparison, not the insights.
+  const forceNoData = isLoading;
 
   if (!Array.isArray(insights) || insights.length === 0) {
     return [];

@@ -64,6 +64,7 @@ import {
   InsightCardTimeSpentIcon,
   InsightCardWeeklyAverageIcon,
 } from "@/assets/icons";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 
 const QURAN_INSIGHT_ICON_SIZE = 14;
 const LOADING_DASH = "---";
@@ -778,12 +779,12 @@ export function QuranCompletionPastAchievements({
       );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t("progressLogging.completionDetailedSummaryWeek", {
+        <PastAchievementNarrativeText
+          narrative={t("progressLogging.completionDetailedSummaryWeek", {
             week: formatNumber(selectedBarIndex + 1),
             percent: formatNumber(weekPercent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -803,12 +804,12 @@ export function QuranCompletionPastAchievements({
       );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t("progressLogging.completionDetailedSummaryMonthBar", {
+        <PastAchievementNarrativeText
+          narrative={t("progressLogging.completionDetailedSummaryMonthBar", {
             range: selectedPeriod.dateLabel,
             percent: formatNumber(monthPercent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -820,8 +821,8 @@ export function QuranCompletionPastAchievements({
           : "progressLogging.completionDetailedSummarySixMonths";
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(periodSlice.achievementPercent),
           goalTotal: formatNumber(periodSlice.targetCompletions),
           delta: formatNumber(
@@ -831,7 +832,7 @@ export function QuranCompletionPastAchievements({
             ? t("progressLogging.periodComparisonIncrease")
             : t("progressLogging.periodComparisonDecrease"),
         })}
-      </Text>
+        />
     );
   };
 

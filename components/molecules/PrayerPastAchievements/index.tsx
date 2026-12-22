@@ -55,6 +55,10 @@ import {
   progressDateRangeText,
   progressSectionHeadingText,
 } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import {
+  PAST_ACHIEVEMENT_NARRATIVE_BOLD_STYLE,
+  PAST_ACHIEVEMENT_NARRATIVE_TEXT_STYLE,
+} from "@/components/molecules/PastAchievementNarrativeText";
 
 type Props = {
   goalId: GoalId;
@@ -644,7 +648,8 @@ export function PrayerPastAchievements({ goalId, isDetailed = false }: Props) {
     );
   };
 
-  const showChartHint = !hintDismissed && selectedBarIndex === null;
+  const showChartHint =
+    isDetailed && !hintDismissed && selectedBarIndex === null;
 
   return (
     <View style={styles.section}>
@@ -1272,22 +1277,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  summaryText: {
-    color: Colors.light.grey,
-    fontSize: ms(14),
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    lineHeight: ms(20),
-    letterSpacing: 0,
-  },
-  summaryBold: {
-    color: Colors.light.white,
-    fontSize: ms(14),
-    fontFamily: fonts.primary.bold,
-    fontWeight: "700",
-    lineHeight: ms(20),
-    letterSpacing: 0,
-  },
+  // Shared Figma narrative style (all Past Achievements).
+  summaryText: { ...PAST_ACHIEVEMENT_NARRATIVE_TEXT_STYLE },
+  summaryBold: { ...PAST_ACHIEVEMENT_NARRATIVE_BOLD_STYLE },
   missedPrayerTabsWrapper: {
     marginTop: ms(6),
     marginBottom: ms(6),

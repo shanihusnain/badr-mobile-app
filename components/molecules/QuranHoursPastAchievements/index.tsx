@@ -61,6 +61,7 @@ import {
   progressSectionHeadingText,
 } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 
 type Props = {
   goalId: QuranHoursGoalId;
@@ -357,14 +358,16 @@ export function QuranHoursPastAchievements({
 
   const renderDetailedSummary = () => {
     if (showPlaceholders) {
-      return <Text style={styles.summaryTextDetailed}>{LOADING_DASH}</Text>;
+      return <PastAchievementNarrativeText
+          narrative={LOADING_DASH}
+        />;
     }
 
     if (selectedBucketNarrative?.trim()) {
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {selectedBucketNarrative.trim()}
-        </Text>
+        <PastAchievementNarrativeText
+          narrative={selectedBucketNarrative.trim()}
+        />
       );
     }
 
@@ -374,7 +377,9 @@ export function QuranHoursPastAchievements({
       apiNarrative.trim()
     ) {
       return (
-        <Text style={styles.summaryTextDetailed}>{apiNarrative.trim()}</Text>
+        <PastAchievementNarrativeText
+          narrative={apiNarrative.trim()}
+        />
       );
     }
 
@@ -390,8 +395,8 @@ export function QuranHoursPastAchievements({
         );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t(DETAILED_SUMMARY_WEEK_KEYS[goalId], {
+        <PastAchievementNarrativeText
+          narrative={t(DETAILED_SUMMARY_WEEK_KEYS[goalId], {
             week: formatNumber(selectedBarIndex + 1),
             completed: formatDuration(
               selectedWeek.completedMinutes ??
@@ -399,7 +404,7 @@ export function QuranHoursPastAchievements({
             ),
             percent: formatNumber(weekPercent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -416,8 +421,8 @@ export function QuranHoursPastAchievements({
         );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t(DETAILED_SUMMARY_MONTH_BAR_KEYS[goalId], {
+        <PastAchievementNarrativeText
+          narrative={t(DETAILED_SUMMARY_MONTH_BAR_KEYS[goalId], {
             range: selectedWeek.dateLabel.replace(/\n/g, " "),
             completed: formatDuration(
               selectedWeek.completedMinutes ??
@@ -425,15 +430,15 @@ export function QuranHoursPastAchievements({
             ),
             percent: formatNumber(monthPercent),
           })}
-        </Text>
+        />
       );
     }
 
     const summaryKey = DETAILED_SUMMARY_KEYS[goalId][period];
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(achievement.achievementPercent),
           goalTotal: formatGoalHoursLabel(achievement.goalHours),
           completed: formatDuration(hoursGoalSummary.totalCompletedMinutes),
@@ -443,7 +448,7 @@ export function QuranHoursPastAchievements({
             : t("progressLogging.periodComparisonDecrease"),
           range: achievement.dateRangeLabel,
         })}
-      </Text>
+        />
     );
   };
   const formatChartBarValue = useCallback(

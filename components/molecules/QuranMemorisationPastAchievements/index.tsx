@@ -75,6 +75,7 @@ import {
 import { ms } from "@/src/utils/responsive";
 import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
 import { PROGRESS_DATE_NAV_ARROW_SIZE } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 
 export type QuranMemorisationPastAchievementsProps = {
   goalId: SurahMemorisationGoalId | HizbMemorisationGoalId;
@@ -765,14 +766,16 @@ function SurahMemorisationPastAchievements({
 
   const renderDetailedSummary = () => {
     if (showPlaceholders) {
-      return <Text style={styles.summaryTextDetailed}>{LOADING_DASH}</Text>;
+      return <PastAchievementNarrativeText
+          narrative={LOADING_DASH}
+        />;
     }
 
     if (selectedBucketNarrative?.trim()) {
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {selectedBucketNarrative.trim()}
-        </Text>
+        <PastAchievementNarrativeText
+          narrative={selectedBucketNarrative.trim()}
+        />
       );
     }
 
@@ -782,7 +785,9 @@ function SurahMemorisationPastAchievements({
       apiNarrative.trim()
     ) {
       return (
-        <Text style={styles.summaryTextDetailed}>{apiNarrative.trim()}</Text>
+        <PastAchievementNarrativeText
+          narrative={apiNarrative.trim()}
+        />
       );
     }
 
@@ -801,8 +806,8 @@ function SurahMemorisationPastAchievements({
       );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t("progressLogging.memorisationDetailedSummaryBar", {
+        <PastAchievementNarrativeText
+          narrative={t("progressLogging.memorisationDetailedSummaryBar", {
             range: selectedPeriod.dateLabel,
             memorized: formatNumber(selectedPeriod.completed),
             surah:
@@ -811,7 +816,7 @@ function SurahMemorisationPastAchievements({
                 : surahDisplayName,
             percent: formatNumber(percent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -823,8 +828,8 @@ function SurahMemorisationPastAchievements({
           : "progressLogging.memorisationDetailedSummarySixMonths";
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(periodSlice.achievementPercent),
           memorized: formatNumber(periodSlice.memorizedAyahs),
           total: formatNumber(periodSlice.totalAyahs),
@@ -837,7 +842,7 @@ function SurahMemorisationPastAchievements({
             ? t("progressLogging.periodComparisonIncrease")
             : t("progressLogging.periodComparisonDecrease"),
         })}
-      </Text>
+        />
     );
   };
 

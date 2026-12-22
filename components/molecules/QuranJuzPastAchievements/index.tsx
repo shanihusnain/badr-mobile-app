@@ -66,6 +66,7 @@ import {
   InsightCardTimeSpentIcon,
   InsightCardWeeklyAverageIcon,
 } from "@/assets/icons";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 
 const QURAN_INSIGHT_ICON_SIZE = 14;
 const LOADING_DASH = "---";
@@ -836,13 +837,13 @@ export function QuranJuzPastAchievements({
       );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t("progressLogging.juzDetailedSummaryWeek", {
+        <PastAchievementNarrativeText
+          narrative={t("progressLogging.juzDetailedSummaryWeek", {
             week: formatNumber(selectedBarIndex + 1),
             juz: juzDisplayName,
             percent: formatNumber(weekPercent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -862,13 +863,13 @@ export function QuranJuzPastAchievements({
       );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t("progressLogging.juzDetailedSummaryMonthBar", {
+        <PastAchievementNarrativeText
+          narrative={t("progressLogging.juzDetailedSummaryMonthBar", {
             range: selectedPeriod.dateLabel,
             juz: juzDisplayName,
             percent: formatNumber(monthPercent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -880,8 +881,8 @@ export function QuranJuzPastAchievements({
           : "progressLogging.juzDetailedSummarySixMonths";
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(periodSlice.achievementPercent),
           goalTotal: formatNumber(periodSlice.targetJuzCount),
           juz: juzDisplayName,
@@ -892,7 +893,7 @@ export function QuranJuzPastAchievements({
             ? t("progressLogging.periodComparisonIncrease")
             : t("progressLogging.periodComparisonDecrease"),
         })}
-      </Text>
+        />
     );
   };
 

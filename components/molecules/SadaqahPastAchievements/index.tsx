@@ -48,6 +48,10 @@ import {
   progressDateRangeText,
   progressSectionHeadingText,
 } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import {
+  PAST_ACHIEVEMENT_NARRATIVE_BOLD_STYLE,
+  PAST_ACHIEVEMENT_NARRATIVE_TEXT_STYLE,
+} from "@/components/molecules/PastAchievementNarrativeText";
 
 type Props = {
   goalId: GoalId;
@@ -488,7 +492,8 @@ export function SadaqahPastAchievements({ goalId, isDetailed = false }: Props) {
     [currencyCode, isCountGoal, isVolunteering],
   );
 
-  const showChartHint = !hintDismissed && selectedBarIndex === null;
+  const showChartHint =
+    isDetailed && !hintDismissed && selectedBarIndex === null;
   const deltaIsPositive = baseAchievement.previousPeriodDeltaPercent > 0;
   const deltaIsZero = baseAchievement.previousPeriodDeltaPercent === 0;
   const deltaAbs = Math.abs(baseAchievement.previousPeriodDeltaPercent);
@@ -1239,20 +1244,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  summaryText: {
-    color: Colors.light.grey,
-    fontSize: ms(14),
-    fontFamily: fonts.primary.medium,
-    fontWeight: "500",
-    lineHeight: ms(20),
-  },
-  summaryBold: {
-    color: Colors.light.white,
-    fontSize: ms(14),
-    fontFamily: fonts.primary.bold,
-    fontWeight: "700",
-    lineHeight: ms(20),
-  },
+  // Shared Figma narrative style (all Past Achievements).
+  summaryText: { ...PAST_ACHIEVEMENT_NARRATIVE_TEXT_STYLE },
+  summaryBold: { ...PAST_ACHIEVEMENT_NARRATIVE_BOLD_STYLE },
   // Full-width dark GOAL row
   goalHeader: {
     flexDirection: "row",
