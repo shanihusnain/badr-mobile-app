@@ -692,7 +692,10 @@ export default function HomeScreen() {
   }, [router]);
 
   const handleCustomizeJournalPress = useCallback(() => {
-    router.push("/(private)/journalappsetting");
+    router.push({
+      pathname: "/(tabs)/(plan)",
+      params: { customizeJournal: "true" },
+    });
   }, [router]);
 
   // Auto-open journal filling (day pills + calendar) when yesterday is unlogged.
