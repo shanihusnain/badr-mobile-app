@@ -15,7 +15,6 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withTiming,
   runOnJS,
   interpolate,
@@ -155,8 +154,8 @@ const DeckSwipeCard = ({
           },
         );
       } else {
-        translateX.value = withSpring(0, { damping: 18, stiffness: 200 });
-        dragX.value = withSpring(0, { damping: 18, stiffness: 200 });
+        translateX.value = withTiming(0, { duration: 180 });
+        dragX.value = withTiming(0, { duration: 180 });
       }
     });
 

@@ -20,7 +20,7 @@ export function PlanSectionHeader({
       <Text style={styles.sectionHeaderTitle}>{title}</Text>
       {actionLabel ? (
         <Pressable style={styles.sectionHeaderActionRow} onPress={onActionPress}>
-          <Text style={styles.sectionHeaderTitle}>{actionLabel}</Text>
+          <Text style={styles.sectionHeaderActionText}>{actionLabel}</Text>
           <Feather name="chevron-right" size={ms(18)} color={Colors.light.white} />
         </Pressable>
       ) : null}

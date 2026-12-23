@@ -787,6 +787,7 @@ export function MondayThursdayFastsPastAchievements({
 
         {showCalendar ? (
           <>
+            {!showNoDataDash ? (
             <View style={styles.legendRow}>
               <View style={styles.legendItem}>
                 <View style={styles.legendDotFilledOuter}>
@@ -811,15 +812,8 @@ export function MondayThursdayFastsPastAchievements({
                   {t("progressLogging.mondayThursdayLegendMissedFast")}
                 </Text>
               </View>
-              {isDetailed ? (
-                <View style={styles.legendItem}>
-                  <View style={styles.legendDotUpcoming} />
-                  <Text style={styles.legendText}>
-                    {t("progressLogging.mondayThursdayLegendUpcomingFast")}
-                  </Text>
-                </View>
-              ) : null}
             </View>
+            ) : null}
             <TopSpace top={ms(12)} />
             <CalendarGrid
               mode="monday_thursday_achievement"
@@ -853,6 +847,19 @@ export function MondayThursdayFastsPastAchievements({
                 goalTotal={Math.max(displayCompleted + displayIncomplete, 1)}
                 onClose={handleCloseCalendarSelection}
               />
+            ) : null}
+            {period === "monthly" &&
+            achievementsApiData?.hijriFootnote?.trim() ? (
+              <View style={styles.hijriFooterRow}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={ms(14)}
+                  color={Colors.light.subtext}
+                />
+                <Text style={styles.hijriFooterText}>
+                  {achievementsApiData.hijriFootnote.trim()}
+                </Text>
+              </View>
             ) : null}
           </>
         ) : (
@@ -1220,6 +1227,7 @@ const styles = StyleSheet.create({
   legendMissedWrap: {
     width: ms(18),
     height: ms(18),
+    borderRadius: ms(9),
     alignItems: "center",
     justifyContent: "center",
     overflow: "visible",
@@ -1234,7 +1242,7 @@ const styles = StyleSheet.create({
   },
   legendWarningBadge: {
     position: "absolute",
-    right: ms(-4),
+    right: ms(-6),
     bottom: ms(2),
     alignItems: "center",
     justifyContent: "center",
@@ -1255,6 +1263,19 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     textTransform: "uppercase",
     letterSpacing: 0.3,
+  },
+  hijriFooterRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: ms(6),
+    marginTop: ms(10),
+  },
+  hijriFooterText: {
+    flex: 1,
+    color: Colors.light.subtext,
+    fontSize: ms(8),
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
   },
   insightsSection: {
     marginTop: ms(16),
