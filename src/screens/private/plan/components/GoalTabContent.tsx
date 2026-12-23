@@ -77,7 +77,7 @@ export function GoalTabContent({ studyMaterial }: GoalTabContentProps) {
       <TopSpace top={ms(20)} />
       <ManageNotificationsCard />
       <TopSpace top={ms(36)} />
-      <PlanSectionHeader title="ACHIEVEMENT REPORTS" actionLabel="VIEW ALL" />
+      <PlanSectionHeader title="MY REPORTS" actionLabel="VIEW ALL" />
       <TopSpace top={ms(12)} />
       <ScrollView
         horizontal

@@ -149,12 +149,23 @@ export const planStyles = StyleSheet.create({
     fontSize: ms(16),
     lineHeight: ms(20),
     fontFamily: fonts.primary.medium,
+    letterSpacing: 0,
     textTransform: "uppercase",
   },
   sectionHeaderActionRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: ms(5),
+  },
+  sectionHeaderActionText: {
+    color: Colors.light.white,
+    fontWeight: "600",
+    fontSize: ms(14),
+    lineHeight: ms(18),
+    fontFamily: fonts.primary.semiBold,
+    letterSpacing: 0,
+    textAlign: "right",
+    textTransform: "uppercase",
   },
   proposedPlanCard: {
     borderRadius: ms(8),

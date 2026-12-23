@@ -659,6 +659,7 @@ export const CalendarGrid = ({
           };
           showCompletedDot = true;
           textStyle = { color: Colors.light.white };
+          hijriStyle = { color: Colors.light.ringRamadan };
         } else if (missedFastSet.has(ds)) {
           // Legend: goal-colored ring + warning badge.
           circleStyle = {
@@ -667,6 +668,7 @@ export const CalendarGrid = ({
           };
           showMissedWarning = true;
           textStyle = { color: Colors.light.ringRamadan };
+          hijriStyle = { color: Colors.light.ringRamadan };
         } else if (incompletePlannedFastSet.has(ds)) {
           circleStyle = {
             borderWidth: 1,
@@ -675,6 +677,7 @@ export const CalendarGrid = ({
             opacity: 0.65,
           };
           textStyle = { color: Colors.light.white };
+          hijriStyle = { color: Colors.light.ringRamadan };
         }
         break;
       }
@@ -704,7 +707,8 @@ export const CalendarGrid = ({
             borderColor: Colors.light.monThuGreen,
           };
           showCompletedDot = true;
-          textStyle = { color: Colors.light.blackBackground };
+          textStyle = { color: Colors.light.white };
+          hijriStyle = { color: Colors.light.monThuGreen };
         } else if (missedFastSet.has(ds)) {
           // Legend: goal-colored ring + warning badge.
           circleStyle = {
@@ -713,6 +717,7 @@ export const CalendarGrid = ({
           };
           showMissedWarning = true;
           textStyle = { color: Colors.light.monThuGreen };
+          hijriStyle = { color: Colors.light.monThuGreen };
         } else if (incompletePlannedFastSet.has(ds)) {
           circleStyle = {
             borderWidth: 1,
@@ -721,6 +726,7 @@ export const CalendarGrid = ({
           };
           cellOpacity = 0.65;
           textStyle = { color: Colors.light.monThuGreen };
+          hijriStyle = { color: Colors.light.monThuGreen };
         }
         break;
       }
@@ -1104,7 +1110,10 @@ export const CalendarGrid = ({
                           hijriStyle,
                           expandColumns && styles.compactDayHijri,
                         ]
-                      : [styles.dayHijri, textStyle]
+                      : mode === "monday_thursday_achievement" ||
+                          mode === "missed_ramadan_achievement"
+                        ? [styles.dayHijri, hijriStyle]
+                        : [styles.dayHijri, textStyle]
                 }
               >
                 {hijriDayLabel}
@@ -1364,7 +1373,7 @@ const styles = StyleSheet.create({
   missedWarningIcon: {
     position: "absolute",
     bottom: 0,
-    right: ms(-4),
+    right: ms(-6),
     zIndex: 3,
   },
   dawoodMissedWarningOutside: {

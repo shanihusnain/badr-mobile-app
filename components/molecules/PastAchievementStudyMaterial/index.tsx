@@ -5,7 +5,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { progressSectionHeadingText } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import { ms } from "@/src/utils/responsive";
 import {
   getGoalById,
   type GoalId,
@@ -163,13 +163,23 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sectionTitle: {
-    ...progressSectionHeadingText,
+    color: Colors.light.white,
+    fontWeight: "500",
+    fontSize: ms(16),
+    lineHeight: ms(20),
+    fontFamily: fonts.primary.medium,
+    letterSpacing: 0,
+    textTransform: "uppercase",
   },
   title: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(14),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
+    lineHeight: ms(18),
+    letterSpacing: 0,
+    textAlign: "right",
+    textTransform: "uppercase",
   },
   list: {
     flexGrow: 0,

@@ -881,6 +881,7 @@ export function WhiteDaysFastsPastAchievements({
 
         {showCalendar ? (
           <>
+            {!showNoDataDash ? (
             <View style={styles.legendRow}>
               <View style={styles.legendItem}>
                 <View style={styles.legendDotFilledWhite}>
@@ -920,6 +921,7 @@ export function WhiteDaysFastsPastAchievements({
                 </>
               ) : null}
             </View>
+            ) : null}
             <TopSpace top={ms(2)} />
             <CalendarGrid
               mode="white_days_achievement"
@@ -948,6 +950,19 @@ export function WhiteDaysFastsPastAchievements({
                 goalTotal={Math.max(displayCompleted + displayIncomplete, 1)}
                 onClose={handleCloseCalendarSelection}
               />
+            ) : null}
+            {period === "monthly" &&
+            achievementsApiData?.hijriFootnote?.trim() ? (
+              <View style={styles.hijriFooterRow}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={ms(14)}
+                  color={Colors.light.subtext}
+                />
+                <Text style={styles.hijriFooterText}>
+                  {achievementsApiData.hijriFootnote.trim()}
+                </Text>
+              </View>
             ) : null}
           </>
         ) : (
@@ -1347,6 +1362,19 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     textTransform: "uppercase",
     letterSpacing: 0.3,
+  },
+  hijriFooterRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: ms(6),
+    marginTop: ms(10),
+  },
+  hijriFooterText: {
+    flex: 1,
+    color: Colors.light.subtext,
+    fontSize: ms(11),
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
   },
   insightsSection: {
     marginTop: ms(16),

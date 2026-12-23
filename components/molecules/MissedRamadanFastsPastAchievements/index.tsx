@@ -981,6 +981,7 @@ export function MissedRamadanFastsPastAchievements({
 
         {showCalendar ? (
           <>
+            {!showNoDataDash ? (
             <View style={styles.legendRow}>
               {isDawood ? (
                 <View style={styles.legendDawoodWrap}>
@@ -1070,6 +1071,7 @@ export function MissedRamadanFastsPastAchievements({
                 </>
               )}
             </View>
+            ) : null}
             <TopSpace top={ms(2)} />
             {isDawood && dawoodPeriodSlice ? (
               <CalendarGrid
@@ -1134,7 +1136,22 @@ export function MissedRamadanFastsPastAchievements({
                 onClose={handleCloseCalendarSelection}
               />
             ) : null}
-            {isDawood && dawoodPeriodSlice && !isDetailed ? (
+            {period === "monthly" &&
+            achievementsApiData?.hijriFootnote?.trim() ? (
+              <View style={styles.hijriFooterRow}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={ms(14)}
+                  color={Colors.light.subtext}
+                />
+                <Text style={styles.hijriFooterText}>
+                  {achievementsApiData.hijriFootnote.trim()}
+                </Text>
+              </View>
+            ) : isDawood &&
+              dawoodPeriodSlice &&
+              period === "monthly" &&
+              !isDetailed ? (
               <View style={styles.hijriFooterRow}>
                 <Ionicons
                   name="information-circle-outline"
