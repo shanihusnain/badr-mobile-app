@@ -38,8 +38,12 @@ import { teamProfileStyles as styles } from "./styles";
 
 type TeamTab = "info" | "rank" | "chat";
 
-/** `teamProfileStyles.tabsRow.top` — tabs position inside the banner. */
-const TABS_TOP = 108;
+/**
+ * Anchor for the rank dropdown. Tabs sit at `teamProfileStyles.tabsRow.top`
+ * (104); this is kept 8pt above that so the dropdown keeps the same gap
+ * below the tabs it had before the tabs were moved up.
+ */
+const TABS_TOP = 96;
 /** Figma: tabs at 120, dropdown card at 166 → card sits 46pt below the tabs. */
 const DROPDOWN_OFFSET_FROM_TABS = 46;
 
@@ -180,18 +184,35 @@ export const TeamProfile = () => {
 
   const rankEntries = useMemo(() => {
     if (!leaderboard?.members?.length) return [];
+    // The leaderboard response can come back with `avatarUrl: null` even when
+    // the team detail (Info tab) has the member's photo, so fall back to it by
+    // userId, then to the same default avatar Info uses.
+    const teamAvatarById = new Map(
+      (teamDetail?.members ?? []).map((member) => [
+        member.userId,
+        member.avatarUrl?.trim() ?? "",
+      ]),
+    );
     return leaderboard.members.map((member) => ({
       id: member.userId,
       name: member.name,
       handle: member.username ? `@${member.username}` : "",
-      avatarUri: member.avatarUrl?.trim() || FALLBACK_AVATAR,
+      avatarUri:
+        member.avatarUrl?.trim() ||
+        teamAvatarById.get(member.userId) ||
+        FALLBACK_AVATAR,
       isAdmin: Boolean(member.isAdmin),
       scoreLabel: member.scoreLabel,
     }));
-  }, [leaderboard?.members]);
+  }, [leaderboard?.members, teamDetail?.members]);
 
   const totalLabel = leaderboard?.totalLabel ?? "";
-  const periodLabel = leaderboard?.periodLabel?.toUpperCase() ?? "";
+  // Design: "TODAY" / "THU, 17/12 - WED, 23/12" — the backend's rangeLabel.
+  const periodLabel = (
+    leaderboard?.rangeLabel ??
+    leaderboard?.periodLabel ??
+    ""
+  ).toUpperCase();
   const lastUpdated = leaderboard?.lastUpdatedText ?? "";
 
   // Each leaderboard has its own tabs; when the chosen period isn't one of
@@ -430,6 +451,11 @@ export const TeamProfile = () => {
             showsVerticalScrollIndicator={false}
             scrollEnabled={!rankDropdownOpen}
             scrollEventThrottle={16}
+            // Rank tab: let content reach the bottom so its loader can centre
+            // in the empty space below the period chips.
+            contentContainerStyle={
+              showRankContent ? styles.rankScrollContent : undefined
+            }
             onScroll={(event) => {
               scrollYRef.current = event.nativeEvent.contentOffset.y;
             }}

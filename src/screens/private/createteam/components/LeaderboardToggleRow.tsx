@@ -1,3 +1,5 @@
+import { fonts } from "@/assets/fonts";
+import { CongregationalPrayerIcon } from "@/assets/icons";
 import { Colors } from "@/constants/theme";
 import { getDetailedIbadahIcon } from "@/src/screens/private/home/components/DetailedIbadahsProgressCards";
 import type { GoalId } from "@/src/screens/private/home/components/goalsData";
@@ -53,6 +55,18 @@ const METRIC_ICON_GOAL: Record<string, GoalId> = {
   SADAQAH_LILLAH: "sadaqah-Lillah",
 };
 
+/** Congregational prayer has its own artwork rather than a goal icon. */
+function isCongregationalMetric(metric: string | undefined, label: string) {
+  return (
+    metric === "PRAYER_MOSQUE" ||
+    !!metric?.includes("CONGREGATION") ||
+    /congregation/i.test(label)
+  );
+}
+
+/** Not sent by the backend; fixed copy from the design. */
+const CONGREGATIONAL_SUBTEXT = "Based on your Five Daily Prayers goal data.";
+
 type LeaderboardToggleRowProps = {
   /** Backend metric key (e.g. PRAYER_DUHA) — picks the icon. */
   metric?: string;
@@ -90,6 +104,9 @@ export function LeaderboardToggleRow({
     progress.value = withTiming(enabled ? 1 : 0, { duration: 200 });
   }, [enabled, progress]);
 
+  const isCongregational = isCongregationalMetric(metric, label);
+  const iconGoal = metric ? METRIC_ICON_GOAL[metric] : undefined;
+
   const handlePress = () => {
     if (!enabled && !canEnable) return;
     onToggle();
@@ -119,13 +136,30 @@ export function LeaderboardToggleRow({
   return (
     <Pressable style={styles.row} onPress={handlePress}>
       <View style={styles.labelGroup}>
-        <View style={styles.iconWrapper}>
-          {getDetailedIbadahIcon(
-            (metric && METRIC_ICON_GOAL[metric]) as GoalId,
-            Colors.light.white,
+        <View
+          style={[
+            styles.iconWrapper,
+            iconGoal === "prayer-istikhara" && styles.iconNudgeIstikhara,
+            iconGoal === "sadaqah-zakat" && styles.iconNudgeZakat,
+          ]}
+        >
+          {isCongregational ? (
+            <CongregationalPrayerIcon size={ms(23)} color={Colors.light.white} />
+          ) : (
+            getDetailedIbadahIcon(
+              iconGoal as GoalId,
+              Colors.light.white,
+              // A touch larger than the default ms(19) so icons fill the circle.
+              ms(22),
+            )
           )}
         </View>
-        <Text style={styles.label}>{displayLabel}</Text>
+        <View style={styles.textGroup}>
+          <Text style={styles.label}>{displayLabel}</Text>
+          {isCongregational ? (
+            <Text style={styles.subtext}>{CONGREGATIONAL_SUBTEXT}</Text>
+          ) : null}
+        </View>
       </View>
       <View style={styles.switchHitArea} pointerEvents="none">
         <View style={styles.switchBox}>
@@ -166,9 +200,21 @@ const styles = StyleSheet.create({
     marginRight: ms(12),
     backgroundColor: Colors.light.ibadahIconCircleBg,
   },
+  textGroup: {
+    flex: 1,
+    minWidth: 0,
+  },
+  // Optical centring, same nudges as DetailedIbadahsProgressCard: these
+  // glyphs sit slightly off-centre inside their own artwork.
+  iconNudgeIstikhara: {
+    paddingTop: 3,
+    paddingLeft: 2,
+  },
+  iconNudgeZakat: {
+    paddingRight: 3,
+  },
   /** Same title style as DetailedIbadahsProgressCard (15 / 20, forced small caps). */
   label: {
-    flex: 1,
     flexShrink: 1,
     ...getFigmaForcedSmallCapsTextStyle({
       fontSize: ms(15),
@@ -176,6 +222,16 @@ const styles = StyleSheet.create({
       letterSpacing: 0,
       color: Colors.light.white,
     }),
+  },
+  /** SF Pro Text Medium 10, line-height 100% (design spec). */
+  subtext: {
+    color: Colors.light.subtext,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 10,
+    lineHeight: 10,
+    letterSpacing: 0,
+    marginTop: 4,
   },
   switchHitArea: {
     paddingVertical: 4,

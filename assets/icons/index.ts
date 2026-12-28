@@ -1,5 +1,6 @@
 //A
 import { AddIcon } from "./AddIcon";
+import { CongregationalPrayerIcon } from "./CongregationalPrayerIcon";
 import { AllahNameIcon } from "./AllahNameIcon";
 import { AppleIcon } from "./AppleIcon";
 import { AddLoggingFlowIcon } from "./AddLoggingFlowIcon";
@@ -300,6 +301,7 @@ import { CheckBoxTickIcon } from "./CheckBoxTickIcon";
 import { WhiteClockIcon } from "./WhiteClockIcon";
 
 export {
+  CongregationalPrayerIcon,
   VolunteeringServicesFlowCardIcon,
   CalendarInfoIcon,
   AddGoalIcon,

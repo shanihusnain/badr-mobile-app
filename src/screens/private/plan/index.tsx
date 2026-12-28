@@ -17,6 +17,7 @@ import { PlanTabBar } from "./components/PlanTabBar";
 import type { PlanJournalConsistencySnapshot } from "./planJournalConsistencyMockData";
 import type { PlanJournalPeriod } from "./planJournalConsistencyMockData";
 import { usePlanProps } from "./usePlanProps";
+import { requestHomeScrollToTop } from "../home/homeScrollToTopRequest";
 import { ms } from "@/src/utils/responsive";
 
 function todayDateKey() {
@@ -173,6 +174,12 @@ export default function PlanScreen() {
     [queryClient],
   );
 
+  // OK on the first-customization frame: go to the top of Home, not back here.
+  const handleFirstCustomizationDone = useCallback(() => {
+    requestHomeScrollToTop();
+    router.navigate("/(tabs)/(home)");
+  }, []);
+
   return (
     <BlackScreenWrapper edges={[]}>
       <TopSpace top={ms(20)} />
@@ -210,6 +217,9 @@ export default function PlanScreen() {
         selectedJournalTab={selectedJournalTab}
         onSelectJournalTab={setSelectedJournalTab}
         onCustomizePress={handleCustomizePress}
+        // Backend sends customizeJournalCard only until the first customization.
+        isFirstCustomization={Boolean(journalInsights?.customizeJournalCard)}
+        onFirstCustomizationDone={handleFirstCustomizationDone}
       />
     </BlackScreenWrapper>
   );

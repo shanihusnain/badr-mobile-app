@@ -173,7 +173,10 @@ export function ObligatoryPrayersHomeSection({ obligatoryPrayers }: Props) {
   const handleAddPrayer = useCallback(() => {
     router.push({
       pathname: "/goalprogressloggingscreen/[goalId]" as any,
-      params: { goalId: "prayer-fiveDailyPrayers"},
+      // Same logging-only layout as picking a goal in "Select prayer goal"
+      // (no past achievements). No dailyProgressCategory, so back returns
+      // straight to Home rather than reopening the daily-progress sheet.
+      params: { goalId: "prayer-fiveDailyPrayers", fromDailyProgress: "1" },
     });
   }, [router]);
 

@@ -1,4 +1,4 @@
-import { CheckIcon, PlusAddIcon } from "@/assets/icons";
+import { CheckIcon, FilterIcon, PlusAddIcon } from "@/assets/icons";
 import PrimaryButton from "@/components/atoms/Primary-button";
 import { TaperedCircleBorder } from "@/components/atoms/TaperedCircleBorder";
 import { TopSpace } from "@/components/atoms/TopSpace";
@@ -102,6 +102,13 @@ type JournalCustomizeBottomSheetProps = {
   selectedJournalTab: number;
   onSelectJournalTab: (tabId: number) => void;
   onCustomizePress?: (selectedBehaviorIds: string[]) => void;
+  /**
+   * True while the user has never customized their journal. Their first
+   * customization then ends on the "start practicing tomorrow" frame.
+   */
+  isFirstCustomization?: boolean;
+  /** OK on the first-customization frame. */
+  onFirstCustomizationDone?: () => void;
   onClose?: () => void;
   onChange?: (index: number) => void;
 };
@@ -115,6 +122,8 @@ export const JournalCustomizeBottomSheet = forwardRef<
     selectedJournalTab,
     onSelectJournalTab,
     onCustomizePress,
+    isFirstCustomization = false,
+    onFirstCustomizationDone,
     onClose,
     onChange,
   },
@@ -134,6 +143,9 @@ export const JournalCustomizeBottomSheet = forwardRef<
   const [customizationProgress, setCustomizationProgress] = useState(0);
   const [isCustomizing, setIsCustomizing] = useState(false);
   const [isCustomized, setIsCustomized] = useState(false);
+  /** "Start practicing tomorrow" frame, shown after a first customization. */
+  const [showFirstCustomizationIntro, setShowFirstCustomizationIntro] =
+    useState(false);
   /** Backend error `message` for the warning modal; null when hidden. */
   const [warningMessage, setWarningMessage] = useState<string | null>(null);
   const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
@@ -303,6 +315,8 @@ export const JournalCustomizeBottomSheet = forwardRef<
       )
       .map((behavior) => behavior.behaviorId);
     const startedAt = Date.now();
+    // Read now: the save makes the backend drop customizeJournalCard.
+    const wasFirstCustomization = isFirstCustomization;
 
     setCustomizationProgress(0);
     setIsCustomizing(true);
@@ -345,10 +359,14 @@ export const JournalCustomizeBottomSheet = forwardRef<
     closeTimeoutRef.current = setTimeout(() => {
       onCustomizePress?.(selectedBehaviorIds);
       setCustomizationProgress(0);
+      // Same Modal swaps to the intro frame (a second Modal opening while
+      // this one closes is dropped on iOS).
+      if (wasFirstCustomization) setShowFirstCustomizationIntro(true);
       setIsCustomized(false);
     }, 700);
   }, [
     allJournalBehaviors?.behaviors,
+    isFirstCustomization,
     isCustomized,
     isCustomizing,
     onCustomizePress,
@@ -438,9 +456,34 @@ export const JournalCustomizeBottomSheet = forwardRef<
     >
       <Modal
         transparent
-        visible={isCustomizing || isCustomized}
+        visible={isCustomizing || isCustomized || showFirstCustomizationIntro}
         animationType="fade"
       >
+        {showFirstCustomizationIntro ? (
+          <View
+            style={[
+              styles.journalCustomizeProgressOverlay,
+              styles.journalFirstCustomizeIntro,
+              { paddingBottom: safeAreaInsets.bottom + ms(24) },
+            ]}
+          >
+            <View style={styles.journalFirstCustomizeIntroBody}>
+              <FilterIcon size={ms(36)} color={Colors.light.white} />
+              <Text style={styles.journalFirstCustomizeIntroText}>
+                START PRACTICING YOUR SELECTED BEHAVIORS TOMORROW. YOU CAN BEGIN
+                FILLING IN YOUR DAILY JOURNAL THE DAY AFTER.
+              </Text>
+            </View>
+            <PrimaryButton
+              text="OK"
+              onPress={() => {
+                setShowFirstCustomizationIntro(false);
+                onFirstCustomizationDone?.();
+              }}
+              style={styles.journalCustomizeSheetButton}
+            />
+          </View>
+        ) : (
         <View style={styles.journalCustomizeProgressOverlay}>
           <View style={styles.journalCustomizeProgressContainer}>
             <View style={styles.journalCustomizeProgressRing}>
@@ -458,6 +501,7 @@ export const JournalCustomizeBottomSheet = forwardRef<
             </View>
           </View>
         </View>
+        )}
       </Modal>
       {!isCustomizing && !isCustomized ? (
         <>

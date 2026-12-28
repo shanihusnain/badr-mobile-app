@@ -1304,7 +1304,7 @@ const styles = StyleSheet.create({
   },
   achievementBlock: {
     alignItems: "flex-start",
-    marginTop: ms(11),
+    marginTop: ms(15),
   },
   achievementCaption: {
     color: Colors.light.subtext,
@@ -1317,6 +1317,7 @@ const styles = StyleSheet.create({
   achievementPercentRow: {
     flexDirection: "row",
     alignItems: "flex-end",
+    marginTop: ms(8),
     marginBottom: ms(6),
   },
   achievementPercent: {
@@ -1441,7 +1442,7 @@ const styles = StyleSheet.create({
     marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
     paddingHorizontal: ms(14),
-    paddingVertical: ms(12),
+    paddingVertical: ms(6),
     borderRadius: ms(10),
   },
   goalLabel: {
@@ -1453,26 +1454,27 @@ const styles = StyleSheet.create({
   },
   goalValue: {
     color: Colors.light.white,
-    fontWeight: "700",
-    fontFamily: fonts.primary.bold,
+    fontWeight: "600",
+    fontFamily: fonts.primary.semiBold,
     fontSize: ms(22),
   },
   goalValueRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(8),
+    gap: ms(6),
   },
   goalUnitPill: {
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: ms(6),
-    paddingHorizontal: ms(8),
-    paddingVertical: ms(4),
+    borderRadius: ms(8),
+    paddingHorizontal: ms(4),
+    paddingVertical: ms(5),
   },
   goalUnitPillText: {
     color: Colors.light.white,
-    fontSize: ms(11),
-    fontFamily: fonts.primary.medium,
+    fontSize: ms(10),
+    fontFamily: fonts.primary.regular,
     fontWeight: "400",
+    
   },
   // Analytics toggle — bleed to card edges like prayer past achievements
   analyticsToggleScroll: {

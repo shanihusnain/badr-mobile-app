@@ -30,21 +30,31 @@ export type ConnectTeamLeaderboardMember = {
 
 /** Unwrapped `data` from GET api/connect/teams/:teamId/leaderboard */
 export type ConnectTeamLeaderboardData = {
+  teamId?: string;
+  teamName?: string;
   metric: ConnectTeamLeaderboardMetric;
   /** The period shown — the backend falls back to the metric's first tab. */
   period: ConnectRankPeriod;
   /** Tab text of `period`, e.g. "MON - SUN". */
   periodLabel?: string;
+  /** Option text of `period`, e.g. "THIS WEEK". */
+  periodOption?: string;
   periods?: ConnectTeamPeriodOption[];
   total: number;
   /** Null when it can't be added up (Sadaqah given in different currencies). */
   totalLabel?: string | null;
+  /** ISO time the backend last computed this leaderboard. */
+  lastUpdatedAt?: string;
+  /** "2:03 pm". */
+  lastUpdatedLabel?: string;
   /** "Last Updated: 2:03 pm". */
   lastUpdatedText?: string;
   range?: {
     from: string;
     to?: string;
   };
+  /** Right-hand header text: "TODAY" or "THU, 17/12 - WED, 23/12". */
+  rangeLabel?: string;
   metrics: ConnectTeamLeaderboardMetric[];
   members: ConnectTeamLeaderboardMember[];
 };

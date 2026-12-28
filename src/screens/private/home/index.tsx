@@ -25,6 +25,7 @@ import Entypo from "@expo/vector-icons/Entypo";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { Colors } from "@/constants/theme";
+import { useResetOnTabBlur } from "@/hooks/useResetOnTabBlur";
 import { FlashIcon } from "@/assets/icons/FlashIcon";
 import { CustomizeBadgeSettingIcon } from "@/assets/icons/CustomizeBadgeSettingIcon";
 import { UpComingFajrIcon } from "@/assets/icons/UpComingFajrIcon";
@@ -61,7 +62,10 @@ import {
   resolveHomeDashboardTabs,
   normalizeHomeDashboardTabKey,
 } from "./mapHomeDashboard";
-import { useGetHomeDashboard } from "@/src/api/queries/useGetHomeDashboard";
+import {
+  homeDashboardQueryOptions,
+  useGetHomeDashboard,
+} from "@/src/api/queries/useGetHomeDashboard";
 import {
   TodayGoalProgressCard,
   TodayGoalProgressLoadingCard,
@@ -96,9 +100,11 @@ import { HomeCategoryRingsMorph } from "./components/HomeCategoryRingsMorph";
 import { JournalingHistoryWeekDashboard } from "./components/JournalingHistoryWeekDashboard";
 import { ObligatoryPrayersHomeSection } from "./components/ObligatoryPrayersHomeSection";
 import Animated, {
+  useAnimatedRef,
   useAnimatedScrollHandler,
   useSharedValue,
 } from "react-native-reanimated";
+import { consumeHomeScrollToTop } from "./homeScrollToTopRequest";
 import { type JournalingDayProgress } from "./journalingHistory";
 import {
   JOURNAL_PROMPT_QUERY_KEY,
@@ -415,6 +421,18 @@ export default function HomeScreen() {
     setDailyProgressResume(null);
   }, []);
 
+  const homeScrollRef = useAnimatedRef<Animated.ScrollView>();
+
+  // e.g. after the first journal customization: land on the top of Home.
+  useFocusEffect(
+    useCallback(() => {
+      if (!consumeHomeScrollToTop()) return;
+      requestAnimationFrame(() => {
+        homeScrollRef.current?.scrollTo({ y: 0, animated: false });
+      });
+    }, [homeScrollRef]),
+  );
+
   useFocusEffect(
     useCallback(() => {
       const target = consumeDailyProgressSheetReturn();
@@ -621,10 +639,19 @@ export default function HomeScreen() {
     useDeleteMyDayEntry();
 
   const isMyDayVisible = !myDayDetails?.hidden;
-  const myDayFilters = useMemo(
-    () => resolveMyDayFilters(myDayDetails?.filters),
-    [myDayDetails?.filters],
-  );
+  // Each tab is its own request, so while a tab loads there is no response.
+  // Keep showing the last backend tabs instead of the full default list.
+  const lastMyDayFiltersRef = useRef<Parameters<typeof resolveMyDayFilters>[0]>(null);
+  const myDayFilters = useMemo(() => {
+    if (myDayDetails?.filters?.length) {
+      lastMyDayFiltersRef.current = myDayDetails.filters;
+    }
+    return resolveMyDayFilters(
+      myDayDetails?.filters?.length
+        ? myDayDetails.filters
+        : lastMyDayFiltersRef.current,
+    );
+  }, [myDayDetails?.filters]);
   const myDayEntries = useMemo(
     () => mapMyDayEntries(myDayDetails?.entries),
     [myDayDetails?.entries],
@@ -832,6 +859,21 @@ export default function HomeScreen() {
     [],
   );
 
+  // Leaving the Home tab closes its sheets, so coming back shows plain Home
+  // instead of e.g. the daily-progress "Select fasting goal" step. Closing the
+  // daily-progress sheet also resets its inner view (see its `isOpen` effect).
+  useResetOnTabBlur(() => {
+    setDailyProgressResume(null);
+    goldenBottomSheetRef.current?.close();
+    namazBottomSheetRef.current?.close();
+    dashboardSheetRef.current?.close();
+    if (isTimeSpentOpen) {
+      setIsTimeSpentOpen(false);
+      handleBottomSheetChange("timeSpent", -1);
+    }
+    setIsCycleCalendarOpen(false);
+  });
+
   const openNamazSheet = useCallback(() => {
     setIsNamazSheetOpen(true);
     namazBottomSheetRef.current?.expand();
@@ -846,6 +888,20 @@ export default function HomeScreen() {
     () => resolveHomeDashboardTabs(homeDashboard?.tabs),
     [homeDashboard?.tabs],
   );
+  // Each tab is its own request. Fetch them all in the background once the
+  // tab list is known, so switching tabs renders from cache with no wait
+  // (otherwise the goal list sits empty for ~1s on every first switch).
+  const dashboardTabKeysSignature = dashboardTabs
+    .map((tab) => normalizeHomeDashboardTabKey(tab.key))
+    .join("|");
+  useEffect(() => {
+    if (!dashboardTabKeysSignature) return;
+    for (const key of dashboardTabKeysSignature.split("|")) {
+      void queryClient.prefetchQuery(
+        homeDashboardQueryOptions(key as typeof selectedDashboardTab),
+      );
+    }
+  }, [dashboardTabKeysSignature, queryClient]);
   const dashboardGoalRows = useMemo(
     () => mapHomeDashboardGoalRows(homeDashboard?.widgets),
     [homeDashboard?.widgets],
@@ -994,6 +1050,7 @@ export default function HomeScreen() {
             sticky ring morph tracks the finger. Child index 1 (rings) is pinned
             natively via stickyHeaderIndices. */}
         <Animated.ScrollView
+          ref={homeScrollRef}
           style={styles.homeScrollView}
           contentContainerStyle={styles.scrollContainer}
           showsVerticalScrollIndicator={false}
@@ -1395,14 +1452,14 @@ export default function HomeScreen() {
           {isMyDayVisible ? (
             <>
               {/* All tabs fit the row (no horizontal scroll), same as My Dashboard. */}
-              <View style={styles.homeTabsRow}>
+              <View style={[styles.homeTabsRow, styles.myDayTabsRow]}>
                 {myDayFilters.map((filter) => (
                   <Tabs
                     key={filter.key}
                     label={filter.label}
                     onPress={() => setSelectedDayTab(filter.key)}
-                    tabStyle={styles.myDayFilterTab}
-                    textStyle={styles.myDayFilterTabText}
+                    tabStyle={styles.myDayFilterTabCompact}
+                    textStyle={styles.myDayFilterTabTextSpec}
                     inactiveTextColor={Colors.light.dullWhite}
                     selectedTab={
                       myDayFilters.find((item) => item.key === selectedDayTab)

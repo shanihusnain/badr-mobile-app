@@ -17,6 +17,8 @@ import {
   TouchableOpacity,
   View,
   useWindowDimensions,
+  type StyleProp,
+  type TextStyle,
 } from "react-native";
 
 export type StudyMaterialItem = {
@@ -33,6 +35,13 @@ export type PastAchievementStudyMaterialProps = {
   onSeeAllPress?: () => void;
   title?: string;
   seeAllLabel?: string;
+  /** Overrides for the section title / see-all label (screen-specific specs). */
+  titleStyle?: StyleProp<TextStyle>;
+  seeAllTextStyle?: StyleProp<TextStyle>;
+  /** Size of the chevron next to the see-all label. */
+  seeAllChevronSize?: number;
+  /** Space above the section header. */
+  topSpacing?: number;
 };
 
 const STUDY_CARD_WIDTH_RATIO = 0.42;
@@ -91,6 +100,10 @@ export function PastAchievementStudyMaterial({
   onSeeAllPress,
   title,
   seeAllLabel = "See All",
+  titleStyle,
+  seeAllTextStyle,
+  seeAllChevronSize = 16,
+  topSpacing = 16,
 }: PastAchievementStudyMaterialProps) {
   const { t } = useTranslation();
   const { width: screenWidth } = useWindowDimensions();
@@ -105,9 +118,9 @@ export function PastAchievementStudyMaterial({
   };
   return (
     <View style={styles.container}>
-      <TopSpace top={16} />
+      <TopSpace top={topSpacing} />
       <View style={styles.headerRow}>
-        <Text style={styles.sectionTitle}>{sectionTitle}</Text>
+        <Text style={[styles.sectionTitle, titleStyle]}>{sectionTitle}</Text>
         {showSeeAll ? (
           <TouchableOpacity
             style={styles.seeAllRow}
@@ -115,10 +128,10 @@ export function PastAchievementStudyMaterial({
             activeOpacity={onSeeAllPress ? 0.7 : 1}
             disabled={!onSeeAllPress}
           >
-            <Text style={styles.title}>{seeAllLabel}</Text>
+            <Text style={[styles.title, seeAllTextStyle]}>{seeAllLabel}</Text>
             <MaterialCommunityIcons
               name="chevron-right"
-              size={16}
+              size={seeAllChevronSize}
               color={Colors.light.white}
             />
           </TouchableOpacity>

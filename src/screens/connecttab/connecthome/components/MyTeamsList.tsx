@@ -79,11 +79,16 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 10,
   },
+  // SF Pro Text Semibold 14, line-height 100%, small-caps (design spec).
   showMoreText: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.medium,
-    fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    fontSize: 14,
+    lineHeight: 14,
+    letterSpacing: 0,
+    textAlign: "right",
+    fontVariant: ["small-caps"],
     textTransform: "uppercase",
   },
 });

@@ -16,7 +16,7 @@ const HEADER_HEIGHT = 100;
 type ChooseLeaderboardStepProps = {
   categories: ConnectTeamMetricCategory[];
   maxMetricsPerCategory: number;
-  /** User-uploaded banner; replaces the default hero image when set. */
+  /** Banner chosen in step 2 (gallery or upload); replaces the default hero image. */
   customBannerUri?: string | null;
   isSubmitting?: boolean;
   onNext: (selectedByCategory: Record<string, string[]>) => void;
