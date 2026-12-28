@@ -90,12 +90,27 @@ export function JuzRecitationGoalCard({
     pillState === "ACHIEVED" ||
     goalStatus === "COMPLETED" ||
     achievementPct >= 100;
+  // Nothing logged yet → "Not Started". Unrounded percent, so a little
+  // progress that rounds to 0% still counts as started.
+  const rawPct = Number(
+    frameItem?.achievementPct ?? frame?.goal?.achievementPct ?? 0,
+  );
+  const completedUnits = Number(frameItem?.completed ?? 0);
+  const isNotStarted =
+    !isComplete &&
+    (pillState === "NOT_STARTED" ||
+      goalStatus === "NOT_STARTED" ||
+      (completedUnits <= 0 && rawPct <= 0));
 
   const statusChip = useMemo(
     () =>
       resolveQuranGoalCardStatusLabel({
         status:
-          goalStatus === "COMPLETED" || isComplete ? "completed" : "in-progress",
+          goalStatus === "COMPLETED" || isComplete
+            ? "completed"
+            : isNotStarted
+              ? "not-started"
+              : "in-progress",
         pillLabel: frameItem?.pill?.label?.trim(),
         progressPercent: achievementPct,
         completed: isComplete,
@@ -111,6 +126,7 @@ export function JuzRecitationGoalCard({
       frameItem?.pill?.label,
       goalStatus,
       isComplete,
+      isNotStarted,
       quranFrame?.frame,
       t,
     ],
