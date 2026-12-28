@@ -132,9 +132,7 @@ export function MissedRamadanFastsWeeklyProgressDashboard({
       streakDays={weekSummary.streakDays}
       vsLastWeek={vsLastWeek}
       vsLastWeekDisplay={weekSummary.vsLastWeekDisplay}
-      motivationalQuote={
-        loading ? "---" : weekSummary.motivationalQuote
-      }
+      motivationalQuote={loading ? "---" : weekSummary.motivationalQuote}
       selectedDayIndex={defaultSelectedIndex}
       onDayPress={onDayPress}
       onPrevWeek={onPrevWeek}

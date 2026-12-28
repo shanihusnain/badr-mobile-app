@@ -62,8 +62,9 @@ export type HomeJournalWeekDay = {
   dayNumber: number;
   logged: boolean;
   isSelected: boolean;
-  /** Optional — API may omit for past/current days. */
-  isFuture?: boolean;
+  /** False → day is outside the loggable window (stroked, unfilled ring). */
+  canLog: boolean;
+  answeredCount?: number;
 };
 
 export type HomeJournalCard = {

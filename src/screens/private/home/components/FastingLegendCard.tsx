@@ -10,12 +10,15 @@ type FastingLegendCardProps = {
   onClose?: () => void;
   variant?: "planned" | "progress";
   legendEntries?: FastingLegendEntry[];
+  /** Backend legend `MENSTRUATION` label; no row when omitted. */
+  menstruationLabel?: string;
 };
 
 export function FastingLegendCard({
   onClose,
   variant = "progress",
   legendEntries,
+  menstruationLabel,
 }: FastingLegendCardProps) {
   return (
     <View style={styles.fastingLegendCard}>
@@ -33,9 +36,15 @@ export function FastingLegendCard({
         />
       </TouchableOpacity>
       {variant === "planned" ? (
-        <FastingPlannedLegend entries={legendEntries} />
+        <FastingPlannedLegend
+          entries={legendEntries}
+          menstruationLabel={menstruationLabel}
+        />
       ) : (
-        <FastingProgressLegend entries={legendEntries} />
+        <FastingProgressLegend
+          entries={legendEntries}
+          menstruationLabel={menstruationLabel}
+        />
       )}
     </View>
   );

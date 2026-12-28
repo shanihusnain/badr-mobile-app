@@ -1232,6 +1232,13 @@ export const styles = StyleSheet.create({
     gap: ms(8),
     marginTop: ms(4),
   },
+  /** Same swatch as the calendar's menstruation day (solid red disc). */
+  fastingLegendMenstruationDot: {
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
+    backgroundColor: Colors.light.red,
+  },
   fastingLegendSkippedText: {
     fontWeight: "500",
     fontSize: ms(10),

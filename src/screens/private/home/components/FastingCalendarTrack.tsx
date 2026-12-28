@@ -16,7 +16,11 @@ type FastingCalendarTrackProps = {
   showLegendCard: boolean;
   onCloseLegendCard: () => void;
   markers: PlannedFastMarker[];
+  /** YYYY-MM-DD days the backend flags `isMenstruationDay`. */
+  menstruationDates?: string[];
   legendEntries?: FastingLegendEntry[];
+  /** Backend legend `MENSTRUATION` label — row hidden when absent. */
+  menstruationLegendLabel?: string;
   windowStartDate?: string;
   windowEndDate?: string;
   rangeLabel?: string;
@@ -33,7 +37,9 @@ export function FastingCalendarTrack({
   showLegendCard,
   onCloseLegendCard,
   markers,
+  menstruationDates,
   legendEntries,
+  menstruationLegendLabel,
   windowStartDate,
   windowEndDate,
   rangeLabel,
@@ -71,6 +77,7 @@ export function FastingCalendarTrack({
         <FastingLegendCard
           variant={variant}
           legendEntries={legendEntries}
+          menstruationLabel={menstruationLegendLabel}
           onClose={onCloseLegendCard}
         />
       ) : null}
@@ -85,6 +92,7 @@ export function FastingCalendarTrack({
                 windowStartDate={windowStartDate}
                 windowEndDate={windowEndDate}
                 plannedFastMarkers={markers}
+                menstruationDates={menstruationDates}
                 bgColor={Colors.light.greybuttonBackground}
               />
             </View>

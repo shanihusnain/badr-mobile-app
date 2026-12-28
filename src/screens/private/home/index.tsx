@@ -17,6 +17,7 @@ import {
   ImageBackground,
   Pressable,
   RefreshControl,
+  AppState,
 } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
@@ -231,7 +232,7 @@ function mapJournalCardWeek(
       date,
       loggedJournal: Boolean(day?.logged),
       isToday: Boolean(day?.isSelected),
-      isFuture: Boolean(day?.isFuture),
+      canLog: day?.canLog === true,
       dayNumber,
     };
   });
@@ -665,8 +666,22 @@ export default function HomeScreen() {
   const journalCardTitle = journalCard?.title?.trim() || undefined;
   const journalCardButton = journalCard?.button?.trim() || undefined;
   // Backend decides (saved timezone, dismissed-today, already filled).
-  const { data: journalPromptStatus } = useGetJournalPrompt();
+  const { data: journalPromptStatus, refetch: refetchJournalPrompt } =
+    useGetJournalPrompt();
   const { mutate: dismissJournalPrompt } = useDismissJournalPrompt();
+
+  // Home stays mounted in the tabs, so the prompt must be re-asked each time
+  // Home appears — on focus, and when the app returns to the foreground while
+  // Home is the visible screen. No kill/refresh needed to get the modal.
+  useFocusEffect(
+    useCallback(() => {
+      void refetchJournalPrompt();
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "active") void refetchJournalPrompt();
+      });
+      return () => subscription.remove();
+    }, [refetchJournalPrompt]),
+  );
   const yesterdayJournalPrompt = useMemo(
     () =>
       journalPromptStatus?.show && journalPromptStatus.date
@@ -674,6 +689,12 @@ export default function HomeScreen() {
         : null,
     [journalPromptStatus?.date, journalPromptStatus?.show],
   );
+
+  // A new prompt day (e.g. the next morning) may open the modal again; the
+  // backend dismiss call still keeps it to once per day.
+  useEffect(() => {
+    yesterdayJournalPromptShownRef.current = false;
+  }, [yesterdayJournalPrompt?.date]);
   const { mutate: swipeGreetingCard } = useSwipeGreetingCardHomeScreen();
 
   const handleGreetingCardsFullySwiped = useCallback(() => {
@@ -683,7 +704,7 @@ export default function HomeScreen() {
   const handleJournalDayPress = useCallback(
     (index: number) => {
       const day = journalingWeekDays[index];
-      if (!day?.date || day.isFuture) return;
+      if (!day?.date || !day.canLog) return;
       router.push({
         pathname: "/(private)/journalfilling",
         params: { date: day.date },

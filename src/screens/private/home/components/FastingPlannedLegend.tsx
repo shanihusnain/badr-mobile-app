@@ -4,15 +4,37 @@ import {
   type FastingLegendEntry,
 } from "../fastingLegend";
 import { styles } from "../styles";
-import { FastingLegendItem } from "./FastingLegendItem";
+import {
+  FastingLegendItem,
+  FastingMenstruationLegendItem,
+} from "./FastingLegendItem";
 
 type Props = {
   entries?: FastingLegendEntry[];
+  menstruationLabel?: string;
 };
 
 export function FastingPlannedLegend({
   entries = FASTING_LEGEND_ENTRIES,
+  menstruationLabel,
 }: Props) {
+  const legend = <PlannedEntries entries={entries} />;
+  if (!menstruationLabel) return legend;
+  return (
+    <View style={styles.fastingLegendLayout}>
+      {legend}
+      <View style={styles.fastingLegendRowCentered}>
+        <FastingMenstruationLegendItem label={menstruationLabel} />
+      </View>
+    </View>
+  );
+}
+
+function PlannedEntries({
+  entries,
+}: {
+  entries: FastingLegendEntry[];
+}) {
   if (entries.length === 0) return null;
 
   if (entries.length === 1) {

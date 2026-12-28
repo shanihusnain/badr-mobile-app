@@ -104,6 +104,21 @@ export function FastingOverviewCalendarSection({
     () => mapHomeFastingDaysToMarkers(fastingCalendar?.days, selectedTabKey),
     [fastingCalendar?.days, selectedTabKey],
   );
+  const menstruationDates = useMemo(
+    () =>
+      (fastingCalendar?.days ?? [])
+        .filter((day) => day?.isMenstruationDay === true && day.date)
+        .map((day) => String(day.date).trim()),
+    [fastingCalendar?.days],
+  );
+  // Backend legend decides whether the menstruation row exists and its label.
+  const menstruationLegendLabel = useMemo(
+    () =>
+      fastingCalendar?.legend
+        ?.find((item) => item?.key === "MENSTRUATION")
+        ?.label?.trim() || undefined,
+    [fastingCalendar?.legend],
+  );
   const legendEntries = useMemo(
     () => resolveFastingLegendEntries(fastingCalendar?.days, selectedTabKey),
     [fastingCalendar?.days, selectedTabKey],
@@ -207,7 +222,9 @@ export function FastingOverviewCalendarSection({
         showLegendCard={showLegendCard}
         onCloseLegendCard={() => setShowLegendCard(false)}
         markers={markers}
+        menstruationDates={menstruationDates}
         legendEntries={legendEntries}
+        menstruationLegendLabel={menstruationLegendLabel}
         windowStartDate={window?.startDate}
         windowEndDate={window?.endDate}
         rangeLabel={labels.rangeLabel}

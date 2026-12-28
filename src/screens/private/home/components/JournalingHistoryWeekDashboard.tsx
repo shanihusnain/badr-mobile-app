@@ -36,14 +36,14 @@ const DAY_TRANSLATION_KEYS: Record<string, string> = {
 
 type JournalingDayRingProps = {
   logged: boolean;
-  /** Day the user can still log (not in the future). */
+  /** Backend `canLog` — false means the day can't be journaled. */
   canLog: boolean;
 };
 
 /**
  * Same states as the fill-journal date pill:
  * logged → green check; loggable but not logged → solid grey;
- * not loggable (future) → white outline, no fill.
+ * not loggable (`canLog: false`) → white outline, no fill.
  */
 function JournalingDayRing({ logged, canLog }: JournalingDayRingProps) {
   if (logged) {
@@ -85,12 +85,12 @@ export function JournalingHistoryWeekDashboard({
             (DAY_TRANSLATION_KEYS[day.day] ??
               "homeScreen.weeklyProgress_daySun") as never,
           );
-          const canPress = Boolean(onDayPress) && !day.isFuture;
+          const canPress = Boolean(onDayPress) && day.canLog;
 
           return (
             <TouchableOpacity
               key={day.id}
-              style={[styles.dayColumn, day.isFuture && styles.dayColumnFuture]}
+              style={[styles.dayColumn, !day.canLog && styles.dayColumnLocked]}
               onPress={() => onDayPress?.(index)}
               activeOpacity={canPress ? 0.75 : 1}
               disabled={!canPress}
@@ -98,7 +98,7 @@ export function JournalingHistoryWeekDashboard({
               <View style={styles.dayItem}>
                 <JournalingDayRing
                   logged={day.loggedJournal}
-                  canLog={!day.isFuture}
+                  canLog={day.canLog}
                 />
                 <Text
                   style={[styles.dayLabel, day.isToday && styles.dayLabelToday]}
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minWidth: 0,
   },
-  dayColumnFuture: {
+  dayColumnLocked: {
     opacity: 0.45,
   },
   dayItem: {

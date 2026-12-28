@@ -372,6 +372,9 @@ export const CalendarGrid = ({
     let showCompletedDot = false;
     let showCompletedDoubleRing = false;
     let showMissedWarning = false;
+    let showMenstruationBadge = false;
+    /** Menstruation on a day with no fast — no ring, so the dot sits closer in. */
+    let menstruationWithoutFast = false;
     let markerColor: string | undefined;
     let hijriStyle: TextStyle = {};
 
@@ -842,7 +845,7 @@ export const CalendarGrid = ({
       }
 
       // ── Dashboard: planned vs. progress fast states (Figma) ────────
-      // Planned = hollow category ring; Hijri stays muted grey
+      // Planned = hollow category ring; Hijri = goal color
       // Completed = filled disc + outer ring + dark number; Hijri = goal color
       // Skipped = hollow ring + warning; Hijri = goal color
       case "planned_progress": {
@@ -867,7 +870,8 @@ export const CalendarGrid = ({
               backgroundColor: "transparent",
             };
             textStyle = { color: marker.color };
-            hijriStyle = {};
+            // Hijri follows the fast's colour, same as completed/skipped.
+            hijriStyle = { color: marker.color };
           } else {
             // missed / skipped
             circleStyle = {
@@ -878,6 +882,14 @@ export const CalendarGrid = ({
             textStyle = { color: marker.color };
             hijriStyle = { color: marker.color };
           }
+        }
+        // Figma: menstruation = 5pt red dot at the ring's bottom-right, for
+        // every fast type; the day's own fast styling stays. It excuses a
+        // skip, so it takes the warning's place rather than stacking on it.
+        if (menstruationSet.has(ds)) {
+          showMenstruationBadge = true;
+          showMissedWarning = false;
+          menstruationWithoutFast = !marker;
         }
         break;
       }
@@ -1086,6 +1098,19 @@ export const CalendarGrid = ({
                 {showMissedWarning && mode !== "dawood_achievement" ? (
                   <View style={styles.missedWarningIcon}>
                     <CalendarWarning />
+                  </View>
+                ) : null}
+                {showMenstruationBadge ? (
+                  <View
+                    style={[
+                      showPlannedProgressTodayBg
+                        ? styles.menstruationBadgeToday
+                        : styles.menstruationBadgeSlot,
+                      menstruationWithoutFast &&
+                        styles.menstruationBadgeNoFastOffset,
+                    ]}
+                  >
+                    <View style={styles.menstruationBadge} />
                   </View>
                 ) : null}
                 {mode === "dawood_achievement" &&
@@ -1370,6 +1395,32 @@ const styles = StyleSheet.create({
     height: ms(16),
     borderRadius: ms(8),
   },
+  /** Today: Figma tucks the dot inside the grey box at the ring's bottom-right. */
+  menstruationBadgeToday: {
+    // Figma: tucked against the ring's bottom-right, inside the 5pt-padded box.
+    position: "absolute",
+    right: ms(-1.5),
+    bottom: ms(-1),
+    zIndex: 3,
+  },
+  /** Non-today days: warning's corner, nudged left toward the ring. */
+  menstruationBadgeSlot: {
+    position: "absolute",
+    bottom: 0,
+    right: ms(-3.5),
+    zIndex: 3,
+  },
+  /** No fast that day: shift the dot further left (no ring to clear). */
+  menstruationBadgeNoFastOffset: {
+    transform: [{ translateX: ms(-2) }],
+  },
+  /** Figma: 5pt menstruation dot, every day. */
+  menstruationBadge: {
+    width: ms(5),
+    height: ms(5),
+    borderRadius: ms(2.5),
+    backgroundColor: Colors.light.red,
+  },
   missedWarningIcon: {
     position: "absolute",
     bottom: 0,
@@ -1435,11 +1486,16 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.calendarTodayBg,
   },
   expandedTodayMarker: {
-    paddingHorizontal: ms(0.9),
+    // 28 slot + 5 each side = 38: room for the red dot with a small gap
+    // on both sides (ring | dot | box edge). Columns are wider than the cell.
+    paddingHorizontal: ms(5),
     paddingTop: ms(6),
     paddingBottom: ms(9),
     position: "relative",
-    top: ms(-3),
+    // The cell centres this box, so the extra 3pt of bottom padding lifts the
+    // content by half of it. Offsetting by that same half keeps today's
+    // Gregorian/Hijri on the row's baseline; the box just extends below.
+    top: ms(1.5),
   },
   plannedProgressTodayGregorian: {
     fontFamily: fonts.primary.bold,

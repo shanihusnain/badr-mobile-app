@@ -7,10 +7,14 @@ import {
   type FastingLegendEntry,
 } from "../fastingLegend";
 import { styles } from "../styles";
-import { FastingLegendItem } from "./FastingLegendItem";
+import {
+  FastingLegendItem,
+  FastingMenstruationLegendItem,
+} from "./FastingLegendItem";
 
 type Props = {
   entries?: FastingLegendEntry[];
+  menstruationLabel?: string;
 };
 
 function ProgressLegendRow({ entry }: { entry: FastingLegendEntry }) {
@@ -28,6 +32,7 @@ function ProgressLegendRow({ entry }: { entry: FastingLegendEntry }) {
 
 export function FastingProgressLegend({
   entries = FASTING_LEGEND_ENTRIES,
+  menstruationLabel,
 }: Props) {
   const { t } = useTypedTranslation();
 
@@ -38,12 +43,38 @@ export function FastingProgressLegend({
       {entries.map((entry) => (
         <ProgressLegendRow key={entry.id} entry={entry} />
       ))}
-      <View style={styles.fastingLegendSkippedRow}>
-        <FontAwesome name="warning" size={11} color={Colors.light.yellow} />
-        <Text style={styles.fastingLegendSkippedText}>
-          {t("homeScreen.fastingLegend_skippedPlannedFast")}
-        </Text>
-      </View>
+      {menstruationLabel ? (
+        // Figma: menstruation (left) + skipped (right) share the last row,
+        // aligned with the planned/completed columns above.
+        <View style={styles.fastingProgressLegendRow}>
+          <View style={styles.fastingLegendHalf}>
+            <FastingMenstruationLegendItem label={menstruationLabel} />
+          </View>
+          <View style={styles.fastingLegendHalf}>
+            <View style={styles.fastingLegendItem}>
+              <View style={styles.fastingLegendRingSlot}>
+                <FontAwesome
+                  name="warning"
+                  size={11}
+                  color={Colors.light.yellow}
+                />
+              </View>
+              <View style={styles.fastingLegendTextCol}>
+                <Text style={styles.fastingLegendText} numberOfLines={2}>
+                  {t("homeScreen.fastingLegend_skippedPlannedFast")}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </View>
+      ) : (
+        <View style={styles.fastingLegendSkippedRow}>
+          <FontAwesome name="warning" size={11} color={Colors.light.yellow} />
+          <Text style={styles.fastingLegendSkippedText}>
+            {t("homeScreen.fastingLegend_skippedPlannedFast")}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
