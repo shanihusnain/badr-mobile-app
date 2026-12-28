@@ -46,6 +46,11 @@ const styles = StyleSheet.create({
   },
   containerWeekOne: {
     marginTop: ms(1),
+    // Full card width (the dashboard body centers children, which made this
+    // block content-sized). The footer measures this width to pick the quote's
+    // line breaks; if it followed the text, the two would oscillate (flicker).
+    // Stats row and footer row both center themselves, so nothing moves.
+    alignSelf: "stretch",
   },
   // Pull later weeks up so overall card height matches week 1’s reserved quote block.
   containerLaterWeek: {
