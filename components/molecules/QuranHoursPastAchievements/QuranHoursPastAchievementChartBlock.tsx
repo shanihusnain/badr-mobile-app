@@ -545,6 +545,8 @@ export function QuranHoursPastAchievementChartBlock({
                 {
                   font: axisFont,
                   tickValues: hasGraphData ? yTicks : [],
+                  // Keep every tick (default tickCount 5 drops one).
+                  tickCount: Math.max(yTicks.length, 5),
                   formatYLabel: (value) =>
                     hasGraphData ? String(value) : "",
                   labelColor: hasGraphData

@@ -302,6 +302,10 @@ export function TimeSpentChartBlock({
             {
               font: axisFont,
               tickValues: yTicks,
+              // victory-native downsamples tickValues to tickCount (default
+              // 5), which drops a tick (e.g. 20 of 0–50) and leaves an uneven
+              // gap. Keep every tick so the gridlines stay evenly spaced.
+              tickCount: yTicks.length,
               formatYLabel: (value) => String(value),
               labelColor: Colors.light.grey,
               lineColor: "rgba(160, 160, 160, 0.25)",

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { MissedZakatFlowCardIcon } from "@/assets/icons/MissedZakatFlowCardIcon";
 import {
   hasDurationDetails,
@@ -140,20 +140,8 @@ export function TodayGoalProgressCard({ entry }: Props) {
   // Shared circle before each description (Fajr, Duha, Sunnah, etc.).
   const iconCircleSize = s(28);
   const iconSize = iconCircleSize * 0.62;
-  const chipGoalId = resolveChipGoalId(entry);
-  const isMissedZakat = chipGoalId === "sadaqah-zakat";
-  const entryIcon = isMissedZakat ? (
-    <MissedZakatFlowCardIcon
-      color={Colors.light.white}
-      size={iconSize}
-      backdropColor={
-        StyleSheet.flatten(styles.dayProgressEntryIconCircle)
-          .backgroundColor as string
-      }
-    />
-  ) : (
-    resolveMyDayEntryIcon(entry, Colors.light.white, iconSize)
-  );
+  // Row icon differs from the chip glyph (Figma), incl. Missed Zakat.
+  const entryIcon = resolveMyDayEntryIcon(entry, Colors.light.white, iconSize);
   const chipIbadahIcon = resolveChipIcon(entry, ms(16));
 
   return (

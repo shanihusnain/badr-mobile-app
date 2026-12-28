@@ -4,6 +4,7 @@ import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
 import type { ConnectTeamMessage } from "@/src/api/queries/useGetConnectTeamMessages";
 import type { TeamTypingUser } from "@/src/realtime/useTeamTyping";
+import { s } from "@/src/utils/responsive";
 import { Image } from "expo-image";
 import { useMemo, useState } from "react";
 import {
@@ -143,7 +144,7 @@ export function TeamChatTab({
 
       {isLoading ? (
         <View style={styles.loadingWrap}>
-          <LoadingComponent size="medium" />
+          <LoadingComponent size="medium" ringSize={s(80)} />
         </View>
       ) : isEmpty ? (
         <View style={styles.emptyState}>

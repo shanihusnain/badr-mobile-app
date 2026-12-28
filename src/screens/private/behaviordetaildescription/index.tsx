@@ -93,7 +93,7 @@ export const BehaviorDetailDescription = ({
 
             <View style={styles.screenHeader} pointerEvents="box-none">
               <HeaderWithCrossTitleDynamicIcon
-                title={title.toUpperCase()}
+                title="BEHAVIOR DETAILS"
                 navigation={navigation}
                 bgcolor="transparent"
                 leftButtonBackground={Colors.light.dullestWhite}
