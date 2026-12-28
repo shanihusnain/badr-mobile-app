@@ -96,6 +96,10 @@ export function SadaqahJariyahDayRing({
   const iconSize = showBestBoost
     ? Math.round(circleSize * 0.64)
     : Math.round(circleSize * 0.62);
+  // Wells artwork fills its whole 14×14 box, so it reads larger than the
+  // other glyphs; draw it a little smaller (still box-centred).
+  const categoryIconSize =
+    category === "building-wells" ? Math.round(iconSize * 0.85) : iconSize;
   const iconColor = isBestDay
     ? Colors.light.qiyamIconGold
     : Colors.light.white;
@@ -137,17 +141,16 @@ export function SadaqahJariyahDayRing({
             style={[
               styles.iconSlot,
               // Mosque artwork is bottom-heavy (dome + base, thin finial on
-              // top), so it reads low when box-centred. Nudge it up on the
-              // best-day ring so it sits in the visual centre.
-              category === "sustaining-mosques" &&
-                showBestBoost && {
-                  transform: [{ translateY: -Math.round(iconSize * 0.08) }],
-                },
+              // top), so it reads low when box-centred. Nudge it up so it
+              // sits in the visual centre (normal and best-day rings).
+              category === "sustaining-mosques" && {
+                transform: [{ translateY: -Math.round(iconSize * 0.08) }],
+              },
             ]}
           >
             <CategoryIcon
               category={category}
-              size={iconSize}
+              size={categoryIconSize}
               color={iconColor}
               isBestDay={showBestBoost}
             />

@@ -21,6 +21,7 @@ type Props = {
 
 /** Best-day ring is slightly larger (same boost as SinglePrayerDayRing). */
 const BEST_DAY_SIZE_BOOST = ms(6);
+const TODAY_BORDER_WIDTH = 1.5;
 
 function CategoryIcon({
   category,
@@ -78,9 +79,16 @@ export function VolunteeringDayRing({
   showEmptyOutline,
 }: Props) {
   const showBestBoost = isBestDay && hasLog && !isFuture && !showEmptyOutline;
-  const circleSize = showBestBoost ? size + BEST_DAY_SIZE_BOOST : size;
-  // Keep glyphs inside the green ring (no overflow).
-  const iconSize = Math.round(circleSize * 0.64);
+  const baseCircleSize = showBestBoost ? size + BEST_DAY_SIZE_BOOST : size;
+  // Today's logged ring draws a 1.5px border inside the circle, which blends
+  // into the grey today chip and makes it read smaller than future rings.
+  // Grow it by the border width so the visible green matches the others.
+  const isTodayLogged = isToday && hasLog && !!category && !isFuture;
+  const circleSize = isTodayLogged
+    ? baseCircleSize + TODAY_BORDER_WIDTH * 2
+    : baseCircleSize;
+  // Keep glyphs inside the green ring (no overflow). Icon size unchanged.
+  const iconSize = Math.round(baseCircleSize * 0.64);
   const iconColor = isBestDay
     ? Colors.light.qiyamIconGold
     : Colors.light.white;
@@ -118,7 +126,20 @@ export function VolunteeringDayRing({
             isToday && styles.ringInnerLoggedToday,
           ]}
         >
-          <View style={styles.iconSlot}>
+          <View
+            style={[
+              styles.iconSlot,
+              // Wheelchair glyph is box-centred, but its weight (head + body)
+              // sits top-right with an open wheel bottom-left, so it reads
+              // off-centre. Nudge it slightly left/down (normal + best day).
+              category === "offering-compassion" && {
+                transform: [
+                  { translateX: -Math.round(iconSize * 0.05) },
+                  { translateY: Math.round(iconSize * 0.03) },
+                ],
+              },
+            ]}
+          >
             <CategoryIcon
               category={category}
               size={iconSize}
@@ -187,7 +208,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.green,
   },
   ringInnerLoggedToday: {
-    borderWidth: 1.5,
+    borderWidth: TODAY_BORDER_WIDTH,
     borderColor: Colors.light.bordercolortodayselectedring,
   },
   ringInnerFuture: {

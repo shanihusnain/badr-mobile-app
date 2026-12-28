@@ -86,6 +86,11 @@ export function FastingOverviewCalendarSection({
   }, [fastingCalendar?.tabs]);
 
   const tabs = optedTabs;
+  // Fast of Dawood only: "All" and "Fast of Dawood" show the same data, so
+  // hide the goal tab row entirely.
+  const goalTabs = tabs.filter((tab) => tab.key !== "ALL");
+  const hideGoalTabs =
+    goalTabs.length === 1 && goalTabs[0].key === "PROPHET_DAWOOD";
   const selectedTab =
     tabs.find((tab) => tab.key === selectedTabKey) ?? tabs[0] ?? null;
   const views = useMemo(
@@ -178,25 +183,27 @@ export function FastingOverviewCalendarSection({
           </TouchableOpacity>
         </View>
       ) : null} */}
-      <ScrollView
-        horizontal
-        style={styles.fastingCalendarTabsScroll}
-        contentContainerStyle={styles.fastingCalendarTabsContent}
-        showsHorizontalScrollIndicator={false}
-        nestedScrollEnabled
-        scrollEventThrottle={16}
-      >
-        {tabs.map((tab) => (
-          <Tabs
-            key={tab.key}
-            label={tab.label}
-            onPress={() => setSelectedTabKey(tab.key)}
-            selectedTab={selectedTab?.label ?? tabs[0]?.label ?? "ALL"}
-            bgColor={Colors.light.blackBackground}
-            inactiveTextColor="#D7D7D7"
-          />
-        ))}
-      </ScrollView>
+      {hideGoalTabs ? null : (
+        <ScrollView
+          horizontal
+          style={styles.fastingCalendarTabsScroll}
+          contentContainerStyle={styles.fastingCalendarTabsContent}
+          showsHorizontalScrollIndicator={false}
+          nestedScrollEnabled
+          scrollEventThrottle={16}
+        >
+          {tabs.map((tab) => (
+            <Tabs
+              key={tab.key}
+              label={tab.label}
+              onPress={() => setSelectedTabKey(tab.key)}
+              selectedTab={selectedTab?.label ?? tabs[0]?.label ?? "ALL"}
+              bgColor={Colors.light.blackBackground}
+              inactiveTextColor="#D7D7D7"
+            />
+          ))}
+        </ScrollView>
+      )}
       <FastingGoalTotalCard
         label={labels.goalLabel}
         count={labels.goalValue}
