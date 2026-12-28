@@ -46,12 +46,21 @@ const getHomeDashboard = async (
   return response.data?.data ?? response.data;
 };
 
+export const homeDashboardQueryKey = (tab: HomeDashboardTabKey) =>
+  ["home", "dashboard", tab] as const;
+
+/** Options for prefetching a tab, so switching to it renders from cache. */
+export const homeDashboardQueryOptions = (tab: HomeDashboardTabKey) => ({
+  queryKey: homeDashboardQueryKey(tab),
+  queryFn: () => getHomeDashboard(tab),
+});
+
 export const useGetHomeDashboard = (
   tab: HomeDashboardTabKey,
   options?: { enabled?: boolean },
 ) => {
   return useQuery({
-    queryKey: ["home", "dashboard", tab],
+    queryKey: homeDashboardQueryKey(tab),
     queryFn: () => getHomeDashboard(tab),
     enabled: (options?.enabled ?? true) && Boolean(tab),
   });

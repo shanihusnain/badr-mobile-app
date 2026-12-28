@@ -39,6 +39,7 @@ import {
   View,
   type ListRenderItem,
 } from "react-native";
+import { getDiscoverPreviewItems } from "../learnmorescreen/mockData";
 import { EditDisplayRankSheet } from "./components/EditDisplayRankSheet";
 import { MyTeamsList } from "./components/MyTeamsList";
 import {
@@ -105,8 +106,14 @@ function mapLearnMoreItems(
   if (!Array.isArray(items) || items.length === 0) return [];
 
   return items.flatMap((raw, index) => {
-    const thumbnail = asString(raw.thumbnail);
-    const description = asString(raw.description);
+    // Backend shape isn't final yet: accept the likely key names.
+    const imageField = raw.image as { url?: unknown } | undefined;
+    const thumbnail =
+      asString(raw.thumbnail) ??
+      asString(raw.thumbnailUrl) ??
+      asString(raw.imageUrl) ??
+      asString(imageField?.url);
+    const description = asString(raw.description) ?? asString(raw.title);
     if (!thumbnail || !description) return [];
 
     const typeRaw = asString(raw.type)?.toLowerCase();
@@ -190,10 +197,20 @@ export const ConnectHome = () => {
   const hasJoinedTeams = myTeams.length > 0;
   const visibleTeamCount = connectHomeData?.visibleTeamCount ?? 4;
   const referral = connectHomeData?.referral;
-  const learnMoreItems = useMemo(
-    () => mapLearnMoreItems(connectHomeData?.learnMore),
-    [connectHomeData?.learnMore],
-  );
+  const learnMoreItems = useMemo(() => {
+    const fromApi = mapLearnMoreItems(connectHomeData?.learnMore);
+    if (fromApi.length > 0) return fromApi;
+    // Backend doesn't send learn-more content yet: fall back to the same
+    // catalog the "VIEW ALL" (Discover) screen shows.
+    return getDiscoverPreviewItems().map(
+      (item, index): StudyMaterialItem => ({
+        id: index + 1,
+        thumbnail: item.thumbnail,
+        type: item.type,
+        description: item.title,
+      }),
+    );
+  }, [connectHomeData?.learnMore]);
 
   const closeTeamsMenu = useCallback(() => {
     teamsMenuSheetRef.current?.dismiss();
@@ -383,6 +400,11 @@ export const ConnectHome = () => {
         items={learnMoreItems}
         title="LEARN MORE"
         showSeeAll
+        seeAllLabel="VIEW ALL"
+        titleStyle={styles.learnMoreTitle}
+        seeAllTextStyle={styles.learnMoreViewAll}
+        seeAllChevronSize={20}
+        topSpacing={6}
         onSeeAllPress={() => router.push("/(tabs)/(connect)/learnmorescreen")}
       />
     );
@@ -516,6 +538,29 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     lineHeight: 14,
     marginTop: 12,
+  },
+  // SF Pro Text Medium 16 / 20, uppercase (design spec).
+  learnMoreTitle: {
+    color: Colors.light.white,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 16,
+    lineHeight: 20,
+    letterSpacing: 0,
+    textTransform: "uppercase",
+    textAlignVertical: "center",
+  },
+  // SF Pro Text Semibold 14 / 18, right-aligned, uppercase (design spec).
+  learnMoreViewAll: {
+    color: Colors.light.white,
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    fontSize: 14,
+    lineHeight: 18,
+    letterSpacing: 0,
+    textAlign: "right",
+    textTransform: "uppercase",
+    textAlignVertical: "center",
   },
   sheetContent: {
     paddingHorizontal: ms(20),

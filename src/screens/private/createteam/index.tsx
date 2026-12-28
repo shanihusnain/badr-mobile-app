@@ -306,8 +306,8 @@ export const CreateTeam = () => {
         <ChooseLeaderboardStep
           categories={metricCategories}
           maxMetricsPerCategory={maxMetricsPerCategory}
-          // Uploads have no gallery key — show the user's own banner as hero.
-          customBannerUri={!bannerKey ? bannerUri : null}
+          // Hero shows the banner chosen in step 2, gallery pick or upload.
+          customBannerUri={bannerUri}
           isSubmitting={creationStatus !== "idle"}
           onNext={handleLeaderboardNext}
         />

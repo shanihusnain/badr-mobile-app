@@ -1217,6 +1217,7 @@ const styles = StyleSheet.create({
   },
   achievementBlock: {
     alignItems: "flex-start",
+    marginTop: ms(8),
   },
   achievementCaption: {
     color: Colors.light.subtext,
@@ -1229,6 +1230,7 @@ const styles = StyleSheet.create({
   achievementPercentRow: {
     flexDirection: "row",
     alignItems: "flex-end",
+    marginTop: ms(4),
     marginBottom: ms(6),
   },
   achievementPercent: {
@@ -1377,15 +1379,15 @@ const styles = StyleSheet.create({
     marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
     paddingHorizontal: ms(10),
-    paddingVertical: ms(10),
+    paddingVertical: ms(7),
     borderRadius: ms(10),
   },
   goalLabel: {
     color: Colors.light.subtext,
-    fontSize: ms(11),
-    fontFamily: fonts.primary.semiBold,
+    fontSize: ms(14),
+    fontFamily: fonts.primary.bold,
     fontWeight: "600",
-    letterSpacing: 0.5,
+  
     textTransform: "uppercase",
   },
   goalValueRow: {
@@ -1404,7 +1406,7 @@ const styles = StyleSheet.create({
     fontSize: ms(10),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    opacity: 0.6,
+  
   },
   goalPillValue: {
     color: Colors.light.white,
@@ -1477,7 +1479,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   statValueTimeSpent: {
-    color: Colors.light.white,
+    color: Colors.light.green,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",

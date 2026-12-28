@@ -816,7 +816,7 @@ const styles = StyleSheet.create({
   },
   achievementBlockTajweed: {
     gap: ms(6),
-    marginTop: ms(6),
+    marginTop: ms(10),
     marginBottom: ms(-2),
   },
   achievementCaptionTajweed: {
@@ -829,6 +829,7 @@ const styles = StyleSheet.create({
   achievementPercentRow: {
     flexDirection: "row",
     alignItems: "flex-end",
+    marginTop: ms(8),
     marginBottom: ms(6),
   },
   achievementPercentTajweed: {
@@ -943,30 +944,31 @@ const styles = StyleSheet.create({
   goalValueRowTajweed: {
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(7),
+    gap: ms(6),
   },
   goalPillTajweed: {
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: ms(4),
-    paddingHorizontal: ms(3),
-    paddingVertical: ms(2),
-    marginLeft: ms(-4),
+    borderRadius: ms(8),
+    paddingHorizontal: ms(4),
+    paddingVertical: ms(5),
   },
   goalPillTextTajweed: {
     color: Colors.light.white,
     fontSize: ms(10),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
+   
   },
   goalPillValueTajweed: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontFamily: fonts.primary.bold,
+    fontFamily: fonts.primary.semiBold,
     fontSize: ms(22),
   },
   achievementBlock: {
     alignItems: "flex-start",
     gap: ms(4),
+    marginTop: ms(4),
   },
   achievementCaption: {
     color: Colors.light.subtext,
@@ -1098,7 +1100,7 @@ const styles = StyleSheet.create({
     marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
     paddingHorizontal: ms(10),
-    paddingVertical: ms(10),
+    paddingVertical: ms(7),
     borderRadius: ms(10),
   },
   goalLabel: {
@@ -1127,10 +1129,10 @@ const styles = StyleSheet.create({
   },
   goalPillText: {
     color: Colors.light.white,
-    fontSize: ms(12),
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    opacity: 0.8,
+    fontSize: ms(10),
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
+    opacity: 0.6,
   },
   goalPillValue: {
     color: Colors.light.white,

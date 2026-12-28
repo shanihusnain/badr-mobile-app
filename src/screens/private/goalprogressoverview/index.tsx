@@ -277,7 +277,8 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    fontSize: ms(12),
+    fontSize: ms(16),
+    letterSpacing: 0.5,
     lineHeight: ms(16),
     paddingTop: ms(-8),
     paddingBottom: ms(4),
@@ -285,6 +286,7 @@ const styles = StyleSheet.create({
   daysLeftBold: {
     fontFamily: fonts.primary.bold,
     fontWeight: "600",
+    letterSpacing: 0.5,
   },
   emptyState: {
     flex: 1,

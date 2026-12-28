@@ -59,7 +59,7 @@ export const teamProfileStyles = StyleSheet.create({
   },
   tabsRow: {
     position: "absolute",
-    top: 116,
+    top: 108,
     left: 16,
     right: 16,
     flexDirection: "row",
@@ -114,7 +114,11 @@ export const teamProfileStyles = StyleSheet.create({
     marginBottom: 22,
   },
   rankContentOffset: {
+    flex: 1,
     marginTop: -48,
+  },
+  rankScrollContent: {
+    flexGrow: 1,
   },
   dropdownLayer: {
     ...StyleSheet.absoluteFill,

@@ -682,6 +682,25 @@ export const planStyles = StyleSheet.create({
     justifyContent: "center",
     paddingBottom: ms(36),
   },
+  journalFirstCustomizeIntro: {
+    paddingHorizontal: ms(16),
+  },
+  journalFirstCustomizeIntroBody: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: ms(24),
+    paddingHorizontal: ms(16),
+  },
+  journalFirstCustomizeIntroText: {
+    color: Colors.light.white,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: ms(14),
+    lineHeight: ms(20),
+    textAlign: "center",
+    textTransform: "uppercase",
+  },
   journalCustomizeProgressText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,

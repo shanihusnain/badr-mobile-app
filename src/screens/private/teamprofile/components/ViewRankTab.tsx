@@ -33,7 +33,7 @@ export function ViewRankTab({
   isLoading = false,
 }: ViewRankTabProps) {
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isLoading && styles.containerLoading]}>
       <View style={styles.periodBar}>
         {periods.map((item) => {
           const selected = item.id === period;
@@ -80,11 +80,15 @@ export function ViewRankTab({
           <View style={styles.list}>
             {entries.map((entry) => (
               <View key={entry.id} style={styles.row}>
-                <Image
-                  source={{ uri: entry.avatarUri }}
-                  style={styles.avatar}
-                  contentFit="cover"
-                />
+                {entry.avatarUri ? (
+                  <Image
+                    source={{ uri: entry.avatarUri }}
+                    style={styles.avatar}
+                    contentFit="cover"
+                  />
+                ) : (
+                  <View style={styles.avatar} />
+                )}
                 <View style={styles.meta}>
                   <Text style={styles.nameLine}>
                     <Text style={styles.name}>{entry.name} </Text>
@@ -110,7 +114,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 40,
   },
+  // While loading, fill the space under the chips (no bottom padding) so the
+  // loader sits in the exact centre of that gap.
+  containerLoading: {
+    flex: 1,
+    paddingBottom: 0,
+  },
   loadingWrap: {
+    flex: 1,
     minHeight: 180,
     alignItems: "center",
     justifyContent: "center",
@@ -148,7 +159,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: 22,
+    marginBottom: 12,
     gap: 12,
   },
   statsLeft: {
@@ -159,21 +170,27 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     gap: 4,
   },
+  // SF Pro Text Medium, 12px, line-height 100%, letter-spacing 0 (design spec).
   statsTitle: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
     fontSize: 12,
+    lineHeight: 12,
+  
     textTransform: "uppercase",
   },
   statsTotal: {
     color: Colors.light.green,
     fontFamily: fonts.primary.medium,
-    fontSize: 13,
+    fontWeight: "500",
+    fontSize: 12,
+    lineHeight: 12,
+    letterSpacing: 0,
   },
   statsMeta: {
     color: MUTED,
-    fontFamily: fonts.primary.regular,
+    fontFamily: fonts.primary.medium,
     fontSize: 12,
   },
   list: {
@@ -203,11 +220,14 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.medium,
     fontSize: 14,
   },
+  // Kept identical to `statsTotal` so a member's score always reads at the
+  // same size as the "Total: …" line above the list.
   score: {
     color: Colors.light.green,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 14,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 12,
+    letterSpacing: 0,
   },
   handle: {
     color: MUTED,

@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     backgroundColor: Colors.light.greybuttonBackground,
-    borderRadius: 22,
+    borderRadius: 12,
     paddingHorizontal: 14,
     minHeight: 40,
   },
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 14,
+    fontSize: 12,
     paddingVertical: 8,
   },
   cancelText: {

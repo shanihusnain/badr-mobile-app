@@ -6,6 +6,7 @@ export const QiyamAlLaylDetailedIbadhasIcon = ({ color = Colors.light.white, siz
    
     width={size}
     height={size}
+    viewBox="0 0 20 20"
     fill="none"
   >
     <Path

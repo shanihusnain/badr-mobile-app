@@ -834,8 +834,33 @@ export const styles = StyleSheet.create({
     paddingHorizontal: ms(6),
     paddingVertical: ms(6),
   },
+  /**
+   * My Day tabs: sized to their label (no stretching), so they keep the same
+   * width whether the backend sends 3 tabs or 5.
+   */
+  myDayFilterTabCompact: {
+    flexGrow: 0,
+    flexShrink: 1,
+    flexBasis: "auto",
+    minWidth: 0,
+    paddingHorizontal: ms(11),
+    paddingVertical: ms(6),
+  },
+  /** My Day tab label: SF Pro Text Medium 14 / 18, centred (design spec). */
+  myDayFilterTabTextSpec: {
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 14,
+    lineHeight: 18,
+    letterSpacing: 0,
+    textAlign: "center",
+  },
+  /** Brings Today's Goals Progress closer to the My Day tabs. */
+  myDayTabsRow: {
+    marginBottom: ms(14),
+  },
   myDayFilterTabText: {
-    fontSize: ms(13),
+    fontSize: ms(14),
     lineHeight: ms(16),
   },
   categoryFilterItem: {
