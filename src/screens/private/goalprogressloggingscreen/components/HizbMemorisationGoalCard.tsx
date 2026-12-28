@@ -149,7 +149,7 @@ export function HizbMemorisationGoalCard({
           >
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
-                <QuranMemorizationIcon color={Colors.light.white} size={ms(26)} />
+                <QuranMemorizationIcon color={Colors.light.white} size={ms(21)} />
               </View>
 
               <View style={surahGoalStyles.textColumn}>

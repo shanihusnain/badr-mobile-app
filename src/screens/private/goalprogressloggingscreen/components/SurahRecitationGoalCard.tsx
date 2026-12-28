@@ -92,7 +92,9 @@ export function SurahRecitationGoalCard({
       ? quantityLabel === "1"
         ? "progressLogging.oneTimeDaily"
         : "progressLogging.surahTimesDaily"
-      : "progressLogging.surahTimesWeekly",
+      : quantityLabel === "1"
+        ? "progressLogging.oneTimeWeekly"
+        : "progressLogging.surahTimesWeekly",
     { count: quantityLabel },
   );
 

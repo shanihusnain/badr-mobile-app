@@ -92,7 +92,9 @@ export function mapPrayerFrameWeekDays(
       prayersLogged: count,
       isLogged: !isFuture && count > 0,
       isBestDay: Boolean(day.isBestDay),
-      isMenstruation: Boolean(day.isMenstruationDay),
+      // Backend can flag future days of an open period; never show those, so
+      // future days use the normal future colours like every other goal.
+      isMenstruation: !isFuture && Boolean(day.isMenstruationDay),
       isFuture,
       isToday: day.isToday,
       date: day.date,

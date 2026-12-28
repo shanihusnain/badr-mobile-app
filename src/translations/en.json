@@ -581,6 +581,8 @@
     "insightPrayer_other": "prayers",
     "totalHoursThisWeek": "total this week",
     "totalRecitationsThisWeek": "total recitations this week",
+    "totalRecitationsThisWeek_one": "total recitation this week",
+    "totalRecitationsThisWeek_other": "total recitations this week",
     "quranRecitationSurahWeekQuote": "Each recitation draws you closer to the words of Allah—one ayah at a time.",
     "dayStreak": "{{count}}-day streak",
     "quranListeningWeekQuote": "Listening to the Quran transforms idle moments into acts of worship.",
@@ -728,7 +730,8 @@
     "surahTimesDaily": "{{count}} times daily",
 
     "oneTimeDaily": "{{count}} time daily",
-    "surahTimesWeekly": "{{count}} times per week",
+    "oneTimeWeekly": "{{count}} time weekly",
+    "surahTimesWeekly": "{{count}} times weekly",
     "surahTotalRecitations": "(Total {{total}} recitations)",
     "memorisationGoalTitle": "Memorise Surah {{surah}}",
     "memorisationProgressLabel": "{{memorized}}/{{total}} ayahs memorized",

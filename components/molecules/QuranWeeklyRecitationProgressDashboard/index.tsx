@@ -475,7 +475,17 @@ export function QuranWeeklyRecitationProgressDashboard({
                     {loading ? "" : `/${formatNumber(periodRecitationTarget)}`}
                   </Text>
                 ) : null}
-                {loading || !statsLabelKey ? "" : ` ${t(statsLabelKey)}`}
+                {loading || !statsLabelKey
+                  ? ""
+                  : ` ${t(
+                      statsLabelKey,
+                      // Singular/plural follows the target after the slash
+                      // ("1/1 total recitation", "1/14 total recitations").
+                      statsLabelKey ===
+                        "progressLogging.totalRecitationsThisWeek"
+                        ? { count: periodRecitationTarget }
+                        : undefined,
+                    )}`}
               </>
             )}
           </Text>
