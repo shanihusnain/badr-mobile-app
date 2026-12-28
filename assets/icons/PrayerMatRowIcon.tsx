@@ -16,10 +16,5 @@ export const PrayerMatRowIcon = ({
     <Path fill={color} d="M4.103 12.978c1.245 0 2.358.563 3.102 1.446V5.186C7.205 3.426 5.816 2 4.103 2 2.389 2 1 3.427 1 5.186v9.237a4.049 4.049 0 0 1 3.103-1.446v.001Z" />
     <Path fill={color} d="M4.103 13.933a3.103 3.103 0 1 0 0 6.205 3.103 3.103 0 0 0 0-6.205Zm0 5.13a2.028 2.028 0 1 1-.001-4.056 2.028 2.028 0 0 1 0 4.057Z" />
     <Path fill={color} d="M5.058 17.036c0 1.272-1.91 1.272-1.91 0 0-1.273 1.91-1.273 1.91 0Z" />
-    <Path fill={color} d="a" />
-    <Path fill={color} d="b" />
-    <Path fill={color} d="c" />
-    <Path fill={color} d="d" />
-    <Path fill={color} d="e" />
   </Svg>
 );
