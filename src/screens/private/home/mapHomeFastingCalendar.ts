@@ -76,6 +76,9 @@ function markToState(
   if (key === "COMPLETED") return "completed";
   if (key === "SKIPPED" || key === "MISSED") return "missed";
   if (key === "PLANNED") return "planned";
+  // A fast day that fell in menstruation keeps its hollow ring in the fast's
+  // colour (no warning); the red dot comes from `isMenstruationDay`.
+  if (key === "MENSTRUATION") return "planned";
   return null;
 }
 

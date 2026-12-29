@@ -646,20 +646,11 @@ export default function HomeScreen() {
     () => mapMyDayEntries(myDayDetails?.entries),
     [myDayDetails?.entries],
   );
-  // Tabs only for categories the user actually logged today (like My
-  // Dashboard only showing relevant tabs); no tabs at all when nothing logged.
-  const myDayFilters = useMemo(() => {
-    const loggedCategories = new Set(
-      myDayEntries.map((entry) =>
-        String(entry.apiCategory ?? entry.category).toUpperCase(),
-      ),
-    );
-    if (loggedCategories.size === 0) return [];
-    return resolveMyDayFilters(myDayDetails?.filters).filter((filter) => {
-      const key = filter.key.trim().toUpperCase();
-      return key === "ALL" || loggedCategories.has(key);
-    });
-  }, [myDayDetails?.filters, myDayEntries]);
+  // Backend decides which tabs show (empty `filters` → no tabs).
+  const myDayFilters = useMemo(
+    () => resolveMyDayFilters(myDayDetails?.filters),
+    [myDayDetails?.filters],
+  );
   // If the selected tab no longer has logs (e.g. date change / delete), go
   // back to All.
   useEffect(() => {
