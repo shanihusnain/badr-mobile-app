@@ -41,6 +41,7 @@ import {
 import { TawbahPrayerDetailedIbadhasIcon } from "@/assets/icons/TawbahPrayerDetailedIbadhasIcon";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type TawbahPrayerStepId =
   | "date"
@@ -78,6 +79,7 @@ export default function TawbahPrayerLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [prayersCount, setPrayersCount] = useState("1");
   const [startHour, setStartHour] = useState(
     () => getCurrentStartTimeParts().hour,

@@ -36,6 +36,7 @@ import {
 } from "@/assets/icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type TahiyatAlMasjidStepId =
   | "date"
@@ -68,6 +69,7 @@ export default function TahiyatAlMasjidLoggingFlow({
   const [stepIndex, setStepIndex] = useState(0);
 
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [prayedRightAfter, setPrayedRightAfter] = useState<"Yes" | "No">("Yes");
   const [startHour, setStartHour] = useState(
     () => getCurrentStartTimeParts().hour,

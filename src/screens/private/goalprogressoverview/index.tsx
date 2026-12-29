@@ -204,7 +204,10 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
             percentage={`${overview.averagePercentage}%`}
             progressColor={overview.progressColor}
             size={s(220)}
-            style={{ alignSelf: "center" }}
+            style={{
+              alignSelf: "center",
+              top: ms(10),
+            }}
             borderColor={Colors.light.dullWhiteOpacity}
             variant="illuminated"
           >
@@ -217,7 +220,7 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
               <Text style={styles.percentSymbol}>%</Text>
             </View>
           </TaperedCircleBorder>
-          <TopSpace top={ms(30)} />
+          <TopSpace top={ms(44)} />
           <Text style={styles.headline}>{headline}</Text>
           <TopSpace top={ms(10)} />
           <Text style={styles.description}>

@@ -40,6 +40,7 @@ import {
 import { IstikharaPrayerDetailedIcon } from "@/assets/icons/IstikharaPrayerDetailedIcon";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type IstikharaPrayerStepId = "date" | "start-time" | "time-spent";
 const STEPS: IstikharaPrayerStepId[] = ["date", "start-time", "time-spent"];
@@ -70,6 +71,7 @@ export default function IstikharaPrayerLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [startHour, setStartHour] = useState(
     () => getCurrentStartTimeParts().hour,
   );

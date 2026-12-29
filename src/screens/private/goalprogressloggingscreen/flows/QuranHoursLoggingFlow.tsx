@@ -46,6 +46,7 @@ import {
 } from "@/src/utils/quranGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type QuranHoursStepId = "date" | "startTime" | "duration";
 
@@ -80,6 +81,7 @@ export default function QuranHoursLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [startHour, setStartHour] = useState(
     () => getCurrentStartTimeParts().hour,
   );

@@ -1352,12 +1352,17 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     gap: ms(10),
     alignItems: "center",
+    // Figma: row icon circle lines up with the green chip's left edge
+    // (chip sits inside dayProgressTimeBadgeWrapper's paddingLeft).
+    paddingLeft: ms(4),
   },
   dayProgressDescription: {
     flex: 1,
     fontFamily: fonts.primary.semiBold,
     fontSize: ms(14),
-    lineHeight: ms(14),
+    // Normal line height so the text centres on the icon circle (a 14/14 box
+    // made it ride high on iOS).
+    lineHeight: ms(18),
     color: Colors.light.white,
     fontWeight: "600",
   },

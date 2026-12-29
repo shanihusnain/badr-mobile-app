@@ -32,6 +32,7 @@ import {
 } from "@/assets/icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type TahiyatUlWudhuStepId =
   | "date"
@@ -65,6 +66,7 @@ export default function TahiyatUlWudhuLoggingFlow({
 
   // Step 1: Date
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   // Step 2: Did you pray right after performing wudhu?
   const [prayedRightAfter, setPrayedRightAfter] = useState<"Yes" | "No">("Yes");
   // Step 3: Start Time

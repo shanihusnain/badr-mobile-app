@@ -43,6 +43,7 @@ import {
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type VolunteeringStepId = "date" | "category" | "start-time" | "time-spent";
 
@@ -88,6 +89,7 @@ export default function VolunteeringLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [selectedCategory, setSelectedCategory] =
     useState<VolunteeringCategoryId>("distributing-food");
   const [startHour, setStartHour] = useState(

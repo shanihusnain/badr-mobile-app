@@ -43,6 +43,7 @@ import {
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type KaffarahReason = "broken-fast" | "broken-oath";
 type SadaqahType = "meals" | "clothes";
@@ -260,6 +261,7 @@ export default function KaffarahLoggingFlow({
   const [stepIndex, setStepIndex] = useState(0);
 
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [reason, setReason] = useState<KaffarahReason>("broken-fast");
   const [sadaqahType, setSadaqahType] = useState<SadaqahType>("meals");
   const [count, setCount] = useState("0");

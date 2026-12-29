@@ -47,6 +47,7 @@ import { isValidStartTime, isValidTimeSpent } from "../quranRecitationTarget";
 import type { QuranMemorisationHizbLogEntry } from "../types";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type FlowMode = "collapsed" | "active";
 
@@ -117,6 +118,7 @@ export default function QuranMemorisationHizbLoggingFlow({
 
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const initialStartTime = getCurrentStartTimeParts();
   const [startHour, setStartHour] = useState(initialStartTime.hour);
   const [startMinute, setStartMinute] = useState(initialStartTime.minute);

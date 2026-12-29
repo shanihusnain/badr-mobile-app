@@ -35,6 +35,7 @@ import {
 } from "@/src/utils/fastingGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type WhiteDaysFastsStepId = "selectPlannedFast" | "startTime" | "endTime";
 const STEPS: WhiteDaysFastsStepId[] = [
@@ -80,6 +81,7 @@ export default function WhiteDaysFastsLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState("");
+  useSyncBrowseWeekToDate(selectedDate);
   // Prefill from Fajr/Maghrib API when date is known; hardcoded until then.
   const [startHour, setStartHour] = useState("5");
   const [startMinute, setStartMinute] = useState("00");
