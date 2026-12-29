@@ -63,11 +63,12 @@ const styles = StyleSheet.create({
   },
   typeBadge: {
     position: "absolute",
-    right: 0,
-    top: 6,
+    // Figma: chip inset from the thumbnail's top/right edges, small radius.
+    right: 5,
+    top: 5,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 10,
+    borderRadius: 3,
     backgroundColor: "rgba(8, 26, 47, 0.72)",
     alignItems: "center",
     justifyContent: "center",
