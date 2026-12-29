@@ -46,13 +46,13 @@ export function buildCompletionSteps(
     case "partial":
       return [...base, "partialJuz", "ayatRange", "timeSpentPartial"];
     case "both":
+      // One time-spent step for the whole sitting (full + partial).
       return [
         ...base,
         "fullJuzRange",
         "partialJuz",
         "ayatRange",
         "timeSpentFull",
-        "timeSpentPartial",
       ];
   }
 }

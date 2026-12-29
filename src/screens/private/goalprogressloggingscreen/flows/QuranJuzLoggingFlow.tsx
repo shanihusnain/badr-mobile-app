@@ -78,6 +78,27 @@ function splitDurationMinutes(total: number, parts: number): number[] {
   );
 }
 
+/**
+ * Split `total` minutes by weight (ayahs read per juz), whole minutes that
+ * add up exactly to `total` (largest remainders get the leftover minutes).
+ */
+function splitDurationByWeights(total: number, weights: number[]): number[] {
+  const safeTotal = Math.max(0, total);
+  const weightSum = weights.reduce((sum, w) => sum + Math.max(0, w), 0);
+  if (weights.length === 0) return [];
+  if (weightSum <= 0) return splitDurationMinutes(safeTotal, weights.length);
+  const exact = weights.map((w) => (Math.max(0, w) / weightSum) * safeTotal);
+  const result = exact.map(Math.floor);
+  let leftover = safeTotal - result.reduce((sum, m) => sum + m, 0);
+  const order = exact
+    .map((value, index) => ({ index, frac: value - Math.floor(value) }))
+    .sort((a, b) => b.frac - a.frac);
+  for (let i = 0; leftover > 0; i = (i + 1) % order.length, leftover -= 1) {
+    result[order[i].index] += 1;
+  }
+  return result;
+}
+
 type FlowMode = "collapsed" | "active";
 
 type Props = {
@@ -456,15 +477,17 @@ export default function QuranJuzLoggingFlow({
       partialJuz: committedLoggingType === "full" ? null : partialJuz,
       ayatRange:
         committedLoggingType === "full" ? null : { startAyat, endAyat },
+      // "Both" asks once: the total sits in fullTimeSpentMinutes.
       fullTimeSpentMinutes:
         committedLoggingType === "partial" ? null : fullMinutes,
       partialTimeSpentMinutes:
-        committedLoggingType === "full" ? null : partialMinutes,
+        committedLoggingType === "partial" ? partialMinutes : null,
       targetJuzCount: state.targetJuzCount,
     };
 
     const run = async () => {
       const payloads: LogQuranRecitationJuzPayload[] = [];
+      let partialShareMinutes = partialMinutes;
 
       if (committedLoggingType === "full" || committedLoggingType === "both") {
         // Every juz in the range is one the backend offered (step validation).
@@ -472,7 +495,23 @@ export default function QuranJuzLoggingFlow({
         for (let juz = fullStartJuz; juz <= fullEndJuz; juz += 1) {
           juzNumbers.push(juz);
         }
-        const durations = splitDurationMinutes(fullMinutes, juzNumbers.length);
+        // "Both": one time for the sitting, shared by ayahs read across the
+        // full juz and the partial range (the partial juz is the last weight).
+        const partialAyahs = Math.max(0, endAyat - startAyat + 1);
+        const durations =
+          committedLoggingType === "both"
+            ? splitDurationByWeights(fullMinutes, [
+                ...juzNumbers.map(
+                  (juz) =>
+                    state.juz.find((item) => item.juz === juz)?.totalAyahs ?? 0,
+                ),
+                partialAyahs,
+              ])
+            : splitDurationMinutes(fullMinutes, juzNumbers.length);
+        partialShareMinutes =
+          committedLoggingType === "both"
+            ? (durations[juzNumbers.length] ?? 0)
+            : partialMinutes;
         juzNumbers.forEach((juz, index) => {
           const juzEntry = state.juz.find((item) => item.juz === juz);
           if (!juzEntry) return;
@@ -497,7 +536,7 @@ export default function QuranJuzLoggingFlow({
           quranGoalType: "RECITATION_JUZ",
           date: selectedDate,
           sessionStartTime,
-          durationMinutes: partialMinutes,
+          durationMinutes: partialShareMinutes,
           itemType: "JUZ",
           itemNumber: partialJuz,
           fromAyah: startAyat,

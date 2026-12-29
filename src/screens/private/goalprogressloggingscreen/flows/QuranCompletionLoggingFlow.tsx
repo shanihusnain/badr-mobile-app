@@ -437,10 +437,11 @@ export default function QuranCompletionLoggingFlow({
       partialJuz: committedCompletionType === "full" ? null : partialJuz,
       ayatRange:
         committedCompletionType === "full" ? null : { startAyat, endAyat },
+      // "Both" asks once: the total sits in fullTimeSpentMinutes.
       fullTimeSpentMinutes:
         committedCompletionType === "partial" ? null : fullMinutes,
       partialTimeSpentMinutes:
-        committedCompletionType === "full" ? null : partialMinutes,
+        committedCompletionType === "partial" ? partialMinutes : null,
       targetCompletions: state.targetCompletions,
     };
 
@@ -468,13 +469,9 @@ export default function QuranCompletionLoggingFlow({
         payload.toAyah = endAyat;
       }
 
-      // API accepts a single session duration — sum full + partial for Both.
+      // API accepts a single session duration; "Both" asks for it once.
       const durationMinutes =
-        committedCompletionType === "full"
-          ? fullMinutes
-          : committedCompletionType === "partial"
-            ? partialMinutes
-            : fullMinutes + partialMinutes;
+        committedCompletionType === "partial" ? partialMinutes : fullMinutes;
       if (durationMinutes > 0) {
         payload.durationMinutes = durationMinutes;
       }
@@ -535,10 +532,7 @@ export default function QuranCompletionLoggingFlow({
       case "timeSpentFull":
         return {
           icon: <WhiteTimerIcon size={ms(26)} />,
-          label:
-            committedCompletionType === "both"
-              ? t("progressLogging.enterTimeSpentFullJuz")
-              : t("progressLogging.enterTimeSpent"),
+          label: t("progressLogging.enterTimeSpent"),
         };
       case "timeSpentPartial":
         return {
