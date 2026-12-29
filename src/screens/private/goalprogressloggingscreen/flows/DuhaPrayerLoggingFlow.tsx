@@ -45,6 +45,7 @@ import {
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
 import { useGetDashboardDataForDate } from "@/src/api/queries/useGetDashboardDataForDate";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type DuhaPrayerStepId =
   | "date"
@@ -81,6 +82,7 @@ export default function DuhaPrayerLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [prayersCount, setPrayersCount] = useState("1");
   const [startHour, setStartHour] = useState(
     () => getCurrentStartTimeParts().hour,

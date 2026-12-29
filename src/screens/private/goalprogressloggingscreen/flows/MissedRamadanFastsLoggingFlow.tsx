@@ -40,6 +40,7 @@ import {
 } from "@/src/utils/fastingGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 function toDateOptionsFromEntries(
   entries: FastingLoggableDateEntry[],
@@ -147,6 +148,7 @@ export default function MissedRamadanFastsLoggingFlow({
     () => dateOptions.find((option) => option.id === selectedDateId) ?? null,
     [dateOptions, selectedDateId],
   );
+  useSyncBrowseWeekToDate(selectedDateOption?.date ?? null);
 
   usePrefillFastingTimesFromApi(
     "MISSED_RAMADAN",

@@ -42,6 +42,7 @@ import {
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type MissedZakatStepId =
   | "date"
@@ -90,6 +91,7 @@ export default function MissedZakatLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [amount, setAmount] = useState("0");
   const [startHour, setStartHour] = useState(
     () => getCurrentStartTimeParts().hour,

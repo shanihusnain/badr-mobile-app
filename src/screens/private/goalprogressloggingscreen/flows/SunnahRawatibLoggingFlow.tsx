@@ -67,6 +67,7 @@ import { getApiErrorMessage } from "@/src/config/toastConfig";
 import { AddLoggingFlowIcon } from "@/assets/icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -157,6 +158,7 @@ export default function SunnahRawatibLoggingFlow({
   const [stepIndex, setStepIndex] = useState(0);
 
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [selectedPrayer, setSelectedPrayer] = useState<SunnahPrayerId | null>(
     null,
   );

@@ -53,6 +53,7 @@ import {
 } from "@/assets/icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type MissedPrayersStepId = "date" | "prayers-qty" | "start-time" | "time-spent";
 const STEPS: MissedPrayersStepId[] = [
@@ -100,6 +101,7 @@ export default function MissedPrayersLoggingFlow({
 
   // Step 1: Date
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
 
   // Step 2: Prayers Quantities
   const [quantities, setQuantities] = useState<Record<PrayerName, number>>({

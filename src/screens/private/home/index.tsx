@@ -507,23 +507,23 @@ export default function HomeScreen() {
     );
   }, [canGoToNextMyDay, myDayMinDateKey, myDayMaxDateKey]);
 
-  const myDayDateLabel = useMemo(() => {
-    if (selectedMyDayDate === todayDateKey) {
-      return t("homeScreen.today");
-    }
-    const selectedDate = parseDateKey(selectedMyDayDate);
-    if (isYesterday(selectedDate, parseDateKey(todayDateKey))) {
-      return "YESTERDAY";
-    }
-    return `${selectedDate.getDate()} ${getMonthShortUpper(selectedDate)}`;
-  }, [selectedMyDayDate, t, todayDateKey]);
-
   const { data: dashboardData } = useGetDashboardDataForDate(selectedMyDayDate);
   const dashboardHeader = dashboardData?.header;
   const headerDateLabel =
     typeof dashboardHeader?.dateLabel === "string"
       ? dashboardHeader.dateLabel.trim()
       : "";
+  const myDayDateLabel = useMemo(() => {
+    if (selectedMyDayDate === todayDateKey) {
+      return headerDateLabel || t("homeScreen.today");
+    }
+    const selectedDate = parseDateKey(selectedMyDayDate);
+    if (isYesterday(selectedDate, parseDateKey(todayDateKey))) {
+      return "YESTERDAY";
+    }
+    return headerDateLabel || `${selectedDate.getDate()} ${getMonthShortUpper(selectedDate)}`;
+  }, [headerDateLabel, selectedMyDayDate, t, todayDateKey]);
+
   const headerStreak =
     typeof dashboardHeader?.streak === "number" &&
     Number.isFinite(dashboardHeader.streak)
@@ -1152,7 +1152,7 @@ export default function HomeScreen() {
                   >
                     <View style={styles.todayButtonTextContainer}>
                       <Text style={styles.todayButtonText}>
-                        {headerDateLabel || myDayDateLabel}
+                        {myDayDateLabel}
                       </Text>
                     </View>
                   </TouchableOpacity>

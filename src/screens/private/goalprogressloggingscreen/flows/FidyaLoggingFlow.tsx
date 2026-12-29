@@ -41,6 +41,7 @@ import {
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type FidyaStepId = "date" | "count" | "start-time" | "time-spent";
 
@@ -79,6 +80,7 @@ export default function FidyaLoggingFlow({ goalData, onLogComplete }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
 
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [count, setCount] = useState("0");
 
   const [startHour, setStartHour] = useState(

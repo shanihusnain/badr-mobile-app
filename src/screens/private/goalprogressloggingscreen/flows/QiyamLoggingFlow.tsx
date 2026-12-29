@@ -63,6 +63,7 @@ import { QiyamWhenDidYouPrayIcon } from "@/assets/icons/QiyamWhenDidYouPrayIcon"
 import type { ProgressLogEntry } from "../types";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type QiyamLoggedTime = "after-isha" | "before-fajr";
 
@@ -394,6 +395,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(getDefaultQiyamLogDate);
+  useSyncBrowseWeekToDate(selectedDate);
   const [prayersCount, setPrayersCount] = useState("0");
   const [loggedTime, setLoggedTimeState] = useState<
     "after-isha" | "before-fajr"

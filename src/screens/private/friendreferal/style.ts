@@ -38,6 +38,7 @@ export const friendReferralStyles = StyleSheet.create({
         paddingBottom: 60, // visual adjustment for center alignment
     },
     iconContainer: {
+        top: 6,
         marginBottom: 24,
     },
     title: {

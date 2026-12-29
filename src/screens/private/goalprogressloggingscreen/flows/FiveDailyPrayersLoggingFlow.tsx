@@ -72,6 +72,7 @@ import type { FiveDailyPrayerSlot } from "@/src/api/mutations/useLogFiveDailyPra
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 const STEPS_WITH_CONGREGATION: LogStepId[] = [
   "date",
@@ -173,6 +174,7 @@ export default function FiveDailyPrayersLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [selectedPrayer, setSelectedPrayer] = useState<PrayerName | null>(null);
   const [timing, setTiming] = useState<TimingOption>("onTime");
   const [congregation, setCongregation] = useState<CongregationOption>("yes");
