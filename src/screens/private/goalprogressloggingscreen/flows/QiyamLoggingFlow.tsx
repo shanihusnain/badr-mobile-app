@@ -628,9 +628,15 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     setConcludedWithWitr(witrAlreadyLogged ? "Yes" : "No");
   }, [selectedDate, witrAlreadyLogged]);
 
+  // A new entry must not inherit another night's draft or a Witr edit.
+  useEffect(() => {
+    setDurationHours("0");
+    setDurationMinutes("0");
+  }, [flowMode, selectedDate, isZeroPrayersWitrEdit]);
+
   // Prefill timing / duration when editing an existing Witr-only log.
   useEffect(() => {
-    if (!isZeroPrayersWitrEdit || !dayDetail) return;
+    if (flowMode !== "active" || !isZeroPrayersWitrEdit || !dayDetail) return;
 
     const sessionType =
       dayDetail.witr?.sessionType ??
@@ -665,7 +671,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
       startTimeLockedRef.current = true;
       applyStartTimeParts(parsed);
     }
-  }, [applyStartTimeParts, isZeroPrayersWitrEdit, dayDetail]);
+  }, [applyStartTimeParts, flowMode, isZeroPrayersWitrEdit, dayDetail]);
 
   // Once Isha loads for After Isha, upgrade from the 8:00 PM fallback (unless locked).
   useEffect(() => {
