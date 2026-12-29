@@ -157,7 +157,7 @@ export function TodayGoalProgressCard({ entry }: Props) {
                 {(entry.loggedAt ?? "")
                   .replace(/\s+/g, " ")
                   .trim()
-                  .toLocaleUpperCase("en-US")}
+                  .toLocaleLowerCase("en-US")}
               </Text>
             </View>
           </View>

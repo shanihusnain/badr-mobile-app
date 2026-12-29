@@ -633,30 +633,41 @@ export default function HomeScreen() {
   );
 
   const { data: myDayDetails, isFetching: isMyDayFetching } =
-    useGetMyDayDetails(selectedMyDayDate, selectedDayTab.toUpperCase(), 0, 100);
+    // Always fetch ALL for the day; tabs filter these entries on-device, so
+    // switching tabs is instant (no per-tab request / loading cards).
+    useGetMyDayDetails(selectedMyDayDate, "ALL", 0, 100);
   const { mutate: toggleMyDayVisibility, isPending: isTogglingMyDay } =
     useHandleToggleShowMyday();
   const { mutate: deleteMyDayEntry, isPending: isDeletingMyDayEntry } =
     useDeleteMyDayEntry();
 
   const isMyDayVisible = !myDayDetails?.hidden;
-  // Each tab is its own request, so while a tab loads there is no response.
-  // Keep showing the last backend tabs instead of the full default list.
-  const lastMyDayFiltersRef = useRef<Parameters<typeof resolveMyDayFilters>[0]>(null);
-  const myDayFilters = useMemo(() => {
-    if (myDayDetails?.filters?.length) {
-      lastMyDayFiltersRef.current = myDayDetails.filters;
-    }
-    return resolveMyDayFilters(
-      myDayDetails?.filters?.length
-        ? myDayDetails.filters
-        : lastMyDayFiltersRef.current,
-    );
-  }, [myDayDetails?.filters]);
   const myDayEntries = useMemo(
     () => mapMyDayEntries(myDayDetails?.entries),
     [myDayDetails?.entries],
   );
+  // Tabs only for categories the user actually logged today (like My
+  // Dashboard only showing relevant tabs); no tabs at all when nothing logged.
+  const myDayFilters = useMemo(() => {
+    const loggedCategories = new Set(
+      myDayEntries.map((entry) =>
+        String(entry.apiCategory ?? entry.category).toUpperCase(),
+      ),
+    );
+    if (loggedCategories.size === 0) return [];
+    return resolveMyDayFilters(myDayDetails?.filters).filter((filter) => {
+      const key = filter.key.trim().toUpperCase();
+      return key === "ALL" || loggedCategories.has(key);
+    });
+  }, [myDayDetails?.filters, myDayEntries]);
+  // If the selected tab no longer has logs (e.g. date change / delete), go
+  // back to All.
+  useEffect(() => {
+    if (selectedDayTab.trim().toUpperCase() === "ALL") return;
+    if (!myDayFilters.some((filter) => filter.key === selectedDayTab)) {
+      setSelectedDayTab("ALL");
+    }
+  }, [myDayFilters, selectedDayTab]);
   const journalCard = dashboardData?.journalCard ?? null;
   const customizeJournalCard = dashboardData?.customizeJournalCard ?? null;
   const journalingWeekDays = useMemo(
@@ -1473,6 +1484,7 @@ export default function HomeScreen() {
           {isMyDayVisible ? (
             <>
               {/* All tabs fit the row (no horizontal scroll), same as My Dashboard. */}
+              {myDayFilters.length > 0 ? (
               <View style={[styles.homeTabsRow, styles.myDayTabsRow]}>
                 {myDayFilters.map((filter) => (
                   <Tabs
@@ -1489,6 +1501,7 @@ export default function HomeScreen() {
                   />
                 ))}
               </View>
+              ) : null}
 
               <View style={styles.todayGoalsProgressSection}>
                 <Text style={styles.todayGoalsProgressTitle}>

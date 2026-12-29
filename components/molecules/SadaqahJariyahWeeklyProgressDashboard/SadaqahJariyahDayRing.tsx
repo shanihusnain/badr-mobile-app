@@ -7,7 +7,7 @@ import { BuildingWellsWhiteIcon } from "@/assets/icons/BuildingWellsWhiteIcon";
 import { SustainingMosqueWhiteIcon } from "@/assets/icons/SustainingMosqueWhiteIcon";
 import { SvgComponent as QuranWhiteIcon } from "@/assets/icons/QuranWhiteIcon";
 import { SvgComponent as SheltringLivesWhiteIcon } from "@/assets/icons/SheltringLivesWhiteIcon";
-import HealthCarewhiteIcon from "@/assets/icons/HealthCarewhiteIcon";
+import { HealthCareNormalDayIcon } from "@/assets/icons/HealthCareNormalDayIcon";
 import { HealthCareFilledIcon } from "@/assets/icons/HealthCareFilledIcon";
 import { SvgComponent as ProvidingKnowledgeWhiteIcon } from "@/assets/icons/ProvidingKnowledgeWhiteIcon";
 import { SvgComponent as CloathingWhiteIcon } from "@/assets/icons/CloathingWhiteIcon";
@@ -40,7 +40,6 @@ function CategoryIcon({
   category: SadaqahJariyahCategoryId;
   size: number;
   color: string;
-  /** Best day uses the filled healthcare heart (Figma). */
   isBestDay?: boolean;
 }) {
   switch (category) {
@@ -60,7 +59,7 @@ function CategoryIcon({
       return isBestDay ? (
         <HealthCareFilledIcon size={size} color={color} />
       ) : (
-        <HealthCarewhiteIcon size={size} color={color} />
+        <HealthCareNormalDayIcon size={size} />
       );
     case "spreading-knowledge":
       return <ProvidingKnowledgeWhiteIcon size={size} color={color} />;

@@ -222,11 +222,12 @@ const styles = StyleSheet.create({
   },
   studyTypeBadge: {
     position: "absolute",
-    right: 0,
-    top: 6,
+    // Figma: chip inset from the thumbnail's top/right edges, small radius.
+    right: 5,
+    top: 5,
     paddingHorizontal: 4,
     paddingVertical: 2,
-    borderRadius: 10,
+    borderRadius: 3,
     backgroundColor: Colors.light.greybuttonBackground,
     alignItems: "center",
     justifyContent: "center",
