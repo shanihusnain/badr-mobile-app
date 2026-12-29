@@ -1,4 +1,5 @@
 import { TopSpace } from "@/components/atoms/TopSpace";
+import SecondaryButton from "@/components/atoms/Secondary-button";
 import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
@@ -74,7 +75,8 @@ export function TimeSpentOverview({
   );
 
   const handleBarPress = useCallback((index: number) => {
-    setSelectedBarIndex((current) => (current === index ? null : index));
+    // Tapping only selects (re-tapping keeps it); CLOSE below clears it.
+    setSelectedBarIndex(index);
   }, []);
 
   useEffect(() => {
@@ -234,7 +236,13 @@ export function TimeSpentOverview({
           })}
         </View>
       </View>
-      <View style={styles.timeSpentNavRowContainer}>
+      {/* Raised above the chart so "Got it" doesn't also hit a bar. */}
+      <View
+        style={[
+          styles.timeSpentNavRowContainer,
+          styles.timeSpentNavRowAboveChart,
+        ]}
+      >
         {showChartHint ? (
           <View style={styles.timeSpentChartHint}>
             <View style={styles.timeSpentChartHintBubble}>
@@ -332,6 +340,15 @@ export function TimeSpentOverview({
           ))}
         </View>
       )}
+      {!isChartLoading && selectedBarIndex !== null ? (
+        <View style={styles.timeSpentDetailCloseButton}>
+          <SecondaryButton
+            text="CLOSE"
+            variant="green"
+            onPress={() => setSelectedBarIndex(null)}
+          />
+        </View>
+      ) : null}
       <TopSpace top={16} />
     </View>
   );

@@ -1636,6 +1636,14 @@ export const styles = StyleSheet.create({
     gap: ms(10),
     marginTop: ms(10),
   },
+  timeSpentNavRowAboveChart: {
+    zIndex: 10,
+    elevation: 10,
+  },
+  timeSpentDetailCloseButton: {
+    marginTop: ms(16),
+    paddingHorizontal: ms(8),
+  },
   timeSpentNavSection: {
     flex: 1,
     minWidth: 0,

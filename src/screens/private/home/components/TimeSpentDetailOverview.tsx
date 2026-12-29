@@ -1,4 +1,5 @@
 import { TopSpace } from "@/components/atoms/TopSpace";
+import SecondaryButton from "@/components/atoms/Secondary-button";
 import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import { Tabs } from "@/components/atoms/Tabs";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
@@ -150,8 +151,10 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
   const maxBarHours = Math.max(...chartData.map((item) => item.hours), 0);
   const { yMax, yTicks } = buildTimeSpentYAxis(maxBarHours);
 
+  // Like Past Achievements: tapping a bar only selects it (tapping the
+  // selected bar again keeps it); the CLOSE button below clears it.
   const handleBarPress = useCallback((index: number) => {
-    setSelectedBarIndex((current) => (current === index ? null : index));
+    setSelectedBarIndex(index);
   }, []);
 
   const canGoPrevious = Boolean(
@@ -318,7 +321,9 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
       </ScrollView>
 
       <TopSpace top={16} />
-      <View style={styles.timeSpentNavRowContainer}>
+      {/* Raised above the chart: the hint bubble overhangs it, and without
+          this the bar hit areas take the "Got it" tap and select a bar. */}
+      <View style={[styles.timeSpentNavRowContainer, styles.timeSpentNavRowAboveChart]}>
         {showChartHint ? (
           <View style={styles.timeSpentChartHint}>
             <View style={styles.timeSpentChartHintBubble}>
@@ -390,6 +395,16 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
                   ]}
                 />
               ))}
+            </View>
+          ) : null}
+
+          {selectedBarIndex !== null && chartData.length > 0 ? (
+            <View style={styles.timeSpentDetailCloseButton}>
+              <SecondaryButton
+                text="CLOSE"
+                variant="green"
+                onPress={() => setSelectedBarIndex(null)}
+              />
             </View>
           ) : null}
 

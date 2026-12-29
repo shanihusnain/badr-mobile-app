@@ -13,7 +13,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
-import SecondaryButton from "@/components/atoms/Secondary-button";
 import { TimeSpentDetailOverview } from "./TimeSpentDetailOverview";
 
 type Props = {
@@ -73,13 +72,6 @@ export function TimeSpentBottomSheet({
         >
           <View style={styles.card}>
             <TimeSpentDetailOverview selectedDate={selectedDate} />
-            <View style={styles.footer}>
-              <SecondaryButton
-                text={t("homeScreen.closeBtn")}
-                onPress={onClose}
-                variant="green"
-              />
-            </View>
           </View>
         </ScrollView>
       </View>
@@ -129,9 +121,5 @@ const styles = StyleSheet.create({
     backgroundColor: "#213144",
     borderRadius: 10,
     padding: 12,
-  },
-  footer: {
-    paddingTop: 8,
-    paddingBottom: 4,
   },
 });
