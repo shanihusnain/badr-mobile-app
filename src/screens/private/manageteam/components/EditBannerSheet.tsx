@@ -62,6 +62,8 @@ function EditBannerContent({
       isLogo ? LOGO_UPLOAD_ASPECT : UPLOAD_ASPECT,
       currentBanner,
       onPermissionDenied,
+      // Only backend options are offered; the current image just preselects.
+      false,
     );
   const canSave = Boolean(selectedItem?.uri && selectedItem.uri !== currentBanner.uri);
 

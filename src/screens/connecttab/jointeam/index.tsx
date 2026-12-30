@@ -17,8 +17,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const FALLBACK_AVATAR =
   "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200";
-const FALLBACK_BANNER =
-  "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800";
 const FALLBACK_LOGO =
   "https://images.unsplash.com/photo-1585036156171-3841649478f8?w=200";
 
@@ -128,7 +126,7 @@ export const JoinTeamScreen = () => {
     );
   }
 
-  const bannerUri = preview.banner?.url || FALLBACK_BANNER;
+  const bannerUri = preview.banner?.url ?? "";
   const logoUri = preview.logo?.url || FALLBACK_LOGO;
   const about = preview.about?.trim() || "No description yet.";
   const alreadyMember = Boolean(preview.alreadyMember);
@@ -144,7 +142,7 @@ export const JoinTeamScreen = () => {
       >
         <View>
           <Image
-            source={{ uri: bannerUri }}
+            source={bannerUri ? { uri: bannerUri } : undefined}
             style={styles.banner}
             contentFit="cover"
           />

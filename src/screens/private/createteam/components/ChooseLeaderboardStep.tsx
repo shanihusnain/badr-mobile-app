@@ -1,5 +1,4 @@
 import { fonts } from "@/assets/fonts";
-import { createTeamThreeAndFourImage } from "@/assets/images";
 import PrimaryButton from "@/components/atoms/Primary-button";
 import { Colors } from "@/constants/theme";
 import type { ConnectTeamMetricCategory } from "@/src/api/queries/useGetConnectTeamOptions";
@@ -91,11 +90,7 @@ export function ChooseLeaderboardStep({
   return (
     <View style={sharedStyles.screen}>
       <ImageBackground
-        source={
-          customBannerUri
-            ? { uri: customBannerUri }
-            : createTeamThreeAndFourImage
-        }
+        source={customBannerUri ? { uri: customBannerUri } : undefined}
         style={styles.heroImage}
         contentFit="cover"
         pointerEvents="none"

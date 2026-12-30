@@ -29,7 +29,6 @@ import { TeamOptionsSheet } from "./components/TeamOptionsSheet";
 import { TeamProfileTabs } from "./components/TeamProfileTabs";
 import { ViewRankTab } from "./components/ViewRankTab";
 import {
-  DEFAULT_TEAM_BANNER,
   DEFAULT_TEAM_LOGO,
   type TeamMember,
 } from "./mockData";
@@ -130,9 +129,7 @@ export const TeamProfile = () => {
   const teamName =
     teamDetail?.name?.trim() || asParamString(params.teamName) || "Team";
   const bannerUri =
-    teamDetail?.banner?.url ||
-    asParamString(params.bannerUri) ||
-    DEFAULT_TEAM_BANNER;
+    teamDetail?.banner?.url || asParamString(params.bannerUri);
   const logoUri =
     teamDetail?.logo?.url || asParamString(params.logoUri) || DEFAULT_TEAM_LOGO;
   const description =
@@ -361,7 +358,7 @@ export const TeamProfile = () => {
   const renderFullBanner = () => (
     <View style={styles.fullBannerBlock}>
       <Image
-        source={{ uri: bannerUri }}
+        source={bannerUri ? { uri: bannerUri } : undefined}
         style={styles.fullBannerImage}
         contentFit="cover"
       />
@@ -380,7 +377,7 @@ export const TeamProfile = () => {
   const renderCompactBanner = () => (
     <View>
       <Image
-        source={{ uri: bannerUri }}
+        source={bannerUri ? { uri: bannerUri } : undefined}
         style={styles.bannerCompact}
         contentFit="cover"
       />

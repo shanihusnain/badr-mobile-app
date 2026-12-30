@@ -64,10 +64,8 @@ export const ManageTeam = () => {
   const initialDescription = asParamString(params.description);
   const initialDescriptionRef = useRef(initialDescription);
 
-  const [bannerUri, setBannerUri] = useState(
-    params.bannerUri ??
-      "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800",
-  );
+  // Banner comes from the backend only; a just-saved pick shows until refetch.
+  const [savedBannerUri, setBannerUri] = useState<string | null>(null);
   const [logoUri, setLogoUri] = useState(
     params.logoUri ??
       "https://images.unsplash.com/photo-1585036156171-3841649478f8?w=200",
@@ -78,6 +76,8 @@ export const ManageTeam = () => {
     params.teamChatEnabled !== "0",
   );
   const { data: teamDetail } = useGetConnectTeam(teamId || null);
+  const bannerUri =
+    savedBannerUri ?? teamDetail?.banner?.url ?? params.bannerUri ?? "";
   const { mutateAsync: removeTeamMember } = useRemoveConnectTeamMember();
   const { mutateAsync: leaveTeam, isPending: isLeavingTeam } =
     useLeaveConnectTeam();
@@ -370,7 +370,7 @@ export const ManageTeam = () => {
       >
         <View>
           <Image
-            source={{ uri: bannerUri }}
+            source={bannerUri ? { uri: bannerUri } : undefined}
             style={styles.banner}
             contentFit="cover"
           />

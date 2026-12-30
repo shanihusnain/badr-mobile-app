@@ -239,7 +239,6 @@ export const ConnectHome = () => {
       params: {
         teamId: team.id,
         teamName: team.name,
-        bannerUri: team.avatarUri,
         logoUri: team.avatarUri,
       },
     });

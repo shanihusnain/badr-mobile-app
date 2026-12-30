@@ -307,7 +307,8 @@ export const CreateTeam = () => {
           categories={metricCategories}
           maxMetricsPerCategory={maxMetricsPerCategory}
           // Hero shows the banner chosen in step 2, gallery pick or upload.
-          customBannerUri={bannerUri}
+          // Falls back to the first backend banner, never a bundled image.
+          customBannerUri={bannerUri ?? bannerItems[0]?.uri ?? null}
           isSubmitting={creationStatus !== "idle"}
           onNext={handleLeaderboardNext}
         />

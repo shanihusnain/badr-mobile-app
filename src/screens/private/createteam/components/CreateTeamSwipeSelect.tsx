@@ -29,22 +29,25 @@ type SwipeSelectItem = TeamBanner;
  * Item list + "Upload your own" for the swipe pickers (banner / logo).
  * Uploaded images are prepended and selected. `initialSelected` restores the
  * previous pick when navigating back (an earlier upload is re-added).
+ * With `addSelectedToList: false` the list stays exactly the backend options;
+ * `initialSelected` only preselects a matching option (by key or URL).
  */
 export function useCreateTeamSwipeSelect(
   initialItems: SwipeSelectItem[],
   uploadAspect: [number, number],
   initialSelected?: SwipeSelectItem | null,
   onPermissionDenied?: () => void,
+  addSelectedToList = true,
 ) {
+  const matchesSelected = (item: SwipeSelectItem) =>
+    !!initialSelected &&
+    (item.id === initialSelected.id || item.uri === initialSelected.uri);
   const withSelected = (list: SwipeSelectItem[]) =>
-    initialSelected && !list.some((item) => item.id === initialSelected.id)
+    addSelectedToList && initialSelected && !list.some(matchesSelected)
       ? [initialSelected, ...list]
       : list;
   const selectedIndexIn = (list: SwipeSelectItem[]) =>
-    Math.max(
-      0,
-      list.findIndex((item) => item.id === initialSelected?.id),
-    );
+    Math.max(0, list.findIndex(matchesSelected));
 
   const [items, setItems] = useState<SwipeSelectItem[]>(() =>
     withSelected(initialItems),
