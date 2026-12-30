@@ -632,10 +632,27 @@ export default function HomeScreen() {
     [upcomingPrayerKey],
   );
 
-  const { data: myDayDetails, isFetching: isMyDayFetching } =
+  const {
+    data: myDayDetails,
+    isFetching: isMyDayFetching,
+    refetch: refetchMyDay,
+  } =
     // Always fetch ALL for the day; tabs filter these entries on-device, so
     // switching tabs is instant (no per-tab request / loading cards).
     useGetMyDayDetails(selectedMyDayDate, "ALL", 0, 100);
+
+  // Home stays mounted in the tabs: refetch My Day each time Home appears
+  // (focus, or app back to foreground while Home is visible) so new logs
+  // show without a manual pull-to-refresh.
+  useFocusEffect(
+    useCallback(() => {
+      void refetchMyDay();
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "active") void refetchMyDay();
+      });
+      return () => subscription.remove();
+    }, [refetchMyDay]),
+  );
   const { mutate: toggleMyDayVisibility, isPending: isTogglingMyDay } =
     useHandleToggleShowMyday();
   const { mutate: deleteMyDayEntry, isPending: isDeletingMyDayEntry } =
