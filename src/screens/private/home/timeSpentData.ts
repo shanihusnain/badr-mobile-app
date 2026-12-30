@@ -116,6 +116,10 @@ export function formatHoursToTimeLabel(hours: number): string {
 export function buildTimeSpentYAxis(maxBarHours: number): ChartYAxis {
   // Small weeks (every bar ≤ 2h): 0, 1, 2 instead of 0–4, so the lines sit
   // at the old 0 / 2 / 4 positions and the bars use the chart height.
+  // Every bar under 1h: top tick is 1 (0, 1) so the bars fill the chart.
+  if (Number.isFinite(maxBarHours) && maxBarHours > 0 && maxBarHours < 1) {
+    return { yMax: 1, yTicks: [0, 1] };
+  }
   if (Number.isFinite(maxBarHours) && maxBarHours > 0 && maxBarHours <= 2) {
     return { yMax: 2, yTicks: [0, 1, 2] };
   }
