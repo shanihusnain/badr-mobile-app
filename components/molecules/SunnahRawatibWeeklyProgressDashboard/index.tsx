@@ -61,15 +61,6 @@ function dayHasSunnahLog(day: SunnahRawatibDayProgress): boolean {
   );
 }
 
-function getDayTotal(day: SunnahRawatibDayProgress): number {
-  if (typeof day.count === "number") return day.count;
-  let total = 0;
-  Object.values(day.data.logged).forEach((v) => {
-    if (typeof v === "number") total += v;
-  });
-  return total;
-}
-
 export function SunnahRawatibWeeklyProgressDashboard({
   weekDays,
   weekRangeLabel = "Nov 29 — Dec 5",
@@ -122,7 +113,6 @@ export function SunnahRawatibWeeklyProgressDashboard({
           const isFuture = !!day.isFuture;
           const hasLog = dayHasSunnahLog(day);
           const isInactiveOutline = isFuture;
-          const dayTotal = getDayTotal(day);
           const isMarkedForDeletion =
             !!day.date && selectForDeletion === day.date;
 
@@ -199,11 +189,9 @@ export function SunnahRawatibWeeklyProgressDashboard({
                     ]}
                     numberOfLines={1}
                   >
-                    {isInactiveOutline
-                      ? ""
-                      : dayTotal > 0
-                        ? String(dayTotal)
-                        : ""}
+                    {/* Sunnah Rawatib shows no count under the day name; the
+                        slot stays so the day box keeps its height. */}
+                    {""}
                   </Text>
                 </View>
               </View>
