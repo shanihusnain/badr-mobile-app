@@ -1299,7 +1299,9 @@ export const styles = StyleSheet.create({
     gap: ms(3),
     backgroundColor: Colors.light.green,
     borderRadius: ms(6),
-    paddingVertical: ms(5),
+    // Figma chip height 34: 19 icon slot + 2×7.5. Keep in sync with
+    // DAY_PROGRESS_CHIP_HEIGHT in TodayGoalProgressCard.
+    paddingVertical: ms(7.5),
     paddingHorizontal: ms(4),
     // Same chip width for short ("2:12AM") and long ("12:05PM") times.
     width: ms(100),
