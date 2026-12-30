@@ -194,8 +194,12 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
     <View>
       <View style={styles.timeSpentDetailPercentRow}>
         <View style={styles.timeSpentPercentBlock}>
+          {/* Same as the Home Time Spent card: smaller % sign. */}
           <Text style={styles.timeSpentPercentText}>
-            {timeSpentData?.percentLabel ?? "0%"}
+            {(timeSpentData?.percentLabel ?? "0%").replace(/%$/, "")}
+            {(timeSpentData?.percentLabel ?? "0%").endsWith("%") ? (
+              <Text style={styles.timeSpentPercentSymbol}>%</Text>
+            ) : null}
           </Text>
           <View style={styles.deltaSlot}>
             {showDeltaChip ? (
