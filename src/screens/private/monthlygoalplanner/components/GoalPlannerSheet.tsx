@@ -53,15 +53,15 @@ import {
   shukarprayerbottomsheetimage,
   fivedailyprayerbottomsheetimage,
   qiyamallaylbottomsheetimage,
-  missedramadanfastsbottomsheetimage,
+  missedramadangoalselection,
   thefastsofprophetdawoodbottomsheetimage,
-  mondayandthursdayfastsbottomsheetimage,
+  mondaythursdaygoalselection,
   whitedaysfastsbottomsheetimage,
   missedzakatbottomsheetimage,
-  kaffarahbottomsheetimage,
-  fidyabottomsheetimage,
-  lillahdonationbottomsheetimage,
-  volunteeringservicesbottomsheetimage,
+  kaffarahgoalselection,
+  fidyagoalselection,
+  lillahgoalselection,
+  volunteeringgoalselection,
   sadaqahjariyahbottomsheetimage,
 } from "@/assets/images";
 import PrimaryButton from "@/components/atoms/Primary-button";
@@ -1389,7 +1389,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "Fulfilling missed obligatory fasts is a duty that reflects devotion, demonstrates discipline, and upholds our commitment to Allah’s commands",
       isSelected: false,
-      image: missedramadanfastsbottomsheetimage,
+      image: missedramadangoalselection,
     },
     {
       id: "dawood-fasts",
@@ -1405,7 +1405,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "These fasts follow the Prophet's (PBUH) Sunnah, deepen devotion to Allah, promote well-being, and offer profound spiritual purification and self-discipline",
       isSelected: false,
-      image: mondayandthursdayfastsbottomsheetimage,
+      image: mondaythursdaygoalselection,
     },
     {
       id: "white-days-fasts",
@@ -1431,7 +1431,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "A form of sadaqah to atone for broken fasts or oaths, requiring feeding or clothing those in need as prescribed",
       isSelected: false,
-      image: kaffarahbottomsheetimage,
+      image: kaffarahgoalselection,
     },
     {
       id: "fidya",
@@ -1439,7 +1439,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "A form of sadaqah that allows those unable to fast due to illness or age to stay spiritually connected by feeding one person per missed fast day",
       isSelected: false,
-      image: fidyabottomsheetimage,
+      image: fidyagoalselection,
     },
     {
       id: "lilah-donations",
@@ -1447,7 +1447,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "Lillah, derived from the Arabic term 'for Allah', is a pure form of sadaqah driven by a sincere desire to please Allah, fostering devotion and selflessness among Muslims",
       isSelected: false,
-      image: lillahdonationbottomsheetimage,
+      image: lillahgoalselection,
     },
     {
       id: "sadaqah-jariyah",
@@ -1463,7 +1463,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "As Muslims, offering our time and skills without expecting any compensation is a noble act and a profound expression of faith, bringing us closer to Allah",
       isSelected: false,
-      image: volunteeringservicesbottomsheetimage,
+      image: volunteeringgoalselection,
     },
   ];
   const { mutate: togglePrayerGoalByType } = useTogglePrayerGoalByType();

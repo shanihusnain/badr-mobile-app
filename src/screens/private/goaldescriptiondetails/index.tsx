@@ -29,14 +29,14 @@ import {
   missedprayerdetailimage,
   shukarprayerdetailimage,
   missedramadanfastsbottomsheetimage,
-  thefastsofprophetdawoodbottomsheetimage,
+  dawoodfastdescriptiondetailimage,
   mondayandthursdayfastsbottomsheetimage,
-  whitedaysfastsbottomsheetimage,
+  whitedaysdescriptiondetail,
   quranlisteningbottomsheetimage,
   quranrecitationbottomsheetimage,
-  quranmemorizationbottomsheetimage,
-  qurantajweedbottomsheetimage,
-  missedzakatbottomsheetimage,
+  quranmemorisationdescriptiondetailimage,
+  qurantajweeddescriptiondetail,
+  missedzakatdescriptiondetail,
   kaffarahbottomsheetimage,
   fidyabottomsheetimage,
   lillahdonationbottomsheetimage,
@@ -892,15 +892,15 @@ export const GoalDescriptionDetails = ({
     if (goalUiId === "quran-listening") return quranlisteningbottomsheetimage;
     if (goalUiId === "quran-recitation") return quranrecitationbottomsheetimage;
     if (goalUiId === "quran-memorization")
-      return quranmemorizationbottomsheetimage;
-    if (goalUiId === "quran-tajweed") return qurantajweedbottomsheetimage;
+      return quranmemorisationdescriptiondetailimage;
+    if (goalUiId === "quran-tajweed") return qurantajweeddescriptiondetail;
     if (goalUiId === "missed-fasts") return missedramadanfastsbottomsheetimage;
     if (goalUiId === "dawood-fasts")
-      return thefastsofprophetdawoodbottomsheetimage;
+      return dawoodfastdescriptiondetailimage;
     if (goalUiId === "monday-and-thursday-fasts")
       return mondayandthursdayfastsbottomsheetimage;
-    if (goalUiId === "white-days-fasts") return whitedaysfastsbottomsheetimage;
-    if (goalUiId === "missed-zakat") return missedzakatbottomsheetimage;
+    if (goalUiId === "white-days-fasts") return whitedaysdescriptiondetail;
+    if (goalUiId === "missed-zakat") return missedzakatdescriptiondetail;
     if (goalUiId === "kafarah-for-breaking-fasts")
       return kaffarahbottomsheetimage;
     if (goalUiId === "fidya") return fidyabottomsheetimage;

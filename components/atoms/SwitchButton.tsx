@@ -23,17 +23,44 @@ interface SwitchProps {
   duration?: number;
   trackColors?: { on: string; off: string };
   thumbColors?: { on: string; off: string };
+  /**
+   * Track border per state. Defaults to the design (green ON, white OFF) when
+   * the caller keeps the default track colours; callers with their own
+   * `trackColors` get no border unless they pass this.
+   */
+  borderColors?: { on: string; off: string };
   size?: SwitchSize;
   isLoading?: boolean;
 }
 
 const SWITCH_DIMENSIONS: Record<
   SwitchSize,
-  { trackWidth: number; trackHeight: number; thumbSize: number }
+  {
+    trackWidth: number;
+    trackHeight: number;
+    thumbSize: number;
+    borderWidth: number;
+  }
 > = {
-  default: { trackWidth: ms(50), trackHeight: ms(20), thumbSize: ms(28) },
-  small: { trackWidth: ms(38), trackHeight: ms(14), thumbSize: ms(20) },
+  default: {
+    trackWidth: ms(50),
+    trackHeight: ms(20),
+    thumbSize: ms(28),
+    borderWidth: ms(1.5),
+  },
+  small: {
+    trackWidth: ms(38),
+    trackHeight: ms(14),
+    thumbSize: ms(20),
+    borderWidth: ms(1),
+  },
 };
+
+// Figma toggle: dark grey track in both states, green border + thumb when ON,
+// white border + thumb when OFF.
+const DESIGN_TRACK_COLOR = "#535353";
+const DESIGN_TRACK_COLORS = { on: DESIGN_TRACK_COLOR, off: DESIGN_TRACK_COLOR };
+const DESIGN_BORDER_COLORS = { on: Colors.light.green, off: Colors.light.white };
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -42,10 +69,8 @@ export const SwitchButton = ({
   onPress,
   style,
   duration = 300,
-  trackColors = {
-    on: Colors.light.switchOnTrackColor,
-    off: Colors.light.unselectedSwtchTrack,
-  },
+  trackColors: trackColorsProp,
+  borderColors: borderColorsProp,
   thumbColors = {
     on: Colors.light.green,
     off: Colors.light.white,
@@ -55,7 +80,12 @@ export const SwitchButton = ({
 }: SwitchProps) => {
   const { i18n } = useTranslation();
   const isRtl = i18n.language === "ar";
-  const { trackWidth, trackHeight, thumbSize } = SWITCH_DIMENSIONS[size];
+  const trackColors = trackColorsProp ?? DESIGN_TRACK_COLORS;
+  const borderColors =
+    borderColorsProp ?? (trackColorsProp ? undefined : DESIGN_BORDER_COLORS);
+  const { trackWidth, trackHeight, thumbSize, borderWidth: designBorder } =
+    SWITCH_DIMENSIONS[size];
+  const borderWidth = borderColors ? designBorder : 0;
   const thumbOffset = (thumbSize - trackHeight) / 2;
   const travel = trackWidth - thumbSize;
 
@@ -70,6 +100,15 @@ export const SwitchButton = ({
       [0, 1],
       [trackColors.off, trackColors.on],
     ),
+    ...(borderColors
+      ? {
+          borderColor: interpolateColor(
+            progress.value,
+            [0, 1],
+            [borderColors.off, borderColors.on],
+          ),
+        }
+      : null),
   }));
 
   const thumbAnimatedStyle = useAnimatedStyle(() => {
@@ -99,6 +138,7 @@ export const SwitchButton = ({
             width: trackWidth,
             height: trackHeight,
             borderRadius: trackHeight / 2,
+            borderWidth,
           },
           style,
           trackAnimatedStyle,
@@ -111,7 +151,10 @@ export const SwitchButton = ({
               width: thumbSize,
               height: thumbSize,
               borderRadius: thumbSize / 2,
-              top: -thumbOffset,
+              // Absolute children sit inside the border; offset by it so the
+              // thumb stays centred on the track's outer edge.
+              top: -thumbOffset - borderWidth,
+              start: -borderWidth,
             },
             thumbAnimatedStyle,
           ]}

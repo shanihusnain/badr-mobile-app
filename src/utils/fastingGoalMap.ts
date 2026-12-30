@@ -1,8 +1,8 @@
 import type { ImageSourcePropType } from "react-native";
 import {
-  missedramadanfastsbottomsheetimage,
+  missedramadangoalselection,
   thefastsofprophetdawoodbottomsheetimage,
-  mondayandthursdayfastsbottomsheetimage,
+  mondaythursdaygoalselection,
   whitedaysfastsbottomsheetimage,
 } from "@/assets/images";
 
@@ -22,9 +22,9 @@ export const UI_ID_TO_FASTING_TYPE: Record<string, string> = Object.fromEntries(
 );
 
 const FASTING_TYPE_IMAGES: Record<string, ImageSourcePropType> = {
-  MISSED_RAMADAN: missedramadanfastsbottomsheetimage,
+  MISSED_RAMADAN: missedramadangoalselection,
   PROPHET_DAWOOD: thefastsofprophetdawoodbottomsheetimage,
-  MONDAY_THURSDAY: mondayandthursdayfastsbottomsheetimage,
+  MONDAY_THURSDAY: mondaythursdaygoalselection,
   WHITE_DAYS: whitedaysfastsbottomsheetimage,
 };
 

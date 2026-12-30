@@ -18,6 +18,7 @@ import JournalGetStartedImage from "./journalgetstartedcard.png";
 import JournalCardImage from "./journalcard.png";
 import hometabcard from "./hometabcard.png";
 import tahiyyatalwudhubottomsheetimage from "./tahiyyatalwudhubottomsheetimage.png";
+import tahiyyatalwudhugoalselection from "./tahiyyatalwudhugoalselection.jpg";
 import missedpastprayerbottomsheetimage from "./missedpastprayerbottomsheetimage.png";
 import tahiyyatalmasjidbottomsheetimage from "./tahiyyatalmasjidbottomsheetimage.png";
 import sunnahrawatibbottomsheetimage from "./sunnahrawatibbottomsheetimage.png";
@@ -26,23 +27,38 @@ import tawbahprayerbottomsheetimage from "./tawbahprayerbottomsheetimage.png";
 import istikharaprayerbottomsheetimage from "./istikharaprayerbottomsheetimage.png";
 import shukarprayerbottomsheetimage from "./shukarprayerbottomsheetimage.png";
 import fivedailyprayerbottomsheetimage from "./fivedailyprayerbottomsheetimage.png";
+import fivedailyprayersgoalselection from "./fivedailyprayersgoalselection.jpg";
 import fivedailyprayerdetailimage from "./fivedailyprayerdetailimage.png";
 import qiyamallaylbottomsheetimage from "./qiyamallaylbottomsheetimage.png";
 import quranlisteningbottomsheetimage from "./quranlisteningbottomsheetimage.png";
+import quranlisteninggoalselection from "./quranlisteninggoalselection.jpg";
 import quranlisteningbackgroundimage from "./quranlisteningbackgroundimage.jpg";
 import quranrecitationbottomsheetimage from "./quranrecitationbottomsheetimage.png";
+import quranrecitationgoalselection from "./quranrecitationgoalselection.jpg";
 import quranmemorizationbottomsheetimage from "./quranmemorizationbottomsheetimage.png";
+import quranmemorisationgoalselection from "./quranmemorisationgoalselection.png";
+import quranmemorisationdescriptiondetailimage from "./quranmemorisationdescriptiondetailimage.png";
 import qurantajweedbottomsheetimage from "./qurantajweedbottomsheetimage.png";
 import qurantajweedbackgroundimage from "./qurantajweedbackgroundimage.png";
+import qurantajweeddescriptiondetail from "./qurantajweeddescriptiondetail.png";
 import missedramadanfastsbottomsheetimage from "./missedramadanfastsbottomsheetimage.png";
+import missedramadangoalselection from "./missedramadangoalselection.png";
 import thefastsofprophetdawoodbottomsheetimage from "./thefastsofprophetdawood(a.s)bottomsheetimage.png";
+import dawoodfastdescriptiondetailimage from "./dawoodfastdescriptiondetailimage.png";
 import mondayandthursdayfastsbottomsheetimage from "./mondayandthursdayfastsbottomsheetimage.png";
+import mondaythursdaygoalselection from "./mondaythursdaygoalselection.png";
 import whitedaysfastsbottomsheetimage from "./whitedaysfastsbottomsheetimage.png";
+import whitedaysdescriptiondetail from "./whitedaysdescriptiondetail.png";
 import missedzakatbottomsheetimage from "./missedzakatbottomsheetimage.png";
+import missedzakatdescriptiondetail from "./missedzakatdescriptiondetail.png";
 import kaffarahbottomsheetimage from "./kaffarahbottomsheetimage.png";
+import kaffarahgoalselection from "./kaffarahgoalselection.png";
 import fidyabottomsheetimage from "./fidyabottomsheetimage.png";
+import fidyagoalselection from "./fidyagoalselection.jpg";
 import lillahdonationbottomsheetimage from "./lillahdonationbottomsheetimage.png";
+import lillahgoalselection from "./lillahgoalselection.jpg";
 import volunteeringservicesbottomsheetimage from "./volunteeringservicesbottomsheetimage.png";
+import volunteeringgoalselection from "./volunteeringgoalselection.jpg";
 import sadaqahjariyahbottomsheetimage from "./sadaqahjariyahbottomsheetimage.png";
 import qiyamallayldetailimage from "./qiyamallayldetailimage.png";
 import qiyamallaylflowbackgroundimage from "./qiyamallaylflowbackgroundimage.jpg";
@@ -86,6 +102,7 @@ export {
   JournalCardImage,
   hometabcard,
   tahiyyatalwudhubottomsheetimage,
+  tahiyyatalwudhugoalselection,
   missedpastprayerbottomsheetimage,
   tahiyyatalmasjidbottomsheetimage,
   sunnahrawatibbottomsheetimage,
@@ -94,6 +111,7 @@ export {
   istikharaprayerbottomsheetimage,
   shukarprayerbottomsheetimage,
   fivedailyprayerbottomsheetimage,
+  fivedailyprayersgoalselection,
   fivedailyprayerdetailimage,
   qiyamallaylbottomsheetimage,
   qiyamallayldetailimage,
@@ -110,20 +128,34 @@ export {
   shukarprayerdetailimage,
   quranrecitationbysurahbackgroundimage,
   quranlisteningbottomsheetimage,
+  quranlisteninggoalselection,
   quranlisteningbackgroundimage,
   quranrecitationbottomsheetimage,
+  quranrecitationgoalselection,
   quranmemorizationbottomsheetimage,
+  quranmemorisationgoalselection,
+  quranmemorisationdescriptiondetailimage,
   qurantajweedbottomsheetimage,
   qurantajweedbackgroundimage,
+  qurantajweeddescriptiondetail,
   missedramadanfastsbottomsheetimage,
+  missedramadangoalselection,
   thefastsofprophetdawoodbottomsheetimage,
+  dawoodfastdescriptiondetailimage,
   mondayandthursdayfastsbottomsheetimage,
+  mondaythursdaygoalselection,
   whitedaysfastsbottomsheetimage,
+  whitedaysdescriptiondetail,
   missedzakatbottomsheetimage,
+  missedzakatdescriptiondetail,
   kaffarahbottomsheetimage,
+  kaffarahgoalselection,
   fidyabottomsheetimage,
+  fidyagoalselection,
   lillahdonationbottomsheetimage,
+  lillahgoalselection,
   volunteeringservicesbottomsheetimage,
+  volunteeringgoalselection,
   sadaqahjariyahbottomsheetimage,
   streakImage,
   tutorialIntroVideo,

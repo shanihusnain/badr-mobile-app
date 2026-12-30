@@ -1,8 +1,8 @@
 import type { ImageSourcePropType } from "react-native";
 import {
-  quranlisteningbottomsheetimage,
-  quranrecitationbottomsheetimage,
-  quranmemorizationbottomsheetimage,
+  quranlisteninggoalselection,
+  quranrecitationgoalselection,
+  quranmemorisationgoalselection,
   qurantajweedbottomsheetimage,
 } from "@/assets/images";
 import type {
@@ -1119,9 +1119,9 @@ const QURAN_UI_ORDER = [
 ] as const;
 
 const QURAN_TYPE_IMAGES: Record<string, ImageSourcePropType> = {
-  "quran-listening": quranlisteningbottomsheetimage,
-  "quran-recitation": quranrecitationbottomsheetimage,
-  "quran-memorization": quranmemorizationbottomsheetimage,
+  "quran-listening": quranlisteninggoalselection,
+  "quran-recitation": quranrecitationgoalselection,
+  "quran-memorization": quranmemorisationgoalselection,
   "quran-tajweed": qurantajweedbottomsheetimage,
 };
 
