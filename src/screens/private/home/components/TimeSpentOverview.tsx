@@ -319,7 +319,6 @@ export function TimeSpentOverview({
           chartData={chartData}
           selectedPeriod={selectedPeriod}
           selectedBarIndex={selectedBarIndex}
-          onBarPress={handleBarPress}
           chartKey={`dashboard-${selectedPeriod}-${currentEndDate}-${selectedBarIndex}`}
           yMax={yMax}
           yTicks={yTicks}

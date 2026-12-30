@@ -1858,7 +1858,6 @@ export default function HomeScreen() {
         }
         primaryButtonVariant="green"
         primaryButtonLoading={isDeletingMyDayEntry}
-        showCloseButton
         buttonContainerStyle={{ width: "95%" }}
         onPrimaryPress={handleConfirmDeleteMyDayEntry}
         onSecondaryPress={() => {

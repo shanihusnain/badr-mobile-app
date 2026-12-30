@@ -68,7 +68,7 @@ export const styles = StyleSheet.create({
   deltaBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(2),
+    gap: ms(4),
     backgroundColor: Colors.light.calendarBg,
     borderRadius: ms(2),
     paddingHorizontal: ms(3),
@@ -1669,7 +1669,11 @@ export const styles = StyleSheet.create({
   timeSpentNavLabel: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: ms(14),
+    fontWeight: "500",
+    fontSize: ms(16),
+    lineHeight: ms(20),
+    letterSpacing: 0,
+    textAlign: "center",
   },
   timeSpentTotalBlock: {
     alignSelf: "flex-end",
@@ -1868,11 +1872,13 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: ms(1),
-    paddingHorizontal: ms(10),
+    // Fixed width so every badge matches regardless of digit count.
+    width: ms(64),
     borderRadius: ms(4),
     backgroundColor: Colors.light.white,
   },
   timeSpentCategoryTimeBadgeText: {
+    textAlign: "center",
     color: Colors.light.green,
     fontWeight: "500",
     fontSize: ms(13),
