@@ -352,6 +352,37 @@ export function QiyamWeeklyProgressDashboard({
                   isToday,
                 });
 
+                const deleteButton = isMarkedForDeletion ? (
+                  <Pressable
+                    style={styles.deleteButton}
+                    disabled={
+                      isDeletingLog || !prayerFrame?.frame?.prayerType
+                    }
+                    onPress={() => {
+                      const prayerType = prayerFrame?.frame?.prayerType;
+                      if (!prayerType || !day.date || isDeletingLog) return;
+                      deletePrayerLog(
+                        { prayerType, date: day.date },
+                        {
+                          onSuccess: () => {
+                            setSelectForDeletion("");
+                          },
+                        },
+                      );
+                    }}
+                  >
+                    {isDeletingLog ? (
+                      <ActivityIndicator
+                        size="small"
+                        color={Colors.light.white}
+                        style={styles.deleteLoading}
+                      />
+                    ) : (
+                      <BinIcon />
+                    )}
+                  </Pressable>
+                ) : null;
+
                 return (
                   <TouchableOpacity
                     key={`${day.day}-${index}`}
@@ -441,37 +472,10 @@ export function QiyamWeeklyProgressDashboard({
                                 : ""}
                         </Text>
                       </View>
+                      {/* Inside the best-day box so the bin sits above its red border. */}
+                      {showWrapperDeletion ? deleteButton : null}
                     </View>
-                    {isMarkedForDeletion ? (
-                      <Pressable
-                        style={styles.deleteButton}
-                        disabled={
-                          isDeletingLog || !prayerFrame?.frame?.prayerType
-                        }
-                        onPress={() => {
-                          const prayerType = prayerFrame?.frame?.prayerType;
-                          if (!prayerType || !day.date || isDeletingLog) return;
-                          deletePrayerLog(
-                            { prayerType, date: day.date },
-                            {
-                              onSuccess: () => {
-                                setSelectForDeletion("");
-                              },
-                            },
-                          );
-                        }}
-                      >
-                        {isDeletingLog ? (
-                          <ActivityIndicator
-                            size="small"
-                            color={Colors.light.white}
-                            style={styles.deleteLoading}
-                          />
-                        ) : (
-                          <BinIcon />
-                        )}
-                      </Pressable>
-                    ) : null}
+                    {showColumnDeletion ? deleteButton : null}
                   </TouchableOpacity>
                 );
               })}

@@ -24,7 +24,10 @@ function getCompletedOuterStyle(size: number, color: string): ViewStyle {
 
 function getCompletedInnerStyle(size: number, color: string): ViewStyle {
   // Match calendar COMPLETED_DOT / RING ratio (~18/24).
-  const inner = Math.max(4, Math.round(size * 0.7));
+  // Keep the gap even on both sides (size - 2×border - inner) so the disc
+  // sits exactly centred instead of half a pixel off.
+  let inner = Math.max(4, Math.round(size * 0.7));
+  if ((size - 2 - inner) % 2 !== 0) inner -= 1;
   return {
     width: inner,
     height: inner,

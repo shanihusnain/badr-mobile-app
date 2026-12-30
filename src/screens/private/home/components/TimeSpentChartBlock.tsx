@@ -226,7 +226,8 @@ type TimeSpentChartBlockProps = {
   chartData: TimeSpentChartItem[];
   selectedPeriod: TimeSpentPeriod;
   selectedBarIndex: number | null;
-  onBarPress: (index: number) => void;
+  /** Omit to make bars non-tappable (Home Screen). */
+  onBarPress?: (index: number) => void;
   chartKey: string;
   yMax: number;
   yTicks: number[];
@@ -339,7 +340,7 @@ export function TimeSpentChartBlock({
           }}
         </CartesianChart>
 
-        {hasGraphData && barCenterXs.length > 0 ? (
+        {onBarPress && hasGraphData && barCenterXs.length > 0 ? (
           <BarHitAreas barCenterXs={barCenterXs} onBarPress={onBarPress} />
         ) : null}
         {chartBounds ? (
