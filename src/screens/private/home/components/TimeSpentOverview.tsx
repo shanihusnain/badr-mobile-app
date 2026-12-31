@@ -188,7 +188,7 @@ export function TimeSpentOverview({
 
           <View style={styles.deltaSlot}>
             {showDeltaChip ? (
-              <View style={styles.deltaBadge}>
+              <View style={[styles.deltaBadge, styles.timeSpentDetailDeltaBadge]}>
                 {deltaIsPositive ? (
                   <PositiveProgressIcon />
                 ) : (
