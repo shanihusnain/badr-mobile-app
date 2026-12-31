@@ -23,7 +23,7 @@ export const progressDateRangeText: TextStyle = {
   color: Colors.light.white,
   fontFamily: fonts.primary.medium,
   fontWeight: "500",
-  fontSize: ms(14),
+  fontSize: ms(16),
   lineHeight: ms(20),
   textAlign: "center",
 };
