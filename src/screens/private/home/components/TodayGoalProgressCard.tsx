@@ -74,7 +74,12 @@ type ChipLayout = {
   /** Nudge for glyphs drawn off-centre in their own box. */
   iconOffsetX?: number;
   iconOffsetY?: number;
+  /** Nudge for the time text (positive = down). */
+  timeOffsetY?: number;
 };
+
+/** All goals: time sits slightly low in the chip (Figma). */
+const DEFAULT_TIME_OFFSET_Y = 1.5;
 
 const CHIP_LAYOUTS: Partial<Record<string, ChipLayout>> = {
   // Figma: icon 21.2×22, 4 between icon and time.
@@ -117,6 +122,8 @@ const CHIP_LAYOUTS: Partial<Record<string, ChipLayout>> = {
     slotHeight: 22,
     iconSize: 23,
     gap: 2,
+    // Drop sat low in the chip; nudge up.
+    iconOffsetY: -1.5,
   },
   // Figma: heart ≈17.5×17.5 inside a 22×22 frame, 4 to time. Glyph fills
   // ~90% wide / 80% tall of its box, so size 20 draws ≈18×16.
@@ -144,6 +151,7 @@ const CHIP_LAYOUTS: Partial<Record<string, ChipLayout>> = {
     slotHeight: 22,
     iconSize: 16.8,
     gap: 4,
+    timeOffsetY: 1.5,
   },
   // Figma: sun + cloud ≈21×18 in a 22×22 frame, 4 to time. Glyph is full
   // width / ~80% tall and centred, so 21.5 draws ≈21.5×17.
@@ -422,7 +430,21 @@ export function TodayGoalProgressCard({ entry }: Props) {
                   chipIbadahIcon
                 )}
               </View>
-              <Text style={styles.dayProgressTimeBadgeText} numberOfLines={1}>
+              <Text
+                style={[
+                  styles.dayProgressTimeBadgeText,
+                  {
+                    transform: [
+                      {
+                        translateY: ms(
+                          chipLayout?.timeOffsetY ?? DEFAULT_TIME_OFFSET_Y,
+                        ),
+                      },
+                    ],
+                  },
+                ]}
+                numberOfLines={1}
+              >
                 {(entry.loggedAt ?? "")
                   .replace(/\s+/g, " ")
                   .trim()

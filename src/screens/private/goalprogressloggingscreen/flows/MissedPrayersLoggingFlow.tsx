@@ -699,6 +699,7 @@ export default function MissedPrayersLoggingFlow({
                       ]}
                       onPress={handleUndoPrayer}
                       disabled={selectionHistory.length === 0}
+                      hitSlop={8}
                       activeOpacity={0.8}
                       accessibilityRole="button"
                       accessibilityLabel="Undo last selected prayer"
@@ -866,6 +867,10 @@ const localStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     transform: [{ translateY: ms(-5) }],
+    // Drawn above the footer's arrow group (flex: 1), which otherwise
+    // covers this button and swallows most taps.
+    zIndex: 10,
+    elevation: 10,
   },
   undoButtonDisabled: {
     opacity: 0.6,
