@@ -90,7 +90,7 @@ import { resolveQuranTypeFromGoalId } from "@/src/utils/quranGoalMap";
 import BottomSheet from "@gorhom/bottom-sheet";
 import {
   tahiyyatwudhudetailimage,
-  tahiyyatmasjiddetailimage,
+  tahiyyatalmasjidgoalprogresslogging,
   missedprayerdetailimage,
   duhaprayerdetailimage,
   tawbahprayerbackgroundimagenew,
@@ -135,7 +135,7 @@ function getLoggingBackgroundSource(
     case "five-daily-prayers":
       return fivedailyprayerdetailimage;
     case "tahiyat-al-masjid":
-      return tahiyyatmasjiddetailimage;
+      return tahiyyatalmasjidgoalprogresslogging;
     case "missed-prayers":
       return missedprayerdetailimage;
     case "duha-prayer":

@@ -68,6 +68,7 @@ import tawbahprayerdetailimage from "./tawbahprayerdetailimage.png";
 import tawbahprayerbackgroundimagenew from "./tawbahprayerbackgroundimagenew.jpeg";
 import tahiyyatwudhudetailimage from "./tahiyyatwudhudetailimage.png";
 import tahiyyatmasjiddetailimage from "./tahiyyatmasjiddetailimage.png";
+import tahiyyatalmasjidgoalprogresslogging from "./tahiyyatalmasjidgoalprogresslogging.png";
 import sunnahrawatibdetailimage from "./sunnahrawatibdetailimage.png";
 import missedprayerdetailimage from "./missedprayerdetailimage.png";
 import shukarprayerdetailimage from "./shukarprayerdetailimage.jpg";
@@ -121,6 +122,7 @@ export {
   tawbahprayerbackgroundimagenew,
   tahiyyatwudhudetailimage,
   tahiyyatmasjiddetailimage,
+  tahiyyatalmasjidgoalprogresslogging,
   sunnahrawatibdetailimage,
   missedprayerdetailimage,
   shukarprayerdetailimage,

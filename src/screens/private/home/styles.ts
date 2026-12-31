@@ -1877,7 +1877,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: ms(1),
     // Fixed width so every badge matches regardless of digit count.
-    width: ms(64),
+    width: ms(62),
     borderRadius: ms(4),
     backgroundColor: Colors.light.white,
   },
