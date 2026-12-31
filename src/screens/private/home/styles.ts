@@ -1944,9 +1944,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: ms(10),
   },
   timeSpentDetailDeltaBadge: {
-    borderRadius: ms(4),
+    borderRadius: ms(3),
     // Figma: 3 top/bottom, 2.57 left, 6 right around the 12-high content.
-    height: "auto",
+    // Explicit 12 + 3 + 3: "auto" collapsed inside the fixed 24-high slot.
+    height: ms(18),
     paddingTop: ms(3),
     paddingBottom: ms(3),
     paddingLeft: ms(2.57),

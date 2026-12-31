@@ -1474,9 +1474,12 @@ export default function HomeScreen() {
               disabled={isTogglingMyDay}
             >
               <Text style={styles.customizeText}>
-                {isMyDayVisible
+                {/* Uppercase so SHOW renders like HIDE (all letters full
+                    height); mixed case "Show" left a tall S under small-caps. */}
+                {(isMyDayVisible
                   ? myDayDetails?.toggleLabel?.trim() || t("homeScreen.hide")
-                  : t("homeScreen.show")}
+                  : t("homeScreen.show")
+                ).toLocaleUpperCase()}
               </Text>
               {isMyDayVisible ? (
                 <AntDesign
