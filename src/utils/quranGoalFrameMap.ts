@@ -672,8 +672,7 @@ export function getQuranFrameCompletionRingLabel(
     if (match) {
       const count = match[1];
       const rest = match[2]!.trim();
-      // Prefer "Completions" unit line when API says "3 Completions".
-      if (/^completions?$/i.test(rest)) return `${count}\n${unit}`;
+      // Show the API's unit as-is (e.g. "1 completion" / "3 completions").
       return `${count}\n${rest}`;
     }
     return cleaned;

@@ -18,7 +18,7 @@ import { IbadhasQuranProgressCardsIcon } from "@/assets/icons/IbadhasQuranProgre
 import { IbadhasFastingProgressCardsIcon } from "@/assets/icons/IbadhasFastingProgressCardsIcon";
 import { ManPrayerIcon } from "@/assets/icons/ManPrayerIcon";
 import { ManDuaIcon } from "@/assets/icons/ManDuaIcon";
-import { ProphetDawoodGratitudeIcon } from "@/assets/icons/ProphetDawoodGratitudeIcon";
+import { ShukrHandsRowIcon } from "@/assets/icons/ShukrHandsRowIcon";
 
 /**
  * Figma My Day rows: the green chip shows the goal glyph, the row shows a
@@ -95,9 +95,9 @@ function resolvePrayerRowIcon(
       );
     case "prayer-shukr":
       return (
-        <ScaledNativeIcon nativeSize={30} size={size}>
-          <ProphetDawoodGratitudeIcon color={color} size={30} />
-        </ScaledNativeIcon>
+        <View style={{ transform: [{ translateY: -size * 0.06 }] }}>
+          <ShukrHandsRowIcon color={color} size={size} />
+        </View>
       );
     default:
       return null;

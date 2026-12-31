@@ -1316,12 +1316,14 @@ export const styles = StyleSheet.create({
   },
   // Not small caps: small-cap "am/pm" renders shorter than the lining digits.
   dayProgressTimeBadgeText: {
-    fontSize: ms(14.5),
-    lineHeight: ms(18),
+    // Figma: SF Pro Text 600, 14, line-height 100%, letter-spacing 0.
+    // No small-caps: am/pm stays lowercase.
+    flexShrink: 0,
+    fontSize: ms(14),
+    lineHeight: ms(14),
     letterSpacing: 0,
     fontWeight: "600",
     color: Colors.light.white,
-    flexShrink: 0,
     ...Platform.select({
       ios: { fontFamily: undefined },
       android: {
@@ -1340,9 +1342,11 @@ export const styles = StyleSheet.create({
   },
   dayProgressGoalTitle: {
     flex: 1,
+    // Figma: SF Pro Text 600, 15, line-height 100%, letter-spacing 0, small-caps.
     ...getFigmaForcedSmallCapsTextStyle({
       fontSize: ms(15),
-      letterSpacing: ms(0.4),
+      lineHeight: ms(15),
+      letterSpacing: 0,
       color: Colors.light.white,
     }),
   },
