@@ -1933,16 +1933,24 @@ export const styles = StyleSheet.create({
     flexGrow: 0,
   },
   timeSpentDetailTabsContent: {
+    // Figma: all five tabs fit the card width (no scrolling to see Sadaqah).
+    flexGrow: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(6),
+    gap: ms(5),
   },
   timeSpentDetailTab: {
-    minWidth: s(64),
+    // Hug the label instead of a 64 min width.
+    paddingHorizontal: ms(10),
   },
   timeSpentDetailDeltaBadge: {
     borderRadius: ms(4),
-    paddingHorizontal: ms(3),
+    // Figma: 3 top/bottom, 2.57 left, 6 right around the 12-high content.
+    height: "auto",
+    paddingTop: ms(3),
+    paddingBottom: ms(3),
+    paddingLeft: ms(2.57),
+    paddingRight: ms(6),
     alignSelf: "flex-start",
     flexShrink: 0,
   },
