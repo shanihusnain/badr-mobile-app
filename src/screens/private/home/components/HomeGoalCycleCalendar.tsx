@@ -8,7 +8,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { localizeNumber } from "@/src/utils/localizeNumbers";
-import { ms } from "@/src/utils/responsive";
+import { ms, s } from "@/src/utils/responsive";
 
 type Props = {
   visible: boolean;
@@ -67,16 +67,9 @@ export function HomeGoalCycleCalendar({
   const rangeLabel = useMemo(() => {
     const start = moment(windowStart, "YYYY-MM-DD");
     const end = moment(windowEnd, "YYYY-MM-DD");
-    const startFmt = start
-      .clone()
-      .locale("en")
-      .format("MMM D")
-      .toUpperCase();
-    const endFmt = end
-      .clone()
-      .locale("en")
-      .format("MMM D, YYYY")
-      .toUpperCase();
+    const dayFmt = start.year() === end.year() ? "MMM D" : "MMM D, YYYY";
+    const startFmt = start.clone().locale("en").format(dayFmt).toUpperCase();
+    const endFmt = end.clone().locale("en").format(dayFmt).toUpperCase();
     return localizeNumber(`${startFmt} - ${endFmt}`, i18n.language);
   }, [i18n.language, windowEnd, windowStart]);
 
@@ -142,6 +135,10 @@ export function HomeGoalCycleCalendar({
             minDate={windowStart}
             maxDate={maxDate}
             showSelectedBorder={false}
+            selectedCycleStartMarkerStyle={{ width: ms(34), height: s(48) }}
+            selectedCycleStartHijriStyle={{ color: Colors.light.white }}
+            cycleStartTopPadding={ms(22)}
+            cycleStartRowGap={ms(3)}
             onDayPress={(date) => {
               if (date < windowStart || date > maxDate || date > windowEnd) {
                 return;
@@ -185,17 +182,18 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontSize: ms(14),
     fontFamily: fonts.primary.bold,
-    fontWeight: "700",
+    fontWeight: "600",
     textAlign: "center",
-    letterSpacing: 0.3,
+   
   },
   hijriLabel: {
     color: Colors.light.grey,
-    fontSize: ms(12),
+    fontSize: ms(14),
+    lineHeight: ms(18),
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
     textAlign: "center",
-    marginTop: ms(6),
+    marginTop: ms(3),
   },
   navBtn: {
     width: ms(32),

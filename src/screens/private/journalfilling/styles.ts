@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 
 export const journalFillingStyles = StyleSheet.create({
   screen: {
@@ -32,5 +33,6 @@ export const journalFillingStyles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: ms(30),
   },
 });

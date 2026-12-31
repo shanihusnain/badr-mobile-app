@@ -10,6 +10,7 @@ import { Colors } from "@/constants/theme";
 import { Pressable, Text, View } from "react-native";
 import type { PlanJournalHabit } from "../planJournalConsistencyMockData";
 import { planStyles as styles } from "../styles";
+import { ms } from "@/src/utils/responsive";
 
 type JournalHabitCardProps = {
   habit: PlanJournalHabit;
@@ -63,8 +64,8 @@ export function JournalHabitCard({
           ) : (
             <TaperedCircleBorder
               percentage={`${habit.percent ?? 0}%`}
-              borderColor={Colors.light.ringTrackEmpty}
-              size={64}
+              borderColor="rgba(255, 255, 255, 0.35)"
+              size={ms(55)}
               variant="illuminated"
             >
               <View style={styles.journalHabitPercentRow}>

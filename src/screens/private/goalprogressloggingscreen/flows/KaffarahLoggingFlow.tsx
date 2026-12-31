@@ -39,9 +39,11 @@ import {
   getKaffarahFrameFlowCardTitle,
   getSadaqahFrameAchievementLabel,
   getSadaqahFrameAchievementPct,
+  sadaqahFrameShowsInsights,
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type KaffarahReason = "broken-fast" | "broken-oath";
 type SadaqahType = "meals" | "clothes";
@@ -259,6 +261,7 @@ export default function KaffarahLoggingFlow({
   const [stepIndex, setStepIndex] = useState(0);
 
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [reason, setReason] = useState<KaffarahReason>("broken-fast");
   const [sadaqahType, setSadaqahType] = useState<SadaqahType>("meals");
   const [count, setCount] = useState("0");
@@ -291,7 +294,7 @@ export default function KaffarahLoggingFlow({
     ? getKaffarahFrameFlowCardTitle(frame)
     : "Kaffarah for Fasts & Oaths";
   const achievementPct = getSadaqahFrameAchievementPct(frame);
-  const showInsights = false;
+  const showInsights = sadaqahFrameShowsInsights(frame);
   const canLog = frame ? Boolean(frame.items?.[0]?.canLog ?? true) : true;
   const goalCompleted =
     achievementPct >= 100 ||
@@ -594,7 +597,12 @@ export default function KaffarahLoggingFlow({
       )}
 
       <View style={commonStyles.section}>
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

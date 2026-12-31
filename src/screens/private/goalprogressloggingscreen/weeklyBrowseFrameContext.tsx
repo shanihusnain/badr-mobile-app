@@ -288,3 +288,76 @@ export function useWeeklyBrowseState() {
   }
   return ctx;
 }
+
+/** Days from `from` to `to` (both YYYY-MM-DD), or null if either is invalid. */
+function daysBetweenDateKeys(from: string, to: string): number | null {
+  const parse = (key: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(key.trim());
+    if (!match) return null;
+    return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  };
+  const a = parse(from);
+  const b = parse(to);
+  if (a == null || b == null) return null;
+  return Math.round((b - a) / 86_400_000);
+}
+
+/** Current week anchor (number, start date, total) from the screen frame. */
+function useCurrentWeekAnchor(): {
+  weekNumber: number;
+  weekStart: string;
+  totalWeeks: number;
+} | null {
+  const prayer = useOptionalPrayerGoalFrameContext();
+  const quran = useOptionalQuranGoalFrameContext();
+  const fasting = useOptionalFastingGoalFrameContext();
+  const sadaqah = useOptionalSadaqahGoalFrameContext();
+
+  const week =
+    prayer?.frame?.cycle ??
+    quran?.frame?.week ??
+    fasting?.frame?.week ??
+    sadaqah?.frame?.week ??
+    null;
+  if (
+    !week ||
+    typeof week.weekNumber !== "number" ||
+    week.weekNumber <= 0 ||
+    !week.weekStart
+  ) {
+    return null;
+  }
+  return {
+    weekNumber: week.weekNumber,
+    weekStart: week.weekStart,
+    totalWeeks:
+      typeof week.totalWeeks === "number" && week.totalWeeks > 0
+        ? week.totalWeeks
+        : week.weekNumber,
+  };
+}
+
+/**
+ * Moves the 7-day dashboard to the cycle week of the date being logged
+ * (e.g. picking last Wednesday shows last week). Works for every goal kind
+ * from the screen frame's current week; only jumps when the date's week
+ * changes, so the week arrows still browse freely afterwards.
+ */
+export function useSyncBrowseWeekToDate(date: string | null | undefined) {
+  const browseDispatch = useWeeklyBrowseDispatch();
+  const anchor = useCurrentWeekAnchor();
+
+  let targetWeek: number | null = null;
+  if (anchor && date) {
+    const days = daysBetweenDateKeys(anchor.weekStart, date);
+    if (days != null) {
+      const week = anchor.weekNumber + Math.floor(days / 7);
+      targetWeek = Math.min(Math.max(week, 1), anchor.totalWeeks);
+    }
+  }
+
+  useEffect(() => {
+    if (targetWeek == null || !browseDispatch) return;
+    browseDispatch.setWeekNumber(targetWeek);
+  }, [browseDispatch, targetWeek]);
+}

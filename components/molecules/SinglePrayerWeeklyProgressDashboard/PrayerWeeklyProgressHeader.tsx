@@ -174,7 +174,13 @@ const styles = StyleSheet.create({
     width: ms(18),
     height: ms(18),
   },
+  // Figma 7-day dashboards: SF Pro Text Medium 16 / 20, letter spacing 0,
+  // centred (past achievements keep the shared 14pt style).
   weekRangeText: {
     ...progressDateRangeText,
+    fontSize: ms(16),
+    lineHeight: ms(20),
+    letterSpacing: 0,
+    textAlign: "center",
   },
 });

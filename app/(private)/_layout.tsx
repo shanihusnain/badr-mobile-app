@@ -195,10 +195,14 @@ export default function PrivateLayout() {
               <HeaderWithCrossTitleDynamicIcon
                 title="MY ACCOUNT"
                 navigation={navigation}
-                iconName="chevron-left"
+                iconName="x"
               />
             ),
           }}
+        />
+        <Stack.Screen
+          name="accountrecovered"
+          options={{ headerShown: false, gestureEnabled: false }}
         />
         <Stack.Screen
           name="privacysetting"
@@ -433,7 +437,7 @@ export default function PrivateLayout() {
               <HeaderWithCrossTitleDynamicIcon
                 title="CALENDAR SETTINGS"
                 navigation={navigation}
-                iconName="chevron-left"
+                iconName="x"
               />
             ),
           }}
@@ -498,7 +502,7 @@ export default function PrivateLayout() {
               <HeaderWithCrossTitleDynamicIcon
                 title="HIDE METRICS"
                 navigation={navigation}
-                iconName="chevron-left"
+                iconName="x"
               />
             ),
           }}
@@ -537,7 +541,20 @@ export default function PrivateLayout() {
               <HeaderWithCrossTitleDynamicIcon
                 title="EXPORT BADR DATA"
                 navigation={navigation}
-                iconName="chevron-left"
+                iconName="x"
+              />
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="exportdataconfirmation"
+          options={{
+            headerShown: true,
+            header: ({ navigation }) => (
+              <HeaderWithCrossTitleDynamicIcon
+                title="EXPORT BADR DATA"
+                navigation={navigation}
+                iconName="x"
               />
             ),
           }}
@@ -612,6 +629,9 @@ export default function PrivateLayout() {
         <Stack.Screen
           name="journalfilling"
           options={{
+            // Client: full screen, slides up from the bottom.
+            presentation: "fullScreenModal",
+            animation: "slide_from_bottom",
             headerShown: true,
             headerTransparent: true,
             header: () => <JournalFillingHeader />,

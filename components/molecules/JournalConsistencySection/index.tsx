@@ -1,14 +1,15 @@
 import { ExclamationIconWithCircel } from "@/assets/icons/ExclamationIconWithCircel";
+import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import { Colors } from "@/constants/theme";
 import type {
   PlanJournalConsistencySnapshot,
   PlanJournalPeriod,
 } from "@/src/screens/private/plan/planJournalConsistencyMockData";
-import AntDesign from "@expo/vector-icons/AntDesign";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, Text, TouchableOpacity, View } from "react-native";
 import { journalConsistencySectionStyles as styles } from "./styles";
+import { ms } from "@/src/utils/responsive";
 
 export type JournalConsistencySectionProps = {
   activeSnapshot: PlanJournalConsistencySnapshot;
@@ -24,6 +25,7 @@ export type JournalConsistencySectionProps = {
   deltaLabelFormatter?: (period: PlanJournalPeriod) => string;
   useAbsoluteDelta?: boolean;
   isLoading?: boolean;
+  showInfoIcon?: boolean;
 };
 
 export function JournalConsistencySection({
@@ -40,6 +42,7 @@ export function JournalConsistencySection({
   deltaLabelFormatter,
   useAbsoluteDelta = false,
   isLoading = false,
+  showInfoIcon = true,
 }: JournalConsistencySectionProps) {
   const showPlaceholders =
     isLoading || activeSnapshot.consistencyPercent == null;
@@ -66,12 +69,17 @@ export function JournalConsistencySection({
       <View style={styles.achievementBlock}>
         <View style={styles.consistencyCaptionRow}>
           <Text style={styles.achievementCaption}>CONSISTENCY</Text>
-          <Pressable
-            style={styles.consistencyInfoBadge}
-            onPress={() => router.push("/helpconsistency")}
-          >
-            <ExclamationIconWithCircel color={Colors.light.white} size={8} />
-          </Pressable>
+          {showInfoIcon ? (
+            <Pressable
+              style={styles.consistencyInfoBadge}
+              onPress={() => router.push("/helpconsistency")}
+            >
+              <ExclamationIconWithCircel
+                color={Colors.light.white}
+                size={ms(8)}
+              />
+            </Pressable>
+          ) : null}
         </View>
         <Text style={styles.achievementPercent}>
           {!showPlaceholders ? (
@@ -86,15 +94,11 @@ export function JournalConsistencySection({
             {isDeltaZero ? (
               <View style={styles.deltaNeutralDot} />
             ) : (
-              <AntDesign
-                name={isDeltaUp ? "caret-up" : "caret-down"}
-                size={14}
-                color={
-                  isDeltaUp
-                    ? Colors.light.green
-                    : Colors.light.graylightshade
-                }
-              />
+              isDeltaUp ? (
+                <PositiveProgressIcon />
+              ) : (
+                <NegativeProgressIcon />
+              )
             )}
             <Text
               style={[
@@ -158,7 +162,7 @@ export function JournalConsistencySection({
           >
             <Ionicons
               name="chevron-back"
-              size={24}
+              size={ms(20)}
               color={
                 canGoToPreviousPeriod
                   ? Colors.light.dullWhite
@@ -182,7 +186,7 @@ export function JournalConsistencySection({
           >
             <Ionicons
               name="chevron-forward"
-              size={24}
+              size={ms(20)}
               color={
                 canGoToNextPeriod ? Colors.light.dullWhite : Colors.light.grey
               }

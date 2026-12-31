@@ -14,12 +14,12 @@ import {
   ProfileInformationIcon,
   FilterIcon,
   HelpingIcon,
-  MoreTabIcon,
   GiftIcon,
   SettingIcon,
   PrivacyIcon,
   ServiceIcon,
-  TutorialIcon,
+  GettingStarted,
+  AboutIcon,
 } from "@/assets/icons";
 import MoreActionButton from "@/components/atoms/MoreActionButton";
 import { useLogout } from "@/src/api/mutations/useLogout";
@@ -86,7 +86,7 @@ export default function MoreScreen() {
       title: "REFER A FRIEND",
       description: "Get one month free for each friend you refer",
       icon: (
-        <ReferFriendTabIcon size={24} color={Colors.light.blackBackground} />
+        <ReferFriendTabIcon size={24} color={Colors.light.subtext} />
       ),
       isHighlighted: true,
       onPress: handleReferFriend,
@@ -98,6 +98,7 @@ export default function MoreScreen() {
       title: "GIFT A NEW MEMBER",
       description: "Gift a new member and get 1-month free",
       icon: <GiftIcon size={24} Color={Colors.light.subtext} />,
+      iconStyle: { transform: [{ translateY: -2 }] },
       onPress: handleGiftNewMember,
     },
     {
@@ -106,6 +107,7 @@ export default function MoreScreen() {
       title: "GIFT A CURRENT MEMBER",
       description: "Gift a current member an extension",
       icon: <RedeemGiftIcon size={24} color={Colors.light.subtext} />,
+      iconStyle: { transform: [{ translateY: -2 }] },
       onPress: handleGiftCurrentMember,
     },
     { type: "section", key: "s_account", title: "ACCOUNT & SETTINGS" },
@@ -142,15 +144,15 @@ export default function MoreScreen() {
     {
       type: "item",
       key: "tutorial",
-      title: "TUTORIAL",
-      icon: <TutorialIcon size={24} color={Colors.light.subtext} />,
+      title: "GETTING STARTED",
+      icon: <GettingStarted width={22} height={22} />,
       onPress: handleTutorial,
     },
     {
       type: "item",
       key: "about",
       title: "ABOUT",
-      icon: <MoreTabIcon size={20} color={Colors.light.subtext} />,
+      icon: <AboutIcon size={24} />,
       onPress: handleAbout,
     },
   ];
@@ -163,7 +165,24 @@ export default function MoreScreen() {
         title={item.title}
         description={item.description}
         icon={item.icon}
+        iconStyle={item.iconStyle}
         isHighlighted={item.isHighlighted}
+        style={[
+          ["refer_friend", "gift_new", "my_account"].includes(item.key)
+            ? styles.sectionItemOffset
+            : undefined,
+          [
+            "my_account",
+            "app_settings",
+            "privacy_settings",
+            "gift_new",
+            "membership_services",
+            "tutorial",
+            "about",
+          ].includes(item.key)
+            ? styles.lowerSectionItemGap
+            : undefined,
+        ]}
         onPress={item.onPress}
       />
     );
@@ -175,6 +194,7 @@ export default function MoreScreen() {
         text="LOGOUT"
         onPress={handleLogout}
         variant="green"
+        style={styles.logoutButton}
         disabled={loggingOut}
         isLoading={loggingOut}
       />

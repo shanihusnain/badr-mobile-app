@@ -17,14 +17,14 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import Feather from "@expo/vector-icons/Feather";
 
 const DELETE_ACTION_WIDTH = 80;
 const DELETE_GAP = 8;
 const SNAP_OPEN = -(DELETE_ACTION_WIDTH + DELETE_GAP);
-const SPRING_CONFIG = { damping: 20, stiffness: 200 };
+const SNAP_DURATION = 180;
 
 type SwipeToDeleteRowProps = {
   rowId: string;
@@ -58,7 +58,7 @@ export function SwipeToDeleteRow({
   );
 
   const requestDeleteConfirmation = useCallback(() => {
-    translateX.value = withSpring(0, SPRING_CONFIG);
+    translateX.value = withTiming(0, { duration: SNAP_DURATION });
     runOnJS(notifySwipeOpen)(null);
     onDelete(rowId);
   }, [notifySwipeOpen, onDelete, rowId, translateX]);
@@ -84,13 +84,15 @@ export function SwipeToDeleteRow({
       const deleteTrigger = -itemWidth.value * 0.45;
 
       if (currentX > SNAP_OPEN / 2) {
-        translateX.value = withSpring(0, SPRING_CONFIG);
+        translateX.value = withTiming(0, { duration: SNAP_DURATION });
         runOnJS(notifySwipeOpen)(null);
         return;
       }
 
       if (currentX > deleteTrigger) {
-        translateX.value = withSpring(SNAP_OPEN, SPRING_CONFIG);
+        translateX.value = withTiming(SNAP_OPEN, {
+          duration: SNAP_DURATION,
+        });
         return;
       }
 
@@ -134,7 +136,7 @@ export function SwipeToDeleteRow({
 
   useEffect(() => {
     if (openRowId !== null && openRowId !== rowId) {
-      translateX.value = withSpring(0, SPRING_CONFIG);
+      translateX.value = withTiming(0, { duration: SNAP_DURATION });
     }
   }, [openRowId, rowId, translateX]);
 

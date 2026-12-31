@@ -49,6 +49,7 @@ import {
 import type { SurahRecitationGoalId } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationTarget";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import type { PastAchievementPeriod } from "@/src/screens/private/goalprogressloggingscreen/quranHoursPastAchievementData";
@@ -58,6 +59,7 @@ import {
 } from "@/src/screens/private/goalprogressloggingscreen/recitationSurahContext";
 import { resolveQuranTypeFromGoalId } from "@/src/utils/quranGoalMap";
 import { useGetQuranGoalAchievements } from "@/src/api/queries/useGetQuranGoalAchievements";
+import { resolveQuranAchievementHeader } from "@/src/utils/quranAchievementHeader";
 import {
   buildMemorisationSurahAchievementFilters,
   createEmptyMemorisationSurahAchievements,
@@ -76,6 +78,7 @@ import type { InsightCardData } from "../PrayerPastAchievements/insightCardsData
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { memorisationPastAchievementStyles as styles } from "../QuranMemorisationPastAchievements/memorisationPastAchievementsStyles";
 import { ms } from "@/src/utils/responsive";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 
 export type QuranRecitationPastAchievementsProps = {
   goalId: SurahRecitationGoalId;
@@ -583,7 +586,11 @@ const surahContext = useOptionalRecitationSurahContext();
   const showNoDataDash =
     showPlaceholders ||
     !hasLogs ||
-    isPastAchievementBarEmpty(displayBaseCompleted, displayBaseIncomplete);
+    // Period-level emptiness only: a selected empty bar shows its 0 values.
+    isPastAchievementBarEmpty(
+      baseAchievement.completedHours,
+      baseAchievement.incompleteHours,
+    );
 
   const formatStatCount = (value: number) =>
     showNoDataDash
@@ -595,12 +602,26 @@ const surahContext = useOptionalRecitationSurahContext();
     !hintDismissed &&
     selectedBarIndex === null &&
     !showPlaceholders;
-  const deltaIsPositive = baseAchievement.previousPeriodDeltaPercent >= 0;
+  /** Backend header for the period or the tapped bar (Figma). */
+  const isTimeView = analyticsView === "completedVsTimeSpent";
+  const apiHeader =
+    usesAchievementsApi && !showPlaceholders
+      ? resolveQuranAchievementHeader(
+          achievementsApiData,
+          selectedBarIndex,
+          isTimeView,
+        )
+      : null;
+  const headerDeltaPct = apiHeader
+    ? (apiHeader.deltaPct ?? 0)
+    : baseAchievement.previousPeriodDeltaPercent;
+
+  const deltaIsPositive = headerDeltaPct >= 0;
 
   const showDeltaChip =
     !showPlaceholders &&
     !showNoDataDash &&
-    Math.abs(baseAchievement.previousPeriodDeltaPercent) > 0;
+    Math.abs(headerDeltaPct) > 0;
 
   const showDetailedStatsChevron = useMemo(() => {
     if (isDetailed || showPlaceholders || showNoDataDash) return false;
@@ -755,7 +776,12 @@ const surahContext = useOptionalRecitationSurahContext();
     <View style={styles.statsRow}>
       <View style={styles.statColumn}>
         <Text style={styles.statLabel}>{t("progressLogging.completed")}</Text>
-        <Text style={styles.statValueCompleted}>
+        <Text
+          style={[
+            styles.statValueCompleted,
+            noData && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+          ]}
+        >
           {noData ? PAST_ACHIEVEMENT_NO_DATA : formatStatCount(displayBaseCompleted)}
         </Text>
       </View>
@@ -766,16 +792,19 @@ const surahContext = useOptionalRecitationSurahContext();
             : t("progressLogging.incomplete")}
         </Text>
         <Text
-          style={
+          style={[
             analyticsView === "completedVsTimeSpent"
-              ? styles.statValueCompleted
-              : styles.statValueIncomplete
-          }
+                ? styles.statValueCompleted
+                : styles.statValueIncomplete,
+            noData && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+          ]}
         >
           {analyticsView === "completedVsTimeSpent"
             ? noData
               ? PAST_ACHIEVEMENT_NO_DATA
-              : formatRecitationTimeSpentLabel(selectedPeriodTimeSpentMinutes)
+              : formatRecitationTimeSpentLabel(
+                  apiHeader?.timeSpentMinutes ?? selectedPeriodTimeSpentMinutes,
+                )
             : noData
               ? PAST_ACHIEVEMENT_NO_DATA
               : formatStatCount(displayBaseIncomplete)}
@@ -789,7 +818,10 @@ const surahContext = useOptionalRecitationSurahContext();
       <View style={styles.achievementPeriodRow}>
         <View style={styles.achievementBlockCompact}>
           <Text style={styles.achievementCaptionCompact}>
-            {t("progressLogging.achievementsLabel").toUpperCase()}
+            {(isTimeView
+              ? t("progressLogging.timeSpentLabel")
+              : t("progressLogging.achievementsLabel")
+            ).toUpperCase()}
           </Text>
           <View style={styles.achievementPercentRow}>
             <Text style={styles.achievementPercentCompact}>
@@ -797,7 +829,11 @@ const surahContext = useOptionalRecitationSurahContext();
                 ? LOADING_DASH
                 : showNoDataDash
                   ? PAST_ACHIEVEMENT_NO_DATA
-                  : formatNumber(baseAchievement.achievementPercent)}
+                  : apiHeader
+                    ? apiHeader.percent === null
+                      ? PAST_ACHIEVEMENT_NO_DATA
+                      : formatNumber(apiHeader.percent)
+                    : formatNumber(baseAchievement.achievementPercent)}
             </Text>
             {!showPlaceholders ? (
               <Text style={styles.achievementPercentSymbolCompact}>%</Text>
@@ -817,7 +853,9 @@ const surahContext = useOptionalRecitationSurahContext();
                 <NegativeProgressIcon />
               )}
               <Text style={styles.deltaTextCompact} numberOfLines={1}>
-                {`${formatNumber(Math.abs(baseAchievement.previousPeriodDeltaPercent))}% ${t(PERIOD_DELTA_LABEL_KEYS[period])}`}
+                {apiHeader?.deltaLabel
+                  ? formatNumber(apiHeader.deltaLabel)
+                  : `${formatNumber(Math.abs(headerDeltaPct))}% ${t(PERIOD_DELTA_LABEL_KEYS[period])}`}
               </Text>
             </View>
           ) : (
@@ -849,7 +887,7 @@ const surahContext = useOptionalRecitationSurahContext();
             <Text style={styles.goalPillValue}>
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
-                : formatNumber(displayGoalTotal)}
+                : formatNumber(apiHeader?.goalValue ?? displayGoalTotal)}
             </Text>
             {selectedSurahId === "all" ? (
               <View style={styles.goalPill}>
@@ -1091,6 +1129,10 @@ const surahContext = useOptionalRecitationSurahContext();
   };
 
   const renderDetailedSummary = () => {
+    // Backend sentence for the period / tapped bar (time sentence in time mode).
+    if (apiHeader) {
+      return <PastAchievementNarrativeText narrative={apiHeader.narrative} />;
+    }
     const deltaIsPositiveSummary = periodSlice.previousPeriodDeltaPercent >= 0;
 
     if (isSurahDrillDown) {
@@ -1110,14 +1152,14 @@ const surahContext = useOptionalRecitationSurahContext();
         );
 
         return (
-          <Text style={styles.summaryTextDetailed}>
-            {t("progressLogging.recitationDetailedSummaryWeekSurah", {
+          <PastAchievementNarrativeText
+          narrative={t("progressLogging.recitationDetailedSummaryWeekSurah", {
               week: formatNumber(selectedBarIndex + 1),
               completed: formatNumber(selectedChartPeriod.completed),
               surah: surahDisplayName,
               percent: formatNumber(weekPercent),
             })}
-          </Text>
+        />
         );
       }
 
@@ -1131,11 +1173,11 @@ const surahContext = useOptionalRecitationSurahContext();
           selectedChartPeriod.incomplete === 0
         ) {
           return (
-            <Text style={styles.summaryTextDetailed}>
-              {t("progressLogging.recitationNoDataForMonthRange", {
+            <PastAchievementNarrativeText
+          narrative={t("progressLogging.recitationNoDataForMonthRange", {
                 range: selectedChartPeriod.dateLabel,
               })}
-            </Text>
+        />
           );
         }
 
@@ -1152,22 +1194,22 @@ const surahContext = useOptionalRecitationSurahContext();
         );
 
         return (
-          <Text style={styles.summaryTextDetailed}>
-            {t("progressLogging.recitationDetailedSummaryMonthBarSurah", {
+          <PastAchievementNarrativeText
+          narrative={t("progressLogging.recitationDetailedSummaryMonthBarSurah", {
               range: selectedChartPeriod.dateLabel,
               completed: formatNumber(selectedChartPeriod.completed),
               surah: surahDisplayName,
               percent: formatNumber(monthPercent),
             })}
-          </Text>
+        />
         );
       }
 
       if (!hasLogs) {
         return (
-          <Text style={styles.summaryTextDetailed}>
-            {t("progressLogging.recitationNoDataForPeriod")}
-          </Text>
+          <PastAchievementNarrativeText
+          narrative={t("progressLogging.recitationNoDataForPeriod")}
+        />
         );
       }
 
@@ -1179,8 +1221,8 @@ const surahContext = useOptionalRecitationSurahContext();
             : "progressLogging.recitationDetailedSummarySixMonthsSurah";
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t(summaryKey, {
+        <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
             percent: formatNumber(periodSlice.achievementPercent),
             surah: surahDisplayName,
             completed: formatNumber(displayBaseCompleted),
@@ -1193,7 +1235,7 @@ const surahContext = useOptionalRecitationSurahContext();
               ? t("progressLogging.periodComparisonIncrease")
               : t("progressLogging.periodComparisonDecrease"),
           })}
-        </Text>
+        />
       );
     }
 
@@ -1206,8 +1248,8 @@ const surahContext = useOptionalRecitationSurahContext();
             : "progressLogging.recitationDetailedSummarySixMonthsAll";
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t(summaryKey, {
+        <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
             percent: formatNumber(periodSlice.achievementPercent),
             goalTotal: formatNumber(periodSlice.goalTotal),
             completed: formatNumber(displayBaseCompleted),
@@ -1218,13 +1260,13 @@ const surahContext = useOptionalRecitationSurahContext();
               ? t("progressLogging.periodComparisonIncrease")
               : t("progressLogging.periodComparisonDecrease"),
           })}
-        </Text>
+        />
       );
     }
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t("progressLogging.recitationDetailedSummarySingle", {
+      <PastAchievementNarrativeText
+          narrative={t("progressLogging.recitationDetailedSummarySingle", {
           percent: formatNumber(baseAchievement.achievementPercent),
           surah: surahDisplayName || "Quran Recitation",
           delta: formatNumber(
@@ -1240,7 +1282,7 @@ const surahContext = useOptionalRecitationSurahContext();
                 ? t("progressLogging.periodComparisonThreeMonths")
                 : t("progressLogging.periodComparisonSixMonths"),
         })}
-      </Text>
+        />
     );
   };
 return (
@@ -1270,14 +1312,6 @@ return (
               </TouchableOpacity>
             ) : null}
           </View>
-          {isSurahDrillDown && analyticsView === "completedVsIncomplete" ? (
-            <Text style={styles.drillDownHeader}>
-              {t("progressLogging.recitationDrillDownHeader", {
-                analytics: t(ANALYTICS_VIEW_LABEL_KEYS[analyticsView]),
-                surah: surahDisplayName,
-              })}
-            </Text>
-          ) : null}
         </View>
 
         {renderAchievementHeader()}
@@ -1325,9 +1359,8 @@ return (
             hintText={t("progressLogging.chartTapHint")}
             hintActionText={t("progressLogging.okGotIt")}
             pageCount={
-              chartAchievement?.pageCount ??
-              chartAchievement?.chartData?.length ??
-              1
+              // Figma: one dot per bar, the tapped bar's dot active.
+              chartAchievement?.chartData?.length ?? 0
             }
             activePageIndex={
               isDetailed
@@ -1335,11 +1368,15 @@ return (
                 : 0
             }
             formatBarValue={chartFormatBarValue}
-            showPagination={!showNoDataDash}
+            showBarValueLabels={isTimeView && selectedBarIndex === null}
+            showAllBarValueLabels={isTimeView}
+            showPagination={
+              isDetailed && selectedBarIndex !== null && !showNoDataDash
+            }
             barColors={
               analyticsView === "completedVsTimeSpent"
                 ? [Colors.light.green, Colors.light.green]
-                : [Colors.light.green, Colors.light.warning]
+                : [Colors.light.green, Colors.light.yellow]
             }
           />
         </View>

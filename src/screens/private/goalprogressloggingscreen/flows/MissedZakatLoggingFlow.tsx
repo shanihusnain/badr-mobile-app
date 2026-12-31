@@ -38,9 +38,11 @@ import {
   getSadaqahFrameAchievementPct,
   getSadaqahFrameCurrencyCode,
   getSadaqahFrameFlowCardTitle,
+  sadaqahFrameShowsInsights,
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type MissedZakatStepId =
   | "date"
@@ -89,6 +91,7 @@ export default function MissedZakatLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [amount, setAmount] = useState("0");
   const [startHour, setStartHour] = useState(
     () => getCurrentStartTimeParts().hour,
@@ -125,7 +128,7 @@ export default function MissedZakatLoggingFlow({
     ? getSadaqahFrameFlowCardTitle(frame)
     : `${currencyCode} Toward Missed Zakat`;
   const achievementPct = getSadaqahFrameAchievementPct(frame);
-  const showInsights = false;
+  const showInsights = sadaqahFrameShowsInsights(frame);
   const canLog = frame ? Boolean(frame.items?.[0]?.canLog ?? true) : true;
   const goalCompleted =
     achievementPct >= 100 ||
@@ -355,7 +358,12 @@ export default function MissedZakatLoggingFlow({
       )}
 
       <View style={commonStyles.section}>
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

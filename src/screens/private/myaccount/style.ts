@@ -1,6 +1,8 @@
 import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { getFigmaForcedSmallCapsTextStyle } from "@/src/utils/figmaTypography";
+import { ms } from "@/src/utils/responsive";
 
 export const myAccountStyles = StyleSheet.create({
   safeArea: {
@@ -40,40 +42,42 @@ export const myAccountStyles = StyleSheet.create({
     alignItems: "center",
   },
   sectionTitle: {
-    color: Colors.light.dullWhite,
+    color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 13,
-    letterSpacing: 1.5,
+    fontSize: 14,
+    letterSpacing: 0.2,
     textTransform: "uppercase",
-    marginBottom: 12,
+    marginBottom: 16,
     marginTop: 8,
   },
   listCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.light.calendarBg,
+    minHeight: 64,
+    backgroundColor: Colors.light.ibadahProgressCardBg,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    marginBottom: 10,
+    marginBottom: 14,
   },
   listIconContainer: {
     justifyContent: "center",
     alignItems: "center",
     marginRight: 14,
     width: 24,
+    opacity: 0.6,
   },
   listItemInfo: {
     flex: 1,
   },
   listItemTitle: {
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(14),
+    }),
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontSize: 14,
-    letterSpacing: 0.5,
   },
   listItemSubtitle: {
-    color: Colors.light.dullWhite,
+    color: Colors.light.grey,
     fontFamily: fonts.primary.regular,
     fontSize: 12,
     marginTop: 2,

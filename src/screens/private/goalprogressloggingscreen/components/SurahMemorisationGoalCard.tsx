@@ -7,6 +7,7 @@ import { AddLoggingFlowIcon, QuranMemorizationIcon } from "@/assets/icons";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import {
   quranFrameCycleEnded,
+  quranFrameShowsInsights,
 } from "@/src/utils/quranGoalFrameMap";
 import { GoalData } from "../../home/components/goalsData";
 import QuranMemorisationLoggingFlow from "../flows/QuranMemorisationLoggingFlow";
@@ -43,10 +44,12 @@ export function SurahMemorisationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const showInsights = false;
   const isFullyAchieved =
     (quranFrame?.frame?.goal.achievementPct ?? 0) >= 100 ||
     goal.completed === true;
+  const showInsights =
+    isFullyAchieved ||
+    (quranFrame?.frame ? quranFrameShowsInsights(quranFrame.frame) : false);
 
   const statusChip = useMemo(
     () =>
@@ -109,7 +112,7 @@ export function SurahMemorisationGoalCard({
             {/* Same structure as Istikhara summaryBody + textBlock */}
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
-                <QuranMemorizationIcon color={Colors.light.white} size={ms(26)} />
+                <QuranMemorizationIcon color={Colors.light.white} size={ms(21)} />
               </View>
 
               <View style={surahGoalStyles.textColumn}>
@@ -195,7 +198,6 @@ export function SurahMemorisationGoalCard({
           <QuranMemorisationLoggingFlow
             goalData={goalData}
             preselectedSurahId={goal.id}
-            activeSurahGoal={goal}
             hideCollapsedSummary
             embedded
             suppressOverlay

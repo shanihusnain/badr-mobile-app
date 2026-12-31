@@ -5,7 +5,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { progressSectionHeadingText } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import { ms } from "@/src/utils/responsive";
 import {
   getGoalById,
   type GoalId,
@@ -17,6 +17,8 @@ import {
   TouchableOpacity,
   View,
   useWindowDimensions,
+  type StyleProp,
+  type TextStyle,
 } from "react-native";
 
 export type StudyMaterialItem = {
@@ -33,6 +35,13 @@ export type PastAchievementStudyMaterialProps = {
   onSeeAllPress?: () => void;
   title?: string;
   seeAllLabel?: string;
+  /** Overrides for the section title / see-all label (screen-specific specs). */
+  titleStyle?: StyleProp<TextStyle>;
+  seeAllTextStyle?: StyleProp<TextStyle>;
+  /** Size of the chevron next to the see-all label. */
+  seeAllChevronSize?: number;
+  /** Space above the section header. */
+  topSpacing?: number;
 };
 
 const STUDY_CARD_WIDTH_RATIO = 0.42;
@@ -91,6 +100,10 @@ export function PastAchievementStudyMaterial({
   onSeeAllPress,
   title,
   seeAllLabel = "See All",
+  titleStyle,
+  seeAllTextStyle,
+  seeAllChevronSize = 16,
+  topSpacing = 16,
 }: PastAchievementStudyMaterialProps) {
   const { t } = useTranslation();
   const { width: screenWidth } = useWindowDimensions();
@@ -105,9 +118,9 @@ export function PastAchievementStudyMaterial({
   };
   return (
     <View style={styles.container}>
-      <TopSpace top={16} />
+      <TopSpace top={topSpacing} />
       <View style={styles.headerRow}>
-        <Text style={styles.sectionTitle}>{sectionTitle}</Text>
+        <Text style={[styles.sectionTitle, titleStyle]}>{sectionTitle}</Text>
         {showSeeAll ? (
           <TouchableOpacity
             style={styles.seeAllRow}
@@ -115,10 +128,10 @@ export function PastAchievementStudyMaterial({
             activeOpacity={onSeeAllPress ? 0.7 : 1}
             disabled={!onSeeAllPress}
           >
-            <Text style={styles.title}>{seeAllLabel}</Text>
+            <Text style={[styles.title, seeAllTextStyle]}>{seeAllLabel}</Text>
             <MaterialCommunityIcons
               name="chevron-right"
-              size={16}
+              size={seeAllChevronSize}
               color={Colors.light.white}
             />
           </TouchableOpacity>
@@ -163,13 +176,23 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sectionTitle: {
-    ...progressSectionHeadingText,
+    color: Colors.light.white,
+    fontWeight: "500",
+    fontSize: ms(16),
+    lineHeight: ms(20),
+    fontFamily: fonts.primary.medium,
+    letterSpacing: 0,
+    textTransform: "uppercase",
   },
   title: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(14),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
+    lineHeight: ms(18),
+    letterSpacing: 0,
+    textAlign: "right",
+    textTransform: "uppercase",
   },
   list: {
     flexGrow: 0,
@@ -199,11 +222,12 @@ const styles = StyleSheet.create({
   },
   studyTypeBadge: {
     position: "absolute",
-    right: 0,
-    top: 6,
+    // Figma: chip inset from the thumbnail's top/right edges, small radius.
+    right: 5,
+    top: 5,
     paddingHorizontal: 4,
     paddingVertical: 2,
-    borderRadius: 10,
+    borderRadius: 3,
     backgroundColor: Colors.light.greybuttonBackground,
     alignItems: "center",
     justifyContent: "center",

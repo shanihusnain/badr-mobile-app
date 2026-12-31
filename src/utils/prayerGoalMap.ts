@@ -1,6 +1,6 @@
 import type { ImageSourcePropType } from "react-native";
 import {
-  tahiyyatalwudhubottomsheetimage,
+  tahiyyatalwudhugoalselection,
   missedpastprayerbottomsheetimage,
   tahiyyatalmasjidbottomsheetimage,
   sunnahrawatibbottomsheetimage,
@@ -8,7 +8,7 @@ import {
   tawbahprayerbottomsheetimage,
   istikharaprayerbottomsheetimage,
   shukarprayerbottomsheetimage,
-  fivedailyprayerbottomsheetimage,
+  fivedailyprayersgoalselection,
   qiyamallaylbottomsheetimage,
 } from "@/assets/images";
 
@@ -68,8 +68,8 @@ export function isPrayerGoalKey(goalKey: string): boolean {
 }
 
 const PRAYER_TYPE_IMAGES: Record<string, ImageSourcePropType> = {
-  TAHIYYAT_AL_WUDHU: tahiyyatalwudhubottomsheetimage,
-  FIVE_DAILY_PRAYERS: fivedailyprayerbottomsheetimage,
+  TAHIYYAT_AL_WUDHU: tahiyyatalwudhugoalselection,
+  FIVE_DAILY_PRAYERS: fivedailyprayersgoalselection,
   SUNNAH_RAWATIB: sunnahrawatibbottomsheetimage,
   TAHIYYAT_AL_MASJID: tahiyyatalmasjidbottomsheetimage,
   MISSED_PAST_PRAYERS: missedpastprayerbottomsheetimage,

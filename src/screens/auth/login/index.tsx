@@ -30,6 +30,8 @@ import { LetterIcon, PasswordLockIcon } from "@/assets/icons";
 import { SocialAuthSection } from "./components/SocialAuthSection";
 import { resolvePostAuthHref } from "@/src/utils/resolvePostAuthHref";
 import { ms } from "@/src/utils/responsive";
+import { isDeactivatedAccountData } from "@/src/api/mutations/useAccountRecovery";
+import { useAccountRecoveryFlow } from "@/src/hooks/useAccountRecoveryFlow";
 // Social login disabled (Expo Go / unmatched native routes).
 // import { SocialAuthSection } from "./components/SocialAuthSection";
 
@@ -39,6 +41,7 @@ export default function LoginScreen() {
   const { loginSchema } = useValidations();
   const { t } = useTranslation();
   const { mutateAsync: loginMutation, isPending: loggingIn } = useLogin();
+  const { openRecovery, modals: recoveryModals } = useAccountRecoveryFlow();
 
   const {
     control,
@@ -68,6 +71,12 @@ export default function LoginScreen() {
         email: data.email.trim(),
         password: data.password,
       });
+
+      // Deactivated account + correct password: no session, offer Recover / Start New.
+      if (isDeactivatedAccountData(result.data)) {
+        openRecovery(result.data, "login");
+        return;
+      }
 
       const { accessToken, refreshToken, user } = result.data;
       if (!accessToken) {
@@ -171,6 +180,7 @@ export default function LoginScreen() {
           </View>
         </TouchableWithoutFeedback>
       </SafeAreaView>
+      {recoveryModals}
     </View>
   );
 }

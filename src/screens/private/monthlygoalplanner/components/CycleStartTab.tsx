@@ -12,12 +12,18 @@ import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { localizeNumber } from "@/src/utils/localizeNumbers";
 import { useStartEditCycleMutation } from "@/src/api/mutations/useStartEditCycle";
+import { normalizeGoalCycleResponse } from "@/src/api/queries/useGetGoalCycleById";
 import { ms } from "@/src/utils/responsive";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type Props = {
-  onCommit?: (startDate: string, endDate: string) => void;
+  /** Called after init succeeds, with the id of the cycle init returned. */
+  onCommit?: (
+    startDate: string,
+    endDate: string,
+    cycleId: string | null,
+  ) => void;
   onDateSelect?: (startDate: string, endDate: string) => void;
   /** Source-of-truth start date from API or parent (YYYY-MM-DD). */
   selectedStartDate?: string | null;
@@ -25,6 +31,11 @@ type Props = {
   selectedEndDate?: string | null;
   /** Original cycle start date from the backend (YYYY-MM-DD). */
   backendStartDate?: string | null;
+  /**
+   * Earliest day a cycle may start (YYYY-MM-DD). Defaults to tomorrow; while a
+   * running cycle is locked it is the day after that cycle ends.
+   */
+  minStartDate?: string | null;
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -35,12 +46,13 @@ export const CycleStartTab = ({
   selectedStartDate = null,
   selectedEndDate = null,
   backendStartDate = null,
+  minStartDate = null,
 }: Props) => {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const earliestStartDateString = useMemo(
-    () => moment().add(1, "day").format("YYYY-MM-DD"),
-    [],
+    () => minStartDate ?? moment().add(1, "day").format("YYYY-MM-DD"),
+    [minStartDate],
   );
   const [localCycleStartDate, setLocalCycleStartDate] = useState<string | null>(
     selectedStartDate,
@@ -51,6 +63,10 @@ export const CycleStartTab = ({
     selectedStartDate ?? earliestStartDateString,
   );
   const [changeCycleModalVisible, setChangeCycleModalVisible] = useState(false);
+  // Figma: the auto-picked tomorrow for a new user has no box; it appears once
+  // the user taps a day, or when a start date is already saved.
+  const [hasPickedDate, setHasPickedDate] = useState(false);
+  const showSelectedMarker = hasPickedDate || !!backendStartDate;
   const didApplyDefaultTomorrowRef = useRef(false);
 
   const { mutateAsync: startEditCycle, isPending: isStartEditCyclePending } =
@@ -82,7 +98,7 @@ export const CycleStartTab = ({
     setWindowStartDate(selectedStartDate);
   }, [selectedStartDate]);
 
-  // New users: pre-select tomorrow and show the cycle footer range.
+  // No cycle to plan yet: pre-select the earliest day and show the footer range.
   useEffect(() => {
     if (didApplyDefaultTomorrowRef.current) return;
     if (selectedStartDate || backendStartDate) return;
@@ -103,9 +119,12 @@ export const CycleStartTab = ({
 
   const handleDayPress = useCallback(
     (dateString: string) => {
-      // Today and past days are not valid cycle starts — earliest is tomorrow.
+      // Before the earliest start (tomorrow, or after the running cycle) is not valid.
       if (
-        moment(dateString, "YYYY-MM-DD").isBefore(moment().add(1, "day"), "day")
+        moment(dateString, "YYYY-MM-DD").isBefore(
+          earliestStartDateString,
+          "day",
+        )
       ) {
         return;
       }
@@ -113,30 +132,31 @@ export const CycleStartTab = ({
       const endDate = moment(dateString, "YYYY-MM-DD")
         .add(27, "days")
         .format("YYYY-MM-DD");
+      setHasPickedDate(true);
       setLocalCycleStartDate(dateString);
       setWindowStartDate(dateString);
       onDateSelect?.(dateString, endDate);
     },
-    [onDateSelect],
+    [earliestStartDateString, onDateSelect],
   );
 
   const goToPrevMonth = useCallback(() => {
     setWindowStartDate((prev) => {
-      const earliest = moment().add(1, "day").format("YYYY-MM-DD");
-      // Already at/before earliest future day — nowhere earlier is allowed.
-      if (!moment(prev, "YYYY-MM-DD").isAfter(moment().add(1, "day"), "day")) {
+      const earliest = earliestStartDateString;
+      // Already at/before the earliest start — nowhere earlier is allowed.
+      if (!moment(prev, "YYYY-MM-DD").isAfter(earliest, "day")) {
         return earliest;
       }
       const next = moment(prev, "YYYY-MM-DD")
         .subtract(1, "month")
         .format("YYYY-MM-DD");
-      // Month step may jump before earliest — clamp so tomorrow stays reachable.
-      if (moment(next, "YYYY-MM-DD").isBefore(moment().add(1, "day"), "day")) {
+      // Month step may jump before earliest — clamp so it stays reachable.
+      if (moment(next, "YYYY-MM-DD").isBefore(earliest, "day")) {
         return earliest;
       }
       return next;
     });
-  }, []);
+  }, [earliestStartDateString]);
 
   const goToNextMonth = useCallback(() => {
     setWindowStartDate((prev) =>
@@ -145,12 +165,12 @@ export const CycleStartTab = ({
   }, []);
 
   const canGoPrevMonth = useMemo(() => {
-    // Disable when the window already starts on the earliest future day.
+    // Disable when the window already starts on the earliest start day.
     return moment(windowStartDate, "YYYY-MM-DD").isAfter(
-      moment().add(1, "day"),
+      earliestStartDateString,
       "day",
     );
-  }, [windowStartDate]);
+  }, [earliestStartDateString, windowStartDate]);
 
   const commitCycle = useCallback(
     async (startDate: string) => {
@@ -159,8 +179,9 @@ export const CycleStartTab = ({
         .format("YYYY-MM-DD");
       try {
         // Navigate only after the cycle init API succeeds.
-        await startEditCycle({ startDate });
-        onCommit?.(startDate, endDate);
+        const response = await startEditCycle({ startDate });
+        const cycle = normalizeGoalCycleResponse(response);
+        onCommit?.(startDate, endDate, cycle?.id ?? null);
       } catch {
         // Error toast is handled by the mutation.
       }
@@ -208,39 +229,41 @@ export const CycleStartTab = ({
           .format("YYYY-MM-DD")
       : null);
 
-  const cycleStartFormatted = cycleStartDate
-    ? (() => {
-        const fmt = moment(cycleStartDate, "YYYY-MM-DD")
-          .clone()
-          .locale(i18n.language)
-          .format(i18n.language === "ar" ? "D MMMM" : "MMM D");
-        return localizeNumber(fmt, i18n.language);
-      })()
-    : null;
-
-  const cycleEndFormatted = cycleEndDateString
-    ? (() => {
-        const fmt = moment(cycleEndDateString, "YYYY-MM-DD")
-          .clone()
-          .locale(i18n.language)
-          .format(i18n.language === "ar" ? "D MMMM" : "MMM D");
-        return localizeNumber(fmt, i18n.language);
-      })()
-    : null;
+  // Figma: "starts tomorrow" when the chosen start is tomorrow; otherwise the
+  // "upcoming … from X to Y" text. Year only when the cycle crosses into a new year.
+  const tomorrowDateString = moment().add(1, "day").format("YYYY-MM-DD");
+  const startsTomorrow = cycleStartDate === tomorrowDateString;
+  const [descriptionStartLabel, descriptionEndLabel] = (() => {
+    if (!cycleStartDate || !cycleEndDateString) return [null, null];
+    const start = moment(cycleStartDate, "YYYY-MM-DD");
+    const end = moment(cycleEndDateString, "YYYY-MM-DD");
+    const dayFmt = i18n.language === "ar" ? "D MMMM" : "MMM D";
+    const fmt = start.year() === end.year() ? dayFmt : `${dayFmt}, YYYY`;
+    return [start, end].map((m) =>
+      localizeNumber(
+        m.clone().locale(i18n.language).format(fmt),
+        i18n.language,
+      ),
+    );
+  })();
 
   // Gregorian range for the currently displayed 28-day window.
   const monthRangeLabel = (() => {
     const dayFmt = i18n.language === "ar" ? "D MMMM" : "MMM D";
-    const endFmt = i18n.language === "ar" ? "D MMMM, YYYY" : "MMM D, YYYY";
+    // Year only when the window crosses into a new year.
+    const rangeFmt =
+      windowStartMoment.year() === windowEndMoment.year()
+        ? dayFmt
+        : `${dayFmt}, YYYY`;
     const startFmt = windowStartMoment
       .clone()
       .locale(i18n.language)
-      .format(dayFmt)
+      .format(rangeFmt)
       .toUpperCase();
     const endLabel = windowEndMoment
       .clone()
       .locale(i18n.language)
-      .format(endFmt)
+      .format(rangeFmt)
       .toUpperCase();
     return localizeNumber(`${startFmt}  –  ${endLabel}`, i18n.language);
   })();
@@ -272,9 +295,24 @@ export const CycleStartTab = ({
           i18n.language === "ar" && { textAlign: "right" },
         ]}
       >
-        {t("monthlyGoalPlanner.cycleStartDescription")}
+        {startsTomorrow || !descriptionStartLabel ? (
+          t("monthlyGoalPlanner.cycleStartTomorrowDescription")
+        ) : (
+          <>
+            {t("monthlyGoalPlanner.cycleStartUpcomingDescriptionStart")}
+            <Text style={styles.descriptionHighlight}>
+              {descriptionStartLabel}
+            </Text>
+            {t("monthlyGoalPlanner.cycleStartUpcomingDescriptionEnd")}
+            <Text style={styles.descriptionHighlight}>
+              {descriptionEndLabel}
+            </Text>
+            .
+          </>
+        )}
       </Text>
-      <TopSpace top={ms(36)} />
+      {/* Figma: 20 between the cycle text and the calendar. */}
+      <TopSpace top={ms(20)} />
 
       {/* ── Month nav top bar ── */}
       <View style={styles.topBar}>
@@ -321,25 +359,15 @@ export const CycleStartTab = ({
         currentDate={windowStartDate}
         windowStartDate={windowStartDate}
         windowEndDate={windowEndMoment.format("YYYY-MM-DD")}
-        selectedDate={cycleStartDate ?? undefined}
+        selectedDate={
+          showSelectedMarker ? (cycleStartDate ?? undefined) : undefined
+        }
+        // Planner design: selected start day has the fill only, no outline.
+        showSelectedBorder={false}
         endDate={cycleEndDateString ?? undefined}
         minDate={earliestStartDateString}
         onDayPress={handleDayPress}
-        footer={
-          cycleStartDate ? (
-            <Text
-              style={[
-                styles.infoText,
-                i18n.language === "ar" && { textAlign: "right" },
-              ]}
-            >
-              {t("monthlyGoalPlanner.cycleStartFooterStart")}
-              <Text style={styles.infoHighlight}>{cycleStartFormatted}</Text>
-              {t("monthlyGoalPlanner.cycleStartFooterEnd")}
-              <Text style={styles.infoHighlight}>{cycleEndFormatted}.</Text>
-            </Text>
-          ) : null
-        }
+        // Figma: no text under the calendar, 20 under the last row.
       />
 
       <TopSpace top={ms(32)} />
@@ -350,7 +378,8 @@ export const CycleStartTab = ({
         disabled={isStartEditCyclePending || !cycleStartDate}
         style={[
           styles.commitButton,
-          { marginBottom: Math.max(insets.bottom, ms(16)) },
+          // Figma: 40 from the screen bottom, never inside the home indicator.
+          { marginBottom: Math.max(insets.bottom, ms(40)) },
         ]}
         onPress={handleCommitPress}
       />
@@ -382,6 +411,10 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     letterSpacing: 0,
     lineHeight: ms(20),
+  },
+  descriptionHighlight: {
+    fontFamily: fonts.primary.bold,
+    fontWeight: "600",
   },
   topBar: {
     backgroundColor: Colors.light.calendarBg,
@@ -421,21 +454,9 @@ const styles = StyleSheet.create({
   navBtn: {
     padding: ms(4),
   },
-  infoText: {
-    color: Colors.light.white,
-    fontSize: ms(12),
-    fontFamily: fonts.primary.regular,
-    lineHeight: ms(20),
-    fontWeight: "400",
-    letterSpacing: 0,
-    textAlign: "center",
-  },
-  infoHighlight: {
-    color: Colors.light.white,
-    fontFamily: fonts.primary.bold,
-    fontWeight: "600",
-  },
   commitButton: {
+    // Pushes COMMIT to the bottom; the TopSpace above keeps a 32 minimum gap.
+    marginTop: "auto",
     width: "90%",
     alignSelf: "center",
     minHeight: ms(40),

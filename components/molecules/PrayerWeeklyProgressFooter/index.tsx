@@ -1,12 +1,16 @@
-import React from "react";
+import React, { useState } from "react";
+import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import { View, Text, StyleSheet } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTranslation } from "react-i18next";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { AimIcon, LighteningIcon } from "@/assets/icons";
 import { width } from "@/src/screens/private/more/style";
-import { formatMotivationalQuoteForThreeLines } from "@/src/utils/formatMotivationalQuoteForThreeLines";
+import {
+  fitMotivationalQuoteLetterSpacing,
+  fitMotivationalQuoteToThreeLines,
+  QUOTE_BASE_LETTER_SPACING,
+} from "@/src/utils/formatMotivationalQuoteForThreeLines";
 import { ms } from "@/src/utils/responsive";
 
 export type PrayerWeeklyProgressFooterComparisonVariant =
@@ -62,6 +66,12 @@ export const PRAYER_WEEKLY_LATER_WEEK_MARGIN_TOP_ADJUSTMENT = ms(-6.8);
  * row width (no maxWidth / no font scaling).
  */
 const QUOTE_LINE_HEIGHT = ms(16);
+/** Exactly 13pt on every phone (spec) — `ms(13)` rounds to 14 on ≥~400pt. */
+const QUOTE_FONT_SIZE = 13;
+const AIM_ICON_WIDTH = 14;
+const QUOTE_ICON_GAP = ms(6);
+const WEEK_ONE_ROW_GAP = ms(20);
+const WEEK_ONE_ROW_GAP_COMPACT = ms(28);
 const WEEK_ONE_QUOTE_LINE_COUNT = 3;
 const LATER_WEEK_QUOTE_LINE_COUNT = 2;
 const WEEK_ONE_QUOTE_BLOCK_MIN_HEIGHT =
@@ -151,11 +161,42 @@ export function PrayerWeeklyProgressFooter({
   const rawQuote = loading
     ? "---"
     : (motivationalQuote ?? defaultMotivationalQuote);
-  // Week 1: force 3 natural lines so short/medium quotes don't collapse to 2.
-  const resolvedQuote =
+  // Week-1 quote column = row width − streak − gap − aim icon − icon gap.
+  // Both widths are layout-only (not text-dependent), so they settle once.
+  const [weekOneRowWidth, setWeekOneRowWidth] = useState<number | null>(null);
+  const [streakWidth, setStreakWidth] = useState<number | null>(null);
+  const weekOneQuoteColumnWidth =
+    weekOneRowWidth != null && streakWidth != null
+      ? weekOneRowWidth -
+        streakWidth -
+        (compactWeekOneQuote ? WEEK_ONE_ROW_GAP_COMPACT : WEEK_ONE_ROW_GAP) -
+        AIM_ICON_WIDTH -
+        QUOTE_ICON_GAP
+      : null;
+  // Week 1: always exactly 3 lines at 13pt; tracking tightens only for copy
+  // that would otherwise not fit the column (see fitMotivationalQuoteToThreeLines).
+  const weekOneQuote =
     isWeekOneLayout && rawQuote !== "---"
-      ? formatMotivationalQuoteForThreeLines(rawQuote)
-      : rawQuote;
+      ? fitMotivationalQuoteToThreeLines(
+          rawQuote,
+          weekOneQuoteColumnWidth,
+          QUOTE_FONT_SIZE,
+        )
+      : { text: rawQuote, letterSpacing: QUOTE_BASE_LETTER_SPACING };
+  const resolvedQuote = weekOneQuote.text;
+  // Weeks 2–4: quote row width (flex: 1). Keep the widest seen so a
+  // content-sized parent can't make the fit oscillate.
+  const [laterWeekQuoteWidth, setLaterWeekQuoteWidth] = useState<number | null>(
+    null,
+  );
+  const laterWeekLetterSpacing = isWeekOneLayout
+    ? QUOTE_BASE_LETTER_SPACING
+    : fitMotivationalQuoteLetterSpacing(
+        rawQuote,
+        laterWeekQuoteWidth,
+        LATER_WEEK_QUOTE_LINE_COUNT,
+        QUOTE_FONT_SIZE,
+      );
 
   const comparisonSuffixKey =
     comparisonVariant === "onTime"
@@ -190,7 +231,14 @@ export function PrayerWeeklyProgressFooter({
   ];
 
   const streakLabel = (
-    <View style={styles.streakBadge}>
+    <View
+      style={styles.streakBadge}
+      onLayout={
+        isWeekOneLayout
+          ? (e) => setStreakWidth(Math.round(e.nativeEvent.layout.width))
+          : undefined
+      }
+    >
       <LighteningIcon />
       <Text style={streakBaseStyle}>
         {loading ? (
@@ -218,7 +266,17 @@ export function PrayerWeeklyProgressFooter({
 
   if (isWeekOneLayout) {
     return (
-      <View style={styles.footerSectionWeekOne}>
+      <View
+        style={styles.footerSectionWeekOne}
+        onLayout={(e) => {
+          // Keep the widest width seen: a content-sized parent shrinking with
+          // the text must not flip the line-break choice back (flicker loop).
+          const next = Math.round(e.nativeEvent.layout.width);
+          setWeekOneRowWidth((prev) =>
+            prev != null && prev >= next ? prev : next,
+          );
+        }}
+      >
         <View
           style={[
             styles.footerRowWeekOne,
@@ -230,10 +288,13 @@ export function PrayerWeeklyProgressFooter({
             <AimIcon />
             <View style={styles.quoteTextWrapInline}>
               <Text
-                style={styles.quoteText}
-                numberOfLines={WEEK_ONE_QUOTE_LINE_COUNT}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
+                style={[
+                  styles.quoteText,
+                  { letterSpacing: weekOneQuote.letterSpacing },
+                ]}
+                // Fixed 13pt, no fit-scaling, no numberOfLines (it adds an
+                // ellipsis). Line breaks + tracking are chosen so the text
+                // fits the fixed 3-line box on every ≥360pt phone.
               >
                 {resolvedQuote}
               </Text>
@@ -250,13 +311,11 @@ export function PrayerWeeklyProgressFooter({
         {streakLabel}
         <View style={styles.comparisonBadge}>
           {vsLastWeekMagnitude > 0 ? (
-            <Ionicons
-              name={vsLastWeekImproved ? "caret-up" : "caret-down"}
-              size={ms(13)}
-              color={
-                vsLastWeekImproved ? Colors.light.green : Colors.light.grey
-              }
-            />
+            vsLastWeekImproved ? (
+              <PositiveProgressIcon />
+            ) : (
+              <NegativeProgressIcon />
+            )
           ) : (
             <View style={styles.comparisonNeutralDot} />
           )}
@@ -287,10 +346,22 @@ export function PrayerWeeklyProgressFooter({
 
       <View style={styles.quoteBlockFull}>
         <AimIcon />
-        <View style={styles.quoteTextWrapFull}>
+        <View
+          style={styles.quoteTextWrapFull}
+          onLayout={(e) => {
+            const next = Math.round(e.nativeEvent.layout.width);
+            setLaterWeekQuoteWidth((prev) =>
+              prev != null && prev >= next ? prev : next,
+            );
+          }}
+        >
           <Text
-            style={styles.quoteText}
-            numberOfLines={LATER_WEEK_QUOTE_LINE_COUNT}
+            style={[
+              styles.quoteText,
+              { letterSpacing: laterWeekLetterSpacing },
+            ]}
+            // No numberOfLines (it adds an ellipsis): tracking is chosen so the
+            // copy fits the fixed 2-line box.
           >
             {resolvedQuote}
           </Text>
@@ -318,7 +389,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "center",
-    gap: ms(20),
+    gap: WEEK_ONE_ROW_GAP,
     minWidth: 0,
     // Grow up to the card width so long quotes can wrap; short clusters stay
     // content-sized and centered (equal side gaps).
@@ -326,7 +397,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   footerRowWeekOneCompact: {
-    gap: ms(28),
+    gap: WEEK_ONE_ROW_GAP_COMPACT,
   },
   footerRowLaterWeeks: {
     flexDirection: "row",
@@ -400,7 +471,7 @@ const styles = StyleSheet.create({
   quoteBlockInline: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: ms(6),
+    gap: QUOTE_ICON_GAP,
     flexShrink: 1,
     minWidth: 0,
   },
@@ -434,9 +505,9 @@ const styles = StyleSheet.create({
   },
   quoteText: {
     color: Colors.light.white,
-    fontSize: ms(13),
+    fontSize: QUOTE_FONT_SIZE,
     lineHeight: QUOTE_LINE_HEIGHT,
-    letterSpacing: -0.1,
+    letterSpacing: QUOTE_BASE_LETTER_SPACING,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
     flexShrink: 1,

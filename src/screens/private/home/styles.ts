@@ -34,8 +34,8 @@ export const styles = StyleSheet.create({
   homeRefreshLoader: {
     alignItems: "center",
     justifyContent: "center",
-    paddingBottom: ms(8),
-    // minHeight: ms(28),
+    paddingVertical: ms(8),
+    transform: [{ translateY: ms(-9) }],
   },
   homeRefreshLoaderInner: {
     flex: 0,
@@ -68,7 +68,7 @@ export const styles = StyleSheet.create({
   deltaBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(2),
+    gap: ms(4),
     backgroundColor: Colors.light.calendarBg,
     borderRadius: ms(2),
     paddingHorizontal: ms(3),
@@ -80,9 +80,9 @@ export const styles = StyleSheet.create({
   },
   // Avatar Container (Circular, No Edit Button)
   avatarContainer: {
-    width: s(40),
-    height: s(40),
-    borderRadius: ms(35),
+    width: s(34),
+    height: s(34),
+    borderRadius: ms(17),
     backgroundColor: Colors.light.calendarBg,
     justifyContent: "center",
     alignItems: "center",
@@ -93,7 +93,7 @@ export const styles = StyleSheet.create({
   // Streak Counter Box
   streakBox: {
     width: s(56),
-    height: ms(35),
+    height: ms(30),
     borderRadius: ms(6),
     backgroundColor: Colors.light.greybuttonBackground,
     justifyContent: "center",
@@ -118,14 +118,14 @@ export const styles = StyleSheet.create({
     paddingHorizontal: ms(4),
     paddingVertical: ms(6),
     gap: ms(2),
-    height: s(40),
+    height: s(34),
   },
   todayButtonTextContainer: {
     backgroundColor: Colors.light.calendarBg,
     borderRadius: ms(8),
     paddingHorizontal: ms(14),
     paddingVertical: 0,
-    height: ms(36),
+    height: ms(30),
     justifyContent: "center",
     alignItems: "center",
   },
@@ -547,11 +547,15 @@ export const styles = StyleSheet.create({
 
   inspirationScrollContainer: {
     gap: ms(16),
+    // Every card stretches to the tallest one, so all cards share one height.
+    alignItems: "stretch",
   },
 
   inspirationCard: {
     width: CARD_WIDTH,
-    height: s(130),
+    // Design height for short content; grows (all cards together) so long
+    // backend text is never clipped.
+    minHeight: s(130),
     borderRadius: ms(16),
     padding: ms(16),
     justifyContent: "flex-start",
@@ -658,40 +662,57 @@ export const styles = StyleSheet.create({
   // Customize Your Journal Container
   journalContainer: {
     width: CARD_WIDTH,
-    height: s(150),
-    backgroundColor: Colors.light.greybuttonBackground,
-    borderRadius: ms(16),
+    minHeight: s(160),
+    borderRadius: ms(12),
     padding: ms(16),
     alignSelf: "center",
     marginBottom: HOME_SECTION_GAP,
-    gap: ms(10),
+    overflow: "hidden",
+    backgroundColor: Colors.light.blackBackground,
+    justifyContent: "center",
+    borderWidth: ms(1),
+    borderColor: "rgba(255, 255, 255, 0.28)",
+  },
+  journalContainerImage: {
+    borderRadius: ms(8),
+  },
+  journalContentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ms(18),
+  },
+  journalIconWrap: {},
+  journalTextBlock: {
+    flex: 1,
   },
   journalTitle: {
     fontFamily: fonts.primary.semiBold || "SF Pro Text",
     fontWeight: "600",
-    fontSize: ms(16),
-    lineHeight: ms(20),
+    fontSize: ms(18),
+    lineHeight: ms(22),
     letterSpacing: 0,
     color: Colors.light.white,
   },
   journalDescription: {
     fontFamily: fonts.primary.regular || "SF Pro Text",
     fontWeight: "400",
-    fontSize: ms(13),
-    lineHeight: ms(18),
+    fontSize: ms(14),
+    lineHeight: ms(20),
     letterSpacing: ms(0.1),
     color: Colors.light.white,
+    marginTop: ms(8),
   },
   getStartedButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(8),
+    gap: ms(2),
     alignSelf: "flex-start",
+    marginTop: ms(18),
   },
   getStartedText: {
     fontFamily: fonts.primary.semiBold || "SF Pro Text",
     fontWeight: "600",
-    fontSize: ms(13),
+    fontSize: ms(14),
     lineHeight: ms(18),
     letterSpacing: 0,
     color: Colors.light.green,
@@ -778,15 +799,14 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
   },
   customizeText: {
-    fontFamily: fonts.primary.semiBold || "SF Pro Text",
-    fontWeight: "600",
-    fontSize: ms(14),
-    lineHeight: ms(14),
-    letterSpacing: 0,
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: ms(14),
+      lineHeight: ms(14),
+      color: Colors.light.green,
+      textAlign: "right",
+    }),
     color: Colors.light.green,
     textAlign: "right",
-    textTransform: "uppercase",
-    fontVariant: ["small-caps"],
   },
   // Category Filter Section — inter-block gap owned here (HOME_SECTION_GAP only)  /** Tighter gap above Today's Goals Progress (My Day tabs only). */
   /**
@@ -814,8 +834,33 @@ export const styles = StyleSheet.create({
     paddingHorizontal: ms(6),
     paddingVertical: ms(6),
   },
+  /**
+   * My Day tabs: sized to their label (no stretching), so they keep the same
+   * width whether the backend sends 3 tabs or 5.
+   */
+  myDayFilterTabCompact: {
+    flexGrow: 0,
+    flexShrink: 1,
+    flexBasis: "auto",
+    minWidth: 0,
+    paddingHorizontal: ms(11),
+    paddingVertical: ms(6),
+  },
+  /** My Day tab label: SF Pro Text Medium 14 / 18, centred (design spec). */
+  myDayFilterTabTextSpec: {
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 14,
+    lineHeight: 18,
+    letterSpacing: 0,
+    textAlign: "center",
+  },
+  /** Brings Today's Goals Progress closer to the My Day tabs. */
+  myDayTabsRow: {
+    marginBottom: ms(14),
+  },
   myDayFilterTabText: {
-    fontSize: ms(13),
+    fontSize: ms(14),
     lineHeight: ms(16),
   },
   categoryFilterItem: {
@@ -940,6 +985,7 @@ export const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: ms(14),
     color: Colors.light.white,
+    opacity: 0.75,
     marginBottom: ms(16),
   },
   dayProgressCard: {
@@ -1025,8 +1071,19 @@ export const styles = StyleSheet.create({
     // or content is locked to the viewport and cannot scroll horizontally.
     paddingHorizontal: ms(12),
   },
+  fastingViewTabsRow: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ms(6),
+  },
   fastingViewTab: {
-    paddingHorizontal: ms(16),
+    // Size each tab to its label first, then share leftover row width —
+    // long labels (e.g. "Planned fasts") get room, short ones give it up.
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
+    paddingHorizontal: ms(8),
   },
   fastingGoalTotalCard: {
     flexDirection: "row",
@@ -1175,6 +1232,13 @@ export const styles = StyleSheet.create({
     gap: ms(8),
     marginTop: ms(4),
   },
+  /** Same swatch as the calendar's menstruation day (solid red disc). */
+  fastingLegendMenstruationDot: {
+    width: ms(10),
+    height: ms(10),
+    borderRadius: ms(5),
+    backgroundColor: Colors.light.red,
+  },
   fastingLegendSkippedText: {
     fontWeight: "500",
     fontSize: ms(10),
@@ -1231,17 +1295,20 @@ export const styles = StyleSheet.create({
   dayProgressTimeBadge: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: ms(3),
     backgroundColor: Colors.light.green,
     borderRadius: ms(6),
-    paddingVertical: ms(5),
+    // Figma chip height 34: 19 icon slot + 2×7.5. Keep in sync with
+    // DAY_PROGRESS_CHIP_HEIGHT in TodayGoalProgressCard.
+    paddingVertical: ms(7.5),
     paddingHorizontal: ms(4),
     // Same chip width for short ("2:12AM") and long ("12:05PM") times.
     width: ms(100),
   },
   dayProgressTimeBadgeIconSlot: {
-    width: ms(20),
-    height: ms(20),
+    width: ms(19),
+    height: ms(19),
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -1249,12 +1316,14 @@ export const styles = StyleSheet.create({
   },
   // Not small caps: small-cap "am/pm" renders shorter than the lining digits.
   dayProgressTimeBadgeText: {
-    fontSize: ms(14.5),
-    lineHeight: ms(18),
+    // Figma: SF Pro Text 600, 14, line-height 100%, letter-spacing 0.
+    // No small-caps: am/pm stays lowercase.
+    flexShrink: 0,
+    fontSize: ms(14),
+    lineHeight: ms(14),
     letterSpacing: 0,
     fontWeight: "600",
     color: Colors.light.white,
-    flexShrink: 0,
     ...Platform.select({
       ios: { fontFamily: undefined },
       android: {
@@ -1273,9 +1342,11 @@ export const styles = StyleSheet.create({
   },
   dayProgressGoalTitle: {
     flex: 1,
+    // Figma: SF Pro Text 600, 15, line-height 100%, letter-spacing 0, small-caps.
     ...getFigmaForcedSmallCapsTextStyle({
       fontSize: ms(15),
-      letterSpacing: ms(0.4),
+      lineHeight: ms(15),
+      letterSpacing: 0,
       color: Colors.light.white,
     }),
   },
@@ -1287,12 +1358,17 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     gap: ms(10),
     alignItems: "center",
+    // Figma: row icon circle lines up with the green chip's left edge
+    // (chip sits inside dayProgressTimeBadgeWrapper's paddingLeft).
+    paddingLeft: ms(4),
   },
   dayProgressDescription: {
     flex: 1,
     fontFamily: fonts.primary.semiBold,
     fontSize: ms(14),
-    lineHeight: ms(14),
+    // Normal line height so the text centres on the icon circle (a 14/14 box
+    // made it ride high on iOS).
+    lineHeight: ms(18),
     color: Colors.light.white,
     fontWeight: "600",
   },
@@ -1396,6 +1472,9 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  fabHiddenWhileOverlay: {
+    opacity: 0,
+  },
   goldenFabGlowWrap: {
     width: s(95),
     height: s(95),
@@ -1440,6 +1519,10 @@ export const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: ms(12),
     width: "100%",
+  },
+  /** Speed dial option the backend says isn't available right now. */
+  fabOptionRowDisabled: {
+    opacity: 0.7,
   },
   fabOptionLabel: {
     flex: 1,
@@ -1564,6 +1647,14 @@ export const styles = StyleSheet.create({
     gap: ms(10),
     marginTop: ms(10),
   },
+  timeSpentNavRowAboveChart: {
+    zIndex: 10,
+    elevation: 10,
+  },
+  timeSpentDetailCloseButton: {
+    marginTop: ms(16),
+    paddingHorizontal: ms(8),
+  },
   timeSpentNavSection: {
     flex: 1,
     minWidth: 0,
@@ -1582,7 +1673,11 @@ export const styles = StyleSheet.create({
   timeSpentNavLabel: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: ms(14),
+    fontWeight: "500",
+    fontSize: ms(16),
+    lineHeight: ms(20),
+    letterSpacing: 0,
+    textAlign: "center",
   },
   timeSpentTotalBlock: {
     alignSelf: "flex-end",
@@ -1677,7 +1772,7 @@ export const styles = StyleSheet.create({
   },
   timeSpentZeroAxisLabel: {
     position: "absolute",
-    left: ms(8),
+    left: ms(0),
     color: Colors.light.grey,
     fontFamily: fonts.primary.regular,
     fontSize: ms(10),
@@ -1781,11 +1876,13 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: ms(1),
-    paddingHorizontal: ms(10),
+    // Fixed width so every badge matches regardless of digit count.
+    width: ms(62),
     borderRadius: ms(4),
     backgroundColor: Colors.light.white,
   },
   timeSpentCategoryTimeBadgeText: {
+    textAlign: "center",
     color: Colors.light.green,
     fontWeight: "500",
     fontSize: ms(13),
@@ -1836,16 +1933,25 @@ export const styles = StyleSheet.create({
     flexGrow: 0,
   },
   timeSpentDetailTabsContent: {
+    // Figma: all five tabs fit the card width (no scrolling to see Sadaqah).
+    flexGrow: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(6),
+    gap: ms(5),
   },
   timeSpentDetailTab: {
-    minWidth: s(64),
+    // Hug the label instead of a 64 min width.
+    paddingHorizontal: ms(10),
   },
   timeSpentDetailDeltaBadge: {
-    borderRadius: ms(4),
-    paddingHorizontal: ms(3),
+    borderRadius: ms(3),
+    // Figma: 3 top/bottom, 2.57 left, 6 right around the 12-high content.
+    // Explicit 12 + 3 + 3: "auto" collapsed inside the fixed 24-high slot.
+    height: ms(18),
+    paddingTop: ms(3),
+    paddingBottom: ms(3),
+    paddingLeft: ms(2.57),
+    paddingRight: ms(6),
     alignSelf: "flex-start",
     flexShrink: 0,
   },

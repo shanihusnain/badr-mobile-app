@@ -1,10 +1,10 @@
 import type { ImageSourcePropType } from "react-native";
 import {
   missedzakatbottomsheetimage,
-  kaffarahbottomsheetimage,
-  fidyabottomsheetimage,
-  lillahdonationbottomsheetimage,
-  volunteeringservicesbottomsheetimage,
+  kaffarahgoalselection,
+  fidyagoalselection,
+  lillahgoalselection,
+  volunteeringgoalselection,
   sadaqahjariyahbottomsheetimage,
 } from "@/assets/images";
 
@@ -28,10 +28,10 @@ export const UI_ID_TO_SADAQAH_TYPE: Record<string, string> = Object.fromEntries(
 
 const SADAQAH_TYPE_IMAGES: Record<string, ImageSourcePropType> = {
   MISSED_ZAKAT: missedzakatbottomsheetimage,
-  KAFFARAH: kaffarahbottomsheetimage,
-  FIDYA: fidyabottomsheetimage,
-  LILLAH: lillahdonationbottomsheetimage,
-  VOLUNTEERING: volunteeringservicesbottomsheetimage,
+  KAFFARAH: kaffarahgoalselection,
+  FIDYA: fidyagoalselection,
+  LILLAH: lillahgoalselection,
+  VOLUNTEERING: volunteeringgoalselection,
   SADAQAH_JARIYAH: sadaqahjariyahbottomsheetimage,
 };
 

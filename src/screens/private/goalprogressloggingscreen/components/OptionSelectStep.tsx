@@ -9,12 +9,15 @@ interface OptionSelectStepProps<T extends string> {
   onSelectValue: (value: T) => void;
   getLabel: (option: T) => string;
   radioInnerColor?: string;
+  /** Shown dimmed and not pressable. */
+  disabledOptions?: readonly T[];
   styles: any;
 }
 
 interface OptionItemProps<T extends string> {
   option: T;
   isSelected: boolean;
+  isDisabled: boolean;
   compact: boolean;
   onSelectValue: (value: T) => void;
   getLabel: (option: T) => string;
@@ -25,6 +28,7 @@ interface OptionItemProps<T extends string> {
 const OptionItem = React.memo(function OptionItem<T extends string>({
   option,
   isSelected,
+  isDisabled,
   compact,
   onSelectValue,
   getLabel,
@@ -37,8 +41,14 @@ const OptionItem = React.memo(function OptionItem<T extends string>({
 
   return (
     <TouchableOpacity
-      style={[styles.timingOption, compact && styles.timingOptionCompact]}
+      style={[
+        styles.timingOption,
+        compact && styles.timingOptionCompact,
+        isDisabled && { opacity: 0.4 },
+      ]}
       onPress={handlePress}
+      disabled={isDisabled}
+      accessibilityState={{ disabled: isDisabled, selected: isSelected }}
       activeOpacity={0.8}
       hitSlop={{ top: ms(10), bottom: ms(10), left: ms(6), right: ms(6) }}
     >
@@ -70,6 +80,7 @@ export function OptionSelectStep<T extends string>({
   onSelectValue,
   getLabel,
   radioInnerColor = Colors.light.white,
+  disabledOptions,
   styles,
 }: OptionSelectStepProps<T>) {
   const compact = options.length >= 3;
@@ -81,6 +92,7 @@ export function OptionSelectStep<T extends string>({
           key={option}
           option={option}
           isSelected={selectedValue === option}
+          isDisabled={disabledOptions?.includes(option) ?? false}
           compact={compact}
           onSelectValue={onSelectValue}
           getLabel={getLabel}

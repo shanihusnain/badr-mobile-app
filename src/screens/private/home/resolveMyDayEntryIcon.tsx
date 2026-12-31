@@ -1,4 +1,5 @@
 import React from "react";
+import { View } from "react-native";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { Colors } from "@/constants/theme";
 import { getDetailedIbadahIcon } from "./components/DetailedIbadahsProgressCards";
@@ -10,6 +11,98 @@ import {
   SUNNAH_ICON_COMPONENTS,
 } from "@/src/utils/prayerSlotIcons";
 import type { TodayGoalProgressEntry } from "./todayGoalsProgress";
+import { resolveSadaqahRowIcon } from "./resolveSadaqahRowIcon";
+import { PrayerMatRowIcon } from "@/assets/icons/PrayerMatRowIcon";
+import { DuhaCloudRowIcon } from "@/assets/icons/DuhaCloudRowIcon";
+import { IbadhasQuranProgressCardsIcon } from "@/assets/icons/IbadhasQuranProgressCardsIcon";
+import { IbadhasFastingProgressCardsIcon } from "@/assets/icons/IbadhasFastingProgressCardsIcon";
+import { ManPrayerIcon } from "@/assets/icons/ManPrayerIcon";
+import { ManDuaIcon } from "@/assets/icons/ManDuaIcon";
+import { ShukrHandsRowIcon } from "@/assets/icons/ShukrHandsRowIcon";
+
+/**
+ * Figma My Day rows: the green chip shows the goal glyph, the row shows a
+ * different glyph so the two aren't duplicated.
+ */
+/**
+ * These icons have no viewBox (drawn at their native size), so scale the
+ * native drawing to `size` instead of passing size through.
+ */
+function ScaledNativeIcon({
+  nativeSize,
+  size,
+  children,
+}: {
+  nativeSize: number;
+  size: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <View
+        style={{
+          width: nativeSize,
+          height: nativeSize,
+          transform: [{ scale: size / nativeSize }],
+        }}
+      >
+        {children}
+      </View>
+    </View>
+  );
+}
+
+function resolvePrayerRowIcon(
+  goalId: string,
+  color: string,
+  size: number,
+): React.ReactNode | null {
+  // Figma: every Quran goal row (recitation, listening, memorization,
+  // tajweed) shows the Quran book; the chip keeps the goal glyph.
+  if (goalId.startsWith("quran-")) {
+    return <IbadhasQuranProgressCardsIcon color={color} size={size} />;
+  }
+  // Figma: every fasting goal row (Missed Ramadan, Dawood, Mon & Thu, White
+  // Days) shows the glass-and-plate fasting icon.
+  if (goalId.startsWith("fasting-")) {
+    return <IbadhasFastingProgressCardsIcon color={color} size={size} />;
+  }
+  switch (goalId) {
+    case "prayer-tahiyyat":
+    case "prayer-tahiyyatMasjid":
+    case "prayer-missed":
+      return <PrayerMatRowIcon color={color} size={size} />;
+    case "prayer-duha":
+      return <DuhaCloudRowIcon color={color} size={size} />;
+    case "prayer-tawbah":
+      return (
+        <ScaledNativeIcon nativeSize={30} size={size}>
+          <ManPrayerIcon color={color} size={30} />
+        </ScaledNativeIcon>
+      );
+    case "prayer-istikhara":
+      return (
+        <ScaledNativeIcon nativeSize={30} size={size}>
+          <ManDuaIcon color={color} size={30} />
+        </ScaledNativeIcon>
+      );
+    case "prayer-shukr":
+      return (
+        <View style={{ transform: [{ translateY: -size * 0.06 }] }}>
+          <ShukrHandsRowIcon color={color} size={size} />
+        </View>
+      );
+    default:
+      return null;
+  }
+}
 
 const SLOT_ICON_SIZE = 18;
 
@@ -68,7 +161,16 @@ export function resolveMyDayEntryIcon(
   if (goalType) {
     const goalId = goalTypeToGoalId(String(category), goalType);
     if (goalId) {
-      return getDetailedIbadahIcon(goalId, color, size);
+      return (
+        resolvePrayerRowIcon(goalId, color, size) ??
+        resolveSadaqahRowIcon(
+          goalId,
+          `${line ?? ""} ${title ?? ""}`,
+          color,
+          size,
+        ) ??
+        getDetailedIbadahIcon(goalId, color, size)
+      );
     }
   }
 

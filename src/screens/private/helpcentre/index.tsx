@@ -109,7 +109,7 @@ export default function HelpCentreScreen() {
 
         <View style={styles.chatButtonContainer}>
           <PrimaryButton
-            text={data?.chatButton ?? "CHAT WITH BADR"}
+            text="CONTACT US"
             onPress={handleChatWithBadr}
           />
         </View>

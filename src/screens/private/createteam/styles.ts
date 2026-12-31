@@ -7,17 +7,28 @@ export const createTeamStyles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.light.blackBackground,
   },
+  // Figma "Create Team - Choose Team Name" (375×812): image block is 406 tall
+  // = top 50% of the screen, drawn at 50% opacity with a dark overlay.
   heroPressArea: {
     ...StyleSheet.absoluteFill,
-    height: "42%",
+    height: "50%",
   },
   heroImage: {
     width: "100%",
     height: "100%",
+    opacity: 0.5,
   },
-  bottomShade: {
+  heroDim: {
     ...StyleSheet.absoluteFill,
-    top: "15%",
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
+  },
+  // Figma shade: top 204 (25%), 273 tall (≈33.6%), solid from 2/3 down.
+  bottomShade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: "25%",
+    height: "33.6%",
   },
   keyboardView: {
     flex: 1,
@@ -33,6 +44,29 @@ export const createTeamStyles = StyleSheet.create({
     marginTop: 60,
     paddingHorizontal: 8,
   },
+  teamNamePlaceholder: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 8,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  teamNameCaret: {
+    width: 2,
+    height: 34,
+    backgroundColor: Colors.light.green,
+    marginRight: 2,
+  },
+  teamNamePlaceholderText: {
+    color: "rgba(255, 255, 255, 0.35)",
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: 0.5,
+  },
   teamNameInput: {
     alignSelf: "center",
     color: Colors.light.white,
@@ -40,7 +74,7 @@ export const createTeamStyles = StyleSheet.create({
     fontWeight: "600",
     fontSize: 28,
     lineHeight: 34,
-    textAlign: "left",
+    textAlign: "center",
     letterSpacing: 0.5,
     paddingVertical: 8,
     paddingHorizontal: 4,
@@ -51,6 +85,7 @@ export const createTeamStyles = StyleSheet.create({
   bannerContent: {
     flex: 1,
     paddingHorizontal: 16,
+    top: -48,
   },
   bannerBody: {
     flex: 1,
@@ -70,6 +105,10 @@ export const createTeamStyles = StyleSheet.create({
   bannerImage: {
     width: "100%",
     height: "100%",
+  },
+  bannerBrightnessOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: Colors.light.white,
   },
   bannerDimOverlay: {
     ...StyleSheet.absoluteFill,

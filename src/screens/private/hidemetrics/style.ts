@@ -1,6 +1,8 @@
 import { StyleSheet } from "react-native";
 import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
+import { ms } from "@/src/utils/responsive";
+import { getFigmaForcedSmallCapsTextStyle } from "@/src/utils/figmaTypography";
 
 export const hideMetricsStyles = StyleSheet.create({
     safeArea: {
@@ -40,7 +42,7 @@ export const hideMetricsStyles = StyleSheet.create({
     content: {
         flex: 1,
         //paddingHorizontal: 24,
-        paddingTop: 20,
+        paddingTop: ms(8),
     },
     settingBlock: {
         marginBottom: 28,
@@ -52,16 +54,17 @@ export const hideMetricsStyles = StyleSheet.create({
         marginBottom: 12,
     },
     settingTitle: {
+        ...getFigmaForcedSmallCapsTextStyle({
+            fontSize: ms(16),
+        }),
         color: Colors.light.white,
-        fontFamily: fonts.primary.semiBold,
-        fontSize: 13,
-        textTransform: "uppercase",
         flex: 1,
-        marginRight: 16,
+        marginRight: ms(16),
     },
     settingDescription: {
-        color: Colors.light.dullWhite,
+        color: Colors.light.white,
         fontFamily: fonts.primary.regular,
+        opacity: 0.8,
         fontSize: 14,
         lineHeight: 20,
     },

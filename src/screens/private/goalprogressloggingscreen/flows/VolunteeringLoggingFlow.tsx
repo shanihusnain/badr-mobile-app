@@ -38,10 +38,12 @@ import {
   getSadaqahFrameAchievementLabel,
   getSadaqahFrameAchievementPct,
   getVolunteeringFrameFlowCardTitle,
+  sadaqahFrameShowsInsights,
   sadaqahUiCategoryToCauseCategory,
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type VolunteeringStepId = "date" | "category" | "start-time" | "time-spent";
 
@@ -87,6 +89,7 @@ export default function VolunteeringLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [selectedCategory, setSelectedCategory] =
     useState<VolunteeringCategoryId>("distributing-food");
   const [startHour, setStartHour] = useState(
@@ -117,7 +120,7 @@ export default function VolunteeringLoggingFlow({
     ? getVolunteeringFrameFlowCardTitle(frame)
     : `${goalData?.target ?? "4"} Hours of\nVolunteering`;
   const achievementPct = getSadaqahFrameAchievementPct(frame);
-  const showInsights = false;
+  const showInsights = sadaqahFrameShowsInsights(frame);
   const canLog = frame ? Boolean(frame.items?.[0]?.canLog ?? true) : true;
   const goalCompleted =
     achievementPct >= 100 ||
@@ -374,7 +377,12 @@ export default function VolunteeringLoggingFlow({
       )}
 
       <View style={commonStyles.section}>
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

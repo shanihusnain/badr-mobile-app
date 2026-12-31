@@ -41,10 +41,12 @@ import {
   getSadaqahFrameAchievementPct,
   getSadaqahFrameCurrencyCode,
   getSadaqahFrameFlowCardTitle,
+  sadaqahFrameShowsInsights,
   sadaqahUiCategoryToCauseCategory,
 } from "@/src/utils/sadaqahGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type LillahStepId =
   | "date"
@@ -93,6 +95,7 @@ export default function LillahLoggingFlow({ goalData, onLogComplete }: Props) {
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [selectedCategory, setSelectedCategory] =
     useState<LillahCategoryId>("food-relief");
   const [amount, setAmount] = useState("0");
@@ -132,7 +135,7 @@ export default function LillahLoggingFlow({ goalData, onLogComplete }: Props) {
     ? getSadaqahFrameFlowCardTitle(frame)
     : `${currencyCode} Toward Lillah Donations`;
   const achievementPct = getSadaqahFrameAchievementPct(frame);
-  const showInsights = false;
+  const showInsights = sadaqahFrameShowsInsights(frame);
   const canLog = frame ? Boolean(frame.items?.[0]?.canLog ?? true) : true;
   const goalCompleted =
     achievementPct >= 100 ||
@@ -406,7 +409,12 @@ export default function LillahLoggingFlow({ goalData, onLogComplete }: Props) {
       )}
 
       <View style={commonStyles.section}>
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

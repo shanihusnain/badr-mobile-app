@@ -39,6 +39,8 @@ export type HomeFastingCalendarDay = {
   hijriDay: number;
   isToday: boolean;
   mark: HomeFastingCalendarMark | string | null;
+  /** Female users: a logged menstruation day (drawn red, legend MENSTRUATION). */
+  isMenstruationDay?: boolean;
 };
 
 export type HomeFastingCalendarData = {

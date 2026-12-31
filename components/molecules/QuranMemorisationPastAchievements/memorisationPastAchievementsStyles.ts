@@ -78,7 +78,7 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
   },
   achievementBlockCompact: {
     gap: 6,
-    marginTop: 6,
+    marginTop: 10,
     marginBottom: -2,
   },
   achievementCaption: {
@@ -111,6 +111,7 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
   achievementPercentRow: {
     flexDirection: "row",
     alignItems: "flex-end",
+    marginTop: 8,
     marginBottom: 6,
   },
   achievementPercentCompact: {
@@ -242,7 +243,7 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
     flex: 1,
     borderRadius: 5,
     paddingHorizontal: 0,
-    paddingVertical: 8,
+    paddingVertical: 6,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -314,7 +315,8 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 0,
     paddingVertical: 2,
-    marginTop: 6,
+    // Narrative spacing: the 2 padding is this row's share of the 16 gap.
+    marginTop: 0,
     marginBottom: 6,
   },
   surahTab: {
@@ -348,7 +350,7 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
     backgroundColor: Colors.light.blackBackground,
     paddingLeft: 10,
     paddingRight: 10,
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderRadius: 12,
   },
   goalLabel: {
@@ -364,25 +366,25 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
   goalPillRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
+    gap: 6,
   },
   goalPill: {
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: 4,
-    paddingHorizontal: 3,
-    paddingVertical: 2,
-    marginLeft: -4,
+    borderRadius: 8,
+    paddingHorizontal: 4,
+    paddingVertical: 5,
   },
   goalPillText: {
     color: Colors.light.white,
     fontSize: 10,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
+   
   },
   goalPillValue: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontFamily: fonts.primary.bold,
+    fontFamily: fonts.primary.semiBold,
     fontSize: 22,
   },
   analyticsToggleScroll: {
@@ -438,7 +440,8 @@ export const memorisationPastAchievementStyles = StyleSheet.create({
     fontWeight: "700",
   },
   statValueIncomplete: {
-    color: Colors.light.warning,
+    // Figma: incomplete is #E0A739 (theme yellow).
+    color: Colors.light.yellow,
     fontSize: 22,
     fontFamily: fonts.primary.bold,
     fontWeight: "700",

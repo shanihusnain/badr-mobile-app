@@ -108,10 +108,26 @@ export function FastingLegendItem({
       </View>
       <View style={styles.fastingLegendTextCol}>
         {lines.map((line) => (
-          <Text key={line} style={styles.fastingLegendText} numberOfLines={1}>
+          <Text key={line} style={styles.fastingLegendText} numberOfLines={2}>
             {line}
           </Text>
         ))}
+      </View>
+    </View>
+  );
+}
+
+/** Legend row for a menstruation day — red disc in the same slot as the rings. */
+export function FastingMenstruationLegendItem({ label }: { label: string }) {
+  return (
+    <View style={styles.fastingLegendItem}>
+      <View style={styles.fastingLegendRingSlot}>
+        <View style={styles.fastingLegendMenstruationDot} />
+      </View>
+      <View style={styles.fastingLegendTextCol}>
+        <Text style={styles.fastingLegendText} numberOfLines={2}>
+          {label}
+        </Text>
       </View>
     </View>
   );

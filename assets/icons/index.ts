@@ -1,5 +1,6 @@
 //A
 import { AddIcon } from "./AddIcon";
+import { CongregationalPrayerIcon } from "./CongregationalPrayerIcon";
 import { AllahNameIcon } from "./AllahNameIcon";
 import { AppleIcon } from "./AppleIcon";
 import { AddLoggingFlowIcon } from "./AddLoggingFlowIcon";
@@ -94,7 +95,10 @@ import { ConnectTabIcon } from "./ConnectTabIcon";
 import { CheckIcon } from "./CheckIcon";
 import { CheckCircleOutlineIcon } from "./CheckCircleOutlineIcon";
 import { PlusAddIcon } from "./PlusAddIcon";
+import { CategoryRingChevronIcon } from "./CategoryRingChevronIcon";
+import { CloseMicroIcon } from "./CloseMicroIcon";
 import { CrossIcon } from "./CrossIcon";
+import { CtaChevronRightIcon } from "./CtaChevronRightIcon";
 import { CheckBox } from "./CheckBox";
 import { CrossBox } from "./CrossBox";
 import { ChangePasswordIcon } from "./ChangePasswordIcon";
@@ -233,6 +237,8 @@ import { ServiceIcon } from "./ServiceIcon";
 
 //T
 import { TutorialIcon } from "./TutorialIcon";
+import { GettingStarted } from "./GettingStarted";
+import { AboutIcon } from "./AboutIcon";
 import { ThreeDotsIcon } from "./ThreeDotsIcon";
 import { TimeSpentIcon } from "./TimeSpentIcon";
 import { TimePieceIcon } from "./TimePieceIcon";
@@ -295,6 +301,7 @@ import { CheckBoxTickIcon } from "./CheckBoxTickIcon";
 import { WhiteClockIcon } from "./WhiteClockIcon";
 
 export {
+  CongregationalPrayerIcon,
   VolunteeringServicesFlowCardIcon,
   CalendarInfoIcon,
   AddGoalIcon,
@@ -409,7 +416,10 @@ export {
   CheckIcon,
   CheckCircleOutlineIcon,
   PlusAddIcon,
+  CategoryRingChevronIcon,
+  CloseMicroIcon,
   CrossIcon,
+  CtaChevronRightIcon,
   ExerciseIcon,
   HelpingIcon,
   CheckBox,
@@ -419,6 +429,8 @@ export {
   ProfileInformationIcon,
   EmailIcon,
   TutorialIcon,
+  GettingStarted,
+  AboutIcon,
   BulbIcon,
   ReferUserIcon,
   EnterInviteCode,

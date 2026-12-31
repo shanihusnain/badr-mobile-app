@@ -10,10 +10,12 @@ import {
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import {
   quranFrameCycleEnded,
+  quranFrameShowsInsights,
 } from "@/src/utils/quranGoalFrameMap";
 import { GoalData } from "../../home/components/goalsData";
 import QuranJuzLoggingFlow from "../flows/QuranJuzLoggingFlow";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
+import { useGetQuranLoggingState } from "@/src/api/queries/useGetQuranLoggingState";
 import type { QuranJuzLogEntry } from "../types";
 import { styles } from "./DailyProgressLogging.styles";
 import { resolveQuranGoalCardStatusLabel } from "./resolveQuranGoalCardStatusLabel";
@@ -42,6 +44,9 @@ export function JuzRecitationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
+  // Load logging-state with the card (same query the flow reads), so tapping
+  // + opens the flow with its data already cached instead of fetching then.
+  useGetQuranLoggingState("RECITATION_JUZ");
   const frame = quranFrame?.frame;
   const frameItem = frame?.items?.[0];
 
@@ -85,12 +90,27 @@ export function JuzRecitationGoalCard({
     pillState === "ACHIEVED" ||
     goalStatus === "COMPLETED" ||
     achievementPct >= 100;
+  // Nothing logged yet → "Not Started". Unrounded percent, so a little
+  // progress that rounds to 0% still counts as started.
+  const rawPct = Number(
+    frameItem?.achievementPct ?? frame?.goal?.achievementPct ?? 0,
+  );
+  const completedUnits = Number(frameItem?.completed ?? 0);
+  const isNotStarted =
+    !isComplete &&
+    (pillState === "NOT_STARTED" ||
+      goalStatus === "NOT_STARTED" ||
+      (completedUnits <= 0 && rawPct <= 0));
 
   const statusChip = useMemo(
     () =>
       resolveQuranGoalCardStatusLabel({
         status:
-          goalStatus === "COMPLETED" || isComplete ? "completed" : "in-progress",
+          goalStatus === "COMPLETED" || isComplete
+            ? "completed"
+            : isNotStarted
+              ? "not-started"
+              : "in-progress",
         pillLabel: frameItem?.pill?.label?.trim(),
         progressPercent: achievementPct,
         completed: isComplete,
@@ -106,12 +126,15 @@ export function JuzRecitationGoalCard({
       frameItem?.pill?.label,
       goalStatus,
       isComplete,
+      isNotStarted,
       quranFrame?.frame,
       t,
     ],
   );
 
-  const showInsights = false;
+  const showInsights =
+    isComplete ||
+    (quranFrame?.frame ? quranFrameShowsInsights(quranFrame.frame) : false);
 
   const handleFlowModeChange = (mode: "collapsed" | "active") => {
     if (mode === "collapsed") {

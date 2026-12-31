@@ -685,12 +685,6 @@ export function mapMissedRamadanFrameWeekSummary(
   };
 }
 
-function isMondayOrThursdayDate(date: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const weekday = moment(date, "YYYY-MM-DD").isoWeekday(); // 1=Mon … 7=Sun
-  return weekday === 1 || weekday === 4;
-}
-
 function resolveMondayThursdayDayState(
   day: FastingGoalFrameDay,
   options?: { goalCompleted?: boolean },
@@ -704,9 +698,8 @@ function resolveMondayThursdayDayState(
   const isFuture = hasDate && date > today;
   const isPast = hasDate && date < today;
   const bookedForOtherGoal = Boolean(day.bookedForOtherGoal);
-  // Mon/Thu goal: calendar Mon/Thu counts as planned even if frame omits isPlanned.
-  const isPlannedMonThu =
-    Boolean(day.isPlanned) || isMondayOrThursdayDate(date);
+  // Planned comes only from the backend's isPlanned — no weekday derivation.
+  const isPlannedMonThu = Boolean(day.isPlanned);
 
   if (bookedForOtherGoal) {
     if (day.isToday) return "todayDisabled";
@@ -782,8 +775,7 @@ export function mapMondayThursdayFrameDay(
     state === "planned" ||
     state === "plannedToday" ||
     state === "missed" ||
-    state === "completed" ||
-    isMondayOrThursdayDate(date);
+    state === "completed";
 
   const booked = getBookedOtherGoalFields(day);
 

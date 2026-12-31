@@ -2,6 +2,7 @@ import { Colors } from "@/constants/theme";
 import { fonts } from "@/assets/fonts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  type LayoutChangeEvent,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -14,23 +15,66 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withTiming,
   runOnJS,
   interpolate,
   Extrapolation,
   type SharedValue,
 } from "react-native-reanimated";
-import { ContainerCard, type ContainerCardData } from "./ContainerCard";
+import {
+  CONTAINER_CARD_RADIUS,
+  ContainerCard,
+  type ContainerCardData,
+} from "./ContainerCard";
 
 const SCREEN_H_PADDING = 16;
-const CARD_HEIGHT = 180;
+/** Initial guess until the real card height is measured. */
+const CARD_HEIGHT = 160;
 const SWIPE_THRESHOLD = 100;
-const STACK_OFFSET_Y = 8;
-const STACK_SCALE = 0.04;
+/** How far each under-card's bottom edge peeks below the card above it. */
+const STACK_PEEK_Y = 14;
+/** Horizontal inset (per side) of each under-card relative to the one above. */
+const STACK_INSET_X = 12;
 const MAX_ROTATION = 5;
 const EMPTY_AUTO_COLLAPSE_MS = 1500;
 const COLLAPSE_DURATION_MS = 320;
+/**
+ * Only one under-card is visible (matches design); deeper cards sit exactly
+ * behind it until they move up.
+ */
+const MAX_STACK_LEVEL = 1;
+/**
+ * Black overlay opacity per stack level — the strip peeking below the top
+ * card reads slightly darker but stays clearly visible against the page.
+ */
+const STACK_DIM = [0, 0.25];
+
+/** Scale for a stack level so each side is inset by STACK_INSET_X per level. */
+const getStackScale = (level: number, cardWidth: number) => {
+  "worklet";
+  return 1 - (2 * STACK_INSET_X * level) / cardWidth;
+};
+
+/**
+ * translateY for a stack level: the card is scaled around its center, so
+ * shift it down by the shrink amount plus the peek so its bottom edge shows
+ * exactly STACK_PEEK_Y * level below the top card.
+ */
+const getStackOffset = (
+  level: number,
+  cardWidth: number,
+  cardHeight: number,
+) => {
+  "worklet";
+  const scale = getStackScale(level, cardWidth);
+  return (cardHeight * (1 - scale)) / 2 + STACK_PEEK_Y * level;
+};
+
+/** Height the deck paints, so the gap below it is identical for any count. */
+const getStackHeight = (cardHeight: number, cardCount: number) => {
+  const levels = Math.min(Math.max(cardCount - 1, 0), MAX_STACK_LEVEL);
+  return cardHeight + STACK_PEEK_Y * levels;
+};
 
 type SwipeCardDeckProps = {
   data: ContainerCardData[];
@@ -43,11 +87,16 @@ type SwipeCardDeckProps = {
   /** Fires when the last card has been fully swiped away. */
   onAllCardsSwiped?: () => void;
   showPagination?: boolean;
+  /** False for cards the user can't dismiss (the next-cycle card). */
+  swipeEnabled?: boolean;
 };
 
 type DeckSwipeCardProps = {
   item: ContainerCardData;
   cardWidth: number;
+  /** Shared card height so every layer lines up (tallest measured card). */
+  cardHeight: number;
+  onMeasure: (height: number) => void;
   stackIndex: number;
   total: number;
   /** True when this is the only remaining content card. */
@@ -55,22 +104,27 @@ type DeckSwipeCardProps = {
   dragX: SharedValue<number>;
   renderTextWithHighlight: SwipeCardDeckProps["renderTextWithHighlight"];
   onSwiped: () => void;
+  swipeEnabled: boolean;
 };
 
 const DeckSwipeCard = ({
   item,
   cardWidth,
+  cardHeight,
+  onMeasure,
   stackIndex,
   total,
   isLastCard,
   dragX,
   renderTextWithHighlight,
   onSwiped,
+  swipeEnabled,
 }: DeckSwipeCardProps) => {
+  const level = Math.min(stackIndex, MAX_STACK_LEVEL);
   const translateX = useSharedValue(0);
 
   const panGesture = Gesture.Pan()
-    .enabled(stackIndex === 0)
+    .enabled(stackIndex === 0 && swipeEnabled)
     .activeOffsetX([-12, 12])
     .failOffsetY([-10, 10])
     .onUpdate((e) => {
@@ -100,8 +154,8 @@ const DeckSwipeCard = ({
           },
         );
       } else {
-        translateX.value = withSpring(0, { damping: 18, stiffness: 200 });
-        dragX.value = withSpring(0, { damping: 18, stiffness: 200 });
+        translateX.value = withTiming(0, { duration: 180 });
+        dragX.value = withTiming(0, { duration: 180 });
       }
     });
 
@@ -116,7 +170,7 @@ const DeckSwipeCard = ({
         Extrapolation.CLAMP,
       );
       const rotateRad = (rotateDeg * Math.PI) / 180;
-      const pivotY = CARD_HEIGHT / 2;
+      const pivotY = cardHeight / 2;
       const pivotOffsetX = -pivotY * Math.sin(rotateRad);
       const pivotOffsetY = pivotY - pivotY * Math.cos(rotateRad);
 
@@ -137,10 +191,11 @@ const DeckSwipeCard = ({
       [0, 1],
       Extrapolation.CLAMP,
     );
-    const baseOffset = STACK_OFFSET_Y * stackIndex;
-    const baseScale = 1 - STACK_SCALE * stackIndex;
-    const nextOffset = STACK_OFFSET_Y * (stackIndex - 1);
-    const nextScale = 1 - STACK_SCALE * (stackIndex - 1);
+    const nextLevel = Math.min(stackIndex - 1, MAX_STACK_LEVEL);
+    const baseOffset = getStackOffset(level, cardWidth, cardHeight);
+    const baseScale = getStackScale(level, cardWidth);
+    const nextOffset = getStackOffset(nextLevel, cardWidth, cardHeight);
+    const nextScale = getStackScale(nextLevel, cardWidth);
 
     return {
       transform: [
@@ -155,16 +210,46 @@ const DeckSwipeCard = ({
     };
   });
 
+  // Darken under-cards; lighten toward the next level as they rise forward.
+  const dimAnimatedStyle = useAnimatedStyle(() => {
+    if (stackIndex === 0) return { opacity: 0 };
+    const progress = interpolate(
+      Math.abs(dragX.value),
+      [0, SWIPE_THRESHOLD],
+      [0, 1],
+      Extrapolation.CLAMP,
+    );
+    const nextLevel = Math.min(stackIndex - 1, MAX_STACK_LEVEL);
+    return {
+      opacity: interpolate(
+        progress,
+        [0, 1],
+        [STACK_DIM[level], STACK_DIM[nextLevel]],
+      ),
+    };
+  });
+
   return (
     <GestureDetector gesture={panGesture}>
       <Animated.View
         style={[styles.cardWrapper, { width: cardWidth }, cardAnimatedStyle]}
       >
-        <ContainerCard
-          item={item}
-          cardWidth={cardWidth}
-          renderTextWithHighlight={renderTextWithHighlight}
-        />
+        <View
+          onLayout={(e: LayoutChangeEvent) =>
+            onMeasure(e.nativeEvent.layout.height)
+          }
+        >
+          <ContainerCard
+            item={item}
+            cardWidth={cardWidth}
+            renderTextWithHighlight={renderTextWithHighlight}
+            style={{ minHeight: cardHeight }}
+          />
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.dimOverlay, dimAnimatedStyle]}
+          />
+        </View>
         {stackIndex === 0 && (
           <View style={styles.remainingBadge}>
             <Text style={styles.remainingBadgeTick}>✓</Text>
@@ -182,6 +267,7 @@ export const SwipeCardDeck = ({
   onCardSwiped,
   onAllCardsSwiped,
   showPagination = true,
+  swipeEnabled = true,
 }: SwipeCardDeckProps) => {
   const { width: windowWidth } = useWindowDimensions();
   const cardWidth = windowWidth - SCREEN_H_PADDING * 2;
@@ -193,19 +279,25 @@ export const SwipeCardDeck = ({
     null,
   );
 
+  // Tallest rendered card; all cards use it as minHeight so layers align.
+  const [cardHeight, setCardHeight] = useState(CARD_HEIGHT);
+  const handleCardMeasure = useCallback((height: number) => {
+    if (height <= 0) return;
+    setCardHeight((prev) =>
+      Math.abs(height - prev) > 0.5 && height > prev ? height : prev,
+    );
+  }, []);
+
   const dragX = useSharedValue(0);
-  const deckHeight = useSharedValue(
-    CARD_HEIGHT + STACK_OFFSET_Y * Math.min(Math.max(data.length - 1, 0), 2),
-  );
+  const deckHeight = useSharedValue(getStackHeight(CARD_HEIGHT, data.length));
   const deckOpacity = useSharedValue(1);
 
   const remainingCards = data.slice(activeIndex);
   const contentRemaining = remainingCards.length;
-  const targetContentHeight =
-    contentRemaining === 0
-      ? CARD_HEIGHT
-      : CARD_HEIGHT +
-        STACK_OFFSET_Y * Math.min(Math.max(contentRemaining - 1, 0), 2);
+  const targetContentHeight = getStackHeight(
+    cardHeight,
+    Math.max(contentRemaining, 1),
+  );
 
   useEffect(() => {
     if (!showEmptyState && !collapsingRef.current) {
@@ -275,7 +367,7 @@ export const SwipeCardDeck = ({
         style={[styles.deckContainer, { width: cardWidth, height: "100%" }]}
       >
         {showEmptyState || contentRemaining === 0 ? (
-          <View style={styles.emptyStateContainer}>
+          <View style={[styles.emptyStateContainer, { minHeight: cardHeight }]}>
             <View style={styles.emptyStateCenter}>
               <AllDoneCheckIcon size={48} color={Colors.light.white} />
               <Text style={styles.emptyStateText}>You're all set!</Text>
@@ -299,12 +391,15 @@ export const SwipeCardDeck = ({
                   key={`${activeIndex}-${item.id}`}
                   item={item}
                   cardWidth={cardWidth}
+                  cardHeight={cardHeight}
+                  onMeasure={handleCardMeasure}
                   stackIndex={stackIndex}
                   total={remainingCards.length - stackIndex}
                   isLastCard={remainingCards.length === 1}
                   dragX={dragX}
                   renderTextWithHighlight={renderTextWithHighlight}
                   onSwiped={stackIndex === 0 ? handleCardSwiped : () => {}}
+                  swipeEnabled={swipeEnabled}
                 />
               );
             })
@@ -336,7 +431,15 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     left: 0,
-    height: CARD_HEIGHT,
+  },
+  dimOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "#000",
+    borderRadius: CONTAINER_CARD_RADIUS,
   },
   remainingBadge: {
     position: "absolute",
@@ -388,7 +491,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     position: "relative",
-    minHeight: CARD_HEIGHT,
   },
   emptyStateCenter: {
     alignItems: "center",

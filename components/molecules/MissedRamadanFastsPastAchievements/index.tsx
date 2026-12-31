@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { CalendarGrid } from "@/components/molecules/CalendarGrid";
 import { Colors } from "@/constants/theme";
+import { INCOMPLETE_BAR_COLOR } from "../QuranHoursPastAchievements/pastAchievementStyles";
 import { fonts } from "@/assets/fonts";
 import { AchivementArrowIcon } from "@/assets/icons/AchivementArrowIcon";
 import {
@@ -39,6 +40,7 @@ import {
 } from "@/src/screens/private/goalprogressloggingscreen/missedRamadanFastsPastAchievementData";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import { applyTimeSpentOnlyGreenChart } from "@/src/screens/private/goalprogressloggingscreen/quranRecitationPastAchievementData";
@@ -65,6 +67,7 @@ import { InsightCard } from "../InsightCard";
 import type { InsightCardData } from "../PrayerPastAchievements/insightCardsData";
 import { getGoalById } from "@/src/screens/private/home/components/goalsData";
 import { PastAchievementStudyMaterial } from "@/components/molecules/PastAchievementStudyMaterial";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 import {
   useGetFastingGoalAchievements,
   type FastingAchievementsCalendarDay,
@@ -180,13 +183,25 @@ const PERIOD_DELTA_LABEL_KEYS: Record<PastAchievementPeriod, string> = {
   sixMonths: "progressLogging.previousSixMonthsShort",
 };
 
+/** Figma: completed #B7977E (ringRamadan), incomplete #E0A739 (yellow). */
 const RAMADAN_BAR_COLORS: [string, string] = [
-  Colors.light.white,
-  "rgba(255, 255, 255, 0.4)",
+  Colors.light.ringRamadan,
+  Colors.light.yellow,
 ];
+/** Figma: Completed vs. Time Spent bars use the Ramadan tan. */
+const RAMADAN_TIME_BAR_COLORS: [string, string] = [
+  Colors.light.ringRamadan,
+  Colors.light.ringRamadan,
+];
+/** Figma: completed #439CB8 (ringDawood), incomplete #E0A739 (yellow). */
 const DAWOOD_BAR_COLORS: [string, string] = [
-  Colors.light.white,
-  "rgba(255, 255, 255, 0.4)",
+  Colors.light.ringDawood,
+  Colors.light.yellow,
+];
+/** Figma: Completed vs. Time Spent bars use the Dawood blue. */
+const DAWOOD_TIME_BAR_COLORS: [string, string] = [
+  Colors.light.ringDawood,
+  Colors.light.ringDawood,
 ];
 export function MissedRamadanFastsPastAchievements({
   refreshKey = 0,
@@ -458,8 +473,8 @@ export function MissedRamadanFastsPastAchievements({
       ? (periodSlice.chartPeriods[selectedBarIndex]?.incomplete ?? 0)
       : periodSlice.incompleteFasts;
 
-  const apiLockedOrEmpty =
-    Boolean(mappedApi?.locked) ||
+  // `locked` only hides the trend comparison (account too new) — never the data.
+  const apiEmpty =
     (!isAchievementsLoading &&
       (mappedApi == null ||
         (mappedApi.slice.completedFasts === 0 &&
@@ -470,15 +485,19 @@ export function MissedRamadanFastsPastAchievements({
 
   /** Same as White Days: only treat period as having logs when there is real activity. */
   const hasLogs = useMemo(
-    () => !isAchievementsLoading && !apiLockedOrEmpty,
-    [apiLockedOrEmpty, isAchievementsLoading],
+    () => !isAchievementsLoading && !apiEmpty,
+    [apiEmpty, isAchievementsLoading],
   );
 
   const showNoDataDash =
     isAchievementsLoading ||
     (selectedCalendarDate == null &&
       (!hasLogs ||
-        isPastAchievementBarEmpty(displayCompleted, displayIncomplete)));
+        // Period-level emptiness only: a selected empty bar shows its 0 values.
+        isPastAchievementBarEmpty(
+          periodSlice.completedFasts,
+          periodSlice.incompleteFasts,
+        )));
 
   const selectedPeriodTimeSpentMinutes = selectedCalendarDate
     ? 0
@@ -493,15 +512,43 @@ export function MissedRamadanFastsPastAchievements({
   /** Hide detail chevron / chart hint until there is logged data (match White Days). */
   const showDetailedStatsChevron = !isDetailed && hasLogs && !showNoDataDash;
   const showChartHint =
+    isDetailed &&
     showChart &&
     hasLogs &&
     !showNoDataDash &&
     !hintDismissed &&
     selectedBarIndex === null;
   // Match Prayer/Quran: hide delta when no data or 0% (no “0% previous month”).
-  const displayedDeltaPct = showNoDataDash
-    ? null
-    : (baseAchievement.previousPeriodDeltaPercent ?? null);
+  // Figma: tapping a bar switches the header (%, narrative, goal) to that
+  // bar's backend bucket and hides the period trend chip.
+  const isTimeView = activeAnalyticsView === "completedVsTime";
+  const selectedChartPeriod =
+    selectedBarIndex !== null && selectedCalendarDate == null
+      ? (periodSlice.chartPeriods[selectedBarIndex] ?? null)
+      : null;
+  const headerPercent = Math.round(
+    selectedChartPeriod
+      ? ((isTimeView
+          ? selectedChartPeriod.timePct
+          : selectedChartPeriod.achievementPct) ?? 0)
+      : isTimeView
+        ? (mappedApi?.timeSpentPct ?? 0)
+        : baseAchievement.achievementPercent,
+  );
+  const headerNarrative = selectedChartPeriod
+    ? isTimeView
+      ? selectedChartPeriod.timeNarrative
+      : selectedChartPeriod.completionNarrative
+    : isTimeView
+      ? (mappedApi?.timeSpentNarrative ?? null)
+      : (mappedApi?.narrative ?? null);
+  const headerGoal = selectedChartPeriod?.goal ?? periodSlice.targetFasts;
+  const displayedDeltaPct =
+    showNoDataDash || selectedChartPeriod
+      ? null
+      : isTimeView
+        ? (mappedApi?.timeSpentDeltaPercent ?? null)
+        : (baseAchievement.previousPeriodDeltaPercent ?? null);
   const showDeltaChip =
     !showNoDataDash &&
     displayedDeltaPct !== null &&
@@ -641,32 +688,9 @@ export function MissedRamadanFastsPastAchievements({
 
   const renderDetailedSummary = () => {
     if (!isDetailed) return null;
-
-    const summaryKey = isDawood
-      ? period === "monthly"
-        ? "progressLogging.dawoodDetailedSummaryMonthly"
-        : period === "threeMonths"
-          ? "progressLogging.dawoodDetailedSummaryThreeMonths"
-          : "progressLogging.dawoodDetailedSummarySixMonths"
-      : period === "monthly"
-        ? "progressLogging.missedRamadanDetailedSummaryMonthly"
-        : period === "threeMonths"
-          ? "progressLogging.missedRamadanDetailedSummaryThreeMonths"
-          : "progressLogging.missedRamadanDetailedSummarySixMonths";
-
-    return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
-          percent: formatNumber(periodSlice.achievementPercent),
-          completed: formatNumber(periodSlice.completedFasts),
-          total: formatNumber(periodSlice.targetFasts),
-          delta: formatNumber(Math.abs(periodSlice.previousPeriodDeltaPercent)),
-          direction: deltaIsPositive
-            ? t("progressLogging.periodComparisonIncrease")
-            : t("progressLogging.periodComparisonDecrease"),
-        })}
-      </Text>
-    );
+    // Backend narrative only (period, or the selected bar's bucket narrative).
+    if (showNoDataDash || !headerNarrative) return null;
+    return <PastAchievementNarrativeText narrative={headerNarrative} />;
   };
 
   const chartFormatBarValue = isDawood
@@ -731,7 +755,7 @@ export function MissedRamadanFastsPastAchievements({
               >
                 {showNoDataDash
                   ? PAST_ACHIEVEMENT_NO_DATA
-                  : formatNumber(baseAchievement.achievementPercent)}
+                  : formatNumber(headerPercent)}
               </Text>
               <Text
                 style={[
@@ -852,7 +876,7 @@ export function MissedRamadanFastsPastAchievements({
             <Text style={styles.goalPillValue}>
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
-                : formatNumber(periodSlice.targetFasts)}{" "}
+                : formatNumber(headerGoal)}{" "}
             </Text>
             <View style={styles.goalPill}>
               <Text style={styles.goalPillText}>
@@ -906,13 +930,12 @@ export function MissedRamadanFastsPastAchievements({
               {t("progressLogging.completed")}
             </Text>
             <Text
-              style={
+              style={[
                 isDawood
-                  ? styles.statValueCompletedDawood
-                  : isDetailed
-                    ? styles.statValueCompletedRamadan
-                    : styles.statValueCompleted
-              }
+                    ? styles.statValueCompletedDawood
+                    : styles.statValueCompletedRamadan,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
             >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
@@ -930,12 +953,14 @@ export function MissedRamadanFastsPastAchievements({
                   : t("progressLogging.incomplete")}
             </Text>
             <Text
-              style={
-                (!isDawood && analyticsView === "completedVsTime") ||
-                  (isDawood && dawoodAnalyticsView === "completedVsTime")
-                  ? styles.statValueTimeSpent
-                  : styles.statValueIncomplete
-              }
+              style={[
+                !isDawood && analyticsView === "completedVsTime"
+                  ? styles.statValueTimeSpentRamadan
+                  : isDawood && dawoodAnalyticsView === "completedVsTime"
+                    ? styles.statValueTimeSpentDawood
+                    : styles.statValueIncompleteRamadan,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
             >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
@@ -956,6 +981,7 @@ export function MissedRamadanFastsPastAchievements({
 
         {showCalendar ? (
           <>
+            {!showNoDataDash ? (
             <View style={styles.legendRow}>
               {isDawood ? (
                 <View style={styles.legendDawoodWrap}>
@@ -1045,11 +1071,14 @@ export function MissedRamadanFastsPastAchievements({
                 </>
               )}
             </View>
+            ) : null}
             <TopSpace top={ms(2)} />
             {isDawood && dawoodPeriodSlice ? (
               <CalendarGrid
                 mode="dawood_achievement"
                 currentDate={dawoodPeriodSlice.calendarMonthDate}
+                windowStartDate={dawoodPeriodSlice.periodStartDate || undefined}
+                windowEndDate={dawoodPeriodSlice.periodEndDate || undefined}
                 completedFastDates={
                   hasLogs ? dawoodPeriodSlice.completedDates : []
                 }
@@ -1073,6 +1102,8 @@ export function MissedRamadanFastsPastAchievements({
             ) : (
               <CalendarGrid
                 mode="missed_ramadan_achievement"
+                windowStartDate={periodSlice.periodStartDate || undefined}
+                windowEndDate={periodSlice.periodEndDate || undefined}
                 currentDate={
                   periodSlice.calendarMonthDate ||
                   periodSlice.periodStartDate ||
@@ -1105,7 +1136,22 @@ export function MissedRamadanFastsPastAchievements({
                 onClose={handleCloseCalendarSelection}
               />
             ) : null}
-            {isDawood && dawoodPeriodSlice && !isDetailed ? (
+            {period === "monthly" &&
+            achievementsApiData?.hijriFootnote?.trim() ? (
+              <View style={styles.hijriFooterRow}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={ms(14)}
+                  color={Colors.light.subtext}
+                />
+                <Text style={styles.hijriFooterText}>
+                  {achievementsApiData.hijriFootnote.trim()}
+                </Text>
+              </View>
+            ) : isDawood &&
+              dawoodPeriodSlice &&
+              period === "monthly" &&
+              !isDetailed ? (
               <View style={styles.hijriFooterRow}>
                 <Ionicons
                   name="information-circle-outline"
@@ -1161,13 +1207,20 @@ export function MissedRamadanFastsPastAchievements({
               barColors={
                 isDawood
                   ? activeAnalyticsView === "completedVsTime"
-                    ? [Colors.light.white, Colors.light.white]
+                    ? DAWOOD_TIME_BAR_COLORS
                     : DAWOOD_BAR_COLORS
                   : activeAnalyticsView === "completedVsTime"
-                    ? [Colors.light.white, Colors.light.white]
+                    ? RAMADAN_TIME_BAR_COLORS
                     : RAMADAN_BAR_COLORS
               }
-              valueLabelColor={Colors.light.white}
+              valueLabelColor={
+                // Figma: time labels above bars ("14:00") use the goal colour.
+                activeAnalyticsView === "completedVsTime"
+                  ? isDawood
+                    ? Colors.light.ringDawood
+                    : Colors.light.ringRamadan
+                  : Colors.light.white
+              }
               showPagination={isDetailed && hasLogs && !showNoDataDash}
             />
             {isDetailed ? (
@@ -1225,7 +1278,7 @@ const styles = StyleSheet.create({
   },
   achievementBlock: {
     gap: ms(6),
-    marginTop: ms(6),
+    marginTop: ms(10),
     marginBottom: ms(-2),
   },
   achievementCaption: {
@@ -1245,6 +1298,7 @@ const styles = StyleSheet.create({
   achievementPercentRow: {
     flexDirection: "row",
     alignItems: "flex-end",
+    marginTop: ms(8),
     marginBottom: ms(6),
   },
   achievementPercent: {
@@ -1375,7 +1429,7 @@ const styles = StyleSheet.create({
     marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
     paddingHorizontal: ms(10),
-    paddingVertical: ms(10),
+    paddingVertical: ms(7),
     borderRadius: ms(10),
   },
   goalLabel: {
@@ -1460,31 +1514,49 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   statValueCompleted: {
-    color: Colors.light.white,
+    color: Colors.light.green,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueCompletedRamadan: {
-    color: Colors.light.white,
+    color: Colors.light.ringRamadan,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueCompletedDawood: {
-    color: Colors.light.white,
+    color: Colors.light.ringDawood,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueIncomplete: {
-    color: Colors.light.white,
+    color: INCOMPLETE_BAR_COLOR,
+    fontSize: ms(22),
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "700",
+  },
+  statValueIncompleteRamadan: {
+    color: Colors.light.yellow,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueTimeSpent: {
-    color: Colors.light.white,
+    color: Colors.light.green,
+    fontSize: ms(22),
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "700",
+  },
+  statValueTimeSpentRamadan: {
+    color: Colors.light.green,
+    fontSize: ms(22),
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "700",
+  },
+  statValueTimeSpentDawood: {
+    color: Colors.light.green,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",

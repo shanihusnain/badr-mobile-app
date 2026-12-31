@@ -86,6 +86,11 @@ export function FastingOverviewCalendarSection({
   }, [fastingCalendar?.tabs]);
 
   const tabs = optedTabs;
+  // Fast of Dawood only: "All" and "Fast of Dawood" show the same data, so
+  // hide the goal tab row entirely.
+  const goalTabs = tabs.filter((tab) => tab.key !== "ALL");
+  const hideGoalTabs =
+    goalTabs.length === 1 && goalTabs[0].key === "PROPHET_DAWOOD";
   const selectedTab =
     tabs.find((tab) => tab.key === selectedTabKey) ?? tabs[0] ?? null;
   const views = useMemo(
@@ -101,9 +106,23 @@ export function FastingOverviewCalendarSection({
     [fastingCalendar?.days],
   );
   const markers = useMemo(
-    () =>
-      mapHomeFastingDaysToMarkers(fastingCalendar?.days, selectedTabKey),
+    () => mapHomeFastingDaysToMarkers(fastingCalendar?.days, selectedTabKey),
     [fastingCalendar?.days, selectedTabKey],
+  );
+  const menstruationDates = useMemo(
+    () =>
+      (fastingCalendar?.days ?? [])
+        .filter((day) => day?.isMenstruationDay === true && day.date)
+        .map((day) => String(day.date).trim()),
+    [fastingCalendar?.days],
+  );
+  // Backend legend decides whether the menstruation row exists and its label.
+  const menstruationLegendLabel = useMemo(
+    () =>
+      fastingCalendar?.legend
+        ?.find((item) => item?.key === "MENSTRUATION")
+        ?.label?.trim() || undefined,
+    [fastingCalendar?.legend],
   );
   const legendEntries = useMemo(
     () => resolveFastingLegendEntries(fastingCalendar?.days, selectedTabKey),
@@ -164,38 +183,34 @@ export function FastingOverviewCalendarSection({
           </TouchableOpacity>
         </View>
       ) : null} */}
-      <ScrollView
-        horizontal
-        style={styles.fastingCalendarTabsScroll}
-        contentContainerStyle={styles.fastingCalendarTabsContent}
-        showsHorizontalScrollIndicator={false}
-        nestedScrollEnabled
-        scrollEventThrottle={16}
-      >
-        {tabs.map((tab) => (
-          <Tabs
-            key={tab.key}
-            label={tab.label}
-            onPress={() => setSelectedTabKey(tab.key)}
-            selectedTab={selectedTab?.label ?? tabs[0]?.label ?? "ALL"}
-            bgColor={Colors.light.blackBackground}
-            inactiveTextColor="#D7D7D7"
-          />
-        ))}
-      </ScrollView>
+      {hideGoalTabs ? null : (
+        <ScrollView
+          horizontal
+          style={styles.fastingCalendarTabsScroll}
+          contentContainerStyle={styles.fastingCalendarTabsContent}
+          showsHorizontalScrollIndicator={false}
+          nestedScrollEnabled
+          scrollEventThrottle={16}
+        >
+          {tabs.map((tab) => (
+            <Tabs
+              key={tab.key}
+              label={tab.label}
+              onPress={() => setSelectedTabKey(tab.key)}
+              selectedTab={selectedTab?.label ?? tabs[0]?.label ?? "ALL"}
+              bgColor={Colors.light.blackBackground}
+              inactiveTextColor="#D7D7D7"
+            />
+          ))}
+        </ScrollView>
+      )}
       <FastingGoalTotalCard
         label={labels.goalLabel}
         count={labels.goalValue}
         unit={labels.goalUnit}
       />
-      <ScrollView
-        horizontal
-        style={styles.fastingCalendarTabsScroll}
-        contentContainerStyle={styles.fastingCalendarTabsContent}
-        showsHorizontalScrollIndicator={false}
-        nestedScrollEnabled
-        scrollEventThrottle={16}
-      >
+      {/* Full-width row: tabs split the same width as the Completed card. */}
+      <View style={styles.fastingViewTabsRow}>
         {views.map((view) => (
           <Tabs
             key={view.key}
@@ -204,16 +219,19 @@ export function FastingOverviewCalendarSection({
             selectedTab={selectedViewLabel}
             bgColor={Colors.light.blackBackground}
             tabStyle={styles.fastingViewTab}
+            singleLine
             inactiveTextColor="#D7D7D7"
           />
         ))}
-      </ScrollView>
+      </View>
       <FastingCalendarTrack
         variant={trackVariant}
         showLegendCard={showLegendCard}
         onCloseLegendCard={() => setShowLegendCard(false)}
         markers={markers}
+        menstruationDates={menstruationDates}
         legendEntries={legendEntries}
+        menstruationLegendLabel={menstruationLegendLabel}
         windowStartDate={window?.startDate}
         windowEndDate={window?.endDate}
         rangeLabel={labels.rangeLabel}

@@ -46,17 +46,17 @@ export const helpCentreStyles = StyleSheet.create({
         color: Colors.light.white,
         fontFamily: fonts.primary.semiBold,
         fontSize: 15,
-        marginBottom: 14,
-        marginTop: 8,
+        marginBottom: 18,
+        marginTop: 4,
     },
     sectionTitleUppercase: {
         color: Colors.light.white,
         fontFamily: fonts.primary.semiBold,
-        fontSize: 12,
-        letterSpacing: 0.5,
+        fontSize: 14,
+       
         textTransform: "uppercase",
-        marginBottom: 12,
-        marginTop: 24,
+        marginBottom: 14,
+        marginTop: 14,
     },
     searchContainer: {
         flexDirection: "row",
@@ -65,7 +65,7 @@ export const helpCentreStyles = StyleSheet.create({
         borderRadius: 10,
         paddingHorizontal: 16,
         height: 48,
-        marginBottom: 8,
+        marginBottom: 14,
     },
     searchInput: {
         flex: 1,
@@ -79,7 +79,7 @@ export const helpCentreStyles = StyleSheet.create({
         borderRadius: 10,
         paddingHorizontal: 16,
         paddingVertical: 16,
-        marginBottom: 10,
+        marginBottom: 14,
     },
     questionRow: {
         flexDirection: "row",
@@ -96,8 +96,6 @@ export const helpCentreStyles = StyleSheet.create({
     answerContainer: {
         marginTop: 14,
         paddingTop: 14,
-        borderTopWidth: 1,
-        borderTopColor: Colors.light.divider,
     },
     answerText: {
         color: Colors.light.dullWhite,
@@ -127,5 +125,7 @@ export const helpCentreStyles = StyleSheet.create({
     },
     chatButtonContainer: {
         marginBottom: 40,
+        width: "94%",
+        alignSelf: "center",
     }
 });

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import {
   View,
   Text,
@@ -39,6 +40,7 @@ import { applyTimeSpentOnlyGreenChart } from "@/src/screens/private/goalprogress
 import type { PastAchievementPeriod } from "@/src/screens/private/goalprogressloggingscreen/quranHoursPastAchievementData";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievements/QuranHoursPastAchievementChartBlock";
@@ -62,6 +64,7 @@ import {
   progressDateRangeText,
   progressSectionHeadingText,
 } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 
 const FASTING_INSIGHT_ICON_SIZE = ms(14);
 
@@ -144,9 +147,15 @@ const PERIOD_DELTA_LABEL_KEYS: Record<PastAchievementPeriod, string> = {
   sixMonths: "progressLogging.previousSixMonths",
 };
 
+/** Figma: completed #61C8A6 (monThuBarGreen), incomplete #E0A739 (yellow). */
 const MON_THU_BAR_COLORS: [string, string] = [
-  Colors.light.white,
-  "rgba(255, 255, 255, 0.4)",
+  Colors.light.monThuBarGreen,
+  Colors.light.yellow,
+];
+/** Figma: Completed vs. Time Spent bars use #43BB93. */
+const MON_THU_TIME_BAR_COLORS: [string, string] = [
+  Colors.light.monThuGreen,
+  Colors.light.monThuGreen,
 ];
 export function MondayThursdayFastsPastAchievements({
   refreshKey = 0,
@@ -338,8 +347,8 @@ export function MondayThursdayFastsPastAchievements({
       ? (periodSlice.chartPeriods[selectedBarIndex]?.incomplete ?? 0)
       : periodSlice.incompleteFasts;
 
-  const apiLockedOrEmpty =
-    Boolean(mappedApi?.locked) ||
+  // `locked` only hides the trend comparison (account too new) — never the data.
+  const apiEmpty =
     (!isAchievementsLoading &&
       (mappedApi == null ||
         (mappedApi.slice.completedFasts === 0 &&
@@ -349,15 +358,19 @@ export function MondayThursdayFastsPastAchievements({
           ))));
 
   const hasLogs = useMemo(
-    () => !isAchievementsLoading && !apiLockedOrEmpty,
-    [apiLockedOrEmpty, isAchievementsLoading],
+    () => !isAchievementsLoading && !apiEmpty,
+    [apiEmpty, isAchievementsLoading],
   );
 
   const showNoDataDash =
     isAchievementsLoading ||
-    apiLockedOrEmpty ||
+    apiEmpty ||
     (selectedCalendarDate == null &&
-      isPastAchievementBarEmpty(displayCompleted, displayIncomplete));
+      // Period-level emptiness only: a selected empty bar shows its 0 values.
+        isPastAchievementBarEmpty(
+          periodSlice.completedFasts,
+          periodSlice.incompleteFasts,
+        ));
 
   /** Same gate as White Days / Missed Ramadan: hide detail chevron with no data. */
   const showDetailedStatsChevron = !isDetailed && hasLogs && !showNoDataDash;
@@ -373,7 +386,7 @@ export function MondayThursdayFastsPastAchievements({
     : period === "monthly" && analyticsView === "completedVsIncomplete";
   const showChart = !showCalendar;
   const showChartHint =
-    showChart && hasLogs && !showNoDataDash && !hintDismissed && selectedBarIndex === null;
+    isDetailed && showChart && hasLogs && !showNoDataDash && !hintDismissed && selectedBarIndex === null;
 
   // Same M / 3M / 6M date-cycle label as other fasting past-achievement cards.
   const dateRangeLabel =
@@ -431,8 +444,8 @@ export function MondayThursdayFastsPastAchievements({
           : "progressLogging.mondayThursdayDetailedSummarySixMonths";
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(periodSlice.achievementPercent),
           completed: formatNumber(periodSlice.completedFasts),
           total: formatNumber(periodSlice.targetFasts),
@@ -441,7 +454,7 @@ export function MondayThursdayFastsPastAchievements({
             ? t("progressLogging.periodComparisonIncrease")
             : t("progressLogging.periodComparisonDecrease"),
         })}
-      </Text>
+        />
     );
   };
 
@@ -618,13 +631,11 @@ export function MondayThursdayFastsPastAchievements({
           <View style={styles.deltaSlot}>
             {showDeltaChip ? (
               <View style={styles.deltaBadge}>
-                <Ionicons
-                  name={deltaIsPositive ? "arrow-up" : "arrow-down"}
-                  size={ms(11)}
-                  color={
-                    deltaIsPositive ? Colors.light.green : Colors.light.subtext
-                  }
-                />
+                {deltaIsPositive ? (
+                  <PositiveProgressIcon />
+                ) : (
+                  <NegativeProgressIcon />
+                )}
                 <Text style={styles.deltaText} numberOfLines={1}>
                   {`${formatNumber(Math.abs(displayedDeltaPct ?? 0))}% ${t(
                     PERIOD_DELTA_LABEL_KEYS[period],
@@ -738,7 +749,12 @@ export function MondayThursdayFastsPastAchievements({
             <Text style={styles.statLabel}>
               {t("progressLogging.completed")}
             </Text>
-            <Text style={styles.statValueCompleted}>
+            <Text
+              style={[
+                styles.statValueCompleted,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
+            >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
                 : formatMondayThursdayFastCountLabel(displayCompleted)}
@@ -751,11 +767,12 @@ export function MondayThursdayFastsPastAchievements({
                 : t("progressLogging.incomplete")}
             </Text>
             <Text
-              style={
+              style={[
                 analyticsView === "completedVsTime"
-                  ? styles.statValueTimeSpent
-                  : styles.statValueIncomplete
-              }
+                    ? styles.statValueTimeSpent
+                    : styles.statValueIncomplete,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
             >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
@@ -770,6 +787,7 @@ export function MondayThursdayFastsPastAchievements({
 
         {showCalendar ? (
           <>
+            {!showNoDataDash ? (
             <View style={styles.legendRow}>
               <View style={styles.legendItem}>
                 <View style={styles.legendDotFilledOuter}>
@@ -794,19 +812,14 @@ export function MondayThursdayFastsPastAchievements({
                   {t("progressLogging.mondayThursdayLegendMissedFast")}
                 </Text>
               </View>
-              {isDetailed ? (
-                <View style={styles.legendItem}>
-                  <View style={styles.legendDotUpcoming} />
-                  <Text style={styles.legendText}>
-                    {t("progressLogging.mondayThursdayLegendUpcomingFast")}
-                  </Text>
-                </View>
-              ) : null}
             </View>
+            ) : null}
             <TopSpace top={ms(12)} />
             <CalendarGrid
               mode="monday_thursday_achievement"
               currentDate={periodSlice.calendarMonthDate}
+              windowStartDate={periodSlice.periodStartDate || undefined}
+              windowEndDate={periodSlice.periodEndDate || undefined}
               completedFastDates={
                 showNoDataDash ? [] : periodSlice.completedDates
               }
@@ -834,6 +847,19 @@ export function MondayThursdayFastsPastAchievements({
                 goalTotal={Math.max(displayCompleted + displayIncomplete, 1)}
                 onClose={handleCloseCalendarSelection}
               />
+            ) : null}
+            {period === "monthly" &&
+            achievementsApiData?.hijriFootnote?.trim() ? (
+              <View style={styles.hijriFooterRow}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={ms(14)}
+                  color={Colors.light.subtext}
+                />
+                <Text style={styles.hijriFooterText}>
+                  {achievementsApiData.hijriFootnote.trim()}
+                </Text>
+              </View>
             ) : null}
           </>
         ) : (
@@ -873,10 +899,15 @@ export function MondayThursdayFastsPastAchievements({
               formatBarValue={chartFormatBarValue}
               barColors={
                 analyticsView === "completedVsTime"
-                  ? [Colors.light.white, Colors.light.white]
+                  ? MON_THU_TIME_BAR_COLORS
                   : MON_THU_BAR_COLORS
               }
-              valueLabelColor={Colors.light.white}
+              valueLabelColor={
+                // Figma: time labels above bars ("14:00") use the goal colour.
+                analyticsView === "completedVsTime"
+                  ? Colors.light.monThuGreen
+                  : Colors.light.white
+              }
               showPagination={isDetailed && !showNoDataDash}
             />
             {isDetailed ? (
@@ -931,6 +962,7 @@ const styles = StyleSheet.create({
   },
   achievementBlock: {
     alignItems: "flex-start",
+    marginTop: ms(8),
   },
   achievementCaption: {
     color: Colors.light.subtext,
@@ -943,6 +975,7 @@ const styles = StyleSheet.create({
   achievementPercentRow: {
     flexDirection: "row",
     alignItems: "flex-end",
+    marginTop: ms(4),
     marginBottom: ms(6),
   },
   achievementPercent: {
@@ -1060,7 +1093,7 @@ const styles = StyleSheet.create({
     marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
     paddingHorizontal: ms(10),
-    paddingVertical: ms(10),
+    paddingVertical: ms(7),
     borderRadius: ms(10),
   },
   goalLabel: {
@@ -1145,19 +1178,19 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   statValueCompleted: {
-    color: Colors.light.white,
+    color: Colors.light.monThuGreen,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueIncomplete: {
-    color: Colors.light.white,
+    color: Colors.light.yellow,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueTimeSpent: {
-    color: Colors.light.white,
+    color: Colors.light.green,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
@@ -1183,7 +1216,7 @@ const styles = StyleSheet.create({
     height: ms(14),
     borderRadius: ms(7),
     borderWidth: 1.5,
-    borderColor: Colors.light.ringMonThu,
+    borderColor: Colors.light.monThuGreen,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1191,11 +1224,12 @@ const styles = StyleSheet.create({
     width: ms(7),
     height: ms(7),
     borderRadius: ms(3.5),
-    backgroundColor: Colors.light.ringMonThu,
+    backgroundColor: Colors.light.monThuGreen,
   },
   legendMissedWrap: {
     width: ms(18),
     height: ms(18),
+    borderRadius: ms(9),
     alignItems: "center",
     justifyContent: "center",
     overflow: "visible",
@@ -1205,12 +1239,12 @@ const styles = StyleSheet.create({
     height: ms(14),
     borderRadius: ms(7),
     borderWidth: 1.5,
-    borderColor: Colors.light.ringMonThu,
+    borderColor: Colors.light.monThuGreen,
     backgroundColor: "transparent",
   },
   legendWarningBadge: {
     position: "absolute",
-    right: ms(-4),
+    right: ms(-6),
     bottom: ms(2),
     alignItems: "center",
     justifyContent: "center",
@@ -1220,7 +1254,7 @@ const styles = StyleSheet.create({
     height: ms(10),
     borderRadius: ms(5),
     borderWidth: 1.2,
-    borderColor: Colors.light.ringMonThu,
+    borderColor: Colors.light.monThuGreen,
     backgroundColor: "transparent",
     opacity: 0.65,
   },
@@ -1231,6 +1265,19 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     textTransform: "uppercase",
     letterSpacing: 0.3,
+  },
+  hijriFooterRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: ms(6),
+    marginTop: ms(10),
+  },
+  hijriFooterText: {
+    flex: 1,
+    color: Colors.light.subtext,
+    fontSize: ms(8),
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
   },
   insightsSection: {
     marginTop: ms(16),

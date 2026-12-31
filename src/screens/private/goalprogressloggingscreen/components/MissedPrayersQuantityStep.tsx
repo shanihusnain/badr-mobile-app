@@ -52,12 +52,30 @@ const PrayerItem = React.memo(
     onIncrement: (prayer: PrayerName) => void;
     categoryColor: string;
   }) => {
+    // Tap feedback: tile flashes white, then returns to green until the
+    // prayer reaches its target (100%), where it stays white.
+    const [isFlashing, setIsFlashing] = React.useState(false);
+    const flashTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+      null,
+    );
+    React.useEffect(
+      () => () => {
+        if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+      },
+      [],
+    );
+
     const handlePress = React.useCallback(() => {
       if (!canIncrement) return;
       onIncrement(prayer);
+      setIsFlashing(true);
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+      flashTimerRef.current = setTimeout(() => setIsFlashing(false), 180);
     }, [canIncrement, onIncrement, prayer]);
 
     const hasQuantity = quantity > 0;
+    const isComplete = target > 0 && quantity >= target;
+    const showWhite = isComplete || isFlashing;
     const Icon = PRAYER_ICONS[prayer];
 
     return (
@@ -81,7 +99,7 @@ const PrayerItem = React.memo(
         <View
           style={[
             localStyles.prayerIconBox,
-            hasQuantity
+            showWhite
               ? localStyles.prayerIconBoxSelected
               : localStyles.prayerIconBoxIdle,
             {
@@ -90,12 +108,15 @@ const PrayerItem = React.memo(
               borderTopRightRadius: prayer === "isha" ? 4 : 0,
               borderBottomRightRadius: prayer === "isha" ? 4 : 0,
             },
-            !canIncrement && !loading && localStyles.prayerIconBoxDisabled,
+            !canIncrement &&
+              !loading &&
+              !isComplete &&
+              localStyles.prayerIconBoxDisabled,
           ]}
         >
           <Icon
             size={ms(14)}
-            color={hasQuantity ? categoryColor : Colors.light.white}
+            color={showWhite ? categoryColor : Colors.light.white}
           />
         </View>
         <Text

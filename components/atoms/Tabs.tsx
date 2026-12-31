@@ -17,6 +17,7 @@ export const Tabs = ({
   tabStyle,
   textStyle,
   inactiveTextColor,
+  singleLine = false,
 }: {
   label: string;
   onPress: () => void;
@@ -25,6 +26,8 @@ export const Tabs = ({
   tabStyle?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   inactiveTextColor?: string;
+  /** Keep the label on one line (never wraps). */
+  singleLine?: boolean;
 }) => {
   const isSelected = selectedTab === label;
 
@@ -46,6 +49,7 @@ export const Tabs = ({
       onPress={onPress}
     >
       <Text
+        numberOfLines={singleLine ? 1 : undefined}
         style={[
           styles.categoryFilterText,
           isSelected && styles.categoryFilterTextActive,

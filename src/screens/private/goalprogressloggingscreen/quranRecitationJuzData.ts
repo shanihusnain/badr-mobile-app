@@ -116,32 +116,3 @@ export function appendJuzLog(log: JuzLogRecord): void {
   };
 }
 
-export function buildJuzLogRecordFromEntry(entry: {
-  completionType: JuzCompletionType;
-  fullJuzRange: { startJuz: number; endJuz: number } | null;
-  partialJuz: number | null;
-  ayatRange: { startAyat: number; endAyat: number } | null;
-  fullTimeSpentMinutes: number | null;
-  partialTimeSpentMinutes: number | null;
-}): JuzLogRecord {
-  const partialJuz = entry.partialJuz;
-  const juzNumber =
-    entry.completionType === "full"
-      ? (entry.fullJuzRange?.startJuz ?? 0)
-      : (partialJuz ?? entry.fullJuzRange?.startJuz ?? 0);
-
-  return {
-    juzNumber,
-    completionType: entry.completionType,
-    fullRange: entry.fullJuzRange
-      ? { start: entry.fullJuzRange.startJuz, end: entry.fullJuzRange.endJuz }
-      : null,
-    partialJuz,
-    ayatRange: entry.ayatRange
-      ? { start: entry.ayatRange.startAyat, end: entry.ayatRange.endAyat }
-      : null,
-    timeSpentFull: entry.fullTimeSpentMinutes,
-    timeSpentPartial: entry.partialTimeSpentMinutes,
-    lastCompletedAyat: entry.ayatRange?.endAyat ?? null,
-  };
-}

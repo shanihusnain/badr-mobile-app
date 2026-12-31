@@ -7,7 +7,8 @@ import { BuildingWellsWhiteIcon } from "@/assets/icons/BuildingWellsWhiteIcon";
 import { SustainingMosqueWhiteIcon } from "@/assets/icons/SustainingMosqueWhiteIcon";
 import { SvgComponent as QuranWhiteIcon } from "@/assets/icons/QuranWhiteIcon";
 import { SvgComponent as SheltringLivesWhiteIcon } from "@/assets/icons/SheltringLivesWhiteIcon";
-import HealthCarewhiteIcon from "@/assets/icons/HealthCarewhiteIcon";
+import { HealthCareNormalDayIcon } from "@/assets/icons/HealthCareNormalDayIcon";
+import { HealthCareFilledIcon } from "@/assets/icons/HealthCareFilledIcon";
 import { SvgComponent as ProvidingKnowledgeWhiteIcon } from "@/assets/icons/ProvidingKnowledgeWhiteIcon";
 import { SvgComponent as CloathingWhiteIcon } from "@/assets/icons/CloathingWhiteIcon";
 import { SvgComponent as PlantingTreesWhiteIcon } from "@/assets/icons/PlantingTreesWhiteIcon";
@@ -34,10 +35,12 @@ function CategoryIcon({
   category,
   size,
   color,
+  isBestDay = false,
 }: {
   category: SadaqahJariyahCategoryId;
   size: number;
   color: string;
+  isBestDay?: boolean;
 }) {
   switch (category) {
     case "honoring-parents":
@@ -53,7 +56,11 @@ function CategoryIcon({
     case "sheltering-lives":
       return <SheltringLivesWhiteIcon size={size} color={color} />;
     case "providing-healthcare":
-      return <HealthCarewhiteIcon size={size} color={color} />;
+      return isBestDay ? (
+        <HealthCareFilledIcon size={size} color={color} />
+      ) : (
+        <HealthCareNormalDayIcon size={size} />
+      );
     case "spreading-knowledge":
       return <ProvidingKnowledgeWhiteIcon size={size} color={color} />;
     case "providing-clothing":
@@ -88,6 +95,10 @@ export function SadaqahJariyahDayRing({
   const iconSize = showBestBoost
     ? Math.round(circleSize * 0.64)
     : Math.round(circleSize * 0.62);
+  // Wells artwork fills its whole 14×14 box, so it reads larger than the
+  // other glyphs; draw it a little smaller (still box-centred).
+  const categoryIconSize =
+    category === "building-wells" ? Math.round(iconSize * 0.85) : iconSize;
   const iconColor = isBestDay
     ? Colors.light.qiyamIconGold
     : Colors.light.white;
@@ -125,11 +136,22 @@ export function SadaqahJariyahDayRing({
             isToday && styles.ringInnerLoggedToday,
           ]}
         >
-          <View style={styles.iconSlot}>
+          <View
+            style={[
+              styles.iconSlot,
+              // Mosque artwork is bottom-heavy (dome + base, thin finial on
+              // top), so it reads low when box-centred. Nudge it up so it
+              // sits in the visual centre (normal and best-day rings).
+              category === "sustaining-mosques" && {
+                transform: [{ translateY: -Math.round(iconSize * 0.08) }],
+              },
+            ]}
+          >
             <CategoryIcon
               category={category}
-              size={iconSize}
+              size={categoryIconSize}
               color={iconColor}
+              isBestDay={showBestBoost}
             />
           </View>
         </View>
@@ -162,7 +184,9 @@ export function SadaqahJariyahDayRing({
           height: size + BEST_DAY_SIZE_BOOST + ms(5),
           borderRadius: ms(8),
         },
-        isBlurDay && styles.ringOuterBlur,
+        // Empty blurred days already use the dim outline — fade only logged
+        // rings so the outline isn't dimmed twice (0.08 × 0.3).
+        isBlurDay && hasLog && styles.ringOuterBlur,
       ]}
     >
       {renderInner()}

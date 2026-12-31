@@ -1,11 +1,8 @@
 import { Colors } from "@/constants/theme";
 import type { TeamTypingUser } from "@/src/realtime/useTeamTyping";
-import { Image } from "expo-image";
+import { InitialsAvatar } from "@/components/atoms/InitialsAvatar";
 import { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
-
-const FALLBACK_AVATAR =
-  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200";
 
 /** WhatsApp-style bouncing dot */
 function Dot({ delay }: { delay: number }) {
@@ -66,15 +63,10 @@ export function TypingBubble({ users }: TypingBubbleProps) {
   if (!users.length) return null;
 
   const primary = users[0];
-  const avatarUri = primary.avatarUrl?.trim() || FALLBACK_AVATAR;
 
   return (
     <View style={styles.row} accessibilityLabel="Someone is typing">
-      <Image
-        source={{ uri: avatarUri }}
-        style={styles.avatar}
-        contentFit="cover"
-      />
+      <InitialsAvatar uri={primary.avatarUrl} name={primary.name} size={28} />
       <View style={styles.bubble}>
         <Dot delay={0} />
         <Dot delay={150} />
@@ -91,12 +83,6 @@ const styles = StyleSheet.create({
     gap: 8,
     maxWidth: "92%",
     paddingBottom: 4,
-  },
-  avatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: Colors.light.darkgrey,
   },
   bubble: {
     flexDirection: "row",

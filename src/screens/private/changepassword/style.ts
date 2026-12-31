@@ -37,24 +37,18 @@ export const changePasswordStyles = StyleSheet.create({
         fontSize: 14,
         textTransform: "uppercase",
     },
-    helperText: {
-        color: Colors.light.subtext,
-        fontFamily: fonts.primary.regular,
-        fontSize: 13,
-        lineHeight: 20,
-        marginBottom: 20,
-    },
     inputGroup: {
         marginBottom: 16,
     },
     label: {
-        color: Colors.light.dullWhite,
+        color: Colors.light.grey,
         fontFamily: fonts.primary.regular,
         fontSize: 12,
-        marginBottom: 8,
+        lineHeight: 14,
+        marginBottom: 2,
     },
     inputBox: {
-        backgroundColor: Colors.light.calendarBg,
+        backgroundColor: Colors.light.ibadahProgressCardBg,
         borderRadius: 8,
         height: 48,
         paddingHorizontal: 16,

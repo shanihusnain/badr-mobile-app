@@ -43,6 +43,7 @@ export type HeaderWithCrossTitleDynamicIconProps = {
   rightIcon?: ReactNode;
   onRightPress?: () => void;
   leftButtonBackground?: string;
+  rightButtonBackground?: string;
   forloggingFlow?: boolean;
   /** When set, title becomes a dropdown trigger with radio options. */
   titleDropdownOptions?: HeaderTitleDropdownOption[];
@@ -50,6 +51,8 @@ export type HeaderWithCrossTitleDynamicIconProps = {
   onTitleOptionSelect?: (value: string) => void;
   /** Nudge the centered title down (e.g. Quran hero headers). */
   titleOffsetY?: number;
+  /** Downward offset for the step layout and its left action button. */
+  stepOffsetY?: number;
   /** Small downward offset for the dropdown menu so it sits beneath the header. */
   dropdownOffsetY?: number;
   /** Left-aligned step header: large green `titleHighlight`, small `title`, large `secondTitle`. */
@@ -74,11 +77,13 @@ export const HeaderWithCrossTitleDynamicIcon = ({
   rightIcon,
   onRightPress,
   leftButtonBackground,
+  rightButtonBackground,
   forloggingFlow = false,
   titleDropdownOptions,
   selectedTitleValue,
   onTitleOptionSelect,
   titleOffsetY = 0,
+  stepOffsetY = 0,
   dropdownOffsetY = 0,
   stepLayout = false,
 }: HeaderWithCrossTitleDynamicIconProps) => {
@@ -183,18 +188,36 @@ export const HeaderWithCrossTitleDynamicIcon = ({
       }}
     >
       {stepLayout ? (
-        <View style={styles.stepRow} pointerEvents="none">
+        <View
+          style={[
+            styles.stepRow,
+            stepOffsetY !== 0 && {
+              transform: [{ translateY: stepOffsetY }],
+            },
+          ]}
+          pointerEvents="none"
+        >
           {!!titleHighlight && (
             <Text style={styles.stepNumber}>{titleHighlight}</Text>
           )}
           <View style={styles.stepTextColumn}>
             {!!singleLineTitle && (
-              <Text numberOfLines={1} style={styles.stepSmallTitle}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={styles.stepSmallTitle}
+              >
                 {prepareFigmaForcedSmallCapsText(singleLineTitle)}
               </Text>
             )}
             {!!singleLineSecondTitle && (
-              <Text numberOfLines={1} style={styles.stepLargeTitle}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={styles.stepLargeTitle}
+              >
                 {prepareFigmaForcedSmallCapsText(singleLineSecondTitle)}
               </Text>
             )}
@@ -243,6 +266,9 @@ export const HeaderWithCrossTitleDynamicIcon = ({
           position: "absolute",
           left: ms(18),
           top: ms(52),
+          ...(stepLayout && stepOffsetY !== 0
+            ? { transform: [{ translateY: stepOffsetY }] }
+            : null),
           width: ms(36),
           height: ms(36),
           borderRadius: ms(18),
@@ -269,9 +295,11 @@ export const HeaderWithCrossTitleDynamicIcon = ({
             width: ms(36),
             height: ms(36),
             borderRadius: ms(18),
-            backgroundColor: rightIcon
-              ? Colors.light.dullestWhite
-              : Colors.light.greybuttonBackground,
+            backgroundColor:
+              rightButtonBackground ??
+              (rightIcon
+                ? Colors.light.dullestWhite
+                : Colors.light.greybuttonBackground),
             justifyContent: "center",
             alignItems: "center",
             zIndex: 10,
@@ -421,6 +449,7 @@ const styles = StyleSheet.create({
     }),
     opacity: 0.8,
     fontWeight: "600",
+    includeFontPadding: false,
   },
   stepLargeTitle: {
     ...getFigmaForcedSmallCapsTextStyle({
@@ -430,6 +459,7 @@ const styles = StyleSheet.create({
       color: Colors.light.white,
     }),
     fontWeight: "500",
+    includeFontPadding: false,
     marginTop: ms(4),
   },
   dropdownBackdrop: {

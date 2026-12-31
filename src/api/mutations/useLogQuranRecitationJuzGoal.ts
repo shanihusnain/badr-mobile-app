@@ -3,8 +3,14 @@ import axios from "axios";
 import { api } from "..";
 import { showToast } from "@/src/config/toastConfig";
 import { resolveQuranType } from "@/src/utils/quranGoalMap";
+import {
+  invalidateQuranLoggingState,
+  quranLogRequestConfig,
+} from "../quranLogRequest";
 
 export type LogQuranRecitationJuzPayload = {
+  /** Same key on a retry of the same save → the backend replays, never saves twice. */
+  idempotencyKey?: string;
   /** Backend type — defaults to RECITATION_JUZ. */
   quranGoalType?: string;
   date: string;
@@ -21,6 +27,7 @@ export type LogQuranRecitationJuzPayload = {
 };
 
 export const logQuranRecitationJuz = async ({
+  idempotencyKey,
   quranGoalType = "RECITATION_JUZ",
   date,
   sessionStartTime,
@@ -48,6 +55,7 @@ export const logQuranRecitationJuz = async ({
   const response = await api.post(
     `api/goal-cycles/current/quran-goals/${type}/log`,
     body,
+    quranLogRequestConfig(idempotencyKey)
   );
   return response.data;
 };
@@ -89,10 +97,13 @@ export const useLogQuranRecitationJuzGoal = () => {
         ? logQuranRecitationJuzBatch(input)
         : logQuranRecitationJuz(input),
     onSuccess: () => {
+      void invalidateQuranLoggingState(queryClient);
       invalidate();
       showToast("success", "Quran activity logged successfully");
     },
     onError: (error) => {
+      // A refused log (409) returns the fresh state; re-read it either way.
+      void invalidateQuranLoggingState(queryClient);
       // Prefer backend `message` only — no frontend copy.
       if (axios.isAxiosError(error)) {
         console.log("error", error?.response?.data);

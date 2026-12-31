@@ -33,9 +33,11 @@ import { useGetFastingLoggableDates } from "@/src/api/queries/useGetFastingLogga
 import {
   getFastingFrameAchievementLabel,
   getFastingFrameAchievementPct,
+  fastingFrameShowsInsights,
 } from "@/src/utils/fastingGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type ProphetDawoodFastsStepId = "selectPlannedFast" | "startTime" | "endTime";
 const STEPS: ProphetDawoodFastsStepId[] = [
@@ -81,6 +83,7 @@ export default function ProphetDawoodFastsLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState("");
+  useSyncBrowseWeekToDate(selectedDate);
   const [startHour, setStartHour] = useState("5");
   const [startMinute, setStartMinute] = useState("00");
   const [startPeriod, setStartPeriod] = useState<"am" | "pm">("am");
@@ -132,7 +135,7 @@ export default function ProphetDawoodFastsLoggingFlow({
     count: summaryCount,
   });
 
-  const showInsights = false;
+  const showInsights = frame ? fastingFrameShowsInsights(frame) : false;
   const canLog =
     Boolean(frame?.items?.[0]?.canLog) && navigationOptions.length > 0;
   const goalCompleted =
@@ -554,7 +557,12 @@ export default function ProphetDawoodFastsLoggingFlow({
           flowMode === "active" && commonStyles.activeSection,
         ]}
       >
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

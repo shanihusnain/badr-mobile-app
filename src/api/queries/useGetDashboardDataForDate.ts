@@ -62,8 +62,9 @@ export type HomeJournalWeekDay = {
   dayNumber: number;
   logged: boolean;
   isSelected: boolean;
-  /** Optional — API may omit for past/current days. */
-  isFuture?: boolean;
+  /** False → day is outside the loggable window (stroked, unfilled ring). */
+  canLog: boolean;
+  answeredCount?: number;
 };
 
 export type HomeJournalCard = {
@@ -139,17 +140,26 @@ export type HomeObligatoryPrayers = {
   card?: HomeObligatoryPrayersCard | null;
 };
 
+/** Last 7 days of the cycle (`daysLeft` 7 → 1); stays until the cycle ends. */
+export type HomePlanNextMonthCard = {
+  title: string;
+  description: string;
+  button: string;
+  daysLeft: number;
+};
+
 export type HomeDashboardData = {
   date: string;
   header: HomeDashboardHeader;
   prayerTimesCard?: HomePrayerTimesCard | null;
   categories?: HomeDashboardCategory[] | null;
-  greetingCard?: HomeGreetingCard | null;
+  greetingCard?: HomeGreetingCard[] | HomeGreetingCard | null;
   moonCard?: HomeMoonCard | null;
   dailyContent?: HomeDailyContentItem[] | null;
   journalCard?: HomeJournalCard | null;
   customizeJournalCard?: HomeCustomizeJournalCard | null;
   obligatoryPrayers?: HomeObligatoryPrayers | null;
+  planNextMonthCard?: HomePlanNextMonthCard | null;
   /** Remaining payload keys left for later wiring steps. */
   [key: string]: unknown;
 };

@@ -25,13 +25,18 @@ export type SadaqahAchievementsBucket = {
   goal?: number | null;
   completed?: number | null;
   incomplete?: number | null;
+  completedDisplay?: string | null;
+  incompleteDisplay?: string | null;
   achievementPct?: number | null;
-  achievementDelta?: number | null;
+  /** Chip against the bar before it; null on the first bar or with no comparison. */
+  achievementDelta?: SadaqahAchievementsDelta;
   minutes?: number | null;
+  /** `0:25` — the Time Spent bar label. */
   timeLabel?: string | null;
   timeDisplay?: string | null;
   timePct?: number | null;
-  timeDelta?: number | null;
+  timePctDisplay?: string | null;
+  timeDelta?: SadaqahAchievementsDelta;
   hasData?: boolean | null;
   narrative?: SadaqahAchievementsBucketNarrative | null;
 };
@@ -59,7 +64,7 @@ export type SadaqahAchievementsTab = {
 
 /**
  * GET api/goal-cycles/current/sadaqah-goals/:sadaqahType/achievements
- * ?period=M|3M|6M&periodStart=&filter=ALL|MEALS|CLOTHING_ITEMS
+ * ?period=M|3M|6M&periodStart=&filter=<backend filter code>
  */
 export type SadaqahGoalAchievementsData = {
   sadaqahType?: string;
@@ -73,7 +78,7 @@ export type SadaqahGoalAchievementsData = {
   canNavigateBack?: boolean | null;
   canNavigateForward?: boolean | null;
   tabs?: SadaqahAchievementsTab[] | null;
-  /** Active filter code from API (`ALL`, `MEALS`, `CLOTHING_ITEMS`). */
+  /** Active backend filter code (for example `ALL`, `MEALS`, or `HONORING_PARENTS`). */
   filter?: string | null;
   filters?: SadaqahAchievementsFilter[] | null;
   isCategoryView?: boolean | null;
@@ -97,7 +102,7 @@ export type SadaqahGoalAchievementsData = {
   timeSpent?: {
     pct?: number | null;
     pctDisplay?: string | null;
-    delta?: number | null;
+    delta?: SadaqahAchievementsDelta;
     totalMinutes?: number | null;
     totalDisplay?: string | null;
     narrative?: string | null;
@@ -134,7 +139,7 @@ export const useGetSadaqahGoalAchievements = (
   options: {
     period: PastAchievementPeriod;
     periodStart?: string | null;
-    /** KAFFARAH: ALL | MEALS | CLOTHING_ITEMS */
+    /** Backend filter code for the active goal/category. */
     filter?: string | null;
     enabled?: boolean;
   },

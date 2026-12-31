@@ -4,6 +4,10 @@ import { Colors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { fonts } from "@/assets/fonts";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
 
 type FeatherIconName = keyof typeof Feather.glyphMap;
 
@@ -18,6 +22,7 @@ interface MoreActionButtonProps {
   onPress?: () => void;
   isHighlighted?: boolean;
   iconSize?: number;
+  iconStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
   /**
    * Visual style. Defaults to `default` (existing FlatList look).
@@ -34,6 +39,7 @@ export default function MoreActionButton({
   onPress,
   isHighlighted = false,
   iconSize = 20,
+  iconStyle,
   style,
   variant = "default",
 }: MoreActionButtonProps): ReactElement {
@@ -86,7 +92,9 @@ export default function MoreActionButton({
         isSheetVariant && styles.contentContainerSheet,
       ]}
     >
-      {iconNode ? <View style={styles.icon}>{iconNode}</View> : null}
+      {iconNode ? (
+        <View style={[styles.icon, iconStyle]}>{iconNode}</View>
+      ) : null}
       <View style={styles.textContainer}>
         <Text
           style={[
@@ -95,7 +103,7 @@ export default function MoreActionButton({
             isSheetVariant && styles.titleSheet,
           ]}
         >
-          {title}
+          {prepareFigmaForcedSmallCapsText(title)}
         </Text>
         {description ? (
           <Text
@@ -182,18 +190,19 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: {
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: 14,
+      lineHeight: 14,
+      letterSpacing: 0,
+    }),
     color: Colors.light.white,
-    fontFamily: fonts.primary.medium,
-    fontSize: 14,
-    lineHeight: 14,
-    textTransform: "uppercase",
   },
   titleSheet: {
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
   titleHighlighted: {
-    color: Colors.light.white,
+    color: Colors.light.blackBackground,
   },
   description: {
     color: Colors.light.subtext,
@@ -201,7 +210,7 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 12,
     fontWeight: "400",
-    marginTop: 4,
+    marginTop: 7,
   },
   descriptionHighlighted: {
     color: Colors.light.subtext,

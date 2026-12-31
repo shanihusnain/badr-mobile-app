@@ -286,8 +286,17 @@ export function SinglePrayerWeeklyProgressDashboard({
                           showEmptyOutline={showEmptyOutline}
                         />
                       )}
-                      {/* Slightly less gap on best day so label aligns with other days */}
-                      <TopSpace top={isBestDayVisible ? 6.5 : 10} />
+                      {/* Figma: 16 from circle to day name (ring box already adds
+                          RING_BOX_INSET). Best-day label carries its own marginTop. */}
+                      <TopSpace
+                        top={
+                          isBestDayVisible
+                            ? TODAY_BOX_CIRCLE_TO_LABEL -
+                              RING_BOX_INSET -
+                              BEST_DAY_LABEL_MARGIN_TOP
+                            : TODAY_BOX_CIRCLE_TO_LABEL - RING_BOX_INSET
+                        }
+                      />
                       <Text
                         style={[
                           isBestDayVisible
@@ -432,6 +441,19 @@ export function SinglePrayerWeeklyProgressDashboard({
   );
 }
 
+/** Figma "Today" day component: 93 tall, 6 vertical padding, 16 circle→label. */
+const TODAY_BOX_HEIGHT = ms(93);
+const TODAY_BOX_PADDING_V = ms(6);
+const TODAY_BOX_CIRCLE_TO_LABEL = ms(16);
+/** SF Pro 11 "normal" line height in Figma (two caption lines = 26). */
+const TODAY_BOX_LINE_HEIGHT = ms(13);
+/**
+ * Day rings sit in a box `size + ms(6) best-day boost + ms(5)` wide/tall
+ * (SinglePrayerDayRing, QuranRecitationDayRing), i.e. 5.5 around the circle.
+ */
+const RING_BOX_INSET = ms(5.5);
+const BEST_DAY_LABEL_MARGIN_TOP = ms(5.5);
+
 const styles = StyleSheet.create({
   card: {
     borderRadius: ms(14),
@@ -482,14 +504,18 @@ const styles = StyleSheet.create({
   deleteLoading: {
     transform: [{ scale: 0.65 }],
   },
+  // Figma "Today" day component (Prayer + Quran files): 50×93, padding 6/2,
+  // content top-aligned. Fixed 93 fits a two-line caption (Quran "C2 / j6-8");
+  // shorter captions just leave grey below — the box never changes height.
   dayItemWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: ms(4),
-    paddingTop: ms(3),
-    // Shorter selected grey chrome under multi-line captions (C2 / j26-30).
-    paddingBottom: ms(8),
-    borderRadius: ms(8),
+    paddingHorizontal: ms(2),
+    // The ring box is RING_BOX_INSET larger than the circle on each side.
+    paddingTop: Math.max(0, TODAY_BOX_PADDING_V - RING_BOX_INSET),
+    paddingBottom: TODAY_BOX_PADDING_V,
+    minHeight: TODAY_BOX_HEIGHT,
+    borderRadius: ms(6),
     width: "100%",
     overflow: "visible",
   },
@@ -499,8 +525,6 @@ const styles = StyleSheet.create({
   },
   dayItemBestDay: {
     width: "118%",
-    paddingTop: ms(3),
-    paddingBottom: ms(8),
     // Reserve border box so delete chrome doesn't reflow / shrink the label.
     borderWidth: 1,
     borderColor: "transparent",
@@ -517,32 +541,32 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
-    marginTop: ms(5.5),
+    marginTop: BEST_DAY_LABEL_MARGIN_TOP,
     letterSpacing: -0.3,
     width: "100%",
   },
+  // Figma: day name and caption are both SF Pro Bold 11, 4 apart.
   dayLabel: {
     color: Colors.light.subtext,
-    fontSize: ms(10.5),
-    fontWeight: "600",
-    fontFamily: fonts.primary.semiBold,
-    marginTop: ms(2),
+    fontSize: ms(11),
+    lineHeight: TODAY_BOX_LINE_HEIGHT,
+    fontWeight: "700",
+    fontFamily: fonts.primary.bold,
     textAlign: "center",
   },
   durationSlot: {
-    minHeight: ms(18),
-    height: ms(28),
+    minHeight: TODAY_BOX_LINE_HEIGHT,
     justifyContent: "flex-start",
     alignItems: "center",
     width: "100%",
-    marginTop: ms(6),
+    marginTop: ms(4),
   },
   durationText: {
     fontSize: ms(11),
     fontWeight: "700",
     fontFamily: fonts.primary.bold,
     textAlign: "center",
-    lineHeight: ms(11),
+    lineHeight: TODAY_BOX_LINE_HEIGHT,
   },
   /** Match `bestDayLabel` font metrics for money captions (`AED 10`, `$5`). */
   currencyDurationText: {

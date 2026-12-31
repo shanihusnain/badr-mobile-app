@@ -25,12 +25,21 @@ export const moreScreenStyles = StyleSheet.create({
     //paddingHorizontal: 16,
     alignItems: "center",
   },
+  logoutButton: {
+    width: "92%",
+  },
   versionText: {
     marginTop: 16,
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontSize: 10,
     textTransform: "uppercase",
+  },
+  sectionItemOffset: {
+    marginTop: 4,
+  },
+  lowerSectionItemGap: {
+    marginBottom: 12,
   },
 });
 
@@ -85,15 +94,21 @@ export const moreCarouselStyles = StyleSheet.create({
   title: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontSize: 12,
-    marginBottom: 4,
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 14,
+    marginBottom: 8,
     textTransform: "uppercase",
   },
   description: {
-    color: Colors.light.dullWhite,
+    color: Colors.light.white,
+    opacity: 0.8,
     fontFamily: fonts.primary.regular,
-    fontSize: 12,
+    fontSize: 14,
     lineHeight: 18,
+  },
+  chevron: {
+    transform: [{ translateY: 10 }],
   },
   dotContainer: {
     flexDirection: "row",
@@ -105,13 +120,13 @@ export const moreCarouselStyles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    marginHorizontal: 4,
+    marginHorizontal: 2,
   },
   activeDot: {
     backgroundColor: Colors.light.green,
   },
   inactiveDot: {
-    backgroundColor: Colors.light.white,
+    backgroundColor: Colors.light.paginationInactiveDot,
   },
 });
 
@@ -120,12 +135,13 @@ export const moreSectionHeaderStyles = StyleSheet.create({
   container: {
     //paddingHorizontal: 16,
     marginTop: 20,
-    marginBottom: 8,
+    marginBottom: 14,
   },
   title: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
     fontSize: 14,
+    fontWeight: "600",
     textTransform: "uppercase",
   },
 });

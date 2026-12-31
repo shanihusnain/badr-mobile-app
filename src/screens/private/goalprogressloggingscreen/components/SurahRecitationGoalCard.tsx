@@ -10,6 +10,7 @@ import {
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import {
   quranFrameCycleEnded,
+  quranFrameShowsInsights,
 } from "@/src/utils/quranGoalFrameMap";
 import { stripEnglishParenthetical } from "@/src/utils/quranGoalMap";
 import { GoalData } from "../../home/components/goalsData";
@@ -49,11 +50,13 @@ export function SurahRecitationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const showInsights = false;
   const isFullyAchieved =
     (quranFrame?.frame?.goal.achievementPct ?? 0) >= 100 ||
     goal.completed === true ||
     goal.status === "achieved";
+  const showInsights =
+    isFullyAchieved ||
+    (quranFrame?.frame ? quranFrameShowsInsights(quranFrame.frame) : false);
 
   const statusChip = useMemo(
     () =>
@@ -89,7 +92,9 @@ export function SurahRecitationGoalCard({
       ? quantityLabel === "1"
         ? "progressLogging.oneTimeDaily"
         : "progressLogging.surahTimesDaily"
-      : "progressLogging.surahTimesWeekly",
+      : quantityLabel === "1"
+        ? "progressLogging.oneTimeWeekly"
+        : "progressLogging.surahTimesWeekly",
     { count: quantityLabel },
   );
 
@@ -104,6 +109,29 @@ export function SurahRecitationGoalCard({
   };
 
   const canLog = goal.canLog !== false && !isFullyAchieved;
+
+  // Weekly surah whose target is already met this week → plus stays visible but
+  // disabled until the next cycle week. The screen frame is always the CURRENT
+  // week for the selected surah, so only that card can be read; placeholder data
+  // (previous surah's week while the new one loads) is ignored.
+  const frameWeek = quranFrame?.frame?.week;
+  const isSelectedSurahFrame =
+    quranFrame?.isPlaceholderData !== true &&
+    goal.itemNumber != null &&
+    quranFrame?.itemNumber === goal.itemNumber;
+  const weeklyTarget = Math.max(
+    1,
+    Number(frameWeek?.weeklyTarget ?? goal.quantity) || goal.quantity,
+  );
+  const loggedThisWeek = (frameWeek?.days ?? []).reduce(
+    (sum, day) => sum + (Number(day.value) || 0),
+    0,
+  );
+  const isWeeklyTargetMet =
+    goal.frequency === "weekly" &&
+    isSelectedSurahFrame &&
+    loggedThisWeek >= weeklyTarget;
+  const isLogDisabled = !canLog || isWeeklyTargetMet;
 
   return (
     <View
@@ -214,19 +242,18 @@ export function SurahRecitationGoalCard({
               ) : null}
             </View>
 
-            {canLog ? (
-              <TouchableOpacity
-                style={[
-                  surahGoalStyles.addButtonIconOnly,
-                  isFullyAchieved && surahGoalStyles.addButtonDisabled,
-                ]}
-                onPress={handleLogProgress}
-                activeOpacity={0.8}
-                disabled={isFullyAchieved}
-              >
-                <AddLoggingFlowIcon size={ms(31)} />
-              </TouchableOpacity>
-            ) : null}
+            {/* Always shown; dimmed + untappable when logging isn't allowed. */}
+            <TouchableOpacity
+              style={[
+                surahGoalStyles.addButtonIconOnly,
+                isLogDisabled && surahGoalStyles.addButtonDisabled,
+              ]}
+              onPress={handleLogProgress}
+              activeOpacity={0.8}
+              disabled={isLogDisabled}
+            >
+              <AddLoggingFlowIcon size={ms(31)} />
+            </TouchableOpacity>
           </View>
         ) : (
           <QuranRecitationLoggingFlow

@@ -1,5 +1,8 @@
-import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
+import {
+  getFigmaForcedSmallCapsTextStyle,
+  prepareFigmaForcedSmallCapsText,
+} from "@/src/utils/figmaTypography";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 export type RankMetricOption = {
@@ -13,6 +16,11 @@ type RankMetricDropdownProps = {
   onSelect: (metricId: string) => void;
 };
 
+/**
+ * Figma "Display Rank" dropdown: #213144 card, radius 10, padding 14,
+ * rows 8 apart, 16pt radio (white ring, green 10pt dot when selected),
+ * 14pt forced small caps, 10% white divider under every row.
+ */
 export function RankMetricDropdown({
   metrics,
   selectedMetricId,
@@ -20,23 +28,22 @@ export function RankMetricDropdown({
 }: RankMetricDropdownProps) {
   return (
     <View style={styles.menu}>
-      {metrics.map((metric, index) => {
+      {metrics.map((metric) => {
         const selected = metric.id === selectedMetricId;
         return (
           <Pressable
             key={metric.id}
-            style={[
-              styles.row,
-              index < metrics.length - 1 && styles.rowBorder,
-            ]}
+            style={styles.row}
             onPress={() => onSelect(metric.id)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
           >
-            <View
-              style={[styles.radioOuter, selected && styles.radioOuterSelected]}
-            >
+            <View style={styles.radioOuter}>
               {selected ? <View style={styles.radioInner} /> : null}
             </View>
-            <Text style={styles.label}>{metric.label}</Text>
+            <Text style={styles.label}>
+              {prepareFigmaForcedSmallCapsText(metric.label)}
+            </Text>
           </Pressable>
         );
       })}
@@ -46,46 +53,42 @@ export function RankMetricDropdown({
 
 const styles = StyleSheet.create({
   menu: {
-    backgroundColor: Colors.light.greybuttonBackground,
+    backgroundColor: Colors.light.ibadahProgressCardBg,
     borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: Colors.light.darkgrey,
+    padding: 14,
+    gap: 8,
+    overflow: "hidden",
   },
   row: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 14,
-  },
-  rowBorder: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.light.darkgrey,
+    alignItems: "flex-start",
+    gap: 11,
+    // Divider sits 26pt below the row top (Figma Line 28).
+    minHeight: 26,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.1)",
   },
   radioOuter: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 1.5,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1,
     borderColor: Colors.light.white,
     alignItems: "center",
     justifyContent: "center",
   },
-  radioOuterSelected: {
-    borderColor: Colors.light.green,
-  },
   radioInner: {
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     backgroundColor: Colors.light.green,
   },
   label: {
     flex: 1,
-    color: Colors.light.white,
-    fontFamily: fonts.primary.medium,
-    fontSize: 12,
-    textTransform: "uppercase",
+    ...getFigmaForcedSmallCapsTextStyle({
+      fontSize: 14,
+      color: Colors.light.white,
+    }),
+    fontWeight: "500",
   },
 });

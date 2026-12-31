@@ -121,12 +121,11 @@ function mapCompletionDayToSinglePrayerDay(
     ? dateKey === getLocalTodayString()
     : day.dayType === "today";
   const isFuture = day.dayType === "future";
-  // Figma: weekday stays; under-ring is C# + juz (completion) or juz only (juz mode).
+  // Figma: weekday stays; under-ring is the backend's attemptLabel (if any) + juzLabel.
   const captionParts: string[] = [];
   if (!isJuzMode && day.hasActivity) {
-    const attemptCaption =
-      day.attemptLabel?.trim() ||
-      (day.completionNumber != null ? `C${day.completionNumber}` : "");
+    // Backend label only; null for a 1-completion goal → no "C#" shown.
+    const attemptCaption = day.attemptLabel?.trim() || "";
     if (attemptCaption) captionParts.push(attemptCaption);
   }
   if (day.hasActivity && day.computedLabel) {
@@ -476,7 +475,17 @@ export function QuranWeeklyRecitationProgressDashboard({
                     {loading ? "" : `/${formatNumber(periodRecitationTarget)}`}
                   </Text>
                 ) : null}
-                {loading || !statsLabelKey ? "" : ` ${t(statsLabelKey)}`}
+                {loading || !statsLabelKey
+                  ? ""
+                  : ` ${t(
+                      statsLabelKey,
+                      // Singular/plural follows the target after the slash
+                      // ("1/1 total recitation", "1/14 total recitations").
+                      statsLabelKey ===
+                        "progressLogging.totalRecitationsThisWeek"
+                        ? { count: periodRecitationTarget }
+                        : undefined,
+                    )}`}
               </>
             )}
           </Text>

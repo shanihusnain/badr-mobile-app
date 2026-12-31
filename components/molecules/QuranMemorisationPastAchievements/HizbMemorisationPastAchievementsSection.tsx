@@ -1,3 +1,4 @@
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -33,6 +34,7 @@ import { applyTimeSpentOnlyGreenChart } from "@/src/screens/private/goalprogress
 import type { PastAchievementPeriod } from "@/src/screens/private/goalprogressloggingscreen/quranHoursPastAchievementData";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import type { HizbMemorisationGoalId } from "@/src/screens/private/goalprogressloggingscreen/types";
@@ -353,7 +355,11 @@ export function HizbMemorisationPastAchievements({
   const showNoDataDash =
     showPlaceholders ||
     !hasLogs ||
-    isPastAchievementBarEmpty(displayBaseCompleted, displayBaseIncomplete);
+    // Period-level emptiness only: a selected empty bar shows its 0 values.
+    isPastAchievementBarEmpty(
+      baseAchievement.completedHours,
+      baseAchievement.incompleteHours,
+    );
 
   const selectedPeriodTimeSpentMinutes =
     selectedBarIndex !== null
@@ -549,7 +555,12 @@ export function HizbMemorisationPastAchievements({
     <View style={styles.statsRow}>
       <View style={styles.statColumn}>
         <Text style={styles.statLabel}>{t("progressLogging.completed")}</Text>
-        <Text style={styles.statValueCompleted}>
+        <Text
+          style={[
+            styles.statValueCompleted,
+            noData && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+          ]}
+        >
           {noData ? PAST_ACHIEVEMENT_NO_DATA : formatNumber(displayBaseCompleted)}
         </Text>
       </View>
@@ -560,11 +571,12 @@ export function HizbMemorisationPastAchievements({
             : t("progressLogging.incomplete")}
         </Text>
         <Text
-          style={
+          style={[
             analyticsView === "completedVsTimeSpent"
-              ? styles.statValueCompleted
-              : styles.statValueIncomplete
-          }
+                ? styles.statValueCompleted
+                : styles.statValueIncomplete,
+            noData && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+          ]}
         >
           {analyticsView === "completedVsTimeSpent"
             ? noData
@@ -717,8 +729,8 @@ export function HizbMemorisationPastAchievements({
       );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t("progressLogging.memorisationHizbDetailedSummaryBar", {
+        <PastAchievementNarrativeText
+          narrative={t("progressLogging.memorisationHizbDetailedSummaryBar", {
             range: selectedPeriod.dateLabel,
             memorized: formatNumber(selectedPeriod.completed),
             hizb:
@@ -727,7 +739,7 @@ export function HizbMemorisationPastAchievements({
                 : hizbDisplayName,
             percent: formatNumber(percent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -739,8 +751,8 @@ export function HizbMemorisationPastAchievements({
           : "progressLogging.memorisationHizbDetailedSummarySixMonths";
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(periodSlice.achievementPercent),
           memorized: formatNumber(periodSlice.memorizedAyahs),
           total: formatNumber(periodSlice.totalAyahs),
@@ -753,7 +765,7 @@ export function HizbMemorisationPastAchievements({
             ? t("progressLogging.periodComparisonIncrease")
             : t("progressLogging.periodComparisonDecrease"),
         })}
-      </Text>
+        />
     );
   };
 
@@ -1000,14 +1012,6 @@ export function HizbMemorisationPastAchievements({
               {t("progressLogging.pastGoalAchievements")}
             </Text>
           </View>
-          {isHizbDrillDown && analyticsView === "completedVsIncomplete" ? (
-            <Text style={styles.drillDownHeader}>
-              {t("progressLogging.memorisationHizbDrillDownHeader", {
-                analytics: t(ANALYTICS_VIEW_LABEL_KEYS[analyticsView]),
-                hizb: hizbDisplayName,
-              })}
-            </Text>
-          ) : null}
         </View>
 
         <View style={styles.achievementPeriodRow}>

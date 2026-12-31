@@ -1,16 +1,21 @@
 import React, { useMemo } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import {
   AddLoggingFlowIcon,
   QuranRecitationBySurahFlowCardImage,
 } from "@/assets/icons";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
-import { getQuranFrameCompletionProgress } from "@/src/utils/quranGoalFrameMap";
+import {
+  getQuranFrameCompletionProgress,
+  quranFrameShowsInsights,
+} from "@/src/utils/quranGoalFrameMap";
 import { GoalData } from "../../home/components/goalsData";
 import QuranCompletionLoggingFlow from "../flows/QuranCompletionLoggingFlow";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
+import { useGetQuranLoggingState } from "@/src/api/queries/useGetQuranLoggingState";
 import {
   getCompletionRecitationProgress,
   isCompletionGoalComplete,
@@ -42,6 +47,9 @@ export function CompletionRecitationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
+  // Load logging-state with the card (same query the flow reads), so tapping
+  // + opens the flow with its data already cached instead of fetching then.
+  useGetQuranLoggingState("RECITATION_COMPLETION");
   const frame = quranFrame?.frame;
 
   const progress = useMemo(() => {
@@ -63,6 +71,8 @@ export function CompletionRecitationGoalCard({
     (frame?.goal?.achievementPct ?? progress.achievementPct) >= 100 ||
     String(frame?.goal?.status ?? "").toUpperCase() === "COMPLETED" ||
     isCompletionGoalComplete(progress);
+  const showInsights =
+    isComplete || (frame ? quranFrameShowsInsights(frame) : false);
 
   const isNotStarted =
     !isComplete &&
@@ -128,7 +138,24 @@ export function CompletionRecitationGoalCard({
               </View>
             </View>
 
-            <View style={surahGoalStyles.footerRow} />
+            <View style={surahGoalStyles.footerRow}>
+              {showInsights ? (
+                <TouchableOpacity
+                  style={surahGoalStyles.insightsBtn}
+                  onPress={() => quranFrame?.openInsights?.()}
+                  activeOpacity={0.8}
+                >
+                  <Text style={surahGoalStyles.insightsText}>
+                    {t("progressLogging.viewInsights")}
+                  </Text>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={ms(22)}
+                    color={Colors.light.white}
+                  />
+                </TouchableOpacity>
+              ) : null}
+            </View>
 
             {canLog ? (
               <TouchableOpacity

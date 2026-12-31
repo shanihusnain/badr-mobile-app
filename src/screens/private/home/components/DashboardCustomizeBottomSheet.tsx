@@ -1,17 +1,14 @@
-import React, {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { forwardRef, useCallback, useMemo, useState } from "react";
+import { StyleSheet, Text, View, type ViewProps } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+} from "react-native-reanimated";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import BottomSheet, {
   BottomSheetFlatList,
   BottomSheetFooter,
-  type BottomSheetFlatListMethods,
 } from "@gorhom/bottom-sheet";
 import type { BottomSheetFooterProps } from "@gorhom/bottom-sheet/lib/typescript/components/bottomSheetFooter/types";
 import { Pressable, ScrollView } from "react-native-gesture-handler";
@@ -37,6 +34,7 @@ import { useAddHomeDashboardWidget } from "@/src/api/mutations/useAddHomeDashboa
 import { useRemoveHomeDashboardWidget } from "@/src/api/mutations/useRemoveHomeDashboardWidget";
 import {
   DASHBOARD_CUSTOMIZE_FALLBACK_TABS,
+  TIME_SPENT_WIDGET_KEY,
   getDashboardWidgetCatalogEntry,
   isCustomizableDashboardWidgetKey,
 } from "../dashboardWidgetCatalog";
@@ -116,7 +114,11 @@ function mapActiveWidget(
   return {
     key,
     name: String(widget.name ?? "").trim() || catalog?.name || key,
-    category: widget.category ?? catalog?.category ?? null,
+    // Time Spent always belongs to its own tab, whatever category it carries.
+    category:
+      key === TIME_SPENT_WIDGET_KEY
+        ? DashboardCategoryType.TIME_SPENT
+        : (widget.category ?? catalog?.category ?? null),
   };
 }
 
@@ -124,6 +126,14 @@ const CUSTOMIZE_ITEM_ICON_SIZE = 19;
 
 /** Same goal-level glyph as home categories / ibadah detail. */
 function resolveCustomizeItemIcon(item: ActiveDashboardItem): React.ReactNode {
+  if (item.key === TIME_SPENT_WIDGET_KEY) {
+    return (
+      <TimeSpentMoreTabDashboardIcon
+        size={CUSTOMIZE_ITEM_ICON_SIZE}
+        color={Colors.light.white}
+      />
+    );
+  }
   const category = String(item.category ?? "")
     .trim()
     .toLowerCase();
@@ -219,24 +229,20 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
     const { t } = useTypedTranslation();
     const [selectedDashboardTab, setSelectedDashboardTab] =
       useState<DashboardApiTab>(DashboardCategoryType.ALL);
-    const [selectedAddTab, setSelectedAddTab] = useState<DashboardApiTab>(
-      DashboardCategoryType.ALL,
-    );
     const [openRowId, setOpenRowId] = useState<string | null>(null);
-    const [pendingKeys, setPendingKeys] = useState<Set<string>>(new Set());
-    const listRef = useRef<BottomSheetFlatListMethods>(null);
 
+    // One tab row filters both lists, as in the design: the backend returns
+    // "My Dashboard" and "Add to My Dashboard" for the selected tab.
     const { data: customizeData, isFetching } =
       useGetDashboardCustomisationData(selectedDashboardTab);
-    // Full add pool (tab-filtered GET would under-count other categories).
+    // Keeps the tab labels and titles in place while another tab loads.
     const { data: allCustomizeData } = useGetDashboardCustomisationData(
       DashboardCategoryType.ALL,
     );
 
-    const { mutate: addWidget, isPending: isAdding } =
-      useAddHomeDashboardWidget();
-    const { mutate: removeWidget, isPending: isRemoving } =
-      useRemoveHomeDashboardWidget();
+    // Both mutations update the cached lists optimistically (instant UI).
+    const { mutate: addWidget } = useAddHomeDashboardWidget();
+    const { mutate: removeWidget } = useRemoveHomeDashboardWidget();
 
     const tabs = useMemo(() => {
       const sourceTabs =
@@ -261,142 +267,26 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
         .filter((item): item is ActiveDashboardItem => item != null);
     }, [customizeData?.myDashboard]);
 
-    /** Backend-provided add pool across all categories (before Add-tab filter). */
-    const remainingAddableItems = useMemo(() => {
-      const widgets = allCustomizeData?.addToMyDashboard ?? [];
+    const addPoolItems = useMemo(() => {
+      const widgets = customizeData?.addToMyDashboard ?? [];
       return widgets
         .map(mapActiveWidget)
         .filter((item): item is ActiveDashboardItem => item != null);
-    }, [allCustomizeData?.addToMyDashboard]);
-
-    const addTabs = useMemo(() => {
-      if (remainingAddableItems.length === 0) return [];
-
-      const categoriesWithItems = new Set(
-        remainingAddableItems
-          .map((entry) =>
-            String(entry.category ?? "")
-              .trim()
-              .toUpperCase(),
-          )
-          .filter(Boolean),
-      );
-      const labelByKey = new Map(
-        tabs.map((tab) => [normalizeApiTab(tab.key), tab.label] as const),
-      );
-
-      const categoryTabs = (
-        [
-          DashboardCategoryType.PRAYER,
-          DashboardCategoryType.QURAN,
-          DashboardCategoryType.FASTING,
-          DashboardCategoryType.SADAQAH,
-        ] as const
-      )
-        .filter((key) => categoriesWithItems.has(key))
-        .map((key) => ({
-          key,
-          label:
-            labelByKey.get(key) ??
-            DASHBOARD_CUSTOMIZE_FALLBACK_TABS.find((tab) => tab.key === key)
-              ?.label ??
-            key,
-        }));
-
-      return [
-        {
-          key: DashboardCategoryType.ALL,
-          label:
-            labelByKey.get(DashboardCategoryType.ALL) ??
-            DASHBOARD_CUSTOMIZE_FALLBACK_TABS[0]?.label ??
-            "All",
-        },
-        ...categoryTabs,
-      ];
-    }, [remainingAddableItems, tabs]);
-
-    const addPoolItems = useMemo(() => {
-      const tab = String(selectedAddTab ?? "ALL")
-        .trim()
-        .toUpperCase();
-      return remainingAddableItems.filter((entry) => {
-        if (tab === DashboardCategoryType.ALL) return true;
-        return (
-          String(entry.category ?? "")
-            .trim()
-            .toUpperCase() === tab
-        );
-      });
-    }, [remainingAddableItems, selectedAddTab]);
-
-    useEffect(() => {
-      if (addTabs.length === 0) {
-        if (selectedAddTab !== DashboardCategoryType.ALL) {
-          setSelectedAddTab(DashboardCategoryType.ALL);
-        }
-        return;
-      }
-      const stillValid = addTabs.some(
-        (tab) => normalizeApiTab(tab.key) === selectedAddTab,
-      );
-      if (!stillValid) {
-        setSelectedAddTab(normalizeApiTab(addTabs[0]?.key));
-      }
-    }, [addTabs, selectedAddTab]);
-
-    useEffect(() => {
-      const frame = requestAnimationFrame(() => {
-        listRef.current?.scrollToEnd({ animated: true });
-      });
-      return () => cancelAnimationFrame(frame);
-    }, [selectedAddTab, addPoolItems.length]);
-
-    const markPending = useCallback((key: string, pending: boolean) => {
-      setPendingKeys((prev) => {
-        const next = new Set(prev);
-        if (pending) next.add(key);
-        else next.delete(key);
-        return next;
-      });
-    }, []);
+    }, [customizeData?.addToMyDashboard]);
 
     const handleDelete = useCallback(
       (rowId: string) => {
-        if (pendingKeys.has(rowId) || isRemoving) return;
-        markPending(rowId, true);
-        removeWidget(
-          { key: rowId, tab: selectedDashboardTab },
-          {
-            onSettled: () => {
-              markPending(rowId, false);
-              setOpenRowId(null);
-            },
-          },
-        );
+        setOpenRowId(null);
+        removeWidget({ key: rowId, tab: selectedDashboardTab });
       },
-      [
-        isRemoving,
-        markPending,
-        pendingKeys,
-        removeWidget,
-        selectedDashboardTab,
-      ],
+      [removeWidget, selectedDashboardTab],
     );
 
     const handleAddItem = useCallback(
       (entry: ActiveDashboardItem) => {
-        if (pendingKeys.has(entry.key) || isAdding) return;
-        markPending(entry.key, true);
-        addWidget(
-          { key: entry.key, tab: selectedAddTab },
-          {
-            onSettled: () => {
-              markPending(entry.key, false);
-            },
-          },
-        );
+        addWidget({ key: entry.key, tab: selectedDashboardTab });
       },
-      [addWidget, isAdding, markPending, pendingKeys, selectedAddTab],
+      [addWidget, selectedDashboardTab],
     );
 
     const sheetTitle =
@@ -429,7 +319,10 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
 
     const renderFooter = useCallback(
       (props: BottomSheetFooterProps) => (
-        <BottomSheetFooter {...props}>
+        <BottomSheetFooter
+          {...props}
+          bottomInset={Math.max(0, safeAreaInsets.bottom - 8)}
+        >
           <View style={styles.saveFooter}>
             <PrimaryButton
               text={saveLabel}
@@ -459,20 +352,19 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
         const titleKey = `homeScreen.dashboardItem_${keyBase}_title` as any;
         const translatedTitle =
           t(titleKey) === titleKey ? item.name : t(titleKey);
-        const isPending = pendingKeys.has(item.key);
 
         return (
-          <View style={styles.rowWrapper}>
+          <Animated.View
+            style={styles.rowWrapper}
+            entering={FadeIn.duration(180)}
+            exiting={FadeOut.duration(150)}
+          >
             <SwipeToDeleteRow
               rowId={item.key}
               onDelete={handleDelete}
               onSwipeOpen={handleSwipeOpen}
               openRowId={openRowId}
-              contentStyle={[
-                styles.listItem,
-                styles.addListItem,
-                isPending && styles.rowPending,
-              ]}
+              contentStyle={[styles.listItem, styles.addListItem]}
             >
               <View style={styles.addListItemLeading}>
                 <View style={styles.listItemIconCircle}>
@@ -482,14 +374,19 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
                   {prepareFigmaForcedSmallCapsText(translatedTitle)}
                 </Text>
               </View>
-              <View style={styles.equalSignWrap}>
-                <EqualSign />
+              <View style={styles.trailingActions}>
+                {item.key === TIME_SPENT_WIDGET_KEY ? (
+                  <TimeSpentChartButton onPress={onTimeSpentPress} />
+                ) : null}
+                <View style={styles.equalSignWrap}>
+                  <EqualSign />
+                </View>
               </View>
             </SwipeToDeleteRow>
-          </View>
+          </Animated.View>
         );
       },
-      [handleDelete, handleSwipeOpen, openRowId, pendingKeys, t],
+      [handleDelete, handleSwipeOpen, onTimeSpentPress, openRowId, t],
     );
 
     const ListHeaderComponent = useCallback(
@@ -514,60 +411,22 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
             onSelectTab={setSelectedDashboardTab}
           />
           <TopSpace top={16} />
-          {selectedDashboardTab === DashboardCategoryType.TIME_SPENT ? (
-            <View style={styles.rowWrapper}>
-              <Pressable
-                style={[styles.listItem, styles.timeSpentDashboardRow]}
-                onPress={onTimeSpentPress}
-              >
-                <TimeSpentMoreTabDashboardIcon
-                  size={32}
-                  color={Colors.light.graylightshade}
-                />
-                <Text
-                  style={[styles.listItemTitle, styles.timeSpentDashboardTitle]}
-                >
-                  {prepareFigmaForcedSmallCapsText(t("homeScreen.timeSpent"))}
-                </Text>
-                <Ionicons
-                  name="bar-chart-outline"
-                  size={24}
-                  color={Colors.light.white}
-                />
-              </Pressable>
-            </View>
-          ) : null}
         </>
       ),
-      [onClose, onTimeSpentPress, selectedDashboardTab, sheetTitle, t, tabs],
+      [onClose, selectedDashboardTab, sheetTitle, t, tabs],
     );
 
+    // Nothing left to add in this tab → no add section (design: Time Spent).
     const ListFooterComponent = useCallback(
-      () => (
-        <View style={styles.addSection}>
-          <View style={styles.addSectionDividerRow}>
-            <Text style={styles.addSectionLabel}>{addSectionTitle}</Text>
-            <View style={styles.addSectionDividerLine} />
-          </View>
-          <TopSpace top={16} />
-          {addTabs.length > 0 ? (
-            <>
-              <CategoryTabsScroll
-                keyPrefix="add"
-                tabs={addTabs}
-                selectedTab={selectedAddTab}
-                onSelectTab={setSelectedAddTab}
-              />
-              <TopSpace top={16} />
-            </>
-          ) : null}
-          {addPoolItems.length === 0 ? (
-            <Text style={styles.addEmptyText}>
-              {t("homeScreen.addToDashboardEmpty" as any)}
-            </Text>
-          ) : (
-            addPoolItems.map((item) => {
-              const isPending = pendingKeys.has(item.key);
+      () =>
+        addPoolItems.length === 0 ? null : (
+          <View style={styles.addSection}>
+            <View style={styles.addSectionDividerRow}>
+              <Text style={styles.addSectionLabel}>{addSectionTitle}</Text>
+              <View style={styles.addSectionDividerLine} />
+            </View>
+            <TopSpace top={16} />
+            {addPoolItems.map((item) => {
               const keyBase = item.name
                 .toLowerCase()
                 .replace(/[^a-z0-9]+/g, "-")
@@ -579,14 +438,15 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
                 t(titleKey) === titleKey ? item.name : t(titleKey);
 
               return (
-                <View key={item.key} style={styles.rowWrapper}>
+                <Animated.View
+                  key={item.key}
+                  style={styles.rowWrapper}
+                  entering={FadeIn.duration(180)}
+                  exiting={FadeOut.duration(150)}
+                  layout={ROW_LAYOUT_TRANSITION}
+                >
                   <Pressable
-                    style={[
-                      styles.listItem,
-                      styles.addListItem,
-                      isPending && styles.rowPending,
-                    ]}
-                    disabled={isPending}
+                    style={[styles.listItem, styles.addListItem]}
                     onPress={() => handleAddItem(item)}
                   >
                     <View style={styles.addListItemLeading}>
@@ -597,23 +457,19 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
                         {prepareFigmaForcedSmallCapsText(translatedTitle)}
                       </Text>
                     </View>
-                    <AddGoalIcon />
+                    <View style={styles.trailingActions}>
+                      {item.key === TIME_SPENT_WIDGET_KEY ? (
+                        <TimeSpentChartButton onPress={onTimeSpentPress} />
+                      ) : null}
+                      <AddGoalIcon />
+                    </View>
                   </Pressable>
-                </View>
+                </Animated.View>
               );
-            })
-          )}
-        </View>
-      ),
-      [
-        addPoolItems,
-        addSectionTitle,
-        addTabs,
-        handleAddItem,
-        pendingKeys,
-        selectedAddTab,
-        t,
-      ],
+            })}
+          </View>
+        ),
+      [addPoolItems, addSectionTitle, handleAddItem, onTimeSpentPress, t],
     );
 
     return (
@@ -627,20 +483,12 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
         bgColor={Colors.light.blackBackground}
       >
         <BottomSheetFlatList
-          ref={listRef}
-          data={
-            selectedDashboardTab === DashboardCategoryType.TIME_SPENT
-              ? []
-              : activeItems
-          }
+          data={activeItems}
           keyExtractor={(item) => item.key}
           renderItem={renderDashboardItem}
+          CellRendererComponent={AnimatedListCell}
           ListHeaderComponent={ListHeaderComponent}
-          ListFooterComponent={
-            selectedDashboardTab === DashboardCategoryType.TIME_SPENT
-              ? null
-              : ListFooterComponent
-          }
+          ListFooterComponent={ListFooterComponent}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           enableFooterMarginAdjustment
@@ -649,6 +497,34 @@ export const DashboardCustomizeBottomSheet = forwardRef<BottomSheet, Props>(
     );
   },
 );
+
+const ROW_LAYOUT_TRANSITION = LinearTransition.duration(220);
+
+/** Bar-chart shortcut on the Time Spent row: opens the Time Spent sheet. */
+function TimeSpentChartButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={8} style={styles.chartButton}>
+      <Ionicons
+        name="bar-chart-outline"
+        size={22}
+        color={Colors.light.graylightshade}
+      />
+    </Pressable>
+  );
+}
+
+/** FlatList cell that slides into place when a row above it is added/removed. */
+function AnimatedListCell({ style, onLayout, children }: ViewProps) {
+  return (
+    <Animated.View
+      style={style}
+      onLayout={onLayout}
+      layout={ROW_LAYOUT_TRANSITION}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 const styles = StyleSheet.create({
   header: {
@@ -717,24 +593,20 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingHorizontal: 20,
   },
-  rowPending: {
-    opacity: 0.55,
-  },
   listItem: {
     backgroundColor: Colors.light.greybuttonBackground,
     paddingHorizontal: 12,
     borderRadius: 8,
   },
-  timeSpentDashboardRow: {
+  trailingActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    minHeight: 72,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    gap: 24,
+    flexShrink: 0,
   },
-  timeSpentDashboardTitle: {
-    flex: 1,
+  chartButton: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   equalSignWrap: {
     flexShrink: 0,
@@ -804,13 +676,5 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.graylightshade,
     height: 1,
     flex: 1,
-  },
-  addEmptyText: {
-    color: Colors.light.graylightshade,
-    fontSize: 13,
-    fontFamily: fonts.primary.regular,
-    textAlign: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 8,
   },
 });

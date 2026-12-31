@@ -4,8 +4,8 @@ export type JournalingDayProgress = {
   date: string;
   loggedJournal: boolean;
   isToday?: boolean;
-  /** From dashboard `journalCard.week[].isFuture` — block navigation. */
-  isFuture?: boolean;
+  /** From dashboard `journalCard.week[].canLog` — false blocks navigation. */
+  canLog: boolean;
   /** Prefer API dayNumber when present over parsing `date`. */
   dayNumber?: number;
 };
@@ -17,6 +17,7 @@ export const JournalingHistoryWeekDays: JournalingDayProgress[] = [
     date: "2026-01-04",
     loggedJournal: true,
     isToday: false,
+    canLog: true,
   },
   {
     id: "2",
@@ -24,6 +25,7 @@ export const JournalingHistoryWeekDays: JournalingDayProgress[] = [
     date: "2026-01-05",
     loggedJournal: false,
     isToday: false,
+    canLog: true,
   },
   {
     id: "3",
@@ -31,6 +33,7 @@ export const JournalingHistoryWeekDays: JournalingDayProgress[] = [
     date: "2026-01-06",
     loggedJournal: true,
     isToday: false,
+    canLog: true,
   },
   {
     id: "4",
@@ -38,6 +41,7 @@ export const JournalingHistoryWeekDays: JournalingDayProgress[] = [
     date: "2026-01-07",
     loggedJournal: true,
     isToday: false,
+    canLog: true,
   },
   {
     id: "5",
@@ -45,6 +49,7 @@ export const JournalingHistoryWeekDays: JournalingDayProgress[] = [
     date: "2026-01-08",
     loggedJournal: false,
     isToday: false,
+    canLog: true,
   },
   {
     id: "6",
@@ -52,6 +57,7 @@ export const JournalingHistoryWeekDays: JournalingDayProgress[] = [
     date: "2026-01-09",
     loggedJournal: false,
     isToday: false,
+    canLog: true,
   },
   {
     id: "7",
@@ -59,6 +65,7 @@ export const JournalingHistoryWeekDays: JournalingDayProgress[] = [
     date: "2026-01-10",
     loggedJournal: true,
     isToday: true,
+    canLog: true,
   },
 ];
 

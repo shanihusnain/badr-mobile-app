@@ -35,6 +35,7 @@ import { applyTimeSpentOnlyGreenChart } from "@/src/screens/private/goalprogress
 import type { PastAchievementPeriod } from "@/src/screens/private/goalprogressloggingscreen/quranHoursPastAchievementData";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import type {
@@ -74,6 +75,7 @@ import {
 import { ms } from "@/src/utils/responsive";
 import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
 import { PROGRESS_DATE_NAV_ARROW_SIZE } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 
 export type QuranMemorisationPastAchievementsProps = {
   goalId: SurahMemorisationGoalId | HizbMemorisationGoalId;
@@ -380,7 +382,11 @@ function SurahMemorisationPastAchievements({
   const showNoDataDash =
     showPlaceholders ||
     !hasLogs ||
-    isPastAchievementBarEmpty(displayBaseCompleted, displayBaseIncomplete);
+    // Period-level emptiness only: a selected empty bar shows its 0 values.
+    isPastAchievementBarEmpty(
+      baseAchievement.completedHours,
+      baseAchievement.incompleteHours,
+    );
 
   const selectedPeriodTimeSpentMinutes =
     selectedBarIndex !== null
@@ -598,7 +604,12 @@ function SurahMemorisationPastAchievements({
     <View style={styles.statsRow}>
       <View style={styles.statColumn}>
         <Text style={styles.statLabel}>{t("progressLogging.completed")}</Text>
-        <Text style={styles.statValueCompleted}>
+        <Text
+          style={[
+            styles.statValueCompleted,
+            noData && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+          ]}
+        >
           {noData ? PAST_ACHIEVEMENT_NO_DATA : formatNumber(displayBaseCompleted)}
         </Text>
       </View>
@@ -609,11 +620,12 @@ function SurahMemorisationPastAchievements({
             : t("progressLogging.incomplete")}
         </Text>
         <Text
-          style={
+          style={[
             analyticsView === "completedVsTimeSpent"
-              ? styles.statValueCompleted
-              : styles.statValueIncomplete
-          }
+                ? styles.statValueCompleted
+                : styles.statValueIncomplete,
+            noData && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+          ]}
         >
           {analyticsView === "completedVsTimeSpent"
             ? noData
@@ -758,14 +770,16 @@ function SurahMemorisationPastAchievements({
 
   const renderDetailedSummary = () => {
     if (showPlaceholders) {
-      return <Text style={styles.summaryTextDetailed}>{LOADING_DASH}</Text>;
+      return <PastAchievementNarrativeText
+          narrative={LOADING_DASH}
+        />;
     }
 
     if (selectedBucketNarrative?.trim()) {
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {selectedBucketNarrative.trim()}
-        </Text>
+        <PastAchievementNarrativeText
+          narrative={selectedBucketNarrative.trim()}
+        />
       );
     }
 
@@ -775,7 +789,9 @@ function SurahMemorisationPastAchievements({
       apiNarrative.trim()
     ) {
       return (
-        <Text style={styles.summaryTextDetailed}>{apiNarrative.trim()}</Text>
+        <PastAchievementNarrativeText
+          narrative={apiNarrative.trim()}
+        />
       );
     }
 
@@ -794,8 +810,8 @@ function SurahMemorisationPastAchievements({
       );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t("progressLogging.memorisationDetailedSummaryBar", {
+        <PastAchievementNarrativeText
+          narrative={t("progressLogging.memorisationDetailedSummaryBar", {
             range: selectedPeriod.dateLabel,
             memorized: formatNumber(selectedPeriod.completed),
             surah:
@@ -804,7 +820,7 @@ function SurahMemorisationPastAchievements({
                 : surahDisplayName,
             percent: formatNumber(percent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -816,8 +832,8 @@ function SurahMemorisationPastAchievements({
           : "progressLogging.memorisationDetailedSummarySixMonths";
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(periodSlice.achievementPercent),
           memorized: formatNumber(periodSlice.memorizedAyahs),
           total: formatNumber(periodSlice.totalAyahs),
@@ -830,7 +846,7 @@ function SurahMemorisationPastAchievements({
             ? t("progressLogging.periodComparisonIncrease")
             : t("progressLogging.periodComparisonDecrease"),
         })}
-      </Text>
+        />
     );
   };
 
@@ -1063,14 +1079,6 @@ function SurahMemorisationPastAchievements({
               {t("progressLogging.pastGoalAchievements")}
             </Text>
           </View>
-          {isSurahDrillDown && analyticsView === "completedVsIncomplete" ? (
-            <Text style={styles.drillDownHeader}>
-              {t("progressLogging.memorisationDrillDownHeader", {
-                analytics: t(ANALYTICS_VIEW_LABEL_KEYS[analyticsView]),
-                surah: surahDisplayName,
-              })}
-            </Text>
-          ) : null}
         </View>
 
         <View style={styles.achievementPeriodRow}>

@@ -1,8 +1,10 @@
 import { TopSpace } from "@/components/atoms/TopSpace";
+import SecondaryButton from "@/components/atoms/Secondary-button";
+import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import { Tabs } from "@/components/atoms/Tabs";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
-import { AntDesign, Entypo } from "@expo/vector-icons";
+import { Entypo } from "@expo/vector-icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
@@ -23,6 +25,10 @@ import { styles } from "../styles";
 import { TimeSpentCategoryRow } from "./TimeSpentCategoryRow";
 import { TimeSpentChartBlock } from "./TimeSpentChartBlock";
 import { useGetHomeScreenTimeSpent } from "@/src/api/queries/useGetHomeScreenTimeSpent";
+import {
+  getTimeSpentBarHintSeen,
+  setTimeSpentBarHintSeen,
+} from "@/src/storage/timeSpentBarHintStorage";
 
 const TAB_TO_CATEGORY: Record<TimeSpentTab, string> = {
   All: "ALL",
@@ -44,7 +50,22 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [cycleOffset, setCycleOffset] = useState(0);
   const [selectedBarIndex, setSelectedBarIndex] = useState<number | null>(null);
-  const [hintDismissed, setHintDismissed] = useState(false);
+  // Hidden until storage is read, so returning users never see it flash.
+  const [hintDismissed, setHintDismissed] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void getTimeSpentBarHintSeen().then((seen) => {
+      if (active) setHintDismissed(seen);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  // Once dismissed or a bar is tapped, never show the hint again.
+  const dismissHint = useCallback(() => {
+    setHintDismissed(true);
+    void setTimeSpentBarHintSeen();
+  }, []);
 
   useEffect(() => {
     setCurrentEndDate(selectedDate);
@@ -149,9 +170,15 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
   const maxBarHours = Math.max(...chartData.map((item) => item.hours), 0);
   const { yMax, yTicks } = buildTimeSpentYAxis(maxBarHours);
 
-  const handleBarPress = useCallback((index: number) => {
-    setSelectedBarIndex((current) => (current === index ? null : index));
-  }, []);
+  // Like Past Achievements: tapping a bar only selects it (tapping the
+  // selected bar again keeps it); the CLOSE button below clears it.
+  const handleBarPress = useCallback(
+    (index: number) => {
+      setSelectedBarIndex(index);
+      dismissHint();
+    },
+    [dismissHint],
+  );
 
   const canGoPrevious = Boolean(
     timeSpentData?.navigation?.previousEndDate != null,
@@ -190,21 +217,21 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
     <View>
       <View style={styles.timeSpentDetailPercentRow}>
         <View style={styles.timeSpentPercentBlock}>
+          {/* Same as the Home Time Spent card: smaller % sign. */}
           <Text style={styles.timeSpentPercentText}>
-            {timeSpentData?.percentLabel ?? "0%"}
+            {(timeSpentData?.percentLabel ?? "0%").replace(/%$/, "")}
+            {(timeSpentData?.percentLabel ?? "0%").endsWith("%") ? (
+              <Text style={styles.timeSpentPercentSymbol}>%</Text>
+            ) : null}
           </Text>
           <View style={styles.deltaSlot}>
             {showDeltaChip ? (
               <View style={[styles.deltaBadge, styles.timeSpentDetailDeltaBadge]}>
-                <AntDesign
-                  name={deltaIsPositive ? "caret-up" : "caret-down"}
-                  size={14}
-                  color={
-                    deltaIsPositive
-                      ? Colors.light.green
-                      : Colors.light.graylightshade
-                  }
-                />
+                {deltaIsPositive ? (
+                  <PositiveProgressIcon />
+                ) : (
+                  <NegativeProgressIcon />
+                )}
                 <Text style={styles.deltaText}>
                   {timeSpentData?.badge.label}
                 </Text>
@@ -321,7 +348,9 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
       </ScrollView>
 
       <TopSpace top={16} />
-      <View style={styles.timeSpentNavRowContainer}>
+      {/* Raised above the chart: the hint bubble overhangs it, and without
+          this the bar hit areas take the "Got it" tap and select a bar. */}
+      <View style={[styles.timeSpentNavRowContainer, styles.timeSpentNavRowAboveChart]}>
         {showChartHint ? (
           <View style={styles.timeSpentChartHint}>
             <View style={styles.timeSpentChartHintBubble}>
@@ -329,7 +358,7 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
                 <Text style={styles.timeSpentChartHintText}>
                   {timeSpentData?.tooltip?.text ?? t("homeScreen.tapBarHint")}
                 </Text>
-                <Pressable onPress={() => setHintDismissed(true)} hitSlop={8}>
+                <Pressable onPress={dismissHint} hitSlop={8}>
                   <Text style={styles.timeSpentChartHintAction}>
                     {timeSpentData?.tooltip?.button ?? t("homeScreen.okGotIt")}
                   </Text>
@@ -408,6 +437,16 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
               />
             ))}
           </View>
+          {/* CLOSE sits at the end of the screen, after the category list. */}
+          {selectedBarIndex !== null && chartData.length > 0 ? (
+            <View style={styles.timeSpentDetailCloseButton}>
+              <SecondaryButton
+                text="CLOSE"
+                variant="green"
+                onPress={() => setSelectedBarIndex(null)}
+              />
+            </View>
+          ) : null}
           <TopSpace top={16} />
         </>
       )}

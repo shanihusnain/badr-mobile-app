@@ -72,7 +72,13 @@ export default function PastAchievementDetailedStatisticsScreen({
   if (goalData.category === "PRAYER") {
     content = <PrayerPastAchievements goalId={goalId} isDetailed={true} />;
   } else if (goalData.category === "SADAQAH") {
-    content = <SadaqahPastAchievements goalId={goalId} isDetailed={true} />;
+    content = (
+      <SadaqahPastAchievements
+        key={goalId}
+        goalId={goalId}
+        isDetailed={true}
+      />
+    );
   } else if (isSurahRecitationGoalId(goalId)) {
     content = (
       <RecitationSurahProvider goalId={goalId} initialSurahId={selectedSurahId}>

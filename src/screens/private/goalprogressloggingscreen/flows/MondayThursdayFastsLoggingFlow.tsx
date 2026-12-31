@@ -38,9 +38,11 @@ import { usePrefillFastingTimesFromApi } from "../hooks/usePrefillFastingTimesFr
 import {
   getFastingFrameAchievementLabel,
   getFastingFrameAchievementPct,
+  fastingFrameShowsInsights,
 } from "@/src/utils/fastingGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 function toDateOptionsFromEntries(
   entries: FastingLoggableDateEntry[],
@@ -149,6 +151,7 @@ export default function MondayThursdayFastsLoggingFlow({
       dateOptions.find((option) => option.id === selectedDateId) ?? null,
     [dateOptions, selectedDateId],
   );
+  useSyncBrowseWeekToDate(selectedDateOption?.date ?? null);
 
   usePrefillFastingTimesFromApi(
     "MONDAY_THURSDAY",
@@ -177,7 +180,7 @@ export default function MondayThursdayFastsLoggingFlow({
     getFastingFrameAchievementPct(frame) >= 100 ||
     String(frame?.goal?.status ?? "").toUpperCase() === "COMPLETED";
 
-  const showInsights = false;
+  const showInsights = frame ? fastingFrameShowsInsights(frame) : false;
   const canLog =
     Boolean(frameItem?.canLog) && dateOptions.length > 0;
 
@@ -640,7 +643,12 @@ export default function MondayThursdayFastsLoggingFlow({
           flowMode === "active" && commonStyles.activeSection,
         ]}
       >
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

@@ -138,7 +138,16 @@ export function QuranRecitationDayRing({
         isSelected && styles.ringOuterSelected,
       ]}
     >
-      <View style={{ width: size, height: size }}>
+      <View
+        style={[
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+          },
+          isSelected && styles.arcInnerSelected,
+        ]}
+      >
         <Svg width={size} height={size} style={styles.svg}>
           {segmentStates.map((state, index) => {
             // Half-gap shift keeps left/right arcs upright (gaps at 12 & 6).
@@ -173,6 +182,9 @@ const styles = StyleSheet.create({
   },
   ringOuterSelected: {
     transform: [{ scale: 1.04 }],
+  },
+  arcInnerSelected: {
+    backgroundColor: Colors.light.greybuttonBackground,
   },
   solidInner: {
     alignItems: "center",

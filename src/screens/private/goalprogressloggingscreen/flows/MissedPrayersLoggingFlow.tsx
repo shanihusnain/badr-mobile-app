@@ -41,6 +41,7 @@ import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
+  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import {
   WhitePrayerMatIcon,
@@ -52,6 +53,7 @@ import {
 } from "@/assets/icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type MissedPrayersStepId = "date" | "prayers-qty" | "start-time" | "time-spent";
 const STEPS: MissedPrayersStepId[] = [
@@ -99,6 +101,7 @@ export default function MissedPrayersLoggingFlow({
 
   // Step 1: Date
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
 
   // Step 2: Prayers Quantities
   const [quantities, setQuantities] = useState<Record<PrayerName, number>>({
@@ -209,7 +212,7 @@ export default function MissedPrayersLoggingFlow({
   }, [frame, t]);
 
   const isCompleted = (frame?.goal.achievementPct ?? 0) >= 100;
-  const showInsights = false;
+  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
 
   const rawGoalLabel = formatPrayerGoalFlowCardLabel(
     frame?.goal.label ?? "---",
@@ -539,7 +542,12 @@ export default function MissedPrayersLoggingFlow({
       )}
 
       <View style={commonStyles.section}>
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 
@@ -691,6 +699,7 @@ export default function MissedPrayersLoggingFlow({
                       ]}
                       onPress={handleUndoPrayer}
                       disabled={selectionHistory.length === 0}
+                      hitSlop={8}
                       activeOpacity={0.8}
                       accessibilityRole="button"
                       accessibilityLabel="Undo last selected prayer"
@@ -858,6 +867,10 @@ const localStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     transform: [{ translateY: ms(-5) }],
+    // Drawn above the footer's arrow group (flex: 1), which otherwise
+    // covers this button and swallows most taps.
+    zIndex: 10,
+    elevation: 10,
   },
   undoButtonDisabled: {
     opacity: 0.6,

@@ -83,33 +83,39 @@ export const GoalDetailsCard: React.FC<GoalDetailsCardProps> = ({
       {/* Grid Statistics Footer */}
       <View style={styles.footerRow}>
         {/* Column 1: Left */}
-        <View style={styles.column}>
-          <Text style={styles.columnLabel}>
-            {t("namazGoalBottomSheet.notStarted")}
-          </Text>
-          <Text style={styles.columnValue}>{localizedNotStarted}</Text>
+        <View style={[styles.column, styles.firstColumn]}>
+          <View style={styles.columnContent}>
+            <Text style={styles.columnLabel}>
+              {t("namazGoalBottomSheet.notStarted")}
+            </Text>
+            <Text style={styles.columnValue}>{localizedNotStarted}</Text>
+          </View>
         </View>
 
         {/* Column 2: Center */}
-        <View style={styles.column}>
-          <Text style={styles.columnLabel}>
-            {t("namazGoalBottomSheet.inProgress")}
-          </Text>
-          <Text
-            style={[styles.columnValue, { color: Colors.light.ringMonThu }]}
-          >
-            {localizedInProgress}
-          </Text>
+        <View style={[styles.column, styles.middleColumn]}>
+          <View style={styles.columnContent}>
+            <Text style={styles.columnLabel}>
+              {t("namazGoalBottomSheet.inProgress")}
+            </Text>
+            <Text
+              style={[styles.columnValue, { color: Colors.light.ringMonThu }]}
+            >
+              {localizedInProgress}
+            </Text>
+          </View>
         </View>
 
         {/* Column 3: Right */}
-        <View style={styles.column}>
-          <Text style={styles.columnLabel}>
-            {t("namazGoalBottomSheet.completed")}
-          </Text>
-          <Text style={[styles.columnValue, { color: Colors.light.green }]}>
-            {localizedCompleted}
-          </Text>
+        <View style={[styles.column, styles.lastColumn]}>
+          <View style={styles.columnContent}>
+            <Text style={styles.columnLabel}>
+              {t("namazGoalBottomSheet.completed")}
+            </Text>
+            <Text style={[styles.columnValue, { color: Colors.light.green }]}>
+              {localizedCompleted}
+            </Text>
+          </View>
         </View>
       </View>
     </Pressable>
@@ -178,10 +184,22 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     width: "100%",
-    marginTop: hp(2),
+    marginTop: hp(5),
   },
   column: {
-    flex: 1,
+    flexBasis: "33.333%",
+    maxWidth: "33.333%",
+  },
+  firstColumn: {
+    alignItems: "flex-start",
+  },
+  middleColumn: {
+    alignItems: "center",
+  },
+  lastColumn: {
+    alignItems: "flex-end",
+  },
+  columnContent: {
     alignItems: "flex-start",
   },
   columnLabel: {

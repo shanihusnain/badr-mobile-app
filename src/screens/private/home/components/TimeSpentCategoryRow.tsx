@@ -76,7 +76,9 @@ export function TimeSpentCategoryRow({
           {translatedLabel} ({percent}%)
         </Text>
         <View style={styles.timeSpentCategoryTimeBadge}>
-          <Text style={styles.timeSpentCategoryTimeBadgeText}>{timeLabel}</Text>
+          <Text style={styles.timeSpentCategoryTimeBadgeText} numberOfLines={1} adjustsFontSizeToFit>
+            {timeLabel}
+          </Text>
         </View>
       </View>
       <TopSpace top={13} />

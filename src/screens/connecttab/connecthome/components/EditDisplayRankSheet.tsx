@@ -17,8 +17,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  buildDisplayRankLabel,
-  DISPLAY_RANK_PERIODS,
   type DisplayRankMetric,
   type DisplayRankPeriod,
   type MyTeam,
@@ -34,7 +32,6 @@ type EditDisplayRankSheetProps = {
     teamId: string;
     metricId: string;
     period: DisplayRankPeriod;
-    displayRankLabel: string;
   }) => void;
   onChange?: (index: number) => void;
 };
@@ -61,7 +58,7 @@ export const EditDisplayRankSheet = forwardRef<
     team?.selectedMetricId ?? metricOptions[0]?.id ?? "",
   );
   const [selectedPeriod, setSelectedPeriod] = useState<DisplayRankPeriod>(
-    team?.selectedPeriod ?? "today",
+    team?.selectedPeriod ?? "DAILY",
   );
 
   useEffect(() => {
@@ -81,35 +78,34 @@ export const EditDisplayRankSheet = forwardRef<
     }
   }, [metricOptions, selectedMetricId]);
 
+  const selectedMetric = metricOptions.find(
+    (metric) => metric.id === selectedMetricId,
+  );
+  const periodOptions = selectedMetric?.periods ?? [];
+  // Each leaderboard offers its own periods; when the chosen one isn't among
+  // them, its first is used (same rule as the backend's resolvePeriod).
+  const effectivePeriod = periodOptions.some(
+    (period) => period.id === selectedPeriod,
+  )
+    ? selectedPeriod
+    : periodOptions[0]?.id;
+
   const handleApply = useCallback(() => {
-    if (!team || isApplying || !selectedMetricId) return;
-    const metricLabel =
-      metricOptions.find((item) => item.id === selectedMetricId)?.label;
+    if (!team || isApplying || !selectedMetricId || !effectivePeriod) return;
     onApply({
       teamId: team.id,
       metricId: selectedMetricId,
-      period: selectedPeriod,
-      displayRankLabel: metricLabel
-        ? `${
-            selectedPeriod === "today"
-              ? "DAILY"
-              : selectedPeriod === "week"
-                ? "WEEKLY"
-                : "MONTHLY"
-          } RANK FOR ${metricLabel}`
-        : buildDisplayRankLabel(selectedMetricId, selectedPeriod),
+      period: effectivePeriod,
     });
-  }, [
-    isApplying,
-    metricOptions,
-    onApply,
-    selectedMetricId,
-    selectedPeriod,
-    team,
-  ]);
+  }, [effectivePeriod, isApplying, onApply, selectedMetricId, team]);
 
   const canApply =
-    !isApplying && !isLoadingMetrics && metricOptions.length > 0 && !!selectedMetricId;
+    !isApplying &&
+    !isLoadingMetrics &&
+    metricOptions.length > 0 &&
+    !!selectedMetricId &&
+    !!effectivePeriod;
+  const selectedMetricLabel = selectedMetric?.label ?? "DISPLAY RANK AS ...";
 
   const renderFooter = useCallback(
     (props: BottomSheetFooterProps) => (
@@ -145,71 +141,83 @@ export const EditDisplayRankSheet = forwardRef<
           disabled={!canApply}
         >
           <Ionicons
-            name="checkmark"
-            size={22}
+            name="checkmark-sharp"
+            size={18}
             color={canApply ? Colors.light.white : Colors.light.subtext}
           />
         </Pressable>
       </View>
 
-      <Pressable
-        style={styles.dropdown}
-        onPress={() => {
-          if (isLoadingMetrics || metricOptions.length === 0) return;
-          setIsMetricPickerOpen((open) => !open);
-        }}
-      >
-        <Text style={styles.dropdownText} numberOfLines={1}>
-          {isMetricPickerOpen ? "DISPLAY RANK FOR" : "DISPLAY RANK AS"}
-        </Text>
-        {isLoadingMetrics ? (
-          <ActivityIndicator size="small" color={Colors.light.white} />
-        ) : (
-          <Ionicons
-            name={isMetricPickerOpen ? "chevron-up" : "chevron-down"}
-            size={18}
-            color={Colors.light.white}
-          />
-        )}
-      </Pressable>
+      <View style={isMetricPickerOpen ? styles.pickerContainer : undefined}>
+        <Pressable
+          style={[
+            styles.dropdown,
+            isMetricPickerOpen && styles.dropdownOpen,
+          ]}
+          onPress={() => {
+            if (isLoadingMetrics || metricOptions.length === 0) return;
+            setIsMetricPickerOpen((open) => !open);
+          }}
+        >
+          <Text style={styles.dropdownText} numberOfLines={1}>
+            {isMetricPickerOpen
+              ? "DISPLAY RANK FOR..."
+              : selectedMetricLabel.toUpperCase()}
+          </Text>
+          {isLoadingMetrics ? (
+            <ActivityIndicator size="small" color={Colors.light.white} />
+          ) : (
+            <Ionicons
+              name={isMetricPickerOpen ? "chevron-up" : "chevron-down"}
+              size={18}
+              color={Colors.light.white}
+              style={{ opacity: 0.65 }}
+            />
+          )}
+        </Pressable>
 
-      {isMetricPickerOpen ? (
-        <View style={styles.list}>
-          {metricOptions.map((metric, index) => {
-            const isSelected = metric.id === selectedMetricId;
-            return (
-              <Pressable
-                key={metric.id}
-                style={[
-                  styles.listRow,
-                  index < metricOptions.length - 1 && styles.listRowBorder,
-                ]}
-                onPress={() => {
-                  setSelectedMetricId(metric.id);
-                  setIsMetricPickerOpen(false);
-                }}
-              >
-                <View
+        {isMetricPickerOpen ? (
+          <View style={styles.list}>
+            {metricOptions.map((metric, index) => {
+              const isSelected = metric.id === selectedMetricId;
+              return (
+                <Pressable
+                  key={metric.id}
                   style={[
-                    styles.radioOuter,
-                    isSelected && styles.radioOuterSelected,
+                    styles.listRow,
+                    index < metricOptions.length - 1 && styles.listRowBorder,
                   ]}
+                  onPress={() => {
+                    setSelectedMetricId(metric.id);
+                    setIsMetricPickerOpen(false);
+                  }}
                 >
-                  {isSelected ? <View style={styles.radioInner} /> : null}
-                </View>
-                <Text style={styles.listLabel}>{metric.label}</Text>
-              </Pressable>
-            );
-          })}
-          {!isLoadingMetrics && metricOptions.length === 0 ? (
-            <Text style={styles.emptyText}>NO LEADERBOARDS ON THIS TEAM</Text>
-          ) : null}
-        </View>
-      ) : (
+                  <View
+                    style={[
+                      styles.radioOuter,
+                      isSelected && styles.radioOuterSelected,
+                    ]}
+                  >
+                    {isSelected ? <View style={styles.radioInner} /> : null}
+                  </View>
+                  <Text style={styles.listLabel}>{metric.label}</Text>
+                </Pressable>
+              );
+            })}
+            {!isLoadingMetrics && metricOptions.length === 0 ? (
+              <Text style={styles.emptyText}>
+                NO LEADERBOARDS ON THIS TEAM
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+
+      {!isMetricPickerOpen ? (
         <View style={styles.periodSection}>
           <Text style={styles.periodHeading}>OVER THE COURSE OF...</Text>
-          {DISPLAY_RANK_PERIODS.map((period) => {
-            const isSelected = period.id === selectedPeriod;
+          {periodOptions.map((period) => {
+            const isSelected = period.id === effectivePeriod;
             return (
               <Pressable
                 key={period.id}
@@ -229,7 +237,7 @@ export const EditDisplayRankSheet = forwardRef<
             );
           })}
         </View>
-      )}
+      ) : null}
     </BottomSheetWrapper>
   );
 });
@@ -239,20 +247,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginTop: 19,
+    marginBottom: 27,
     position: "relative",
   },
   title: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 14,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 16,
+    lineHeight: 16,
     textTransform: "uppercase",
   },
   checkButton: {
     position: "absolute",
     right: 0,
-    top: -2,
+    top: -6,
     padding: 4,
   },
   dropdown: {
@@ -266,15 +276,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginBottom: 18,
   },
+  pickerContainer: {
+    marginBottom: 8,
+  },
+  dropdownOpen: {
+    marginBottom: 0,
+  },
   dropdownText: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 13,
+    fontSize: 14,
+    lineHeight: 14,
+    fontWeight: "500",
     textTransform: "uppercase",
   },
   list: {
-    paddingBottom: 72,
+    marginTop: 8,
+    borderRadius: 8,
+    backgroundColor: Colors.light.greybuttonBackground,
+    paddingHorizontal: 14,
+    paddingBottom: 8,
   },
   listRow: {
     flexDirection: "row",
@@ -284,7 +306,7 @@ const styles = StyleSheet.create({
   },
   listRowBorder: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.light.darkgrey,
+    borderBottomColor: "rgba(255,255,255,0.12)",
   },
   periodSection: {
     gap: 4,
@@ -292,9 +314,10 @@ const styles = StyleSheet.create({
   },
   periodHeading: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 13,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 16,
+    lineHeight: 16,
     textTransform: "uppercase",
     marginBottom: 10,
   },
@@ -302,19 +325,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 12,
+    paddingVertical: 6,
   },
   radioOuter: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 1,
     borderColor: Colors.light.subtext,
+    backgroundColor: "#374556",
     alignItems: "center",
     justifyContent: "center",
   },
   radioOuterSelected: {
-    borderColor: Colors.light.green,
+    borderColor: Colors.light.subtext,
   },
   radioInner: {
     width: 10,
@@ -326,7 +350,8 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 13,
+    fontSize: 12,
+    fontWeight: "400",
     textTransform: "uppercase",
   },
   emptyText: {

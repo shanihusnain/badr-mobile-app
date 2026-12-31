@@ -17,6 +17,7 @@ import {
   ImageBackground,
   Pressable,
   RefreshControl,
+  AppState,
 } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
@@ -25,6 +26,7 @@ import Entypo from "@expo/vector-icons/Entypo";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { Colors } from "@/constants/theme";
+import { useResetOnTabBlur } from "@/hooks/useResetOnTabBlur";
 import { FlashIcon } from "@/assets/icons/FlashIcon";
 import { CustomizeBadgeSettingIcon } from "@/assets/icons/CustomizeBadgeSettingIcon";
 import { UpComingFajrIcon } from "@/assets/icons/UpComingFajrIcon";
@@ -36,6 +38,7 @@ import { SunriseIcon } from "@/assets/icons/SunriseIcon";
 import { BadarNameLogo } from "@/assets/icons/BadarNameLogo";
 import type { HomePrayerTimelineItem } from "@/src/api/queries/useGetDashboardDataForDate";
 import { SwipeCardDeck } from "./components/SwipeCardDeck";
+import type { ContainerCardData } from "./components/ContainerCard";
 import { DailyProgressBottomSheet } from "./components/DailyProgressBottomSheet";
 import BottomSheet from "@gorhom/bottom-sheet";
 import { DaysTrackerContainer } from "@/components/molecules/DaysTrackerContainer";
@@ -54,12 +57,16 @@ import {
 } from "./components/DetailedIbadahsProgressCards";
 import {
   HOME_DASHBOARD_CATEGORY_COLOR,
+  countTimeSpentWidgets,
   mapHomeDashboardGoalRows,
   resolveGoalVisibleCount,
   resolveHomeDashboardTabs,
   normalizeHomeDashboardTabKey,
 } from "./mapHomeDashboard";
-import { useGetHomeDashboard } from "@/src/api/queries/useGetHomeDashboard";
+import {
+  homeDashboardQueryOptions,
+  useGetHomeDashboard,
+} from "@/src/api/queries/useGetHomeDashboard";
 import {
   TodayGoalProgressCard,
   TodayGoalProgressLoadingCard,
@@ -79,10 +86,14 @@ import {
   resolveMyDayFilters,
 } from "./mapMyDayDetails";
 import { fonts } from "@/assets/fonts";
-import { hometabcard } from "@/assets/images";
+import {
+  hometabcard,
+  JournalCustomizeCardBackground,
+} from "@/assets/images";
 import { FastingOverviewCalendarSection } from "./components/FastingOverviewCalendarSection";
 import { TimeSpentOverview } from "./components/TimeSpentOverview";
 import { TimeSpentBottomSheet } from "./components/TimeSpentBottomSheet";
+import { FilterIcon } from "@/assets/icons";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
 import { HomeFabSpeedDial } from "./components/HomeFabSpeedDial";
 import { HomeGoalCycleCalendar } from "./components/HomeGoalCycleCalendar";
@@ -90,16 +101,18 @@ import { HomeCategoryRingsMorph } from "./components/HomeCategoryRingsMorph";
 import { JournalingHistoryWeekDashboard } from "./components/JournalingHistoryWeekDashboard";
 import { ObligatoryPrayersHomeSection } from "./components/ObligatoryPrayersHomeSection";
 import Animated, {
+  useAnimatedRef,
   useAnimatedScrollHandler,
   useSharedValue,
 } from "react-native-reanimated";
+import { consumeHomeScrollToTop } from "./homeScrollToTopRequest";
 import { type JournalingDayProgress } from "./journalingHistory";
 import {
   JOURNAL_PROMPT_QUERY_KEY,
   useGetJournalPrompt,
 } from "@/src/api/queries/useGetJournalPrompt";
 import { useDismissJournalPrompt } from "@/src/api/mutations/useDismissJournalPrompt";
-import { JournalFillingScreen } from "@/src/screens/private/journalfilling";
+import { useGetJournalPromptButton } from "@/src/api/queries/useGetJournalPromptButton";
 import { useAuth } from "@/provider/useAuth";
 import { Image } from "expo-image";
 import {
@@ -219,7 +232,7 @@ function mapJournalCardWeek(
       date,
       loggedJournal: Boolean(day?.logged),
       isToday: Boolean(day?.isSelected),
-      isFuture: Boolean(day?.isFuture),
+      canLog: day?.canLog === true,
       dayNumber,
     };
   });
@@ -343,10 +356,14 @@ export default function HomeScreen() {
   const goldenBottomSheetRef = useRef<BottomSheet>(null);
   const dashboardSheetRef = useRef<BottomSheet>(null);
   const [isTimeSpentOpen, setIsTimeSpentOpen] = useState(false);
-  const yesterdayJournalSheetRef = useRef<BottomSheet>(null);
   const yesterdayJournalPromptShownRef = useRef(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isHomeRefreshing, setIsHomeRefreshing] = useState(false);
+  // Native RefreshControl state — released right after the pull so iOS doesn't
+  // keep the content inset (empty gap above the header). Our own loader below
+  // the header tracks the actual refetch via isHomeRefreshing.
+  const [isPullControlRefreshing, setIsPullControlRefreshing] =
+    useState(false);
 
   const [isPrayerCardVisible, setIsPrayerCardVisible] = useState(true);
   const [activeInspirationIndex, setActiveInspirationIndex] = useState(0);
@@ -405,6 +422,18 @@ export default function HomeScreen() {
     setDailyProgressResume(null);
   }, []);
 
+  const homeScrollRef = useAnimatedRef<Animated.ScrollView>();
+
+  // e.g. after the first journal customization: land on the top of Home.
+  useFocusEffect(
+    useCallback(() => {
+      if (!consumeHomeScrollToTop()) return;
+      requestAnimationFrame(() => {
+        homeScrollRef.current?.scrollTo({ y: 0, animated: false });
+      });
+    }, [homeScrollRef]),
+  );
+
   useFocusEffect(
     useCallback(() => {
       const target = consumeDailyProgressSheetReturn();
@@ -417,9 +446,21 @@ export default function HomeScreen() {
     }, []),
   );
 
+  // Speed dial "Complete your journal": enabled state + day both from the backend.
+  const { data: journalPromptButton } = useGetJournalPromptButton();
+  const completeJournalEnabled = journalPromptButton?.enabled === true;
+  const completeJournalDate = journalPromptButton?.date ?? null;
   const handleCompleteJournal = useCallback(() => {
-    router.push("/(private)/journalfilling");
-  }, [router]);
+    if (!completeJournalEnabled) return;
+    if (!completeJournalDate) {
+      router.push("/(private)/journalfilling");
+      return;
+    }
+    router.push({
+      pathname: "/(private)/journalfilling",
+      params: { date: completeJournalDate },
+    });
+  }, [completeJournalDate, completeJournalEnabled, router]);
 
   const todayDateKey = useMemo(() => toDateKey(startOfDay(new Date())), []);
 
@@ -466,23 +507,23 @@ export default function HomeScreen() {
     );
   }, [canGoToNextMyDay, myDayMinDateKey, myDayMaxDateKey]);
 
-  const myDayDateLabel = useMemo(() => {
-    if (selectedMyDayDate === todayDateKey) {
-      return t("homeScreen.today");
-    }
-    const selectedDate = parseDateKey(selectedMyDayDate);
-    if (isYesterday(selectedDate, parseDateKey(todayDateKey))) {
-      return "YESTERDAY";
-    }
-    return `${selectedDate.getDate()} ${getMonthShortUpper(selectedDate)}`;
-  }, [selectedMyDayDate, t, todayDateKey]);
-
   const { data: dashboardData } = useGetDashboardDataForDate(selectedMyDayDate);
   const dashboardHeader = dashboardData?.header;
   const headerDateLabel =
     typeof dashboardHeader?.dateLabel === "string"
       ? dashboardHeader.dateLabel.trim()
       : "";
+  const myDayDateLabel = useMemo(() => {
+    if (selectedMyDayDate === todayDateKey) {
+      return headerDateLabel || t("homeScreen.today");
+    }
+    const selectedDate = parseDateKey(selectedMyDayDate);
+    if (isYesterday(selectedDate, parseDateKey(todayDateKey))) {
+      return "YESTERDAY";
+    }
+    return headerDateLabel || `${selectedDate.getDate()} ${getMonthShortUpper(selectedDate)}`;
+  }, [headerDateLabel, selectedMyDayDate, t, todayDateKey]);
+
   const headerStreak =
     typeof dashboardHeader?.streak === "number" &&
     Number.isFinite(dashboardHeader.streak)
@@ -591,22 +632,50 @@ export default function HomeScreen() {
     [upcomingPrayerKey],
   );
 
-  const { data: myDayDetails, isFetching: isMyDayFetching } =
-    useGetMyDayDetails(selectedMyDayDate, selectedDayTab.toUpperCase(), 0, 100);
+  const {
+    data: myDayDetails,
+    isFetching: isMyDayFetching,
+    refetch: refetchMyDay,
+  } =
+    // Always fetch ALL for the day; tabs filter these entries on-device, so
+    // switching tabs is instant (no per-tab request / loading cards).
+    useGetMyDayDetails(selectedMyDayDate, "ALL", 0, 100);
+
+  // Home stays mounted in the tabs: refetch My Day each time Home appears
+  // (focus, or app back to foreground while Home is visible) so new logs
+  // show without a manual pull-to-refresh.
+  useFocusEffect(
+    useCallback(() => {
+      void refetchMyDay();
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "active") void refetchMyDay();
+      });
+      return () => subscription.remove();
+    }, [refetchMyDay]),
+  );
   const { mutate: toggleMyDayVisibility, isPending: isTogglingMyDay } =
     useHandleToggleShowMyday();
   const { mutate: deleteMyDayEntry, isPending: isDeletingMyDayEntry } =
     useDeleteMyDayEntry();
 
   const isMyDayVisible = !myDayDetails?.hidden;
-  const myDayFilters = useMemo(
-    () => resolveMyDayFilters(myDayDetails?.filters),
-    [myDayDetails?.filters],
-  );
   const myDayEntries = useMemo(
     () => mapMyDayEntries(myDayDetails?.entries),
     [myDayDetails?.entries],
   );
+  // Backend decides which tabs show (empty `filters` → no tabs).
+  const myDayFilters = useMemo(
+    () => resolveMyDayFilters(myDayDetails?.filters),
+    [myDayDetails?.filters],
+  );
+  // If the selected tab no longer has logs (e.g. date change / delete), go
+  // back to All.
+  useEffect(() => {
+    if (selectedDayTab.trim().toUpperCase() === "ALL") return;
+    if (!myDayFilters.some((filter) => filter.key === selectedDayTab)) {
+      setSelectedDayTab("ALL");
+    }
+  }, [myDayFilters, selectedDayTab]);
   const journalCard = dashboardData?.journalCard ?? null;
   const customizeJournalCard = dashboardData?.customizeJournalCard ?? null;
   const journalingWeekDays = useMemo(
@@ -616,8 +685,22 @@ export default function HomeScreen() {
   const journalCardTitle = journalCard?.title?.trim() || undefined;
   const journalCardButton = journalCard?.button?.trim() || undefined;
   // Backend decides (saved timezone, dismissed-today, already filled).
-  const { data: journalPromptStatus } = useGetJournalPrompt();
+  const { data: journalPromptStatus, refetch: refetchJournalPrompt } =
+    useGetJournalPrompt();
   const { mutate: dismissJournalPrompt } = useDismissJournalPrompt();
+
+  // Home stays mounted in the tabs, so the prompt must be re-asked each time
+  // Home appears — on focus, and when the app returns to the foreground while
+  // Home is the visible screen. No kill/refresh needed to get the modal.
+  useFocusEffect(
+    useCallback(() => {
+      void refetchJournalPrompt();
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "active") void refetchJournalPrompt();
+      });
+      return () => subscription.remove();
+    }, [refetchJournalPrompt]),
+  );
   const yesterdayJournalPrompt = useMemo(
     () =>
       journalPromptStatus?.show && journalPromptStatus.date
@@ -625,12 +708,12 @@ export default function HomeScreen() {
         : null,
     [journalPromptStatus?.date, journalPromptStatus?.show],
   );
-  const journalPromptDisplayName = useMemo(() => {
-    const fromUsername = user?.username?.trim();
-    if (fromUsername) return fromUsername;
-    const email = user?.email?.trim() || "";
-    return email.split("@")[0]?.trim() || "";
-  }, [user?.email, user?.username]);
+
+  // A new prompt day (e.g. the next morning) may open the modal again; the
+  // backend dismiss call still keeps it to once per day.
+  useEffect(() => {
+    yesterdayJournalPromptShownRef.current = false;
+  }, [yesterdayJournalPrompt?.date]);
   const { mutate: swipeGreetingCard } = useSwipeGreetingCardHomeScreen();
 
   const handleGreetingCardsFullySwiped = useCallback(() => {
@@ -640,7 +723,7 @@ export default function HomeScreen() {
   const handleJournalDayPress = useCallback(
     (index: number) => {
       const day = journalingWeekDays[index];
-      if (!day?.date || day.isFuture) return;
+      if (!day?.date || !day.canLog) return;
       router.push({
         pathname: "/(private)/journalfilling",
         params: { date: day.date },
@@ -661,14 +744,26 @@ export default function HomeScreen() {
     });
   }, [journalCard?.journalDate, router]);
 
-  const handleCustomizeJournalPress = useCallback(() => {
-    router.push("/(private)/journalappsetting");
+  const handleBehaviorInsightsPress = useCallback(() => {
+    router.push({
+      pathname: "/(tabs)/(plan)",
+      params: { journal: "true" },
+    });
   }, [router]);
 
-  const closeYesterdayJournalSheet = useCallback(() => {
-    yesterdayJournalPromptShownRef.current = true;
-    yesterdayJournalSheetRef.current?.close();
-  }, []);
+  const handleSetNextMonthsGoals = useCallback(() => {
+    router.push({
+      pathname: "/(private)/goalplanner",
+      params: { tab: "cycle" },
+    });
+  }, [router]);
+
+  const handleCustomizeJournalPress = useCallback(() => {
+    router.push({
+      pathname: "/(tabs)/(plan)",
+      params: { customizeJournal: "true" },
+    });
+  }, [router]);
 
   // Auto-open journal filling (day pills + calendar) when yesterday is unlogged.
   useFocusEffect(
@@ -681,12 +776,19 @@ export default function HomeScreen() {
       const timer = setTimeout(() => {
         if (yesterdayJournalPromptShownRef.current) return;
         yesterdayJournalPromptShownRef.current = true;
-        yesterdayJournalSheetRef.current?.expand();
+        // Opening counts as seen: hide the prompt for the rest of the user's local today.
+        dismissJournalPrompt();
+        router.push({
+          pathname: "/(private)/journalfilling",
+          params: { date: yesterdayJournalPrompt.date },
+        });
       }, 450);
 
       return () => clearTimeout(timer);
     }, [
+      dismissJournalPrompt,
       isAnyBottomSheetOpen,
+      router,
       selectedMyDayDate,
       todayDateKey,
       yesterdayJournalPrompt,
@@ -705,21 +807,21 @@ export default function HomeScreen() {
   );
 
   const translatedWelcomeCards = useMemo(() => {
-    const greeting = dashboardData?.greetingCard;
-    if (!greeting) return [];
+    const raw = dashboardData?.greetingCard;
+    const greetings = Array.isArray(raw) ? raw : raw ? [raw] : [];
 
-    const title =
-      typeof greeting.title === "string" ? greeting.title.trim() : "";
-    const description =
-      typeof greeting.description === "string"
-        ? greeting.description.trim()
-        : "";
-
-    if (!title && !description) return [];
-
-    return [
-      {
-        id: 1,
+    return greetings
+      .map((greeting) => ({
+        title:
+          typeof greeting?.title === "string" ? greeting.title.trim() : "",
+        description:
+          typeof greeting?.description === "string"
+            ? greeting.description.trim()
+            : "",
+      }))
+      .filter(({ title, description }) => title || description)
+      .map(({ title, description }, index) => ({
+        id: index + 1,
         title,
         content: description,
         highlightedTexts: [
@@ -727,9 +829,28 @@ export default function HomeScreen() {
           ...(description.match(/\bday\s+\d+\b/i) ?? []),
           ...(description.match(/\b\d+%/) ?? []),
         ],
+      }));
+  }, [dashboardData?.greetingCard, welcomeHighlightTexts]);
+
+  // Last 7 days of the cycle: the next-cycle card takes the greeting's place
+  // (Figma "Set next monthly goal card"). It can't be swiped away — the
+  // backend keeps sending it every day until the cycle ends.
+  const planNextMonthCard = dashboardData?.planNextMonthCard ?? null;
+  const planNextMonthCards = useMemo<ContainerCardData[]>(() => {
+    if (!planNextMonthCard) return [];
+    return [
+      {
+        id: 1,
+        title: planNextMonthCard.title,
+        content: planNextMonthCard.description,
+        highlightedTexts: [],
+        action: {
+          label: planNextMonthCard.button,
+          onPress: handleSetNextMonthsGoals,
+        },
       },
     ];
-  }, [dashboardData?.greetingCard, welcomeHighlightTexts]);
+  }, [handleSetNextMonthsGoals, planNextMonthCard]);
 
   // Inspiration carousel — prefer dashboard `dailyContent`, else i18n fallbacks.
   const translatedInspirationCards = useMemo(() => {
@@ -778,16 +899,49 @@ export default function HomeScreen() {
     [],
   );
 
+  // Leaving the Home tab closes its sheets, so coming back shows plain Home
+  // instead of e.g. the daily-progress "Select fasting goal" step. Closing the
+  // daily-progress sheet also resets its inner view (see its `isOpen` effect).
+  useResetOnTabBlur(() => {
+    setDailyProgressResume(null);
+    goldenBottomSheetRef.current?.close();
+    namazBottomSheetRef.current?.close();
+    dashboardSheetRef.current?.close();
+    if (isTimeSpentOpen) {
+      setIsTimeSpentOpen(false);
+      handleBottomSheetChange("timeSpent", -1);
+    }
+    setIsCycleCalendarOpen(false);
+  });
+
   const openNamazSheet = useCallback(() => {
     setIsNamazSheetOpen(true);
     namazBottomSheetRef.current?.expand();
   }, []);
 
   const { data: homeDashboard } = useGetHomeDashboard(selectedDashboardTab);
+  // Time Spent card shows only while it is on My Dashboard (backend ALL list).
+  const { data: allHomeDashboard } = useGetHomeDashboard("ALL");
+  const isTimeSpentOnDashboard =
+    countTimeSpentWidgets(allHomeDashboard?.widgets) > 0;
   const dashboardTabs = useMemo(
     () => resolveHomeDashboardTabs(homeDashboard?.tabs),
     [homeDashboard?.tabs],
   );
+  // Each tab is its own request. Fetch them all in the background once the
+  // tab list is known, so switching tabs renders from cache with no wait
+  // (otherwise the goal list sits empty for ~1s on every first switch).
+  const dashboardTabKeysSignature = dashboardTabs
+    .map((tab) => normalizeHomeDashboardTabKey(tab.key))
+    .join("|");
+  useEffect(() => {
+    if (!dashboardTabKeysSignature) return;
+    for (const key of dashboardTabKeysSignature.split("|")) {
+      void queryClient.prefetchQuery(
+        homeDashboardQueryOptions(key as typeof selectedDashboardTab),
+      );
+    }
+  }, [dashboardTabKeysSignature, queryClient]);
   const dashboardGoalRows = useMemo(
     () => mapHomeDashboardGoalRows(homeDashboard?.widgets),
     [homeDashboard?.widgets],
@@ -899,6 +1053,8 @@ export default function HomeScreen() {
   const handleHomeRefresh = useCallback(async () => {
     if (isHomeRefreshing) return;
     setIsHomeRefreshing(true);
+    setIsPullControlRefreshing(true);
+    requestAnimationFrame(() => setIsPullControlRefreshing(false));
     try {
       await Promise.all([
         queryClient.invalidateQueries({
@@ -934,6 +1090,7 @@ export default function HomeScreen() {
             sticky ring morph tracks the finger. Child index 1 (rings) is pinned
             natively via stickyHeaderIndices. */}
         <Animated.ScrollView
+          ref={homeScrollRef}
           style={styles.homeScrollView}
           contentContainerStyle={styles.scrollContainer}
           showsVerticalScrollIndicator={false}
@@ -943,7 +1100,7 @@ export default function HomeScreen() {
           stickyHeaderIndices={[1]}
           refreshControl={
             <RefreshControl
-              refreshing={isHomeRefreshing}
+              refreshing={isPullControlRefreshing}
               onRefresh={handleHomeRefresh}
               tintColor="transparent"
               colors={["transparent"]}
@@ -956,21 +1113,13 @@ export default function HomeScreen() {
           {/* Child 0 — everything above the rings, grouped so the sticky index
             stays 1 regardless of the loader / prayer card. */}
           <View>
-            {isHomeRefreshing ? (
-              <View style={styles.homeRefreshLoader}>
-                <LoadingComponent
-                  size="medium"
-                  style={styles.homeRefreshLoaderInner}
-                />
-              </View>
-            ) : null}
             {/* Avatar + Streak row */}
             <View style={styles.topSection}>
               <View style={styles.avatarContainer}>
                 {user?.avatarUrl ? (
                   <Image
                     source={{ uri: user.avatarUrl }}
-                    style={{ width: 40, height: 40, borderRadius: 20 }}
+                    style={{ width: 36, height: 36, borderRadius: 18 }}
                     contentFit="cover"
                   />
                 ) : (
@@ -1020,7 +1169,7 @@ export default function HomeScreen() {
                   >
                     <View style={styles.todayButtonTextContainer}>
                       <Text style={styles.todayButtonText}>
-                        {headerDateLabel || myDayDateLabel}
+                        {myDayDateLabel}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -1065,6 +1214,16 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
 
+            {/* Pull-to-refresh loader — below the header row, above the logo */}
+            {isHomeRefreshing ? (
+              <View style={styles.homeRefreshLoader}>
+                <LoadingComponent
+                  size="medium"
+                  ringSize={ms(36)}
+                  style={styles.homeRefreshLoaderInner}
+                />
+              </View>
+            ) : null}
             {/* Badr Logo */}
             <View style={styles.badrLogoContainer}>
               <BadarNameLogo size={26} />
@@ -1143,8 +1302,17 @@ export default function HomeScreen() {
             />
           </View>
 
-          {/* Welcome / info card deck — only when home API sends greetingCard */}
-          {translatedWelcomeCards.length > 0 ? (
+          {/* Next-cycle card (cycle's last week) or the welcome / info deck */}
+          {planNextMonthCards.length > 0 ? (
+            <View style={styles.containersSection}>
+              <SwipeCardDeck
+                data={planNextMonthCards}
+                renderTextWithHighlight={buildTextParts}
+                showPagination={false}
+                swipeEnabled={false}
+              />
+            </View>
+          ) : translatedWelcomeCards.length > 0 ? (
             <View style={styles.containersSection}>
               <SwipeCardDeck
                 data={translatedWelcomeCards}
@@ -1250,34 +1418,48 @@ export default function HomeScreen() {
 
           {/* Customize journal — only when home API sends customizeJournalCard */}
           {customizeJournalCard != null ? (
-            <View style={styles.journalContainer}>
-              <Text style={styles.journalTitle}>
-                {customizeJournalCard.title?.trim() ||
-                  t("homeScreen.customizeJournalTitle")}
-              </Text>
-              <Text style={styles.journalDescription}>
-                {customizeJournalCard.description?.trim() ||
-                  customizeJournalCard.subtitle?.trim() ||
-                  t("homeScreen.customizeJournalDesc")}
-              </Text>
-              <TouchableOpacity
-                style={styles.getStartedButton}
-                onPress={handleCustomizeJournalPress}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.getStartedText}>
-                  {customizeJournalCard.button?.trim() ||
-                    t("homeScreen.getStarted")}
-                </Text>
-                <Entypo
-                  name={
-                    i18n.language === "ar" ? "chevron-left" : "chevron-right"
-                  }
-                  size={24}
-                  color={Colors.light.green}
-                />
-              </TouchableOpacity>
-            </View>
+            <ImageBackground
+              source={JournalCustomizeCardBackground}
+              style={styles.journalContainer}
+              imageStyle={styles.journalContainerImage}
+              resizeMode="cover"
+            >
+              <View style={styles.journalContentRow}>
+                <View style={styles.journalIconWrap}>
+                  <FilterIcon size={ms(35)} color={Colors.light.white} />
+                </View>
+                <View style={styles.journalTextBlock}>
+                  <Text style={styles.journalTitle}>
+                    {customizeJournalCard.title?.trim() ||
+                      t("homeScreen.customizeJournalTitle")}
+                  </Text>
+                  <Text style={styles.journalDescription}>
+                    {customizeJournalCard.description?.trim() ||
+                      customizeJournalCard.subtitle?.trim() ||
+                      t("homeScreen.customizeJournalDesc")}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.getStartedButton}
+                    onPress={handleCustomizeJournalPress}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.getStartedText}>
+                      {customizeJournalCard.button?.trim() ||
+                        t("homeScreen.getStarted")}
+                    </Text>
+                    <Entypo
+                      name={
+                        i18n.language === "ar"
+                          ? "chevron-left"
+                          : "chevron-right"
+                      }
+                      size={24}
+                      color={Colors.light.green}
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </ImageBackground>
           ) : null}
           {/* My Day */}
 
@@ -1292,9 +1474,12 @@ export default function HomeScreen() {
               disabled={isTogglingMyDay}
             >
               <Text style={styles.customizeText}>
-                {isMyDayVisible
+                {/* Uppercase so SHOW renders like HIDE (all letters full
+                    height); mixed case "Show" left a tall S under small-caps. */}
+                {(isMyDayVisible
                   ? myDayDetails?.toggleLabel?.trim() || t("homeScreen.hide")
-                  : t("homeScreen.show")}
+                  : t("homeScreen.show")
+                ).toLocaleUpperCase()}
               </Text>
               {isMyDayVisible ? (
                 <AntDesign
@@ -1310,14 +1495,15 @@ export default function HomeScreen() {
           {isMyDayVisible ? (
             <>
               {/* All tabs fit the row (no horizontal scroll), same as My Dashboard. */}
-              <View style={styles.homeTabsRow}>
+              {myDayFilters.length > 0 ? (
+              <View style={[styles.homeTabsRow, styles.myDayTabsRow]}>
                 {myDayFilters.map((filter) => (
                   <Tabs
                     key={filter.key}
                     label={filter.label}
                     onPress={() => setSelectedDayTab(filter.key)}
-                    tabStyle={styles.myDayFilterTab}
-                    textStyle={styles.myDayFilterTabText}
+                    tabStyle={styles.myDayFilterTabCompact}
+                    textStyle={styles.myDayFilterTabTextSpec}
                     inactiveTextColor={Colors.light.dullWhite}
                     selectedTab={
                       myDayFilters.find((item) => item.key === selectedDayTab)
@@ -1326,6 +1512,7 @@ export default function HomeScreen() {
                   />
                 ))}
               </View>
+              ) : null}
 
               <View style={styles.todayGoalsProgressSection}>
                 <Text style={styles.todayGoalsProgressTitle}>
@@ -1450,7 +1637,7 @@ export default function HomeScreen() {
                 buttonLabel={journalCardButton}
                 onDayPress={handleJournalDayPress}
                 onPressHeader={handleJournalCardButtonPress}
-                onBehaviorInsightsPress={handleJournalCardButtonPress}
+                onBehaviorInsightsPress={handleBehaviorInsightsPress}
               />
             </View>
           ) : null}
@@ -1465,8 +1652,10 @@ export default function HomeScreen() {
               onPress={() => dashboardSheetRef.current?.expand()}
             >
               <Text style={styles.customizeText}>
-                {homeDashboard?.customizeLabel?.trim() ||
-                  t("homeScreen.customize")}
+                {prepareFigmaForcedSmallCapsText(
+                  homeDashboard?.customizeLabel?.trim() ||
+                    t("homeScreen.customize"),
+                )}
               </Text>
               <CustomizeBadgeSettingIcon size={16} color={Colors.light.green} />
             </TouchableOpacity>
@@ -1533,7 +1722,7 @@ export default function HomeScreen() {
 
           {canExpandDashboard ? (
             <TouchableOpacity
-              style={styles.showMoreButton}
+              style={[styles.showMoreButton, { marginTop: 4 }]}
               activeOpacity={0.8}
               onPress={() => setIsDashboardExpanded((prev) => !prev)}
             >
@@ -1551,23 +1740,30 @@ export default function HomeScreen() {
               />
             </TouchableOpacity>
           ) : null}
-          <FastingOverviewCalendarSection date={todayDateKey} />
-          <TopSpace top={16} />
-          <TimeSpentOverview
-            onExpandPress={() => {
-              setIsTimeSpentOpen(true);
-              handleBottomSheetChange("timeSpent", 0);
-            }}
-            selectedDate={todayDateKey}
-            showChartHint={false}
-          />
+          <View style={{ marginTop: -8 }}>
+            <FastingOverviewCalendarSection date={todayDateKey} />
+          </View>
+          {isTimeSpentOnDashboard ? (
+            <View style={{ marginTop: 4 }}>
+              <TimeSpentOverview
+                onExpandPress={() => {
+                  setIsTimeSpentOpen(true);
+                  handleBottomSheetChange("timeSpent", 0);
+                }}
+                selectedDate={todayDateKey}
+                showChartHint={false}
+              />
+            </View>
+          ) : null}
         </Animated.ScrollView>
 
         {!isAnyBottomSheetOpen ? (
           <HomeFabSpeedDial
             bottomInset={0}
             onAddDailyProgress={handleAddDailyProgress}
+            onSetNextMonthsGoals={handleSetNextMonthsGoals}
             onCompleteJournal={handleCompleteJournal}
+            completeJournalEnabled={completeJournalEnabled}
           />
         ) : null}
       </View>
@@ -1624,51 +1820,23 @@ export default function HomeScreen() {
         />
       </BottomSheetWrapper>
 
-      <BottomSheetWrapper
-        ref={yesterdayJournalSheetRef}
-        snapPoints={["92%"]}
-        bgColor={Colors.light.blackBackground}
-        borderRadius={30}
-        handleTopInset={8}
-        scrollable={false}
-        onChange={(index) => {
-          handleBottomSheetChange("yesterdayJournal", index);
-          // Any close (✕, swipe, after save) hides it for the rest of the user's local today.
-          if (index === -1 && yesterdayJournalPromptShownRef.current) {
-            dismissJournalPrompt();
-          }
-        }}
-      >
-        {yesterdayJournalPrompt ? (
-          <View
-            style={{ flex: 1, height: Dimensions.get("window").height * 0.88 }}
-          >
-            <JournalFillingScreen
-              presentation="sheet"
-              initialDateKey={yesterdayJournalPrompt.date}
-              userName={journalPromptDisplayName || undefined}
-              onClose={closeYesterdayJournalSheet}
-            />
-          </View>
-        ) : null}
-      </BottomSheetWrapper>
-
       <WarningModal
         visible={hideMyDayConfirmVisible}
         title={
           myDayDetails?.hidePopup?.title?.trim() ||
           "HIDE YOUR DAILY GOAL ENTRIES?"
         }
-        message={
+        message={(
           myDayDetails?.hidePopup?.description?.trim() ||
           "Your data stays saved, but you won't see the daily breakdown."
-        }
+        ).replace(/\beach day\b/gi, "daily")}
         primaryButtonText={
           myDayDetails?.hidePopup?.confirm?.trim() || "YES, HIDE"
         }
         secondaryButtonText={
           myDayDetails?.hidePopup?.cancel?.trim() || "CANCEL"
         }
+        containerStyle={{ paddingVertical: ms(24) }}
         primaryButtonVariant="green"
         primaryButtonLoading={isTogglingMyDay}
         onPrimaryPress={handleConfirmHideMyDay}
@@ -1693,7 +1861,6 @@ export default function HomeScreen() {
         }
         primaryButtonVariant="green"
         primaryButtonLoading={isDeletingMyDayEntry}
-        showCloseButton
         buttonContainerStyle={{ width: "95%" }}
         onPrimaryPress={handleConfirmDeleteMyDayEntry}
         onSecondaryPress={() => {

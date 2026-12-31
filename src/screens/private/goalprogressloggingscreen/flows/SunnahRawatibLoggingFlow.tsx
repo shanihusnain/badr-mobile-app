@@ -39,6 +39,7 @@ import {
   getSunnahAfterDhuhrPrayersPerDay,
   getSunnahBeforeAsrPrayersPerDay,
   getPrayerFrameAchievementLabel,
+  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
 import { useGetDashboardDataForDate } from "@/src/api/queries/useGetDashboardDataForDate";
@@ -66,6 +67,7 @@ import { getApiErrorMessage } from "@/src/config/toastConfig";
 import { AddLoggingFlowIcon } from "@/assets/icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -156,6 +158,7 @@ export default function SunnahRawatibLoggingFlow({
   const [stepIndex, setStepIndex] = useState(0);
 
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [selectedPrayer, setSelectedPrayer] = useState<SunnahPrayerId | null>(
     null,
   );
@@ -342,7 +345,7 @@ export default function SunnahRawatibLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = false;
+  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
 
   const todayString = toDateString(new Date());
@@ -967,7 +970,12 @@ export default function SunnahRawatibLoggingFlow({
       )}
 
       <View style={commonStyles.section}>
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

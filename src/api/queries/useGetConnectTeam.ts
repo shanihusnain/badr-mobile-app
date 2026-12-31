@@ -6,11 +6,31 @@ export type ConnectTeamMediaAsset = {
   url: string;
 };
 
+export type ConnectRankPeriod =
+  | "DAILY"
+  | "WEEKLY"
+  | "MONTHLY"
+  | "THREE_MONTHS"
+  | "SIX_MONTHS";
+
+/** One "Over the course of…" choice / View Rank tab, labels from the backend. */
+export type ConnectTeamPeriodOption = {
+  period: ConnectRankPeriod;
+  /** View Rank tab, e.g. "MON - SUN". */
+  tab: string;
+  /** Edit Display Rank option, e.g. "THIS WEEK". */
+  option: string;
+  /** Rank chip prefix, e.g. "WEEKLY". */
+  chip: string;
+};
+
 export type ConnectTeamMetric = {
   metric: string;
   label: string;
   category: string;
   categoryLabel: string;
+  /** The periods this leaderboard offers, in Figma order. */
+  periods: ConnectTeamPeriodOption[];
 };
 
 export type ConnectTeamMember = {
@@ -27,7 +47,7 @@ export type ConnectTeamMe = {
   role: string;
   isAdmin: boolean;
   displayMetric: string;
-  displayPeriod: "DAILY" | "WEEKLY" | "MONTHLY" | string;
+  displayPeriod: ConnectRankPeriod;
   notificationSetting: string;
 };
 

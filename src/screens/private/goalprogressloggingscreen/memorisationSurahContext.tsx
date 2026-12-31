@@ -7,6 +7,10 @@ import React, {
   useState,
 } from "react";
 import { useGetQuranGoalByType } from "@/src/api/queries/useGetQuranGoalByType";
+import {
+  useGetQuranLoggingState,
+  type QuranMemorisationLoggingState,
+} from "@/src/api/queries/useGetQuranLoggingState";
 import type { QuranGoalFrameItem } from "@/src/api/queries/useGetQuranGoalFrame";
 import type { QuranGoalDetailItem } from "@/src/utils/quranGoalMap";
 import { stripEnglishParenthetical } from "@/src/utils/quranGoalMap";
@@ -19,7 +23,6 @@ import {
 } from "./quranMemorisationSurahGoals";
 import {
   getQuranFrameMemorisationItem,
-  getQuranFrameMemorisationProgressFromCycle,
   getQuranFrameMemorisationSurahName,
 } from "@/src/utils/quranGoalFrameMap";
 
@@ -141,6 +144,9 @@ export function MemorisationSurahProvider({
 }) {
   const quranFrame = useOptionalQuranGoalFrameContext();
   const { data: detail } = useGetQuranGoalByType("MEMORIZATION_SURAH");
+  const { data: loggingState } =
+    useGetQuranLoggingState<QuranMemorisationLoggingState>("MEMORIZATION_SURAH");
+  const loggingItems = loggingState?.state?.items;
 
   const frameGoals = useMemo(() => {
     const frame = quranFrame?.frame;
@@ -169,11 +175,17 @@ export function MemorisationSurahProvider({
     if (!frame || itemNumber == null || itemNumber <= 0) return null;
 
     const item = getQuranFrameMemorisationItem(frame, itemNumber);
-    const progress = getQuranFrameMemorisationProgressFromCycle(
-      frame,
-      quranFrame?.memorisationCycleFrames,
-      itemNumber,
+    // Progress across the whole cycle, from the backend logging state.
+    const loggingItem = loggingItems?.find(
+      (entry) => entry.itemNumber === itemNumber,
     );
+    if (!loggingItem) return null;
+    const progress = {
+      totalAyahs: loggingItem.totalAyahs,
+      memorizedAyahs: loggingItem.memorizedAyahs,
+      completed: loggingItem.isComplete,
+      progressPercent: clampItemAchievementPct(item?.achievementPct),
+    };
     const surahName =
       getQuranFrameMemorisationSurahName(frame, itemNumber) ||
       item?.title?.trim() ||
@@ -202,7 +214,7 @@ export function MemorisationSurahProvider({
   }, [
     quranFrame?.frame,
     quranFrame?.itemNumber,
-    quranFrame?.memorisationCycleFrames,
+    loggingItems,
   ]);
 
   const goals = useMemo(() => {

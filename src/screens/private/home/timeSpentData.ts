@@ -1,5 +1,6 @@
 import moment from "moment-hijri";
 import i18next from "i18next";
+import { buildChartYAxis, type ChartYAxis } from "@/src/utils/chartYAxis";
 
 export type TimeSpentPeriod = "week" | "month";
 export type TimeSpentTab = "All" | "Prayer" | "Quran" | "Fasting" | "Sadaqah";
@@ -111,24 +112,18 @@ export function formatHoursToTimeLabel(hours: number): string {
   return `${h}${hourLabel} ${m}${minLabel}`;
 }
 
-/** Default axis when there is no data: 0, 5, 10, 15. */
-const EMPTY_Y_AXIS_MAX = 15;
-
-/**
- * Y-axis top = tallest bar (rounded up to a whole hour), split into 3 equal steps.
- * Not capped: the top grows with the data. With no data, falls back to 0–15.
- */
-export function buildTimeSpentYAxis(maxBarHours: number): {
-  yMax: number;
-  yTicks: number[];
-} {
-  const yMax =
-    maxBarHours > 0 ? Math.ceil(maxBarHours) : EMPTY_Y_AXIS_MAX;
-  const step = yMax / 3;
-  const yTicks = [0, 1, 2, 3].map((index) =>
-    Number((step * index).toFixed(2)),
-  );
-  return { yMax, yTicks };
+/** Y-axis follows the shared design scale (see `buildChartYAxis`). */
+export function buildTimeSpentYAxis(maxBarHours: number): ChartYAxis {
+  // Small weeks (every bar ≤ 2h): 0, 1, 2 instead of 0–4, so the lines sit
+  // at the old 0 / 2 / 4 positions and the bars use the chart height.
+  // Every bar under 1h: top tick is 1 (0, 1) so the bars fill the chart.
+  if (Number.isFinite(maxBarHours) && maxBarHours > 0 && maxBarHours < 1) {
+    return { yMax: 1, yTicks: [0, 1] };
+  }
+  if (Number.isFinite(maxBarHours) && maxBarHours > 0 && maxBarHours <= 2) {
+    return { yMax: 2, yTicks: [0, 1, 2] };
+  }
+  return buildChartYAxis([maxBarHours]);
 }
 
 export function formatHoursToClockLabel(hours: number): string {

@@ -110,7 +110,7 @@ export function getDetailedIbadahIcon(
       return <QuranMemorizationIcon color={color} size={size} />;
     case "quran-Tajweed":
       return (
-        <ManQuranTajweedIcon color={color} size={Math.round(size * 1.1)} />
+        <ManQuranTajweedIcon color={color} size={Math.round(size * 1.2)} />
       );
     case "fasting-ramadan":
       return (

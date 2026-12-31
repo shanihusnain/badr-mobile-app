@@ -1,12 +1,5 @@
 import { GoalId } from "../home/components/goalsData";
-import {
-  getMemorizedJuzAyahCount,
-  getRemainingJuzAyahCount,
-} from "./quranMemorisationJuzData";
-import {
-  getJuzMemorisationGoalById,
-  type JuzMemorisationGoal,
-} from "./quranMemorisationJuzGoals";
+import { getRemainingJuzAyahCount } from "./quranMemorisationJuzData";
 
 export type JuzMemorisationGoalId = "quran-memorisationByJuz";
 
@@ -47,67 +40,6 @@ export function buildJuzMemorisationSteps(
   return MEMORISATION_JUZ_FLOW_STEPS;
 }
 
-export function toMemorisationTargetConfigFromJuzGoal(
-  goal: Pick<
-    JuzMemorisationGoal,
-    | "id"
-    | "juzName"
-    | "displayName"
-    | "juzNumber"
-    | "itemNumber"
-    | "totalAyahs"
-    | "memorizedAyahs"
-  >,
-): QuranMemorisationJuzTargetConfig {
-  const juzNumber =
-    goal.juzNumber ||
-    goal.itemNumber ||
-    Number(String(goal.id).replace(/^juz-/i, "")) ||
-    1;
-  return {
-    juzId: goal.id,
-    juzName: goal.juzName || goal.displayName || `Juz ${juzNumber}`,
-    juzNumber,
-    totalAyahs: Math.max(0, goal.totalAyahs || 0),
-    memorizedAyahs: Math.max(0, goal.memorizedAyahs ?? 0),
-  };
-}
-
-export function getNextJuzMemorisationAyah(
-  juzId: string,
-  memorizedAyahsOverride?: number,
-): number {
-  const memorized =
-    memorizedAyahsOverride != null
-      ? Math.max(0, memorizedAyahsOverride)
-      : getMemorizedJuzAyahCount(juzId);
-  return memorized + 1;
-}
-
-export function isValidJuzMemorisationAyahRange(
-  juzId: string,
-  startAyah: number,
-  endAyah: number,
-  options?: { totalAyahs?: number; memorizedAyahs?: number },
-): boolean {
-  const minStart = getNextJuzMemorisationAyah(juzId, options?.memorizedAyahs);
-  const total =
-    options?.totalAyahs != null && options.totalAyahs > 0
-      ? options.totalAyahs
-      : 0;
-  const start = Math.round(startAyah);
-  const end = Math.round(endAyah);
-
-  return total > 0 && start >= minStart && end >= start && end <= total;
-}
-
-export function getJuzAyahsMemorizedFromRange(
-  startAyah: number,
-  endAyah: number,
-): number {
-  return Math.max(0, Math.round(endAyah) - Math.round(startAyah) + 1);
-}
-
 export function toJuzMemorisationTargetConfig(
   juzId: string,
   juzName: string,
@@ -124,22 +56,6 @@ export function toJuzMemorisationTargetConfig(
     totalAyahs: Math.max(0, totalAyahs ?? 0),
     memorizedAyahs: Math.max(0, memorizedAyahs ?? 0),
   };
-}
-
-export function getMemorisationTargetConfigForJuz(
-  juzId: string,
-  activeGoal?: JuzMemorisationGoal | null,
-): QuranMemorisationJuzTargetConfig | null {
-  if (activeGoal && activeGoal.id === juzId) {
-    return toMemorisationTargetConfigFromJuzGoal(activeGoal);
-  }
-  const goal = getJuzMemorisationGoalById(juzId);
-  if (goal) return toMemorisationTargetConfigFromJuzGoal(goal);
-  const fromId = Number(String(juzId).replace(/^juz-/i, ""));
-  if (Number.isFinite(fromId) && fromId > 0) {
-    return toJuzMemorisationTargetConfig(juzId, `Juz ${fromId}`, fromId, 0);
-  }
-  return null;
 }
 
 export function getQuranMemorisationJuzTargetConfig(

@@ -12,19 +12,20 @@ import { ManageNotificationsCard } from "./ManageNotificationsCard";
 import { PlanSectionHeader } from "./PlanSectionHeader";
 import { planStyles as styles } from "../styles";
 import { router } from "expo-router";
+import { ms } from "@/src/utils/responsive";
 
 const RECORD_DATA = [
   {
     id: 1,
     duration: "Monthly",
     value: "November",
-    icon: <RecordIcon size={34} color={Colors.light.white} />,
+    icon: <RecordIcon size={ms(34)} color={Colors.light.white} />,
   },
   {
     id: 2,
     duration: "Quarterly",
     value: "Sep - Nov",
-    icon: <RecordIcon size={34} color={Colors.light.white} />,
+    icon: <RecordIcon size={ms(34)} color={Colors.light.white} />,
   },
 ];
 
@@ -45,11 +46,12 @@ export function GoalTabContent({ studyMaterial }: GoalTabContentProps) {
           text="PLAN NEXT MONTH'S GOALS"
           onPress={() => {}}
           style={styles.goalPlanButton}
+          textStyle={styles.goalPlanButtonText}
           variant="green"
           size="compact"
         />
       </View>
-      <TopSpace top={20} />
+      <TopSpace top={ms(20)} />
       <View style={styles.goalProgressCard}>
         <View style={styles.goalProgressRow}>
           <View style={styles.goalProgressTextBlock}>
@@ -60,23 +62,23 @@ export function GoalTabContent({ studyMaterial }: GoalTabContentProps) {
               you'd like, tap to explore a proposed plan to help complete your
               remaining goals.
             </Text>
-            <TopSpace top={12} />
+            <TopSpace top={ms(12)} />
             <Pressable style={styles.viewProposedPlanRow}>
               <Text style={styles.viewProposedPlanText}>VIEW PROPOSED PLAN</Text>
               <Feather
                 name="chevron-right"
-                size={20}
+                size={ms(20)}
                 color={Colors.light.green}
               />
             </Pressable>
           </View>
         </View>
       </View>
-      <TopSpace top={20} />
+      <TopSpace top={ms(20)} />
       <ManageNotificationsCard />
-      <TopSpace top={36} />
-      <PlanSectionHeader title="ACHIEVEMENT REPORTS" actionLabel="VIEW ALL" />
-      <TopSpace top={12} />
+      <TopSpace top={ms(36)} />
+      <PlanSectionHeader title="MY REPORTS" actionLabel="VIEW ALL" />
+      <TopSpace top={ms(12)} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -89,7 +91,7 @@ export function GoalTabContent({ studyMaterial }: GoalTabContentProps) {
             <View style={styles.recordCardRow}>
               <View style={styles.recordCardText}>
                 <Text style={styles.recordCardDuration}>{item.duration}</Text>
-                <TopSpace top={6} />
+                <TopSpace top={ms(6)} />
                 <Text style={styles.recordCardValue}>{item.value}</Text>
               </View>
               {item.icon}

@@ -24,7 +24,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "./style";
 import { useTranslation } from "react-i18next";
 import { useVerifyOtp } from "@/src/api/mutations/useVerifyOtp";
-import { useResendOtp } from "@/src/api/mutations/useResendOtp";
+import {
+  useResendOtp,
+  useResendVerificationOtp,
+} from "@/src/api/mutations/useResendOtp";
+import { isDeactivatedAccountData } from "@/src/api/mutations/useAccountRecovery";
+import { useAccountRecoveryFlow } from "@/src/hooks/useAccountRecoveryFlow";
 import { useForgotPasswordOtpValidation } from "@/src/api/mutations/useForgotPasswordOtpValidation";
 import { useResetPassword } from "@/src/api/mutations/useResetPassword";
 import { useAuth } from "@/provider/useAuth";
@@ -64,6 +69,7 @@ export default function OtpScreen() {
     isPending: isResetPasswordPending,
   } = useResetPassword();
   const { mutateAsync: resendOtp } = useResendOtp();
+  const { mutateAsync: resendVerificationOtp } = useResendVerificationOtp();
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [timer, setTimer] = useState(60);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +87,11 @@ export default function OtpScreen() {
     disableBackPreventionRef.current();
     navigate();
   };
+
+  // Sign-up on a deactivated email: the OTP leads to Recover Account / Start New.
+  const { openRecovery, modals: recoveryModals } = useAccountRecoveryFlow({
+    beforeNavigate: allowLeaveAndNavigate,
+  });
 
   // Hardware / gesture back: same destinations as header.
   disableBackPreventionRef.current = usePreventRemove(blockBackNav, () => {
@@ -142,7 +153,11 @@ export default function OtpScreen() {
 
   const handleResend = () => {
     setTimer(60);
-    if (email) {
+    if (!email) return;
+    // Sign-up verifies an EMAIL_VERIFY code; resend-otp issues a password-reset one.
+    if (fromsignup === "true") {
+      resendVerificationOtp(email);
+    } else {
       resendOtp(email);
     }
   };
@@ -187,7 +202,11 @@ export default function OtpScreen() {
 
     try {
       if (fromsignup === "true") {
-        await verifyOtp({ otp: code, email });
+        const result = await verifyOtp({ otp: code, email });
+        if (isDeactivatedAccountData(result?.data)) {
+          openRecovery(result.data, "signup");
+          return;
+        }
       } else {
         await forgotPasswordOtpValidation({ email, otp: code });
       }
@@ -354,6 +373,7 @@ export default function OtpScreen() {
           </View>
         </TouchableWithoutFeedback>
       </SafeAreaView>
+      {recoveryModals}
     </View>
   );
 }

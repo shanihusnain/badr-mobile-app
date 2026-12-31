@@ -59,16 +59,19 @@ const styles = StyleSheet.create({
   },
   radioSelected: {
     backgroundColor: Colors.light.green,
+    borderWidth: 1.9,
+    borderColor: Colors.light.darkgrey,
   },
   radioUnselected: {
-    backgroundColor: Colors.light.darkgrey,
+    backgroundColor: Colors.light.greybuttonBackground,
     borderWidth: 1.5,
-    borderColor: Colors.light.subtext,
+    borderColor: Colors.light.ibadahIconCircleBg,
   },
   label: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 13,
+    fontSize: 12,
+    fontWeight: "400",
     textTransform: "uppercase",
   },
 });

@@ -179,8 +179,8 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   filterChip: {
-    borderRadius: 20,
-    paddingHorizontal: 14,
+    borderRadius: 7,
+    paddingHorizontal: 15,
     paddingVertical: 8,
   },
   filterChipActive: {
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   filterChipText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "500",
     textTransform: "uppercase",
   },

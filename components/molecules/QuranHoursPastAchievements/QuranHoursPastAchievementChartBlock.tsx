@@ -7,6 +7,8 @@ import {
   Path,
   Skia,
   Circle,
+  LinearGradient,
+  vec,
 } from "@shopify/react-native-skia";
 import SecondaryButton from "@/components/atoms/Secondary-button";
 import { useCallback, useRef, useState } from "react";
@@ -155,6 +157,8 @@ type ChartStackedBarsProps = {
   barCount: number;
   chartKey?: string;
   colors?: [string, string];
+  /** Top → bottom gradient for the second series (e.g. Five Daily in-mosque cyan). */
+  secondSeriesGradient?: [string, string];
 };
 
 function ChartStackedBars({
@@ -165,6 +169,7 @@ function ChartStackedBars({
   barCount,
   chartKey = "",
   colors,
+  secondSeriesGradient,
 }: ChartStackedBarsProps) {
   const isTimeSpentView = chartKey.includes("completedVsTimeSpent");
   const isInMosqueView = chartKey.includes("inMosqueVsOutOfMosque");
@@ -190,9 +195,20 @@ function ChartStackedBars({
       barCount={barCount}
       innerPadding={getInnerPadding(barCount)}
       barWidth={ms(30)}
-      barOptions={({ datumIndex, isBottom, isTop }) => ({
+      barOptions={({ datumIndex, seriesIndex, isBottom, isTop }) => ({
         opacity: getBarOpacity(datumIndex, selectedBarIndex),
         roundedCorners: getBarRoundedCorners(isBottom, isTop),
+        ...(secondSeriesGradient && seriesIndex === 1
+          ? {
+              children: (
+                <LinearGradient
+                  start={vec(0, chartBounds.top)}
+                  end={vec(0, chartBounds.bottom)}
+                  colors={secondSeriesGradient}
+                />
+              ),
+            }
+          : null),
       })}
     />
   );
@@ -359,9 +375,14 @@ function BarValueLabels({
         const x = barCenterXs[index];
         if (!item || x == null || item.hours <= 0) return null;
 
-        const labelHeight = item.hours;
+        // Sit above the whole stacked bar (completed + incomplete), not at the
+        // completed segment's height.
+        const stackHeight = Math.min(
+          Math.max(item.completedHours, 0) + Math.max(item.incompleteHours, 0),
+          yMax,
+        );
         const barTop =
-          chartBounds.bottom - (labelHeight / yMax) * chartHeight - ms(20);
+          chartBounds.bottom - (stackHeight / yMax) * chartHeight - ms(20);
         const isSelected = selectedBarIndex === index;
         const isDimmed =
           selectedBarIndex !== null && selectedBarIndex !== index;
@@ -376,7 +397,8 @@ function BarValueLabels({
               valueLabelColor ? { color: valueLabelColor } : null,
               {
                 left: x,
-                top: Math.max(chartBounds.top, barTop),
+                // The chart's top padding leaves room for a full bar's label.
+                top: Math.max(0, barTop),
               },
             ]}
           >
@@ -406,8 +428,12 @@ type QuranHoursPastAchievementChartBlockProps = {
   showPagination?: boolean;
   showBarLine?: boolean;
   barColors?: [string, string];
+  /** Top → bottom gradient for the second series of the stack. */
+  secondSeriesGradient?: [string, string];
   valueLabelColor?: string;
   showAllBarValueLabels?: boolean;
+  /** False hides the value labels above bars entirely. */
+  showBarValueLabels?: boolean;
 };
 
 export function QuranHoursPastAchievementChartBlock({
@@ -428,8 +454,10 @@ export function QuranHoursPastAchievementChartBlock({
   showPagination = true,
   showBarLine = false,
   barColors,
+  secondSeriesGradient,
   valueLabelColor,
   showAllBarValueLabels = false,
+  showBarValueLabels = true,
 }: QuranHoursPastAchievementChartBlockProps) {
   const [barCenterXs, setBarCenterXs] = useState<number[]>([]);
   const [chartBounds, setChartBounds] = useState<ChartBounds | null>(null);
@@ -517,6 +545,8 @@ export function QuranHoursPastAchievementChartBlock({
                 {
                   font: axisFont,
                   tickValues: hasGraphData ? yTicks : [],
+                  // Keep every tick (default tickCount 5 drops one).
+                  tickCount: Math.max(yTicks.length, 5),
                   formatYLabel: (value) =>
                     hasGraphData ? String(value) : "",
                   labelColor: hasGraphData
@@ -554,6 +584,7 @@ export function QuranHoursPastAchievementChartBlock({
                     barCount={plotChartData.length}
                     chartKey={chartKey}
                     colors={barColors}
+                    secondSeriesGradient={secondSeriesGradient}
                   />
                 );
               }}
@@ -568,7 +599,7 @@ export function QuranHoursPastAchievementChartBlock({
             />
           ) : null}
 
-          {hasGraphData && chartBounds ? (
+          {hasGraphData && chartBounds && showBarValueLabels ? (
             <BarValueLabels
               barCenterXs={barCenterXs}
               chartData={plotChartData}
@@ -649,7 +680,8 @@ export function QuranHoursPastAchievementChartBlock({
       ) : null}
 
       {showPagination && !isPrayerGoal && hasGraphData && pageCount > 0 ? (
-        <View style={styles.paginationRow}>
+        // Figma: dots sit ~30px below the x-axis labels.
+        <View style={[styles.paginationRow, { marginTop: ms(24) }]}>
           {Array.from({ length: pageCount }, (_, index) => (
             <View
               key={`page-dot-${index}`}

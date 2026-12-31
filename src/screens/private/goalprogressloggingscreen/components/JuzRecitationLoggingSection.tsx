@@ -44,7 +44,12 @@ export function JuzRecitationLoggingSection({
       ) : null}
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            isFlowActive && styles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
         <View

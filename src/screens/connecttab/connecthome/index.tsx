@@ -39,11 +39,10 @@ import {
   View,
   type ListRenderItem,
 } from "react-native";
+import { getDiscoverPreviewItems } from "../learnmorescreen/mockData";
 import { EditDisplayRankSheet } from "./components/EditDisplayRankSheet";
 import { MyTeamsList } from "./components/MyTeamsList";
 import {
-  buildDisplayRankLabel,
-  mapDisplayPeriodToApi,
   type DisplayRankMetric,
   type DisplayRankPeriod,
   type MyTeam,
@@ -75,14 +74,6 @@ function asNumber(value: unknown): number | undefined {
     : undefined;
 }
 
-function mapApiPeriodToDisplayPeriod(
-  period: string | undefined,
-): DisplayRankPeriod {
-  if (period === "WEEKLY" || period === "week") return "week";
-  if (period === "MONTHLY" || period === "month") return "month";
-  return "today";
-}
-
 function mapConnectHomeTeams(teams: ConnectHomeTeam[] | undefined): MyTeam[] {
   if (!Array.isArray(teams) || teams.length === 0) return [];
 
@@ -93,7 +84,6 @@ function mapConnectHomeTeams(teams: ConnectHomeTeam[] | undefined): MyTeam[] {
 
     const selectedMetricId =
       asString(team.rank?.metric?.metric) ?? "PRAYER_QIYAM";
-    const selectedPeriod = mapApiPeriodToDisplayPeriod(team.rank?.period);
 
     return [
       {
@@ -101,10 +91,8 @@ function mapConnectHomeTeams(teams: ConnectHomeTeam[] | undefined): MyTeam[] {
         name,
         avatarUri: asString(team.logo?.url) ?? "",
         selectedMetricId,
-        selectedPeriod,
-        displayRankLabel:
-          asString(team.rank?.chipLabel) ??
-          buildDisplayRankLabel(selectedMetricId, selectedPeriod),
+        selectedPeriod: team.rank?.period ?? "DAILY",
+        displayRankLabel: asString(team.rank?.chipLabel) ?? "",
         rankPosition: asNumber(team.rank?.position) ?? 0,
         rankTotal: asNumber(team.rank?.of) ?? 0,
       } satisfies MyTeam,
@@ -118,8 +106,14 @@ function mapLearnMoreItems(
   if (!Array.isArray(items) || items.length === 0) return [];
 
   return items.flatMap((raw, index) => {
-    const thumbnail = asString(raw.thumbnail);
-    const description = asString(raw.description);
+    // Backend shape isn't final yet: accept the likely key names.
+    const imageField = raw.image as { url?: unknown } | undefined;
+    const thumbnail =
+      asString(raw.thumbnail) ??
+      asString(raw.thumbnailUrl) ??
+      asString(raw.imageUrl) ??
+      asString(imageField?.url);
+    const description = asString(raw.description) ?? asString(raw.title);
     if (!thumbnail || !description) return [];
 
     const typeRaw = asString(raw.type)?.toLowerCase();
@@ -151,7 +145,6 @@ export const ConnectHome = () => {
     useConnectHomeData();
   const { mutateAsync: updateConnectTeamMe, isPending: isUpdatingDisplayRank } =
     useUpdateConnectTeamMe();
-
   const apiTeams = useMemo(
     () => mapConnectHomeTeams(connectHomeData?.teams),
     [connectHomeData?.teams],
@@ -177,7 +170,13 @@ export const ConnectHome = () => {
       const id = asString(metric.metric);
       const label = asString(metric.label);
       if (!id || !label) return [];
-      return [{ id, label: label.toUpperCase() } satisfies DisplayRankMetric];
+      const periods = (metric.periods ?? []).map((option) => ({
+        id: option.period,
+        label: option.option,
+      }));
+      return [
+        { id, label: label.toUpperCase(), periods } satisfies DisplayRankMetric,
+      ];
     });
   }, [selectedTeamDetail?.metrics]);
 
@@ -187,25 +186,31 @@ export const ConnectHome = () => {
     const me = selectedTeamDetail?.me;
     if (!me) return selectedTeam;
 
-    const selectedMetricId =
-      asString(me.displayMetric) ?? selectedTeam.selectedMetricId;
-    const selectedPeriod = mapApiPeriodToDisplayPeriod(me.displayPeriod);
-
     return {
       ...selectedTeam,
-      selectedMetricId,
-      selectedPeriod,
-      displayRankLabel: buildDisplayRankLabel(selectedMetricId, selectedPeriod),
+      selectedMetricId:
+        asString(me.displayMetric) ?? selectedTeam.selectedMetricId,
+      selectedPeriod: me.displayPeriod ?? selectedTeam.selectedPeriod,
     };
   }, [selectedTeam, selectedTeamDetail?.me]);
 
   const hasJoinedTeams = myTeams.length > 0;
   const visibleTeamCount = connectHomeData?.visibleTeamCount ?? 4;
   const referral = connectHomeData?.referral;
-  const learnMoreItems = useMemo(
-    () => mapLearnMoreItems(connectHomeData?.learnMore),
-    [connectHomeData?.learnMore],
-  );
+  const learnMoreItems = useMemo(() => {
+    const fromApi = mapLearnMoreItems(connectHomeData?.learnMore);
+    if (fromApi.length > 0) return fromApi;
+    // Backend doesn't send learn-more content yet: fall back to the same
+    // catalog the "VIEW ALL" (Discover) screen shows.
+    return getDiscoverPreviewItems().map(
+      (item, index): StudyMaterialItem => ({
+        id: index + 1,
+        thumbnail: item.thumbnail,
+        type: item.type,
+        description: item.title,
+      }),
+    );
+  }, [connectHomeData?.learnMore]);
 
   const closeTeamsMenu = useCallback(() => {
     teamsMenuSheetRef.current?.dismiss();
@@ -234,7 +239,6 @@ export const ConnectHome = () => {
       params: {
         teamId: team.id,
         teamName: team.name,
-        bannerUri: team.avatarUri,
         logoUri: team.avatarUri,
       },
     });
@@ -252,14 +256,13 @@ export const ConnectHome = () => {
       teamId: string;
       metricId: string;
       period: DisplayRankPeriod;
-      displayRankLabel: string;
     }) => {
       try {
         await updateConnectTeamMe({
           teamId: payload.teamId,
           body: {
             displayMetric: payload.metricId,
-            displayPeriod: mapDisplayPeriodToApi(payload.period),
+            displayPeriod: payload.period,
           },
         });
         // Connect home + team detail caches are invalidated in the mutation.
@@ -335,7 +338,12 @@ export const ConnectHome = () => {
           item.id === "teams" && styles.teamsSection,
         ]}
       >
-        <View style={styles.sectionHeader}>
+        <View
+          style={[
+            styles.sectionHeader,
+            item.id === "teams" && styles.teamsHeader,
+          ]}
+        >
           <View style={styles.titleRow}>
             <Text style={styles.sectionTitle}>{item.title}</Text>
             {item.titleIcon ? (
@@ -391,6 +399,11 @@ export const ConnectHome = () => {
         items={learnMoreItems}
         title="LEARN MORE"
         showSeeAll
+        seeAllLabel="VIEW ALL"
+        titleStyle={styles.learnMoreTitle}
+        seeAllTextStyle={styles.learnMoreViewAll}
+        seeAllChevronSize={20}
+        topSpacing={6}
         onSeeAllPress={() => router.push("/(tabs)/(connect)/learnmorescreen")}
       />
     );
@@ -398,7 +411,7 @@ export const ConnectHome = () => {
 
   if (isLoadingConnectHome) {
     return (
-      <BlackScreenWrapper edges={["top"]}>
+      <BlackScreenWrapper edges={[]}>
         <View style={styles.loadingContainer}>
           <LoadingComponent size="large" />
         </View>
@@ -419,7 +432,7 @@ export const ConnectHome = () => {
 
       <BottomSheetModal
         ref={teamsMenuSheetRef}
-        snapPoints={["42%"]}
+        snapPoints={["34%"]}
         enableDynamicSizing={false}
         enablePanDownToClose
         backdropComponent={renderTeamsMenuBackdrop}
@@ -440,7 +453,9 @@ export const ConnectHome = () => {
           />
           <MoreActionButton
             title="ENTER INVITE CODE"
-            icon={<EnterInviteCode size={26} color={Colors.light.graylightshade} />}
+            icon={
+              <EnterInviteCode size={26} color={Colors.light.graylightshade} />
+            }
             variant="sheet"
             style={styles.sheetActionButton}
             onPress={() => {
@@ -489,13 +504,16 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   teamsSection: {
-    marginTop: 4,
+    marginTop: 10,
   },
   teamsButtonGap: {
     marginTop: 6,
   },
   sectionHeader: {
     marginBottom: 12,
+  },
+  teamsHeader: {
+    marginBottom: 10,
   },
   titleRow: {
     flexDirection: "row",
@@ -508,9 +526,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: Colors.light.white,
-    fontSize: 14,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
+    fontSize: 16,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
   },
   sectionDescription: {
     color: Colors.light.subtext,
@@ -519,6 +537,29 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     lineHeight: 14,
     marginTop: 12,
+  },
+  // SF Pro Text Medium 16 / 20, uppercase (design spec).
+  learnMoreTitle: {
+    color: Colors.light.white,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 16,
+    lineHeight: 20,
+    letterSpacing: 0,
+    textTransform: "uppercase",
+    textAlignVertical: "center",
+  },
+  // SF Pro Text Semibold 14 / 18, right-aligned, uppercase (design spec).
+  learnMoreViewAll: {
+    color: Colors.light.white,
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    fontSize: 14,
+    lineHeight: 18,
+    letterSpacing: 0,
+    textAlign: "right",
+    textTransform: "uppercase",
+    textAlignVertical: "center",
   },
   sheetContent: {
     paddingHorizontal: ms(20),

@@ -40,9 +40,10 @@ export const MemberPickerSheet = forwardRef<BottomSheet, MemberPickerSheetProps>
 
     const filtered = useMemo(() => {
       const q = query.trim().toLowerCase();
-      if (!q) return members.filter((m) => !m.isAdmin || mode === "remove");
+      // Admin (the current user) can't be transferred to or removed here.
+      if (!q) return members.filter((m) => !m.isAdmin);
       return members.filter((member) => {
-        if (mode === "transfer" && member.isAdmin) return false;
+        if (member.isAdmin) return false;
         return (
           member.name.toLowerCase().includes(q) ||
           member.handle.toLowerCase().includes(q)

@@ -1,5 +1,6 @@
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
+import { ms } from "@/src/utils/responsive";
 import { StyleSheet } from "react-native";
 
 export const behaviorDetailStyles = StyleSheet.create({
@@ -10,6 +11,11 @@ export const behaviorDetailStyles = StyleSheet.create({
   scrollContainer: {
     flex: 1,
   },
+  /** Hero + overlaid header, first item of the scroll content. */
+  scrollTop: {
+    position: "relative",
+    zIndex: 10,
+  },
   screenHeader: {
     position: "absolute",
     top: 0,
@@ -18,15 +24,21 @@ export const behaviorDetailStyles = StyleSheet.create({
     zIndex: 10,
   },
   scrollContent: {
+    flexGrow: 1,
     paddingBottom: 40,
   },
   scrollBody: {
     paddingHorizontal: 16,
     backgroundColor: Colors.light.blackBackground,
   },
+  scrollBodyLoading: {
+    flex: 1,
+  },
   detailLoading: {
-    flex: 0,
-    minHeight: 420,
+    flex: 1,
+    minHeight: 500,
+    backgroundColor: Colors.light.blackBackground,
+    marginTop: ms(30),
   },
   heroSticky: {
     width: "100%",
@@ -63,6 +75,17 @@ export const behaviorDetailStyles = StyleSheet.create({
     fontWeight: "400",
     fontFamily: fonts.primary.regular,
     lineHeight: 38,
+  },
+  heroRingCountRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 3,
+  },
+  heroRingUnit: {
+    color: Colors.light.white,
+    fontSize: 14,
+    fontWeight: "500",
+    fontFamily: fonts.primary.medium,
   },
   summaryText: {
     fontSize: 14,
@@ -214,9 +237,9 @@ export const behaviorDetailStyles = StyleSheet.create({
     gap: 8,
   },
   streakDivider: {
-    width: StyleSheet.hairlineWidth,
+    width: 1,
     alignSelf: "stretch",
-    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    backgroundColor: Colors.light.blackBackground,
     marginVertical: 4,
   },
   streakRingWrap: {

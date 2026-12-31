@@ -176,19 +176,11 @@ export function getJuzRangeLabel(juz: number): string {
   return getJuzVerseMetadata(juz).rangeLabel;
 }
 
-export function formatJuzVerseLabel(juz: number, position: number): string {
-  const verses = getJuzVerses(juz);
-  const index = Math.min(Math.max(position, 1), verses.length) - 1;
-  const verse = verses[index];
-  if (!verse) return `:${position}`;
-  return `${getSurahName(verse.surah)}:${verse.ayah}`;
-}
-
 const hizbVerseCache = new Map<number, VerseRef[]>();
 
 /**
  * Build hizb verse lists from juz geography: each juz is two hizbs
- * (first half / second half). Labels stay aligned with `formatJuzVerseLabel`.
+ * (first half / second half).
  */
 function getHizbVerses(hizb: number): VerseRef[] {
   const clamped = Math.min(Math.max(hizb, 1), 60);
@@ -218,18 +210,6 @@ export function parseHizbNumber(hizbId: string | number): number {
     return Math.min(Math.max(Number(match[1]), 1), 60);
   }
   return 1;
-}
-
-/** Slider pill format: `Al-Baqarah:16` */
-export function formatHizbVerseLabel(
-  hizbId: string | number,
-  position: number,
-): string {
-  const verses = getHizbVerses(parseHizbNumber(hizbId));
-  const index = Math.min(Math.max(position, 1), verses.length) - 1;
-  const verse = verses[index];
-  if (!verse) return `:${position}`;
-  return `${getSurahName(verse.surah)}:${verse.ayah}`;
 }
 
 export function getHizbVerseCountFromMap(hizbId: string | number): number {

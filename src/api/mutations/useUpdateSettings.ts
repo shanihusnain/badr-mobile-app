@@ -5,6 +5,13 @@ import type {
   AppSettingsPatch,
 } from "@/src/api/queries/useGetSettings";
 
+/** Hide Metrics toggles: the backend drops these from GET /home and /home/dashboard. */
+const HIDE_METRICS_KEYS = [
+  "hideFiveDailyPrayers",
+  "hideFastingCalendar",
+  "hideTimeSpent",
+] as const satisfies readonly (keyof AppSettings)[];
+
 const updateSettings = async (
   patch: AppSettingsPatch,
 ): Promise<AppSettings> => {
@@ -33,9 +40,14 @@ export const useUpdateSettings = () => {
         queryClient.setQueryData(["settings"], context.previous);
       }
     },
-    onSuccess: (data) => {
+    onSuccess: (data, patch) => {
       if (data) {
         queryClient.setQueryData(["settings"], data);
+      }
+      if (HIDE_METRICS_KEYS.some((key) => key in patch)) {
+        queryClient.invalidateQueries({ queryKey: ["home", "dashboard"] });
+        // GET /home also drops the Five Daily Prayers card when it's hidden.
+        queryClient.invalidateQueries({ queryKey: ["dashboard-data-for-date"] });
       }
     },
   });

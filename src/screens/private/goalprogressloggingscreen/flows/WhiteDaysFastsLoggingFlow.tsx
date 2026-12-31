@@ -31,9 +31,11 @@ import { usePrefillFastingTimesFromApi } from "../hooks/usePrefillFastingTimesFr
 import {
   getFastingFrameAchievementLabel,
   getFastingFrameAchievementPct,
+  fastingFrameShowsInsights,
 } from "@/src/utils/fastingGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type WhiteDaysFastsStepId = "selectPlannedFast" | "startTime" | "endTime";
 const STEPS: WhiteDaysFastsStepId[] = [
@@ -79,6 +81,7 @@ export default function WhiteDaysFastsLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState("");
+  useSyncBrowseWeekToDate(selectedDate);
   // Prefill from Fajr/Maghrib API when date is known; hardcoded until then.
   const [startHour, setStartHour] = useState("5");
   const [startMinute, setStartMinute] = useState("00");
@@ -132,7 +135,7 @@ export default function WhiteDaysFastsLoggingFlow({
     count: summaryCount,
   });
 
-  const showInsights = false;
+  const showInsights = frame ? fastingFrameShowsInsights(frame) : false;
   const canLog =
     Boolean(frame?.items?.[0]?.canLog) && navigationOptions.length > 0;
   const goalCompleted =
@@ -553,7 +556,12 @@ export default function WhiteDaysFastsLoggingFlow({
           flowMode === "active" && commonStyles.activeSection,
         ]}
       >
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

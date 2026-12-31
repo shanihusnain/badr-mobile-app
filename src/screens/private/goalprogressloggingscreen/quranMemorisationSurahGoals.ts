@@ -86,14 +86,6 @@ export function getSurahMemorisationGoals(): SurahMemorisationGoal[] {
   return SELECTED_SURAH_GOALS.map((goal) => buildGoal(goal.id, goal.surahName));
 }
 
-export function getSurahMemorisationGoalById(
-  id: string,
-): SurahMemorisationGoal | undefined {
-  const base = SELECTED_SURAH_GOALS.find((goal) => goal.id === id);
-  if (!base) return undefined;
-  return buildGoal(base.id, base.surahName);
-}
-
 export function getMemorisationGoalsForFilter(
   surahFilter: MemorisationSurahFilterId,
 ): SurahMemorisationGoal[] {

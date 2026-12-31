@@ -226,7 +226,8 @@ type TimeSpentChartBlockProps = {
   chartData: TimeSpentChartItem[];
   selectedPeriod: TimeSpentPeriod;
   selectedBarIndex: number | null;
-  onBarPress: (index: number) => void;
+  /** Omit to make bars non-tappable (Home Screen). */
+  onBarPress?: (index: number) => void;
   chartKey: string;
   yMax: number;
   yTicks: number[];
@@ -302,6 +303,10 @@ export function TimeSpentChartBlock({
             {
               font: axisFont,
               tickValues: yTicks,
+              // victory-native downsamples tickValues to tickCount (default
+              // 5), which drops a tick (e.g. 20 of 0–50) and leaves an uneven
+              // gap. Keep every tick so the gridlines stay evenly spaced.
+              tickCount: yTicks.length,
               formatYLabel: (value) => String(value),
               labelColor: Colors.light.grey,
               lineColor: "rgba(160, 160, 160, 0.25)",
@@ -335,7 +340,7 @@ export function TimeSpentChartBlock({
           }}
         </CartesianChart>
 
-        {hasGraphData && barCenterXs.length > 0 ? (
+        {onBarPress && hasGraphData && barCenterXs.length > 0 ? (
           <BarHitAreas barCenterXs={barCenterXs} onBarPress={onBarPress} />
         ) : null}
         {chartBounds ? (

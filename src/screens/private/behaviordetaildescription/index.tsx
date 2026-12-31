@@ -76,71 +76,88 @@ export const BehaviorDetailDescription = ({
       <View style={styles.scrollContainer}>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          stickyHeaderIndices={[0]}
           contentContainerStyle={styles.scrollContent}
         >
-          <BehaviorDetailHero
-            title={title}
-            imageSource={content.heroImage}
-            blurhash={content.heroBlurhash}
-            showImage={!isLoading}
-            height={SCREEN_HEADER_HEIGHT + HERO_IMAGE_HEIGHT}
-            periodCount={activePeriodView.periodCount}
-            showHeroRing={!isWeekly}
-          />
+          {/* Hero + header scroll away with the content (nothing is pinned). */}
+          <View style={styles.scrollTop}>
+            {!isLoading ? (
+              <BehaviorDetailHero
+                title={title}
+                imageSource={content.heroImage}
+                blurhash={content.heroBlurhash}
+                height={SCREEN_HEADER_HEIGHT + HERO_IMAGE_HEIGHT}
+                periodCount={activePeriodView.periodCount}
+                showHeroRing={!isWeekly}
+              />
+            ) : null}
 
-          <View style={styles.scrollBody}>
+            <View style={styles.screenHeader} pointerEvents="box-none">
+              <HeaderWithCrossTitleDynamicIcon
+                title="BEHAVIOR DETAILS"
+                navigation={navigation}
+                bgcolor="transparent"
+                leftButtonBackground={Colors.light.dullestWhite}
+              />
+            </View>
+          </View>
+
+          <View
+            style={[styles.scrollBody, isLoading && styles.scrollBodyLoading]}
+          >
             {isLoading ? (
               <LoadingComponent size="large" style={styles.detailLoading} />
             ) : (
               <>
                 <TopSpace top={4} />
                 <JournalConsistencySection
-              activeSnapshot={activeSnapshot}
-              periods={periods}
-              period={period}
-              deltaIsPositive={deltaIsPositive}
-              canGoToPreviousPeriod={canGoToPreviousPeriod}
-              canGoToNextPeriod={canGoToNextPeriod}
-              onSelectPeriod={setPeriod}
-              onPreviousPeriodRange={handlePreviousPeriodRange}
-              onNextPeriodRange={handleNextPeriodRange}
-              periodLabelFormatter={(item) =>
-                BEHAVIOR_DETAIL_PERIOD_LABELS[item.id]
-              }
-              deltaLabelFormatter={(item) =>
-                BEHAVIOR_DETAIL_DELTA_LABELS[item.id]
-              }
-              useAbsoluteDelta
-              isLoading={isLoading}
-            />
+                  activeSnapshot={activeSnapshot}
+                  periods={periods}
+                  period={period}
+                  deltaIsPositive={deltaIsPositive}
+                  canGoToPreviousPeriod={canGoToPreviousPeriod}
+                  canGoToNextPeriod={canGoToNextPeriod}
+                  onSelectPeriod={setPeriod}
+                  onPreviousPeriodRange={handlePreviousPeriodRange}
+                  onNextPeriodRange={handleNextPeriodRange}
+                  periodLabelFormatter={(item) =>
+                    BEHAVIOR_DETAIL_PERIOD_LABELS[item.id]
+                  }
+                  deltaLabelFormatter={(item) =>
+                    BEHAVIOR_DETAIL_DELTA_LABELS[item.id]
+                  }
+                  useAbsoluteDelta
+                  isLoading={isLoading}
+                  showInfoIcon={false}
+                />
 
-            <Text style={styles.summaryText}>
-              {activePeriodView.summaryDescription}
-            </Text>
+                <Text style={styles.summaryText}>
+                  {activePeriodView.summaryDescription}
+                </Text>
 
-            {isWeekly && activePeriodView.weekDays ? (
-              <BehaviorDetailWeekDays weekDays={activePeriodView.weekDays} />
-            ) : null}
+                {isWeekly && activePeriodView.weekDays ? (
+                  <BehaviorDetailWeekDays
+                    weekDays={activePeriodView.weekDays}
+                  />
+                ) : null}
 
-            {showChart ? (
-              <BehaviorDetailPeriodChart
-                bars={activePeriodView.chartBars ?? []}
-                yMax={activePeriodView.chartYMax ?? 8}
-              />
-            ) : null}
+                {showChart ? (
+                  <BehaviorDetailPeriodChart
+                    bars={activePeriodView.chartBars ?? []}
+                    yMax={activePeriodView.chartYMax ?? 8}
+                  />
+                ) : null}
 
-            <BehaviorDetailStreakCard
-              currentStreak={activePeriodView.currentStreak}
-              longestStreak={activePeriodView.longestStreak}
-            />
+                <BehaviorDetailStreakCard
+                  currentStreak={activePeriodView.currentStreak}
+                  longestStreak={activePeriodView.longestStreak}
+                />
 
-            {showImpact ? (
-              <BehaviorDetailImpactCard
-                title={content.impactTitle}
-                blocks={content.impactBlocks}
-              />
-            ) : null}
+                {showImpact ? (
+                  <BehaviorDetailImpactCard
+                    title={content.impactTitle}
+                    blocks={content.impactBlocks}
+                  />
+                ) : null}
 
                 {showRecommendations ? (
                   <BehaviorDetailRecommendationsCard
@@ -152,15 +169,6 @@ export const BehaviorDetailDescription = ({
             )}
           </View>
         </ScrollView>
-      </View>
-
-      <View style={styles.screenHeader} pointerEvents="box-none">
-        <HeaderWithCrossTitleDynamicIcon
-          title={title.toUpperCase()}
-          navigation={navigation}
-          bgcolor="transparent"
-          leftButtonBackground={Colors.light.dullestWhite}
-        />
       </View>
     </View>
   );

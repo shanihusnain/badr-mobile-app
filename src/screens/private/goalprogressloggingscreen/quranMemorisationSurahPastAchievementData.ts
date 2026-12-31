@@ -15,6 +15,7 @@ import type {
   QuranHoursPastAchievement,
   QuranPastChartItem,
 } from "./quranHoursPastAchievementData";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 export type { MemorisationSurahFilterId };
 
@@ -478,14 +479,7 @@ function buildChartFromSlice(
 }
 
 function computeYAxis(chartData: QuranPastChartItem[]) {
-  const maxStack = Math.max(...chartData.map((item) => item.stackTotalHours), 0);
-  const yMax = Math.max(10, Math.ceil(maxStack / 10) * 10);
-  const step = yMax <= 20 ? 5 : yMax <= 50 ? 10 : 20;
-  const yTicks = Array.from(
-    { length: Math.floor(yMax / step) + 1 },
-    (_, index) => index * step,
-  );
-  return { yMax, yTicks };
+  return buildChartYAxis(chartData.map((item) => item.stackTotalHours));
 }
 
 function sliceToAchievement(

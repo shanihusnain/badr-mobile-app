@@ -18,7 +18,13 @@ import { useLocaleNumber } from "@/hooks/useLocaleNumber";
 import { useLogQuranHoursGoal } from "@/src/api/mutations/useLogQuranHoursGoal";
 import { resolveQuranTypeFromGoalId } from "@/src/utils/quranGoalMap";
 import { DateStep } from "../components/DateStep";
-import { formatProgressLoggingDateLabel, getQuranLoggingSelectableDateBounds } from "../progressLoggingConfig";
+import { formatProgressLoggingDateLabel } from "../progressLoggingConfig";
+import { useGetQuranLoggingState } from "@/src/api/queries/useGetQuranLoggingState";
+import {
+  clampToLoggingWindow,
+  getLoggingStateDateWindow,
+  useQuranLogIdempotencyKey,
+} from "../quranLoggingState";
 import {
   DurationStep,
   StartTimeStep,
@@ -34,13 +40,13 @@ import type { QuranHoursLogEntry } from "../types";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
 import {
   getQuranFrameAchievementLabel,
-  getQuranFrameCycleEnd,
-  getQuranFrameCycleStart,
   getQuranFrameGoalTitle,
   getQuranFrameTargetHours,
+  quranFrameShowsInsights,
 } from "@/src/utils/quranGoalFrameMap";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type QuranHoursStepId = "date" | "startTime" | "duration";
 
@@ -70,10 +76,12 @@ export default function QuranHoursLoggingFlow({
   const { mutateAsync: logQuranHours, isPending: isLogging } =
     useLogQuranHoursGoal();
   const quranGoalType = resolveQuranTypeFromGoalId(goalData.id);
+  const idempotency = useQuranLogIdempotencyKey();
 
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [startHour, setStartHour] = useState(
     () => getCurrentStartTimeParts().hour,
   );
@@ -93,23 +101,16 @@ export default function QuranHoursLoggingFlow({
     return Math.max(0, hours * 60 + minutes);
   }, [durationHours, durationMinutes]);
 
-  const cycleStart = frame
-    ? getQuranFrameCycleStart(frame) || undefined
-    : undefined;
-  const cycleEnd = frame
-    ? getQuranFrameCycleEnd(frame) || undefined
-    : undefined;
   const todayString = toDateString(new Date());
+  // Dates the user may log come from the backend (user's timezone).
+  const { data: loggingState } = useGetQuranLoggingState(quranGoalType);
   const { minSelectableDate, maxSelectableDate } =
-    getQuranLoggingSelectableDateBounds(cycleStart, cycleEnd, todayString);
+    getLoggingStateDateWindow(loggingState);
 
   useEffect(() => {
-    setSelectedDate((prev) => {
-      if (minSelectableDate && prev < minSelectableDate)
-        return minSelectableDate;
-      if (prev > maxSelectableDate) return maxSelectableDate;
-      return prev;
-    });
+    setSelectedDate((prev) =>
+      clampToLoggingWindow(prev, { minSelectableDate, maxSelectableDate }),
+    );
   }, [minSelectableDate, maxSelectableDate]);
 
   const badgeStatus = useMemo(() => {
@@ -122,7 +123,7 @@ export default function QuranHoursLoggingFlow({
     return getQuranFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = false;
+  const showInsights = frame ? quranFrameShowsInsights(frame) : false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
   const frameTargetHours = frame ? getQuranFrameTargetHours(frame) : null;
   const frameGoalTitle = frame ? getQuranFrameGoalTitle(frame) : null;
@@ -147,7 +148,8 @@ export default function QuranHoursLoggingFlow({
       .format("YYYY-MM-DD");
     if (minSelectableDate && direction === -1 && next < minSelectableDate)
       return;
-    if (direction === 1 && next > maxSelectableDate) return;
+    if (maxSelectableDate && direction === 1 && next > maxSelectableDate)
+      return;
     setSelectedDate(next);
   };
 
@@ -155,14 +157,20 @@ export default function QuranHoursLoggingFlow({
     const now = getCurrentStartTimeParts();
     setFlowMode("collapsed");
     setStepIndex(0);
-    setSelectedDate(maxSelectableDate);
+    setSelectedDate(
+      clampToLoggingWindow(toDateString(new Date()), {
+        minSelectableDate,
+        maxSelectableDate,
+      }),
+    );
     setStartHour(now.hour);
     setStartMinute(now.minute);
     setStartPeriod(now.period);
     setIsPeriodDropdownOpen(false);
     setDurationHours("0");
     setDurationMinutes("0");
-  }, [maxSelectableDate]);
+    idempotency.clear();
+  }, [idempotency, maxSelectableDate, minSelectableDate]);
 
   const handleCancel = () => {
     if (isLogging) return;
@@ -190,11 +198,15 @@ export default function QuranHoursLoggingFlow({
       const sessionStartTime = formatSessionStartTimeForApi();
 
       try {
-        await logQuranHours({
+        const payload = {
           quranGoalType,
           date: selectedDate,
           sessionStartTime,
           durationMinutes: durationTotalMinutes,
+        };
+        await logQuranHours({
+          ...payload,
+          idempotencyKey: idempotency.keyFor(payload),
         });
         await quranFrame?.refetch();
 
@@ -324,7 +336,12 @@ export default function QuranHoursLoggingFlow({
       )}
 
       <View style={commonStyles.section}>
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

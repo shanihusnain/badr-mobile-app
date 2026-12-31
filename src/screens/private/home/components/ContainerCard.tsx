@@ -1,5 +1,14 @@
 import { Colors } from "@/constants/theme";
-import { View, Text, StyleSheet } from "react-native";
+import Entypo from "@expo/vector-icons/Entypo";
+import {
+  I18nManager,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { fonts } from "@/assets/fonts";
 import { ms, s } from "@/src/utils/responsive";
 
@@ -8,6 +17,8 @@ export type ContainerCardData = {
   title: string;
   content: string;
   highlightedTexts: string[];
+  /** Green link under the text, e.g. "SET MY GOALS ›". */
+  action?: { label: string; onPress: () => void };
 };
 
 type Props = {
@@ -17,12 +28,17 @@ type Props = {
     text: string,
     highlightedTexts: string[],
   ) => Array<{ text: string; highlighted: boolean }>;
+  style?: StyleProp<ViewStyle>;
 };
+
+/** Shared with SwipeCardDeck so the dim overlay matches the card corners. */
+export const CONTAINER_CARD_RADIUS = ms(16);
 
 export const ContainerCard = ({
   item,
   cardWidth,
   renderTextWithHighlight,
+  style,
 }: Props) => {
   const textParts = renderTextWithHighlight(
     item.content,
@@ -30,7 +46,7 @@ export const ContainerCard = ({
   );
 
   return (
-    <View style={[styles.card, { width: cardWidth }]}>
+    <View style={[styles.card, { width: cardWidth }, style]}>
       {/* Title */}
       <Text style={styles.title}>{item.title}</Text>
 
@@ -45,6 +61,22 @@ export const ContainerCard = ({
           </Text>
         ))}
       </Text>
+
+      {item.action ? (
+        <TouchableOpacity
+          style={styles.action}
+          onPress={item.action.onPress}
+          activeOpacity={0.8}
+          hitSlop={8}
+        >
+          <Text style={styles.actionText}>{item.action.label}</Text>
+          <Entypo
+            name={I18nManager.isRTL ? "chevron-left" : "chevron-right"}
+            size={20}
+            color={Colors.light.green}
+          />
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 };
@@ -52,7 +84,7 @@ export const ContainerCard = ({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.light.welcomeCardHome,
-    borderRadius: ms(16),
+    borderRadius: CONTAINER_CARD_RADIUS,
     padding: ms(12),
     justifyContent: "center",
     minHeight: s(160),
@@ -73,6 +105,21 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     lineHeight: ms(20),
     letterSpacing: 0.1,
+  },
+  action: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ms(6),
+    alignSelf: "flex-start",
+    marginTop: ms(10),
+  },
+  actionText: {
+    color: Colors.light.green,
+    fontSize: ms(14),
+    lineHeight: ms(18),
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    textTransform: "uppercase",
   },
   highlightedText: {
     color: Colors.light.white,

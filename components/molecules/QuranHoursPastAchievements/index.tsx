@@ -36,6 +36,7 @@ import {
 import type { QuranHoursGoalId } from "@/src/screens/private/goalprogressloggingscreen/types";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import { QuranHoursPastAchievementChartBlock } from "./QuranHoursPastAchievementChartBlock";
@@ -60,6 +61,7 @@ import {
   progressSectionHeadingText,
 } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
 import { PastAchievementLearnMore } from "../PastAchievementStudyMaterial";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 
 type Props = {
   goalId: QuranHoursGoalId;
@@ -299,7 +301,11 @@ export function QuranHoursPastAchievements({
 
   const showNoDataDash =
     showPlaceholders ||
-    isPastAchievementBarEmpty(displayCompletedHours, displayIncompleteHours);
+    // Period-level emptiness only: a selected empty bar shows its 0 values.
+    isPastAchievementBarEmpty(
+      achievement.completedHours,
+      achievement.incompleteHours,
+    );
 
   const mappedAchievement = achievement as MappedQuranHoursAchievements;
   const apiNarrative =
@@ -356,14 +362,16 @@ export function QuranHoursPastAchievements({
 
   const renderDetailedSummary = () => {
     if (showPlaceholders) {
-      return <Text style={styles.summaryTextDetailed}>{LOADING_DASH}</Text>;
+      return <PastAchievementNarrativeText
+          narrative={LOADING_DASH}
+        />;
     }
 
     if (selectedBucketNarrative?.trim()) {
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {selectedBucketNarrative.trim()}
-        </Text>
+        <PastAchievementNarrativeText
+          narrative={selectedBucketNarrative.trim()}
+        />
       );
     }
 
@@ -373,7 +381,9 @@ export function QuranHoursPastAchievements({
       apiNarrative.trim()
     ) {
       return (
-        <Text style={styles.summaryTextDetailed}>{apiNarrative.trim()}</Text>
+        <PastAchievementNarrativeText
+          narrative={apiNarrative.trim()}
+        />
       );
     }
 
@@ -389,8 +399,8 @@ export function QuranHoursPastAchievements({
         );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t(DETAILED_SUMMARY_WEEK_KEYS[goalId], {
+        <PastAchievementNarrativeText
+          narrative={t(DETAILED_SUMMARY_WEEK_KEYS[goalId], {
             week: formatNumber(selectedBarIndex + 1),
             completed: formatDuration(
               selectedWeek.completedMinutes ??
@@ -398,7 +408,7 @@ export function QuranHoursPastAchievements({
             ),
             percent: formatNumber(weekPercent),
           })}
-        </Text>
+        />
       );
     }
 
@@ -415,8 +425,8 @@ export function QuranHoursPastAchievements({
         );
 
       return (
-        <Text style={styles.summaryTextDetailed}>
-          {t(DETAILED_SUMMARY_MONTH_BAR_KEYS[goalId], {
+        <PastAchievementNarrativeText
+          narrative={t(DETAILED_SUMMARY_MONTH_BAR_KEYS[goalId], {
             range: selectedWeek.dateLabel.replace(/\n/g, " "),
             completed: formatDuration(
               selectedWeek.completedMinutes ??
@@ -424,15 +434,15 @@ export function QuranHoursPastAchievements({
             ),
             percent: formatNumber(monthPercent),
           })}
-        </Text>
+        />
       );
     }
 
     const summaryKey = DETAILED_SUMMARY_KEYS[goalId][period];
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(achievement.achievementPercent),
           goalTotal: formatGoalHoursLabel(achievement.goalHours),
           completed: formatDuration(hoursGoalSummary.totalCompletedMinutes),
@@ -442,7 +452,7 @@ export function QuranHoursPastAchievements({
             : t("progressLogging.periodComparisonDecrease"),
           range: achievement.dateRangeLabel,
         })}
-      </Text>
+        />
     );
   };
   const formatChartBarValue = useCallback(
@@ -656,8 +666,12 @@ export function QuranHoursPastAchievements({
             }
             completedLabel={t("progressLogging.completed")}
             incompleteLabel={t("progressLogging.incomplete")}
-            completedValueColor={Colors.light.green}
-            incompleteValueColor={Colors.light.yellow}
+            completedValueColor={
+              showNoDataDash ? Colors.light.white : Colors.light.green
+            }
+            incompleteValueColor={
+              showNoDataDash ? Colors.light.white : Colors.light.yellow
+            }
           />
         ) : (
           <View style={styles.statsRow}>
@@ -665,7 +679,12 @@ export function QuranHoursPastAchievements({
               <Text style={styles.statLabel}>
                 {t("progressLogging.completed")}
               </Text>
-              <Text style={styles.statValueCompleted}>
+              <Text
+                style={[
+                  styles.statValueCompleted,
+                  showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+                ]}
+              >
                 {showNoDataDash
                   ? PAST_ACHIEVEMENT_NO_DATA
                   : formatDuration(hoursToMinutes(displayCompletedHours))}
@@ -675,7 +694,12 @@ export function QuranHoursPastAchievements({
               <Text style={styles.statLabel}>
                 {t("progressLogging.incomplete")}
               </Text>
-              <Text style={styles.statValueIncomplete}>
+              <Text
+                style={[
+                  styles.statValueIncomplete,
+                  showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+                ]}
+              >
                 {showNoDataDash
                   ? PAST_ACHIEVEMENT_NO_DATA
                   : formatDuration(hoursToMinutes(displayIncompleteHours))}
@@ -792,7 +816,7 @@ const styles = StyleSheet.create({
   },
   achievementBlockTajweed: {
     gap: ms(6),
-    marginTop: ms(6),
+    marginTop: ms(10),
     marginBottom: ms(-2),
   },
   achievementCaptionTajweed: {
@@ -805,6 +829,7 @@ const styles = StyleSheet.create({
   achievementPercentRow: {
     flexDirection: "row",
     alignItems: "flex-end",
+    marginTop: ms(8),
     marginBottom: ms(6),
   },
   achievementPercentTajweed: {
@@ -919,30 +944,31 @@ const styles = StyleSheet.create({
   goalValueRowTajweed: {
     flexDirection: "row",
     alignItems: "center",
-    gap: ms(7),
+    gap: ms(6),
   },
   goalPillTajweed: {
     backgroundColor: Colors.light.calendarBg,
-    borderRadius: ms(4),
-    paddingHorizontal: ms(3),
-    paddingVertical: ms(2),
-    marginLeft: ms(-4),
+    borderRadius: ms(8),
+    paddingHorizontal: ms(4),
+    paddingVertical: ms(5),
   },
   goalPillTextTajweed: {
     color: Colors.light.white,
     fontSize: ms(10),
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
+   
   },
   goalPillValueTajweed: {
     color: Colors.light.white,
     fontWeight: "600",
-    fontFamily: fonts.primary.bold,
+    fontFamily: fonts.primary.semiBold,
     fontSize: ms(22),
   },
   achievementBlock: {
     alignItems: "flex-start",
     gap: ms(4),
+    marginTop: ms(4),
   },
   achievementCaption: {
     color: Colors.light.subtext,
@@ -1074,7 +1100,7 @@ const styles = StyleSheet.create({
     marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
     paddingHorizontal: ms(10),
-    paddingVertical: ms(10),
+    paddingVertical: ms(7),
     borderRadius: ms(10),
   },
   goalLabel: {
@@ -1103,10 +1129,10 @@ const styles = StyleSheet.create({
   },
   goalPillText: {
     color: Colors.light.white,
-    fontSize: ms(12),
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    opacity: 0.8,
+    fontSize: ms(10),
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
+    opacity: 0.6,
   },
   goalPillValue: {
     color: Colors.light.white,

@@ -53,6 +53,7 @@ import { resolvePrayerTypeFromGoalId } from "@/src/utils/prayerGoalMap";
 import {
   formatPrayerGoalFlowCardLabel,
   getPrayerFrameAchievementLabel,
+  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import { getApiErrorMessage } from "@/src/config/toastConfig";
 import {
@@ -71,6 +72,7 @@ import type { FiveDailyPrayerSlot } from "@/src/api/mutations/useLogFiveDailyPra
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 const STEPS_WITH_CONGREGATION: LogStepId[] = [
   "date",
@@ -172,6 +174,7 @@ export default function FiveDailyPrayersLoggingFlow({
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
+  useSyncBrowseWeekToDate(selectedDate);
   const [selectedPrayer, setSelectedPrayer] = useState<PrayerName | null>(null);
   const [timing, setTiming] = useState<TimingOption>("onTime");
   const [congregation, setCongregation] = useState<CongregationOption>("yes");
@@ -446,7 +449,7 @@ export default function FiveDailyPrayersLoggingFlow({
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = false;
+  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
 
   // Clamp `selectedDate` into the valid cycle range when the cycle bounds
@@ -896,7 +899,12 @@ export default function FiveDailyPrayersLoggingFlow({
         </TouchableOpacity>
       )}
       <View style={commonStyles.section}>
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

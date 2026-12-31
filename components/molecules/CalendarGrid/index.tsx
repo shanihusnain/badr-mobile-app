@@ -152,8 +152,19 @@ export type CalendarGridProps = {
   bgColor?: string;
   /** Optional footer rendered inside the calendar card (e.g. cycle start summary). */
   footer?: ReactNode;
+  /** Give this calendar's columns more horizontal room without affecting other grids. */
+  expandColumns?: boolean;
   /** cycle_start: draw the outline around the selected day chip. */
   showSelectedBorder?: boolean;
+  /** cycle_start: optional style override for the selected day chip. */
+  selectedCycleStartMarkerStyle?: ViewStyle;
+  /** cycle_start: optional style override for the selected Hijri date. */
+  selectedCycleStartHijriStyle?: TextStyle;
+  /** Home cycle calendar: optional top offset and row spacing overrides. */
+  cycleStartTopPadding?: number;
+  /** Space under the last row in `cycle_start` mode (no footer). */
+  cycleStartBottomPadding?: number;
+  cycleStartRowGap?: number;
 };
 
 // ── Ring colour constants are defined in constants/theme.ts ──────────────────
@@ -233,6 +244,7 @@ export const CalendarGrid = ({
   currentDate,
   windowStartDate,
   windowEndDate,
+  expandColumns = false,
   markedDates = [],
   completedFastDates = [],
   incompletePlannedFastDates = [],
@@ -255,6 +267,11 @@ export const CalendarGrid = ({
   bgColor,
   footer,
   showSelectedBorder = true,
+  selectedCycleStartMarkerStyle,
+  selectedCycleStartHijriStyle,
+  cycleStartTopPadding,
+  cycleStartBottomPadding,
+  cycleStartRowGap,
 }: CalendarGridProps) => {
   const { t } = useTypedTranslation();
   const markedSet = new Set(markedDates);
@@ -285,18 +302,30 @@ export const CalendarGrid = ({
 
   const cycleWeeks =
     windowStart && windowEnd ? buildCycleWeeks(windowStart, windowEnd) : null;
+  const isMonthAchievementMode =
+    mode === "dawood_achievement" ||
+    mode === "monday_thursday_achievement" ||
+    mode === "missed_ramadan_achievement";
+  // Achievement calendars follow the backend period (periodStart–periodEnd),
+  // which can span two months; fall back to a month grid only without one.
+  const useAchievementWindow =
+    isMonthAchievementMode && Boolean(windowStartDate && windowEndDate);
   const monthWeeks =
     mode === "dob"
       ? buildMonthWeeks(currentDate, { hideOutsideMonth: true })
-      : mode === "dawood_achievement" ||
-          mode === "monday_thursday_achievement" ||
-          mode === "missed_ramadan_achievement"
+      : isMonthAchievementMode && !useAchievementWindow
         ? buildMonthWeeks(currentDate)
         : null;
   const gridWeeks: (string | null)[][] | null =
     monthWeeks ?? cycleWeeks ?? null;
 
   const displayedMonth = moment(currentDate, "YYYY-MM-DD");
+
+  const isOutsideAchievementRange = (dayMoment: moment.Moment) =>
+    useAchievementWindow && windowStart && windowEnd
+      ? dayMoment.isBefore(windowStart, "day") ||
+        dayMoment.isAfter(windowEnd, "day")
+      : !dayMoment.isSame(displayedMonth, "month");
 
   const isDobDateDisabled = (ds: string) => {
     if (mode !== "dob") return false;
@@ -343,6 +372,9 @@ export const CalendarGrid = ({
     let showCompletedDot = false;
     let showCompletedDoubleRing = false;
     let showMissedWarning = false;
+    let showMenstruationBadge = false;
+    /** Menstruation on a day with no fast — no ring, so the dot sits closer in. */
+    let menstruationWithoutFast = false;
     let markerColor: string | undefined;
     let hijriStyle: TextStyle = {};
 
@@ -616,7 +648,7 @@ export const CalendarGrid = ({
       // ── Missed Ramadan past achievements ───────────────────────────────
       case "missed_ramadan_achievement": {
         const dayMoment = moment(ds, "YYYY-MM-DD");
-        if (!dayMoment.isSame(displayedMonth, "month")) {
+        if (isOutsideAchievementRange(dayMoment)) {
           cellOpacity = 0.25;
           textStyle = { color: Colors.light.grey };
           break;
@@ -630,13 +662,16 @@ export const CalendarGrid = ({
           };
           showCompletedDot = true;
           textStyle = { color: Colors.light.white };
+          hijriStyle = { color: Colors.light.ringRamadan };
         } else if (missedFastSet.has(ds)) {
+          // Legend: goal-colored ring + warning badge.
           circleStyle = {
             borderWidth: 1,
-            borderColor: Colors.light.warning,
+            borderColor: Colors.light.ringRamadan,
           };
           showMissedWarning = true;
-          textStyle = { color: Colors.light.warning };
+          textStyle = { color: Colors.light.ringRamadan };
+          hijriStyle = { color: Colors.light.ringRamadan };
         } else if (incompletePlannedFastSet.has(ds)) {
           circleStyle = {
             borderWidth: 1,
@@ -645,6 +680,7 @@ export const CalendarGrid = ({
             opacity: 0.65,
           };
           textStyle = { color: Colors.light.white };
+          hijriStyle = { color: Colors.light.ringRamadan };
         }
         break;
       }
@@ -657,7 +693,7 @@ export const CalendarGrid = ({
           missedFastSet.has(ds) ||
           incompletePlannedFastSet.has(ds);
 
-        if (!dayMoment.isSame(displayedMonth, "month")) {
+        if (isOutsideAchievementRange(dayMoment)) {
           cellOpacity = 0.25;
           textStyle = { color: Colors.light.grey };
           break;
@@ -668,36 +704,49 @@ export const CalendarGrid = ({
         }
 
         if (completedFastSet.has(ds)) {
-          markerColor = Colors.light.green;
+          markerColor = Colors.light.monThuGreen;
           circleStyle = {
             borderWidth: 1,
-            borderColor: Colors.light.green,
+            borderColor: Colors.light.monThuGreen,
           };
           showCompletedDot = true;
-          textStyle = { color: Colors.light.blackBackground };
+          textStyle = { color: Colors.light.white };
+          hijriStyle = { color: Colors.light.monThuGreen };
         } else if (missedFastSet.has(ds)) {
+          // Legend: goal-colored ring + warning badge.
           circleStyle = {
             borderWidth: 1,
-            borderColor: Colors.light.warning,
+            borderColor: Colors.light.monThuGreen,
           };
           showMissedWarning = true;
-          textStyle = { color: Colors.light.warning };
+          textStyle = { color: Colors.light.monThuGreen };
+          hijriStyle = { color: Colors.light.monThuGreen };
         } else if (incompletePlannedFastSet.has(ds)) {
           circleStyle = {
             borderWidth: 1,
-            borderColor: Colors.light.green,
+            borderColor: Colors.light.monThuGreen,
             backgroundColor: "transparent",
           };
           cellOpacity = 0.65;
-          textStyle = { color: Colors.light.green };
+          textStyle = { color: Colors.light.monThuGreen };
+          hijriStyle = { color: Colors.light.monThuGreen };
         }
         break;
       }
 
       // ── White Days past achievements (28-day cycle window) ───────────────
       case "white_days_achievement": {
+        // A backend marker always wins over the local Hijri calculation
+        // (moment-hijri can be a day off from the backend's hijriDay).
+        const hasBackendMarker =
+          completedFastSet.has(ds) ||
+          missedFastSet.has(ds) ||
+          incompletePlannedFastSet.has(ds);
         const isWhiteDay =
-          hijriDay === 13 || hijriDay === 14 || hijriDay === 15;
+          hasBackendMarker ||
+          hijriDay === 13 ||
+          hijriDay === 14 ||
+          hijriDay === 15;
 
         if (menstruationSet.has(ds)) {
           if (isWhiteDay) {
@@ -725,10 +774,11 @@ export const CalendarGrid = ({
         }
 
         if (completedFastSet.has(ds)) {
+          // Legend: white ring + white dot.
           markerColor = Colors.light.white;
           circleStyle = {
             borderWidth: 1,
-            borderColor: "#000000",
+            borderColor: Colors.light.white,
           };
           showCompletedDot = true;
           textStyle = { color: Colors.light.blackBackground };
@@ -756,7 +806,7 @@ export const CalendarGrid = ({
           missedFastSet.has(ds) ||
           incompletePlannedFastSet.has(ds);
 
-        if (!dayMoment.isSame(displayedMonth, "month")) {
+        if (isOutsideAchievementRange(dayMoment)) {
           cellOpacity = 0.25;
           textStyle = { color: Colors.light.grey };
           break;
@@ -775,12 +825,13 @@ export const CalendarGrid = ({
           showCompletedDot = true;
           textStyle = { color: Colors.light.white };
         } else if (missedFastSet.has(ds)) {
+          // Legend: goal-colored ring + warning badge.
           circleStyle = {
             borderWidth: 1,
-            borderColor: Colors.light.warning,
+            borderColor: Colors.light.ringDawood,
           };
           showMissedWarning = true;
-          textStyle = { color: Colors.light.warning };
+          textStyle = { color: Colors.light.ringDawood };
         } else if (incompletePlannedFastSet.has(ds)) {
           circleStyle = {
             borderWidth: 1,
@@ -794,7 +845,7 @@ export const CalendarGrid = ({
       }
 
       // ── Dashboard: planned vs. progress fast states (Figma) ────────
-      // Planned = hollow category ring; Hijri stays muted grey
+      // Planned = hollow category ring; Hijri = goal color
       // Completed = filled disc + outer ring + dark number; Hijri = goal color
       // Skipped = hollow ring + warning; Hijri = goal color
       case "planned_progress": {
@@ -819,7 +870,8 @@ export const CalendarGrid = ({
               backgroundColor: "transparent",
             };
             textStyle = { color: marker.color };
-            hijriStyle = {};
+            // Hijri follows the fast's colour, same as completed/skipped.
+            hijriStyle = { color: marker.color };
           } else {
             // missed / skipped
             circleStyle = {
@@ -830,6 +882,14 @@ export const CalendarGrid = ({
             textStyle = { color: marker.color };
             hijriStyle = { color: marker.color };
           }
+        }
+        // Figma: menstruation = 5pt red dot at the ring's bottom-right, for
+        // every fast type; the day's own fast styling stays. It excuses a
+        // skip, so it takes the warning's place rather than stacking on it.
+        if (menstruationSet.has(ds)) {
+          showMenstruationBadge = true;
+          showMissedWarning = false;
+          menstruationWithoutFast = !marker;
         }
         break;
       }
@@ -911,6 +971,8 @@ export const CalendarGrid = ({
             styles.dayCell,
             (mode === "cycle_start" || mode === "white_days_achievement") &&
               styles.cycleStartDayCell,
+            mode === "cycle_start" &&
+              cycleStartRowGap != null && { marginBottom: cycleStartRowGap },
             mode === "dob" && styles.dobDayCell,
             mode === "planned_progress" && styles.plannedProgressDayCell,
             mode !== "cycle_start" ? cellBg : null,
@@ -928,6 +990,9 @@ export const CalendarGrid = ({
                   !isDisabledCycleStartDate &&
                   !showSelectedBorder &&
                   styles.cycleStartMarkerSelectedNoBorder,
+                isSelected &&
+                  !isDisabledCycleStartDate &&
+                  selectedCycleStartMarkerStyle,
               ]}
             >
               <Text
@@ -941,7 +1006,16 @@ export const CalendarGrid = ({
               >
                 {dayNumber}
               </Text>
-              <Text style={styles.cycleStartDayHijri}>{hijriDayLabel}</Text>
+              <Text
+                style={[
+                  styles.cycleStartDayHijri,
+                  isSelected &&
+                    !isDisabledCycleStartDate &&
+                    selectedCycleStartHijriStyle,
+                ]}
+              >
+                {hijriDayLabel}
+              </Text>
             </View>
           ) : (
             <View
@@ -955,7 +1029,10 @@ export const CalendarGrid = ({
                   ? styles.plannedProgressDayMarker
                   : undefined,
                 showPlannedProgressTodayBg
-                  ? styles.plannedProgressTodayMarker
+                  ? [
+                      styles.plannedProgressTodayMarker,
+                      expandColumns && styles.expandedTodayMarker,
+                    ]
                   : undefined,
               ]}
             >
@@ -965,21 +1042,36 @@ export const CalendarGrid = ({
                     style={[
                       styles.completedOuterRing,
                       { borderColor: markerColor },
+                      expandColumns && styles.compactCompletedOuterRing,
                     ]}
                   >
                     <View
                       style={[
                         styles.completedInnerFill,
                         { backgroundColor: markerColor },
+                        expandColumns && styles.compactCompletedInnerFill,
                       ]}
                     >
-                      <Text style={[styles.dayGregorian, textStyle]}>
+                      <Text
+                        style={[
+                          styles.dayGregorian,
+                          textStyle,
+                          expandColumns && styles.compactDayGregorian,
+                        ]}
+                      >
                         {dayNumber}
                       </Text>
                     </View>
                   </View>
                 ) : (
-                  <View style={[styles.circle, ringStyle, circleStyle]}>
+                  <View
+                    style={[
+                      styles.circle,
+                      ringStyle,
+                      circleStyle,
+                      expandColumns && styles.compactRing,
+                    ]}
+                  >
                     {showCompletedDot && markerColor ? (
                       <View
                         style={[
@@ -993,6 +1085,7 @@ export const CalendarGrid = ({
                         styles.dayGregorian,
                         textStyle,
                         showCompletedDot && styles.dayGregorianAboveDot,
+                        expandColumns && styles.compactDayGregorian,
                       ]}
                     >
                       {dayNumber}
@@ -1005,6 +1098,19 @@ export const CalendarGrid = ({
                 {showMissedWarning && mode !== "dawood_achievement" ? (
                   <View style={styles.missedWarningIcon}>
                     <CalendarWarning />
+                  </View>
+                ) : null}
+                {showMenstruationBadge ? (
+                  <View
+                    style={[
+                      showPlannedProgressTodayBg
+                        ? styles.menstruationBadgeToday
+                        : styles.menstruationBadgeSlot,
+                      menstruationWithoutFast &&
+                        styles.menstruationBadgeNoFastOffset,
+                    ]}
+                  >
+                    <View style={styles.menstruationBadge} />
                   </View>
                 ) : null}
                 {mode === "dawood_achievement" &&
@@ -1027,8 +1133,12 @@ export const CalendarGrid = ({
                           styles.dayHijri,
                           styles.plannedProgressDayHijri,
                           hijriStyle,
+                          expandColumns && styles.compactDayHijri,
                         ]
-                      : [styles.dayHijri, textStyle]
+                      : mode === "monday_thursday_achievement" ||
+                          mode === "missed_ramadan_achievement"
+                        ? [styles.dayHijri, hijriStyle]
+                        : [styles.dayHijri, textStyle]
                 }
               >
                 {hijriDayLabel}
@@ -1066,6 +1176,15 @@ export const CalendarGrid = ({
           style={[
             isCycleStartMode ? styles.cycleStartGrid : styles.cycleGrid,
             mode === "planned_progress" && styles.plannedProgressGrid,
+            expandColumns && styles.expandedColumnsGrid,
+            mode === "cycle_start" &&
+              cycleStartTopPadding != null && {
+                paddingTop: cycleStartTopPadding,
+              },
+            mode === "cycle_start" &&
+              cycleStartBottomPadding != null && {
+                paddingBottom: cycleStartBottomPadding,
+              },
             {
               backgroundColor: bgColor ?? Colors.light.calendarBg,
             },
@@ -1257,10 +1376,55 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  compactRing: {
+    width: ms(22),
+    height: ms(22),
+    minWidth: ms(22),
+    minHeight: ms(22),
+    maxWidth: ms(22),
+    maxHeight: ms(22),
+    borderRadius: ms(11),
+  },
+  compactCompletedOuterRing: {
+    width: ms(22),
+    height: ms(22),
+    borderRadius: ms(11),
+  },
+  compactCompletedInnerFill: {
+    width: ms(16),
+    height: ms(16),
+    borderRadius: ms(8),
+  },
+  /** Today: Figma tucks the dot inside the grey box at the ring's bottom-right. */
+  menstruationBadgeToday: {
+    // Figma: tucked against the ring's bottom-right, inside the 5pt-padded box.
+    position: "absolute",
+    right: ms(-1.5),
+    bottom: ms(-1),
+    zIndex: 3,
+  },
+  /** Non-today days: warning's corner, nudged left toward the ring. */
+  menstruationBadgeSlot: {
+    position: "absolute",
+    bottom: 0,
+    right: ms(-3.5),
+    zIndex: 3,
+  },
+  /** No fast that day: shift the dot further left (no ring to clear). */
+  menstruationBadgeNoFastOffset: {
+    transform: [{ translateX: ms(-2) }],
+  },
+  /** Figma: 5pt menstruation dot, every day. */
+  menstruationBadge: {
+    width: ms(5),
+    height: ms(5),
+    borderRadius: ms(2.5),
+    backgroundColor: Colors.light.red,
+  },
   missedWarningIcon: {
     position: "absolute",
     bottom: 0,
-    right: ms(-4),
+    right: ms(-6),
     zIndex: 3,
   },
   dawoodMissedWarningOutside: {
@@ -1282,6 +1446,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.medium,
     lineHeight: ms(14),
     textAlign: "center",
+  },
+  compactDayGregorian: {
+    fontSize: ms(11),
+    lineHeight: ms(13),
   },
   dayGregorianAboveDot: {
     zIndex: 2,
@@ -1317,6 +1485,18 @@ const styles = StyleSheet.create({
   plannedProgressTodayMarker: {
     backgroundColor: Colors.light.calendarTodayBg,
   },
+  expandedTodayMarker: {
+    // 28 slot + 5 each side = 38: room for the red dot with a small gap
+    // on both sides (ring | dot | box edge). Columns are wider than the cell.
+    paddingHorizontal: ms(5),
+    paddingTop: ms(6),
+    paddingBottom: ms(9),
+    position: "relative",
+    // The cell centres this box, so the extra 3pt of bottom padding lifts the
+    // content by half of it. Offsetting by that same half keeps today's
+    // Gregorian/Hijri on the row's baseline; the box just extends below.
+    top: ms(1.5),
+  },
   plannedProgressTodayGregorian: {
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
@@ -1325,6 +1505,10 @@ const styles = StyleSheet.create({
   plannedProgressDayHijri: {
     marginTop: ms(2),
     lineHeight: ms(12),
+  },
+  compactDayHijri: {
+    fontSize: ms(9),
+    lineHeight: ms(11),
   },
   /**
    * Cell hugs its content (24 ring slot + 2 gap + 12 Hijri line = 38) so the
@@ -1340,6 +1524,9 @@ const styles = StyleSheet.create({
    */
   plannedProgressGrid: {
     paddingTop: 0,
+  },
+  expandedColumnsGrid: {
+    paddingHorizontal: ms(4),
   },
   /** Figma: 16 between the weekday names and the first row of dates. */
   plannedProgressWeekdayLabel: {
@@ -1399,7 +1586,7 @@ const styles = StyleSheet.create({
   },
   cycleStartDayHijri: {
     fontSize: ms(10),
-    marginTop: ms(8),
+    marginTop: ms(2),
     lineHeight: ms(14),
     color: Colors.light.grey,
     fontFamily: fonts.primary.regular,

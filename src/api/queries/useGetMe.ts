@@ -22,7 +22,10 @@ export type MeUser = {
   updatedAt?: string;
   deletedAt?: string | null;
   menstruationPeriodId?: string | null;
+  /** The cycle running today. */
   goalCycleId?: string | null;
+  /** The planned-ahead cycle after the running one, when it exists. */
+  nextCycleId?: string | null;
   hasSelectedAllGoals?: boolean;
 };
 

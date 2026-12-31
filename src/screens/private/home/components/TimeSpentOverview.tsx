@@ -1,7 +1,9 @@
 import { TopSpace } from "@/components/atoms/TopSpace";
+import SecondaryButton from "@/components/atoms/Secondary-button";
+import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
-import { AntDesign, Entypo } from "@expo/vector-icons";
+import { Entypo } from "@expo/vector-icons";
 import Feather from "@expo/vector-icons/Feather";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -73,7 +75,8 @@ export function TimeSpentOverview({
   );
 
   const handleBarPress = useCallback((index: number) => {
-    setSelectedBarIndex((current) => (current === index ? null : index));
+    // Tapping only selects (re-tapping keeps it); CLOSE below clears it.
+    setSelectedBarIndex(index);
   }, []);
 
   useEffect(() => {
@@ -185,16 +188,12 @@ export function TimeSpentOverview({
 
           <View style={styles.deltaSlot}>
             {showDeltaChip ? (
-              <View style={styles.deltaBadge}>
-                <AntDesign
-                  name={deltaIsPositive ? "caret-up" : "caret-down"}
-                  size={14}
-                  color={
-                    deltaIsPositive
-                      ? Colors.light.green
-                      : Colors.light.graylightshade
-                  }
-                />
+              <View style={[styles.deltaBadge, styles.timeSpentDetailDeltaBadge]}>
+                {deltaIsPositive ? (
+                  <PositiveProgressIcon />
+                ) : (
+                  <NegativeProgressIcon />
+                )}
                 <Text style={styles.deltaText}>
                   {timeSpentData?.badge.label}
                 </Text>
@@ -237,7 +236,13 @@ export function TimeSpentOverview({
           })}
         </View>
       </View>
-      <View style={styles.timeSpentNavRowContainer}>
+      {/* Raised above the chart so "Got it" doesn't also hit a bar. */}
+      <View
+        style={[
+          styles.timeSpentNavRowContainer,
+          styles.timeSpentNavRowAboveChart,
+        ]}
+      >
         {showChartHint ? (
           <View style={styles.timeSpentChartHint}>
             <View style={styles.timeSpentChartHintBubble}>
@@ -314,7 +319,6 @@ export function TimeSpentOverview({
           chartData={chartData}
           selectedPeriod={selectedPeriod}
           selectedBarIndex={selectedBarIndex}
-          onBarPress={handleBarPress}
           chartKey={`dashboard-${selectedPeriod}-${currentEndDate}-${selectedBarIndex}`}
           yMax={yMax}
           yTicks={yTicks}
@@ -335,6 +339,15 @@ export function TimeSpentOverview({
           ))}
         </View>
       )}
+      {!isChartLoading && selectedBarIndex !== null ? (
+        <View style={styles.timeSpentDetailCloseButton}>
+          <SecondaryButton
+            text="CLOSE"
+            variant="green"
+            onPress={() => setSelectedBarIndex(null)}
+          />
+        </View>
+      ) : null}
       <TopSpace top={16} />
     </View>
   );

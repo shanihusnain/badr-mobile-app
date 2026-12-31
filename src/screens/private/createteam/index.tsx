@@ -3,11 +3,23 @@ import { HeaderWithCrossTitleDynamicIcon } from "@/components/atoms/HeaderWithCr
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
 import { useCreateConnectTeam } from "@/src/api/mutations/useCreateConnectTeam";
+import {
+  isLocalImageUri,
+  useUploadImage,
+} from "@/src/api/mutations/useUploadImage";
 import { useGetConnectTeamOptions } from "@/src/api/queries/useGetConnectTeamOptions";
+import { ms } from "@/src/utils/responsive";
 import axios from "axios";
 import { router, useNavigation } from "expo-router";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Alert, Platform, Text, View } from "react-native";
 import { ChooseBannerStep } from "./components/ChooseBannerStep";
 import { ChooseLeaderboardStep } from "./components/ChooseLeaderboardStep";
 import { ChooseLogoStep } from "./components/ChooseLogoStep";
@@ -49,9 +61,12 @@ export const CreateTeam = () => {
   const navigation = useNavigation();
   const { data: teamOptions, isLoading, isError } = useGetConnectTeamOptions();
   const { mutateAsync: createTeam } = useCreateConnectTeam();
+  const { mutateAsync: uploadImage } = useUploadImage();
 
   const [step, setStep] = useState<CreateTeamStep>("name");
-  const [creationStatus, setCreationStatus] = useState<"idle" | "creating" | "created">("idle");
+  const [creationStatus, setCreationStatus] = useState<
+    "idle" | "creating" | "created"
+  >("idle");
   const creationInProgress = useRef(false);
   const mounted = useRef(true);
   const completionTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,6 +75,9 @@ export const CreateTeam = () => {
   const [bannerKey, setBannerKey] = useState<string | null>(null);
   const [logoUri, setLogoUri] = useState<string | null>(null);
   const [logoKey, setLogoKey] = useState<string | null>(null);
+  // Raw picker ids (incl. `upload-…`) so steps reopen on the same item.
+  const [bannerPickId, setBannerPickId] = useState<string | null>(null);
+  const [logoPickId, setLogoPickId] = useState<string | null>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -102,9 +120,10 @@ export const CreateTeam = () => {
           bgcolor="transparent"
           secondTitle={meta.secondTitle}
           stepLayout
+          stepOffsetY={Platform.OS === "ios" ? ms(20) : 0}
           iconName={step === "name" ? "x" : "chevron-left"}
           leftButtonBackground={
-            step === "name" ? "rgba(255, 255, 255, 0.2)" : undefined
+            step === "name" ? "rgba(255, 255, 255, 0.1)" : undefined
           }
           onBackPress={() => {
             if (meta.backTo) {
@@ -125,12 +144,14 @@ export const CreateTeam = () => {
 
   const handleBannerNext = (uri: string, key?: string) => {
     setBannerUri(uri);
+    setBannerPickId(key ?? uri);
     setBannerKey(key?.startsWith("upload-") ? null : (key ?? null));
     setStep("logo");
   };
 
   const handleLogoNext = (uri: string, key?: string) => {
     setLogoUri(uri);
+    setLogoPickId(key ?? uri);
     setLogoKey(key?.startsWith("upload-") ? null : (key ?? null));
     setStep("leaderboard");
   };
@@ -146,10 +167,18 @@ export const CreateTeam = () => {
         return;
       }
 
-      if (!bannerKey || !logoKey) {
+      // Gallery picks carry a preset key; "Upload your own" picks are local
+      // files that get uploaded at submit (POST /upload → `uploads/…` key).
+      const bannerNeedsUpload =
+        !bannerKey && !!bannerUri && isLocalImageUri(bannerUri);
+      const logoNeedsUpload = !logoKey && !!logoUri && isLocalImageUri(logoUri);
+      if (
+        (!bannerKey && !bannerNeedsUpload) ||
+        (!logoKey && !logoNeedsUpload)
+      ) {
         Alert.alert(
           "Select banner and logo",
-          "Please choose a banner and logo from the gallery (custom uploads are not supported yet).",
+          "Please choose a banner and logo for your team.",
         );
         return;
       }
@@ -165,10 +194,20 @@ export const CreateTeam = () => {
       creationInProgress.current = true;
       setCreationStatus("creating");
       try {
+        const [finalBannerKey, finalLogoKey] = await Promise.all([
+          bannerNeedsUpload
+            ? uploadImage(bannerUri!).then((result) => result.key)
+            : bannerKey!,
+          logoNeedsUpload
+            ? uploadImage(logoUri!).then((result) => result.key)
+            : logoKey!,
+        ]);
+        if (!mounted.current) return;
+
         const created = await createTeam({
           name,
-          bannerKey,
-          logoKey,
+          bannerKey: finalBannerKey,
+          logoKey: finalLogoKey,
           metrics,
         });
 
@@ -179,15 +218,15 @@ export const CreateTeam = () => {
             pathname: "/teamprofile",
             params: {
               teamName: created?.name ?? name,
-              ...(typeof created?.id === "string" ? { teamId: created.id } : {}),
+              ...(typeof created?.id === "string"
+                ? { teamId: created.id }
+                : {}),
               ...(bannerUri ? { bannerUri } : {}),
               ...(logoUri ? { logoUri } : {}),
-              ...(typeof created?.bannerUrl === "string"
-                ? { bannerUri: created.bannerUrl }
+              ...(created?.banner?.url
+                ? { bannerUri: created.banner.url }
                 : {}),
-              ...(typeof created?.logoUrl === "string"
-                ? { logoUri: created.logoUrl }
-                : {}),
+              ...(created?.logo?.url ? { logoUri: created.logo.url } : {}),
             },
           });
         }, 700);
@@ -196,14 +235,14 @@ export const CreateTeam = () => {
         creationInProgress.current = false;
         setCreationStatus("idle");
         const message = axios.isAxiosError(error)
-          ? error.response?.data?.message ?? error.message
+          ? (error.response?.data?.message ?? error.message)
           : error instanceof Error
             ? error.message
             : "Unable to create team. Please try again.";
         Alert.alert("Create team failed", String(message));
       }
     },
-    [bannerKey, bannerUri, createTeam, logoKey, logoUri, teamName],
+    [bannerKey, bannerUri, createTeam, logoKey, logoUri, teamName, uploadImage],
   );
 
   if (isLoading) {
@@ -245,13 +284,31 @@ export const CreateTeam = () => {
           onNext={handleNameNext}
         />
       ) : step === "banner" ? (
-        <ChooseBannerStep items={bannerItems} onNext={handleBannerNext} />
+        <ChooseBannerStep
+          items={bannerItems}
+          selected={
+            bannerUri && bannerPickId
+              ? { id: bannerPickId, uri: bannerUri }
+              : null
+          }
+          teamName={teamName}
+          onNext={handleBannerNext}
+        />
       ) : step === "logo" ? (
-        <ChooseLogoStep items={logoItems} onNext={handleLogoNext} />
+        <ChooseLogoStep
+          items={logoItems}
+          selected={
+            logoUri && logoPickId ? { id: logoPickId, uri: logoUri } : null
+          }
+          onNext={handleLogoNext}
+        />
       ) : (
         <ChooseLeaderboardStep
           categories={metricCategories}
           maxMetricsPerCategory={maxMetricsPerCategory}
+          // Hero shows the banner chosen in step 2, gallery pick or upload.
+          // Falls back to the first backend banner, never a bundled image.
+          customBannerUri={bannerUri ?? bannerItems[0]?.uri ?? null}
           isSubmitting={creationStatus !== "idle"}
           onNext={handleLeaderboardNext}
         />

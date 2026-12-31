@@ -4,10 +4,7 @@ import type {
   MyDayFilter,
 } from "@/src/api/queries/useGetMyDayDetails";
 import type { TodayGoalProgressEntry } from "./todayGoalsProgress";
-import {
-  DASHBOARD_FILTER_TABS,
-  type DashboardFilterTab,
-} from "./dashboardSubGoals";
+import type { DashboardFilterTab } from "./dashboardSubGoals";
 
 const API_CATEGORY_TO_TAB: Record<string, Exclude<DashboardFilterTab, "All">> =
   {
@@ -58,16 +55,11 @@ export function mapMyDayEntries(
     .map(mapMyDayEntryToProgress);
 }
 
+/** Tabs are exactly the backend's `filters`; empty means no tabs. */
 export function resolveMyDayFilters(
   filters: MyDayFilter[] | null | undefined,
 ): MyDayFilter[] {
-  if (filters?.length) return filters;
-  return DASHBOARD_FILTER_TABS.filter((tab) => tab !== "Time Spent").map(
-    (tab) => ({
-      key: tab === "All" ? "ALL" : tab.toUpperCase(),
-      label: tab,
-    }),
-  );
+  return filters ?? [];
 }
 
 export function getVisibleMyDayEntries(

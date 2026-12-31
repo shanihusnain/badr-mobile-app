@@ -42,7 +42,10 @@ export function normalizeAllFastingGoalsResponse(
 }
 
 const getAllFastingGoals = async (): Promise<AllFastingGoalsResponse> => {
-  const response = await api.get("api/goal-cycles/current/fasting-goals");
+  // Planner-only read: ?planning=true returns the next cycle once planned (else the running one).
+  const response = await api.get("api/goal-cycles/current/fasting-goals", {
+    params: { planning: true },
+  });
   return normalizeAllFastingGoalsResponse(response.data);
 };
 

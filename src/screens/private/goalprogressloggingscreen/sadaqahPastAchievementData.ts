@@ -1,6 +1,7 @@
 import { GoalId } from "../home/components/goalsData";
 import { formatTotalTime } from "../home/timeSpentData";
 import type { QuranPastChartItem } from "./quranHoursPastAchievementData";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 export type PastAchievementPeriod = "monthly" | "threeMonths" | "sixMonths";
 
@@ -9,10 +10,27 @@ export type SadaqahAnalyticsView =
   | "completedVsTimeSpent"
   | "completedByCategory";
 
+/** A backend delta chip: signed % for the arrow, and its label ("50% previous week"). */
+export type SadaqahDeltaChip = {
+  signedPct: number;
+  direction: "UP" | "DOWN" | "NEUTRAL";
+  label: string;
+};
+
 export type SadaqahPastChartItem = QuranPastChartItem & {
   completedAmount: number;
   incompleteAmount: number;
   stackTotalAmount: number;
+  /** Backend per-bar figures, read when the bar is tapped. */
+  bucketGoal?: number | null;
+  bucketPct?: number | null;
+  bucketDelta?: SadaqahDeltaChip | null;
+  bucketTimePct?: number | null;
+  bucketTimeDelta?: SadaqahDeltaChip | null;
+  narrativeCompletion?: string | null;
+  narrativeTime?: string | null;
+  /** `0:25` — Time Spent bar label. */
+  timeLabel?: string | null;
 };
 
 export type SadaqahPastAchievement = {
@@ -73,14 +91,7 @@ function buildPeriodChart(
 }
 
 function computeYAxis(chartData: SadaqahPastChartItem[]) {
-  const maxStack = Math.max(...chartData.map((item) => item.stackTotalAmount), 0);
-  const yMax = Math.max(10, Math.ceil(maxStack / 5) * 5);
-  const step = yMax <= 15 ? 5 : yMax <= 25 ? 5 : yMax <= 100 ? 25 : 50;
-  const yTicks = Array.from(
-    { length: Math.floor(yMax / step) + 1 },
-    (_, index) => index * step
-  );
-  return { yMax, yTicks };
+  return buildChartYAxis(chartData.map((item) => item.stackTotalAmount));
 }
 
 export function applySadaqahAnalyticsView(
@@ -104,11 +115,12 @@ export function applySadaqahAnalyticsView(
           hours: item.completedHours,
         };
       } else {
-        // Financial goals: show completed bars only, bar value label = time spent
+        // Financial goals: completed bars only; the bar's value label is its time spent.
         return {
           ...item,
           incompleteHours: 0,
           stackTotalHours: item.completedHours,
+          hours: timeSpentHours,
         };
       }
     });

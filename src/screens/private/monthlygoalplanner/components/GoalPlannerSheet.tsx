@@ -1,5 +1,7 @@
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
+import moment from "moment-hijri";
+import { localizeNumber } from "@/src/utils/localizeNumbers";
 import { ScrollView as RNScrollView } from "react-native-gesture-handler";
 import {
   useCallback,
@@ -51,15 +53,15 @@ import {
   shukarprayerbottomsheetimage,
   fivedailyprayerbottomsheetimage,
   qiyamallaylbottomsheetimage,
-  missedramadanfastsbottomsheetimage,
+  missedramadangoalselection,
   thefastsofprophetdawoodbottomsheetimage,
-  mondayandthursdayfastsbottomsheetimage,
+  mondaythursdaygoalselection,
   whitedaysfastsbottomsheetimage,
   missedzakatbottomsheetimage,
-  kaffarahbottomsheetimage,
-  fidyabottomsheetimage,
-  lillahdonationbottomsheetimage,
-  volunteeringservicesbottomsheetimage,
+  kaffarahgoalselection,
+  fidyagoalselection,
+  lillahgoalselection,
+  volunteeringgoalselection,
   sadaqahjariyahbottomsheetimage,
 } from "@/assets/images";
 import PrimaryButton from "@/components/atoms/Primary-button";
@@ -276,7 +278,7 @@ type Props = {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export const GoalPlannerSheet = ({ initialTab }: Props) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const { data: apiCurrencies } = useGetCurrencies();
@@ -490,7 +492,34 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
     isFetched: isMeFetched,
   } = useGetMe();
   const userId = meUser?.id ?? null;
-  const goalCycleId = meUser?.goalCycleId ?? null;
+  // The cycle running today. Once it has started it is locked, so the planner
+  // plans the next cycle instead: /me.nextCycleId, or the id init just returned.
+  const runningCycleId = meUser?.goalCycleId ?? null;
+  const {
+    data: runningCycle,
+    isError: isRunningCycleError,
+    isLoading: isRunningCycleLoading,
+    isFetching: isRunningCycleFetching,
+  } = useGetGoalCycleById(runningCycleId);
+  const isRunningCycleLocked = runningCycle?.locked === true;
+  // Kept per user so another account never picks up this account's cycle.
+  const [committedCycle, setCommittedCycle] = useState<{
+    userId: string | null;
+    cycleId: string;
+  } | null>(null);
+  const committedCycleId =
+    committedCycle?.userId === userId ? committedCycle.cycleId : null;
+  const goalCycleId =
+    committedCycleId ??
+    meUser?.nextCycleId ??
+    (runningCycle && !isRunningCycleLocked ? runningCycleId : null);
+  /** Earliest start for a new cycle: the day after a locked running cycle ends. */
+  const minCycleStartDate =
+    isRunningCycleLocked && runningCycle?.endDate
+      ? moment(runningCycle.endDate, "YYYY-MM-DD")
+          .add(1, "day")
+          .format("YYYY-MM-DD")
+      : null;
   const prevUserIdRef = useRef(userId);
   const prevGoalCycleIdRef = useRef(goalCycleId);
   const {
@@ -706,6 +735,14 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
     const waitingOnMe = !isMeFetched && isMeLoading && meUser == null;
     if (waitingOnMe) return true;
 
+    // Need the running cycle's lock to know which cycle the planner is for.
+    const waitingOnRunningCycle =
+      !!runningCycleId &&
+      !runningCycle &&
+      !isRunningCycleError &&
+      (isRunningCycleLoading || isRunningCycleFetching);
+    if (waitingOnRunningCycle) return true;
+
     const waitingOnCycle =
       !!goalCycleId &&
       !goalCycleDetail?.startDate &&
@@ -729,6 +766,11 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
     isMeFetched,
     isMeLoading,
     meUser,
+    runningCycleId,
+    runningCycle,
+    isRunningCycleError,
+    isRunningCycleLoading,
+    isRunningCycleFetching,
     goalCycleId,
     goalCycleDetail?.startDate,
     isGoalCycleError,
@@ -1312,8 +1354,9 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
   }, []);
 
   const handleCycleCommit = useCallback(
-    (startDate: string, endDate: string) => {
+    (startDate: string, endDate: string, cycleId: string | null) => {
       committedCycleThisSessionRef.current = true;
+      if (cycleId) setCommittedCycle({ userId, cycleId });
       userChoseCycleTabRef.current = false;
       postCommitTargetTabRef.current = "prayer";
       setCycleStartDate(startDate);
@@ -1336,7 +1379,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
         }
       }, 1200);
     },
-    [scrollTabBarToTab],
+    [scrollTabBarToTab, userId],
   );
 
   const fastingData = [
@@ -1346,7 +1389,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "Fulfilling missed obligatory fasts is a duty that reflects devotion, demonstrates discipline, and upholds our commitment to Allah’s commands",
       isSelected: false,
-      image: missedramadanfastsbottomsheetimage,
+      image: missedramadangoalselection,
     },
     {
       id: "dawood-fasts",
@@ -1362,7 +1405,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "These fasts follow the Prophet's (PBUH) Sunnah, deepen devotion to Allah, promote well-being, and offer profound spiritual purification and self-discipline",
       isSelected: false,
-      image: mondayandthursdayfastsbottomsheetimage,
+      image: mondaythursdaygoalselection,
     },
     {
       id: "white-days-fasts",
@@ -1388,7 +1431,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "A form of sadaqah to atone for broken fasts or oaths, requiring feeding or clothing those in need as prescribed",
       isSelected: false,
-      image: kaffarahbottomsheetimage,
+      image: kaffarahgoalselection,
     },
     {
       id: "fidya",
@@ -1396,7 +1439,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "A form of sadaqah that allows those unable to fast due to illness or age to stay spiritually connected by feeding one person per missed fast day",
       isSelected: false,
-      image: fidyabottomsheetimage,
+      image: fidyagoalselection,
     },
     {
       id: "lilah-donations",
@@ -1404,7 +1447,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "Lillah, derived from the Arabic term 'for Allah', is a pure form of sadaqah driven by a sincere desire to please Allah, fostering devotion and selflessness among Muslims",
       isSelected: false,
-      image: lillahdonationbottomsheetimage,
+      image: lillahgoalselection,
     },
     {
       id: "sadaqah-jariyah",
@@ -1420,7 +1463,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       description:
         "As Muslims, offering our time and skills without expecting any compensation is a noble act and a profound expression of faith, bringing us closer to Allah",
       isSelected: false,
-      image: volunteeringservicesbottomsheetimage,
+      image: volunteeringgoalselection,
     },
   ];
   const { mutate: togglePrayerGoalByType } = useTogglePrayerGoalByType();
@@ -3077,6 +3120,24 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       clearTimeout(timer);
     };
   }, [activeTab, clearPendingAutoScrollTimers]);
+
+  /**
+   * Figma "Pop-up any day before {editableUntil}": while goals stay editable past
+   * today, the finish pop-up names the last edit day (backend editableUntil).
+   * On that last day (isLastEditDay) it asks "Save and commit now?" instead.
+   */
+  const finishSaveEditableUntilLabel = useMemo(() => {
+    const editableUntil = goalCycleDetail?.editableUntil;
+    if (!editableUntil || goalCycleDetail?.isLastEditDay !== false) return null;
+    const formatted = moment(editableUntil, "YYYY-MM-DD")
+      .locale(i18n.language)
+      .format(i18n.language === "ar" ? "D MMMM YYYY" : "MMM D, YYYY");
+    return localizeNumber(formatted, i18n.language);
+  }, [
+    goalCycleDetail?.editableUntil,
+    goalCycleDetail?.isLastEditDay,
+    i18n.language,
+  ]);
 
   const handleFooterPrimaryPress = useCallback(() => {
     if (!canPressFooterPrimary || isFinishingAndSaving) return;
@@ -5167,11 +5228,10 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
         ) : activeTab === "cycle" ? (
           <RNScrollView
             style={styles.list}
+            // Grows to the sheet height so COMMIT can sit at the bottom (Figma).
             contentContainerStyle={[
               styles.content,
-              {
-                paddingBottom: ms(48) + Math.max(insets.bottom, ms(20)),
-              },
+              { flexGrow: 1, paddingBottom: 0 },
             ]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -5180,6 +5240,7 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
               selectedStartDate={cycleStartDate}
               selectedEndDate={cycleEndDate}
               backendStartDate={goalCycleDetail?.startDate ?? null}
+              minStartDate={minCycleStartDate}
               onDateSelect={handleCycleDateSelect}
               onCommit={handleCycleCommit}
             />
@@ -5292,8 +5353,18 @@ export const GoalPlannerSheet = ({ initialTab }: Props) => {
       <WarningModal
         visible={finishSaveModalVisible}
         title={t("monthlyGoalPlanner.finishAndSaveModalTitle")}
-        message={t("monthlyGoalPlanner.finishAndSaveModalMessage")}
-        primaryButtonText={t("monthlyGoalPlanner.finishAndSaveYes")}
+        message={
+          finishSaveEditableUntilLabel
+            ? t("monthlyGoalPlanner.finishAndSaveEditableMessage", {
+                date: finishSaveEditableUntilLabel,
+              })
+            : t("monthlyGoalPlanner.finishAndSaveModalMessage")
+        }
+        primaryButtonText={
+          finishSaveEditableUntilLabel
+            ? t("monthlyGoalPlanner.finishAndSaveOk")
+            : t("monthlyGoalPlanner.finishAndSaveYes")
+        }
         secondaryButtonText={t("monthlyGoalPlanner.finishAndSaveCancel")}
         primaryButtonVariant="green"
         primaryButtonSize="modal"
@@ -5445,7 +5516,8 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: ms(16),
     paddingBottom: ms(48),
-    paddingTop: ms(12),
+    // Figma: 20 between the tabs and the cycle text (10 here + tab bar's 10).
+    paddingTop: ms(10),
   },
   // ── Cycle Start tab
   monthNav: {

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "..";
+import { JOURNAL_PROMPT_QUERY_KEY } from "../queries/useGetJournalPrompt";
 
 type ToggleJournalingBehaviorParams = {
   behaviorId: string;
@@ -10,27 +11,23 @@ const toggleJournalingBehavior = async ({
   behaviorId,
   isSelected,
 }: ToggleJournalingBehaviorParams) => {
-  try {
-    const response = await api.patch(
-      `api/journal/behaviors/${behaviorId}/selection`,
-      { isSelected },
-    );
-    return response.data;
-  } catch (error) {
-    console.error("Error toggling journaling behavior:", error);
-    throw error;
-  }
+  const response = await api.patch(
+    `api/journal/behaviors/${behaviorId}/selection`,
+    { isSelected },
+  );
+  return response.data;
 };
 
 export const useToggleTheBehvaior = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: toggleJournalingBehavior,
-    onSuccess: () => {
+    // Refetch either way so the list matches the backend (also after a 400,
+    // e.g. "Choose at least one behavior in each category: …"; callers show it).
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["journal-behaviors"] });
-    },
-    onError: (error) => {
-      console.error("Error toggling journaling behavior:", error);
+      // Selecting the first behaviour can make the journal (and its button) available.
+      queryClient.invalidateQueries({ queryKey: JOURNAL_PROMPT_QUERY_KEY });
     },
   });
 };

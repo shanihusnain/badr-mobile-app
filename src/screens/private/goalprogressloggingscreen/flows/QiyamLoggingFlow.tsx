@@ -30,6 +30,7 @@ import { getQiyamInitial } from "@/src/utils/prayerGoalMap";
 import { useOptionalPrayerGoalFrameContext } from "../prayerGoalFrameContext";
 import {
   getPrayerFrameAchievementLabel,
+  prayerFrameShowsInsights,
 } from "@/src/utils/prayerGoalFrameMap";
 import {
   isPrayerGoalDayDetailForDate,
@@ -62,6 +63,7 @@ import { QiyamWhenDidYouPrayIcon } from "@/assets/icons/QiyamWhenDidYouPrayIcon"
 import type { ProgressLogEntry } from "../types";
 import { LoggingBackdrop } from "../components/LoggingBackdrop";
 import { ms } from "@/src/utils/responsive";
+import { useSyncBrowseWeekToDate } from "../weeklyBrowseFrameContext";
 
 type QiyamLoggedTime = "after-isha" | "before-fajr";
 
@@ -393,6 +395,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
   const [flowMode, setFlowMode] = useState<FlowMode>("collapsed");
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(getDefaultQiyamLogDate);
+  useSyncBrowseWeekToDate(selectedDate);
   const [prayersCount, setPrayersCount] = useState("0");
   const [loggedTime, setLoggedTimeState] = useState<
     "after-isha" | "before-fajr"
@@ -597,7 +600,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     return getPrayerFrameAchievementLabel(frame, t);
   }, [frame, t]);
 
-  const showInsights = false;
+  const showInsights = frame ? prayerFrameShowsInsights(frame) : false;
   const isFullyAchieved = (frame?.goal.achievementPct ?? 0) >= 100;
   const todayString = toDateString(new Date());
   const maxSelectableDate = cycleEnd
@@ -627,9 +630,15 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
     setConcludedWithWitr(witrAlreadyLogged ? "Yes" : "No");
   }, [selectedDate, witrAlreadyLogged]);
 
+  // A new entry must not inherit another night's draft or a Witr edit.
+  useEffect(() => {
+    setDurationHours("0");
+    setDurationMinutes("0");
+  }, [flowMode, selectedDate, isZeroPrayersWitrEdit]);
+
   // Prefill timing / duration when editing an existing Witr-only log.
   useEffect(() => {
-    if (!isZeroPrayersWitrEdit || !dayDetail) return;
+    if (flowMode !== "active" || !isZeroPrayersWitrEdit || !dayDetail) return;
 
     const sessionType =
       dayDetail.witr?.sessionType ??
@@ -664,7 +673,7 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
       startTimeLockedRef.current = true;
       applyStartTimeParts(parsed);
     }
-  }, [applyStartTimeParts, isZeroPrayersWitrEdit, dayDetail]);
+  }, [applyStartTimeParts, flowMode, isZeroPrayersWitrEdit, dayDetail]);
 
   // Once Isha loads for After Isha, upgrade from the 8:00 PM fallback (unless locked).
   useEffect(() => {
@@ -1011,7 +1020,12 @@ export default function QiyamLoggingFlow({ goalData, onLogComplete }: Props) {
       )}
 
       <View style={commonStyles.section}>
-        <Text style={commonStyles.sectionTitle}>
+        <Text
+          style={[
+            commonStyles.sectionTitle,
+            flowMode === "active" && commonStyles.sectionTitleAboveOverlay,
+          ]}
+        >
           {t("progressLogging.myProgress")}
         </Text>
 

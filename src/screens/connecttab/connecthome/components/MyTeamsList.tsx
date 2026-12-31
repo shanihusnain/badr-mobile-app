@@ -29,7 +29,7 @@ export function MyTeamsList({
     return teams.slice(0, initialVisible);
   }, [initialVisible, showAll, teams]);
 
-  const canShowMore = !showAll && teams.length > initialVisible;
+  const canToggleTeams = teams.length > initialVisible;
 
   if (teams.length === 0) return null;
 
@@ -44,13 +44,19 @@ export function MyTeamsList({
           onRankPress={onRankPress}
         />
       ))}
-      {canShowMore ? (
+      {canToggleTeams ? (
         <Pressable
           style={styles.showMoreButton}
-          onPress={() => setShowAll(true)}
+          onPress={() => setShowAll((current) => !current)}
         >
-          <Text style={styles.showMoreText}>SHOW MORE</Text>
-          <Ionicons name="chevron-down" size={16} color={Colors.light.white} />
+          <Text style={styles.showMoreText}>
+            {showAll ? "SHOW LESS" : "SHOW MORE"}
+          </Text>
+          <Ionicons
+            name={showAll ? "chevron-up" : "chevron-down"}
+            size={16}
+            color={Colors.light.white}
+          />
         </Pressable>
       ) : null}
     </View>
@@ -64,7 +70,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "500",
     textTransform: "uppercase",
-    marginBottom: 10,
+    marginBottom: 14,
   },
   showMoreButton: {
     flexDirection: "row",
@@ -73,11 +79,16 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 10,
   },
+  // SF Pro Text Semibold 14, line-height 100%, small-caps (design spec).
   showMoreText: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.medium,
-    fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fonts.primary.semiBold,
+    fontWeight: "600",
+    fontSize: 14,
+    lineHeight: 14,
+    letterSpacing: 0,
+    textAlign: "right",
+    fontVariant: ["small-caps"],
     textTransform: "uppercase",
   },
 });

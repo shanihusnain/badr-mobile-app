@@ -5,7 +5,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { AddLoggingFlowIcon, QuranMemorizationIcon } from "@/assets/icons";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
-import { quranFrameCycleEnded } from "@/src/utils/quranGoalFrameMap";
+import {
+  quranFrameCycleEnded,
+  quranFrameShowsInsights,
+} from "@/src/utils/quranGoalFrameMap";
 import { GoalData } from "../../home/components/goalsData";
 import QuranMemorisationJuzLoggingFlow from "../flows/QuranMemorisationJuzLoggingFlow";
 import { useOptionalQuranGoalFrameContext } from "../quranGoalFrameContext";
@@ -40,10 +43,12 @@ export function JuzMemorisationGoalCard({
   const { t } = useTranslation();
   const formatNumber = useLocaleNumber();
   const quranFrame = useOptionalQuranGoalFrameContext();
-  const showInsights = false;
   const isFullyAchieved =
     (quranFrame?.frame?.goal.achievementPct ?? 0) >= 100 ||
     goal.completed === true;
+  const showInsights =
+    isFullyAchieved ||
+    (quranFrame?.frame ? quranFrameShowsInsights(quranFrame.frame) : false);
 
   const statusChip = useMemo(
     () =>
@@ -136,7 +141,7 @@ export function JuzMemorisationGoalCard({
           >
             <View style={surahGoalStyles.bodyRow}>
               <View style={surahGoalStyles.iconCircle}>
-                <QuranMemorizationIcon color={Colors.light.white} size={ms(26)} />
+                <QuranMemorizationIcon color={Colors.light.white} size={ms(21)} />
               </View>
 
               <View style={surahGoalStyles.textColumn}>
@@ -213,7 +218,6 @@ export function JuzMemorisationGoalCard({
           <QuranMemorisationJuzLoggingFlow
             goalData={goalData}
             preselectedJuzId={goal.id}
-            activeJuzGoal={goal}
             hideCollapsedSummary
             embedded
             suppressOverlay

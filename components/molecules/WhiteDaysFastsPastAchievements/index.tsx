@@ -25,17 +25,13 @@ import {
   PositiveProgressIcon,
 } from "@/assets/icons";
 import { useLocaleNumber } from "@/hooks/useLocaleNumber";
-import { useGetMenstruationPeriods } from "@/src/api/queries/useGetMenstruationPeriods";
-import { useGetFastingGoalFrame } from "@/src/api/queries/useGetFastingGoalFrame";
 import { useGetFastingGoalAchievements } from "@/src/api/queries/useGetFastingGoalAchievements";
-import { expandMenstruationPeriodDates } from "@/src/utils/menstruationDates";
 import {
   createEmptyMissedRamadanAchievements,
   mapFastingApiKeyInsightsToCards,
   mapFastingGoalAchievementsToMissedRamadan,
   shiftFastingAchievementsPeriodStart,
 } from "@/src/utils/fastingGoalAchievementsMap";
-import { PLANNED_FASTS } from "@/src/screens/private/home/plannedFasts";
 import {
   applyWhiteDaysAnalyticsView,
   formatWhiteDaysChartHoursLabel,
@@ -66,6 +62,7 @@ function toWhiteDaysSliceFromApi(
     completedDates: slice.completedDates,
     missedDates: slice.skippedDates,
     upcomingDates: slice.upcomingDates,
+    excusedDates: slice.excusedDates ?? [],
     calendarMonthDate: slice.calendarMonthDate,
   };
 }
@@ -73,6 +70,7 @@ import { applyTimeSpentOnlyGreenChart } from "@/src/screens/private/goalprogress
 import type { PastAchievementPeriod } from "@/src/screens/private/goalprogressloggingscreen/quranHoursPastAchievementData";
 import {
   PAST_ACHIEVEMENT_NO_DATA,
+  PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
   isPastAchievementBarEmpty,
 } from "@/src/utils/pastAchievementNoData";
 import { QuranHoursPastAchievementChartBlock } from "../QuranHoursPastAchievements/QuranHoursPastAchievementChartBlock";
@@ -89,6 +87,7 @@ import {
   progressDateRangeText,
   progressSectionHeadingText,
 } from "@/src/screens/private/goalprogressloggingscreen/progressSectionHeading";
+import { PastAchievementNarrativeText } from "@/components/molecules/PastAchievementNarrativeText";
 
 const WHITE_DAYS_INSIGHT_ICON_SIZE = ms(14);
 
@@ -239,9 +238,15 @@ const PERIOD_DELTA_LABEL_KEYS: Record<PastAchievementPeriod, string> = {
   sixMonths: "progressLogging.previousSixMonthsShort",
 };
 
+/** Figma: completed white, incomplete #E0A739 (yellow). */
 const WHITE_DAYS_BAR_COLORS: [string, string] = [
   Colors.light.white,
-  "rgba(255, 255, 255, 0.4)",
+  Colors.light.yellow,
+];
+/** Figma: Completed vs. Time Spent bars are white. */
+const WHITE_DAYS_TIME_BAR_COLORS: [string, string] = [
+  Colors.light.white,
+  Colors.light.white,
 ];
 export function WhiteDaysFastsPastAchievements({
   refreshKey = 0,
@@ -275,8 +280,6 @@ export function WhiteDaysFastsPastAchievements({
   const [hintDismissed, setHintDismissed] = useState(false);
   const goalData = getGoalById("fasting-whiteDays");
   const studyMaterial = goalData?.studyMaterial ?? [];
-  const { data: menstruationPeriodsResponse } = useGetMenstruationPeriods(true);
-  const { data: fastingFrame } = useGetFastingGoalFrame("WHITE_DAYS");
   const {
     data: achievementsApiData,
     isLoading: isAchievementsLoading,
@@ -304,55 +307,11 @@ export function WhiteDaysFastsPastAchievements({
     return toWhiteDaysSliceFromApi(emptyApiMapped.slice);
   }, [emptyApiMapped, mappedApi, refreshKey]);
 
-  const cycleStartDate = useMemo(() => {
-    const fromFrame = String(fastingFrame?.cycle?.startDate ?? "").slice(0, 10);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(fromFrame)) return fromFrame;
-    return String(PLANNED_FASTS.cycleStartDate).slice(0, 10);
-  }, [fastingFrame?.cycle?.startDate]);
-
-  const cycleEndDate = useMemo(() => {
-    const fromFrame = String(fastingFrame?.cycle?.endDate ?? "").slice(0, 10);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(fromFrame)) return fromFrame;
-    return String(PLANNED_FASTS.cycleEndDate).slice(0, 10);
-  }, [fastingFrame?.cycle?.endDate]);
-
-  const menstruationDates = useMemo(() => {
-    return expandMenstruationPeriodDates(
-      menstruationPeriodsResponse?.data?.periods,
-      { rangeStart: cycleStartDate, rangeEnd: cycleEndDate },
-    );
-  }, [
-    menstruationPeriodsResponse?.data?.periods,
-    cycleStartDate,
-    cycleEndDate,
-    refreshKey,
-  ]);
-
-  const inCycle = useCallback(
-    (date: string) => date >= cycleStartDate && date <= cycleEndDate,
-    [cycleEndDate, cycleStartDate],
-  );
-
-  const calendarCompletedDates = useMemo(
-    () => periodSlice.completedDates.filter(inCycle),
-    [inCycle, periodSlice.completedDates],
-  );
-
-  const calendarMissedDates = useMemo(
-    () =>
-      periodSlice.missedDates.filter(
-        (date) => inCycle(date) && !menstruationDates.includes(date),
-      ),
-    [inCycle, menstruationDates, periodSlice.missedDates],
-  );
-
-  const calendarUpcomingDates = useMemo(
-    () =>
-      periodSlice.upcomingDates.filter(
-        (date) => inCycle(date) && !menstruationDates.includes(date),
-      ),
-    [inCycle, menstruationDates, periodSlice.upcomingDates],
-  );
+  // Calendar window + day markers come straight from the achievements API
+  // (periodStart/periodEnd + calendar[].marker, EXCUSED = menstruation).
+  const calendarStartDate =
+    periodSlice.periodStartDate || periodSlice.calendarMonthDate;
+  const calendarEndDate = periodSlice.periodEndDate || calendarStartDate;
 
   const baseAchievement = useMemo(() => {
     if (mappedApi) return mappedApi.achievement;
@@ -375,8 +334,8 @@ export function WhiteDaysFastsPastAchievements({
     return getTotalWhiteDaysTimeSpentMinutes(timeSpentByPeriod);
   }, [mappedApi, timeSpentByPeriod]);
 
-  const apiLockedOrEmpty =
-    Boolean(mappedApi?.locked) ||
+  // `locked` only hides the trend comparison (account too new) — never the data.
+  const apiEmpty =
     (!isAchievementsLoading &&
       (mappedApi == null ||
         (mappedApi.slice.completedFasts === 0 &&
@@ -386,8 +345,8 @@ export function WhiteDaysFastsPastAchievements({
           ))));
 
   const hasLogs = useMemo(
-    () => !isAchievementsLoading && !apiLockedOrEmpty,
-    [apiLockedOrEmpty, isAchievementsLoading],
+    () => !isAchievementsLoading && !apiEmpty,
+    [apiEmpty, isAchievementsLoading],
   );
 
   const goalTrackedMonths = getWhiteDaysGoalTrackedMonths(period);
@@ -542,13 +501,18 @@ export function WhiteDaysFastsPastAchievements({
     isAchievementsLoading ||
     (selectedCalendarDate == null &&
       (!hasLogs ||
-        isPastAchievementBarEmpty(displayCompleted, displayIncomplete)));
+        // Period-level emptiness only: a selected empty bar shows its 0 values.
+        isPastAchievementBarEmpty(
+          periodSlice.completedFasts,
+          periodSlice.incompleteFasts,
+        )));
 
   /** Same gate as Prayer/Quran: hide detail chevron until there is logged data. */
   const showDetailedStatsChevron = !isDetailed && hasLogs && !showNoDataDash;
 
   const showChart = !showCalendar;
   const showChartHint =
+    isDetailed &&
     showChart &&
     hasLogs &&
     !showNoDataDash &&
@@ -564,24 +528,7 @@ export function WhiteDaysFastsPastAchievements({
     Math.abs(displayedDeltaPct) > 0;
   const deltaIsPositive = (displayedDeltaPct ?? 0) > 0;
 
-  const cycleRangeLabel = useMemo(() => {
-    const start = new Date(`${cycleStartDate}T12:00:00`);
-    const end = new Date(`${cycleEndDate}T12:00:00`);
-    const startLabel = start.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-    const endLabel = end.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-    const year = String(end.getFullYear()).slice(-2);
-    return `${startLabel} — ${endLabel}, ${year}`;
-  }, [cycleEndDate, cycleStartDate]);
-
-  const dateRangeLabel = showCalendar
-    ? cycleRangeLabel
-    : baseAchievement.dateRangeLabel;
+  const dateRangeLabel = baseAchievement.dateRangeLabel;
 
   const chartAchievement = useMemo(() => {
     if (!showChart) return null;
@@ -624,8 +571,8 @@ export function WhiteDaysFastsPastAchievements({
           : "progressLogging.whiteDaysDetailedSummarySixMonths";
 
     return (
-      <Text style={styles.summaryTextDetailed}>
-        {t(summaryKey, {
+      <PastAchievementNarrativeText
+          narrative={t(summaryKey, {
           percent: formatNumber(periodSlice.achievementPercent),
           completed: formatNumber(periodSlice.completedFasts),
           total: formatNumber(periodSlice.targetFasts),
@@ -634,7 +581,7 @@ export function WhiteDaysFastsPastAchievements({
             ? t("progressLogging.periodComparisonIncrease")
             : t("progressLogging.periodComparisonDecrease"),
         })}
-      </Text>
+        />
     );
   };
 
@@ -895,11 +842,12 @@ export function WhiteDaysFastsPastAchievements({
               {t("progressLogging.completed")}
             </Text>
             <Text
-              style={
+              style={[
                 isDetailed
-                  ? styles.statValueCompletedWhite
-                  : styles.statValueCompleted
-              }
+                    ? styles.statValueCompletedWhite
+                    : styles.statValueCompleted,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
             >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
@@ -913,11 +861,12 @@ export function WhiteDaysFastsPastAchievements({
                 : t("progressLogging.incomplete")}
             </Text>
             <Text
-              style={
+              style={[
                 analyticsView === "completedVsTime"
-                  ? styles.statValueTimeSpent
-                  : styles.statValueIncomplete
-              }
+                    ? styles.statValueTimeSpent
+                    : styles.statValueIncomplete,
+                showNoDataDash && PAST_ACHIEVEMENT_NO_DATA_TEXT_STYLE,
+              ]}
             >
               {showNoDataDash
                 ? PAST_ACHIEVEMENT_NO_DATA
@@ -932,6 +881,7 @@ export function WhiteDaysFastsPastAchievements({
 
         {showCalendar ? (
           <>
+            {!showNoDataDash ? (
             <View style={styles.legendRow}>
               <View style={styles.legendItem}>
                 <View style={styles.legendDotFilledWhite}>
@@ -971,16 +921,19 @@ export function WhiteDaysFastsPastAchievements({
                 </>
               ) : null}
             </View>
+            ) : null}
             <TopSpace top={ms(2)} />
             <CalendarGrid
               mode="white_days_achievement"
-              currentDate={cycleStartDate}
-              windowStartDate={cycleStartDate}
-              windowEndDate={cycleEndDate}
-              completedFastDates={hasLogs ? calendarCompletedDates : []}
-              missedFastDates={hasLogs ? calendarMissedDates : []}
-              incompletePlannedFastDates={hasLogs ? calendarUpcomingDates : []}
-              menstruationDates={hasLogs ? menstruationDates : []}
+              currentDate={calendarStartDate}
+              windowStartDate={calendarStartDate}
+              windowEndDate={calendarEndDate}
+              completedFastDates={hasLogs ? periodSlice.completedDates : []}
+              missedFastDates={hasLogs ? periodSlice.missedDates : []}
+              incompletePlannedFastDates={
+                hasLogs ? periodSlice.upcomingDates : []
+              }
+              menstruationDates={hasLogs ? periodSlice.excusedDates : []}
               onDayPress={
                 isDetailed && hasLogs ? handleCalendarDayPress : undefined
               }
@@ -997,6 +950,19 @@ export function WhiteDaysFastsPastAchievements({
                 goalTotal={Math.max(displayCompleted + displayIncomplete, 1)}
                 onClose={handleCloseCalendarSelection}
               />
+            ) : null}
+            {period === "monthly" &&
+            achievementsApiData?.hijriFootnote?.trim() ? (
+              <View style={styles.hijriFooterRow}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={ms(14)}
+                  color={Colors.light.subtext}
+                />
+                <Text style={styles.hijriFooterText}>
+                  {achievementsApiData.hijriFootnote.trim()}
+                </Text>
+              </View>
             ) : null}
           </>
         ) : (
@@ -1040,7 +1006,7 @@ export function WhiteDaysFastsPastAchievements({
               formatBarValue={chartFormatBarValue}
               barColors={
                 analyticsView === "completedVsTime"
-                  ? [Colors.light.white, Colors.light.white]
+                  ? WHITE_DAYS_TIME_BAR_COLORS
                   : WHITE_DAYS_BAR_COLORS
               }
               valueLabelColor={Colors.light.white}
@@ -1093,7 +1059,7 @@ const styles = StyleSheet.create({
   },
   achievementBlock: {
     gap: ms(6),
-    marginTop: ms(6),
+    marginTop: ms(10),
     marginBottom: ms(-2),
   },
   achievementCaption: {
@@ -1106,6 +1072,7 @@ const styles = StyleSheet.create({
   achievementPercentRow: {
     flexDirection: "row",
     alignItems: "flex-end",
+    marginTop: ms(8),
     marginBottom: ms(6),
   },
   achievementPercent: {
@@ -1229,7 +1196,7 @@ const styles = StyleSheet.create({
     marginTop: ms(2),
     backgroundColor: Colors.light.blackBackground,
     paddingHorizontal: ms(10),
-    paddingVertical: ms(10),
+    paddingVertical: ms(7),
     borderRadius: ms(10),
   },
   goalLabel: {
@@ -1326,13 +1293,13 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   statValueIncomplete: {
-    color: Colors.light.white,
+    color: Colors.light.yellow,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
   },
   statValueTimeSpent: {
-    color: Colors.light.white,
+    color: Colors.light.green,
     fontSize: ms(22),
     fontFamily: fonts.primary.semiBold,
     fontWeight: "700",
@@ -1396,6 +1363,19 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     textTransform: "uppercase",
     letterSpacing: 0.3,
+  },
+  hijriFooterRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: ms(6),
+    marginTop: ms(10),
+  },
+  hijriFooterText: {
+    flex: 1,
+    color: Colors.light.subtext,
+    fontSize: ms(11),
+    fontFamily: fonts.primary.regular,
+    fontWeight: "400",
   },
   insightsSection: {
     marginTop: ms(16),

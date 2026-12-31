@@ -5,6 +5,7 @@ import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/constants/theme";
 import { exportDataConfirmationStyles as styles } from "./style";
 import { useRouter } from "expo-router";
+import { prepareFigmaForcedSmallCapsText } from "@/src/utils/figmaTypography";
 
 export default function ExportDataConfirmationScreen() {
     const router = useRouter();
@@ -23,7 +24,9 @@ export default function ExportDataConfirmationScreen() {
 
             <ScrollView style={styles.content}>
                 <View style={styles.card}>
-                    <Text style={styles.cardTitle}>PREPARING YOUR FILES</Text>
+                    <Text style={styles.cardTitle}>
+                        {prepareFigmaForcedSmallCapsText("PREPARING YOUR FILES")}
+                    </Text>
                     <Text style={styles.cardText}>
                         You'll receive an email when your export is
                         done, which can take up to 24 hours. You can
@@ -31,7 +34,9 @@ export default function ExportDataConfirmationScreen() {
                         on January 24, 12:56 PM.
                     </Text>
                     <Pressable style={styles.linkRow} onPress={handleGetHelp}>
-                        <Text style={styles.linkText}>GET HELP</Text>
+                        <Text style={styles.linkText}>
+                            {prepareFigmaForcedSmallCapsText("GET HELP")}
+                        </Text>
                         <Feather name="chevron-right" size={16} color={Colors.light.white} />
                     </Pressable>
                 </View>

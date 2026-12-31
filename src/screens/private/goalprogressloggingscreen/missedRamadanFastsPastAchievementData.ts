@@ -14,6 +14,7 @@ import {
   normalizeDateString,
   type MissedRamadanFastLogRecord,
 } from "./missedRamadanFastsData";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 export type MissedRamadanAnalyticsView =
   | "completedVsIncomplete"
@@ -28,6 +29,12 @@ export type MissedRamadanPeriodSlice = {
     completed: number;
     incomplete: number;
     timeSpentMinutes: number;
+    /** Backend bucket fields — shown in the header when this bar is selected. */
+    goal?: number | null;
+    achievementPct?: number | null;
+    timePct?: number | null;
+    completionNarrative?: string | null;
+    timeNarrative?: string | null;
   }>;
   targetFasts: number;
   completedFasts: number;
@@ -43,6 +50,8 @@ export type MissedRamadanPeriodSlice = {
   incompletePlannedDates: string[];
   skippedDates: string[];
   upcomingDates: string[];
+  /** Backend EXCUSED marker (e.g. menstruation) — shown, never counted as missed. */
+  excusedDates?: string[];
   calendarMonthDate: string;
 };
 
@@ -488,18 +497,7 @@ function buildPeriodBar(
 }
 
 function computeYAxis(chartData: QuranPastChartItem[]) {
-  const maxStack = Math.max(
-    ...chartData.map((item) => item.stackTotalHours),
-    0,
-  );
-  const yMax = Math.max(3, Math.ceil(maxStack));
-  const step = yMax <= 3 ? 1 : yMax <= 9 ? 3 : Math.ceil(yMax / 3);
-  const yTicks = Array.from(
-    { length: Math.floor(yMax / step) + 1 },
-    (_, index) => index * step,
-  );
-
-  return { yMax, yTicks };
+  return buildChartYAxis(chartData.map((item) => item.stackTotalHours));
 }
 
 function computeTimeYAxis(chartData: QuranPastChartItem[]) {

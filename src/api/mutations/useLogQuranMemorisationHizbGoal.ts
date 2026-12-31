@@ -2,8 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "..";
 import { getApiErrorMessage, showToast } from "@/src/config/toastConfig";
 import { resolveQuranType } from "@/src/utils/quranGoalMap";
+import {
+  invalidateQuranLoggingState,
+  quranLogRequestConfig,
+} from "../quranLogRequest";
 
 export type LogQuranMemorisationHizbPayload = {
+  /** Same key on a retry of the same save → the backend replays, never saves twice. */
+  idempotencyKey?: string;
   /** Backend type — defaults to MEMORIZATION_HIZB. */
   quranGoalType?: string;
   date: string;
@@ -18,6 +24,7 @@ export type LogQuranMemorisationHizbPayload = {
 };
 
 const logQuranMemorisationHizb = async ({
+  idempotencyKey,
   quranGoalType = "MEMORIZATION_HIZB",
   date,
   sessionStartTime,
@@ -39,6 +46,7 @@ const logQuranMemorisationHizb = async ({
       fromAyah,
       toAyah,
     },
+    quranLogRequestConfig(idempotencyKey)
   );
   return response.data;
 };
@@ -48,6 +56,7 @@ export const useLogQuranMemorisationHizbGoal = () => {
   return useMutation({
     mutationFn: logQuranMemorisationHizb,
     onSuccess: () => {
+      void invalidateQuranLoggingState(queryClient);
       queryClient.invalidateQueries({ queryKey: ["quran-goal-frame"] });
       queryClient.invalidateQueries({ queryKey: ["quran-goal-detail"] });
       queryClient.invalidateQueries({ queryKey: ["quran-goal-achievements"] });
@@ -60,6 +69,8 @@ export const useLogQuranMemorisationHizbGoal = () => {
       showToast("success", "Quran activity logged successfully");
     },
     onError: (error) => {
+      // A refused log (409) returns the fresh state; re-read it either way.
+      void invalidateQuranLoggingState(queryClient);
       showToast(
         "error",
         getApiErrorMessage(error, "Failed to log memorisation"),

@@ -115,10 +115,14 @@ const getFastingGoalAchievements = async (
       },
     },
   );
+
   console.log(
-    "response of fasting goal achievements api",
+    "response of fasting achievements",
     JSON.stringify(response.data?.data, null, 2),
   );
+  // TEMP debug: drop the large calendar/chart arrays so the log isn't truncated.
+  const { calendar, chart, ...rest } = response.data?.data ?? {};
+
   return response.data?.data ?? null;
 };
 

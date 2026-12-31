@@ -1,6 +1,7 @@
 import { GoalId } from "../home/components/goalsData";
 import { formatTotalTime } from "../home/timeSpentData";
 import type { QuranPastChartItem } from "./quranHoursPastAchievementData";
+import { buildChartYAxis } from "@/src/utils/chartYAxis";
 
 export type PastAchievementPeriod = "monthly" | "threeMonths" | "sixMonths";
 
@@ -18,6 +19,12 @@ export type PrayerPastChartItem = QuranPastChartItem & {
   /** Qiyam: nights count for line overlay and category stats. */
   nights?: number;
   lineValue?: number;
+  /** Backend % for this bar (header % when the bar is selected). */
+  bucketPct?: number | null;
+  /** Backend goal for this bar; null = no goal set then (shows --). */
+  bucketGoal?: number | null;
+  /** Already shaped for the time / category view by the API mapper. */
+  timeViewStacked?: boolean;
 };
 
 export type PrayerPastAchievement = {
@@ -32,6 +39,8 @@ export type PrayerPastAchievement = {
   totalTimeSpentMinutes: number;
   /** Period-level summary from achievements API when present. */
   summaryText?: string | null;
+  /** Backend sends no period % for this view (Qiyam category time tabs). */
+  periodPercentUnavailable?: boolean;
   yMax: number;
   yTicks: number[];
   pageCount: number;
@@ -79,14 +88,7 @@ function buildPeriodChart(
 }
 
 function computeYAxis(chartData: PrayerPastChartItem[]) {
-  const maxStack = Math.max(...chartData.map((item) => item.stackTotalHours), 0);
-  const yMax = Math.max(10, Math.ceil(maxStack / 5) * 5);
-  const step = yMax <= 15 ? 5 : yMax <= 25 ? 5 : 10;
-  const yTicks = Array.from(
-    { length: Math.floor(yMax / step) + 1 },
-    (_, index) => index * step
-  );
-  return { yMax, yTicks };
+  return buildChartYAxis(chartData.map((item) => item.stackTotalHours));
 }
 
 export function applyPrayerAnalyticsView(
@@ -100,6 +102,8 @@ export function applyPrayerAnalyticsView(
   // When time spent view is active, the "incomplete" part of the bar represents time spent
   // and we scale the Y axis appropriately for minutes/hours.
   const chartData = achievement.chartData.map((item: any) => {
+    // Already shaped for the time view by the API mapper (Five Daily).
+    if (item.timeViewStacked) return item;
     const timeSpentHours = (item.timeSpentMinutes ?? 0) / 60;
     return {
       ...item,

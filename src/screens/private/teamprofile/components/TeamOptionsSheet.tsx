@@ -22,7 +22,7 @@ export const TeamOptionsSheet = forwardRef<BottomSheet, TeamOptionsSheetProps>(
     return (
       <BottomSheetWrapper
         ref={ref}
-        snapPoints={["38%"]}
+        snapPoints={["55%"]}
         bgColor={Colors.light.blackBackground}
         onClose={onClose}
       >
@@ -33,18 +33,21 @@ export const TeamOptionsSheet = forwardRef<BottomSheet, TeamOptionsSheetProps>(
               <ProfileInformationIcon size={24} Color={Colors.light.white} />
             }
             variant="outline"
+            style={styles.sheetActionCard}
             onPress={onAddMember}
           />
           <MoreActionButton
             title="NOTIFICATION SETTINGS"
             icon="bell"
             variant="sheet"
+            style={styles.sheetActionCard}
             onPress={onNotificationSettings}
           />
           <MoreActionButton
             title="MANAGE TEAM"
             icon="edit-2"
             variant="sheet"
+            style={styles.sheetActionCard}
             onPress={onManageTeam}
           />
         </View>

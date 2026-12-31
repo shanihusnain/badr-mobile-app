@@ -6,13 +6,12 @@ import React, {
   useMemo,
   type ReactNode,
 } from "react";
-import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
-  getQuranGoalFrame,
-  quranGoalFrameQueryKey,
   useGetQuranGoalFrame,
   type QuranGoalFrameData,
 } from "@/src/api/queries/useGetQuranGoalFrame";
+import { invalidateQuranLoggingState } from "@/src/api/quranLogRequest";
 import { useGetQuranGoalByType } from "@/src/api/queries/useGetQuranGoalByType";
 import { resolveQuranTypeFromGoalId } from "@/src/utils/quranGoalMap";
 import type { GoalId } from "../home/components/goalsData";
@@ -34,13 +33,6 @@ type QuranGoalFrameContextValue = {
   /** Active surah/juz/hizb for multi-item frames (e.g. MEMORIZATION_SURAH). */
   itemNumber: number | null;
   setItemNumber: (itemNumber: number) => void;
-  /**
-   * RECITATION_COMPLETION + MEMORIZATION_* — frames for weeks 1‥active
-   * (cycle-wide juz/ayah resume). Empty for other goal types.
-   */
-  completionCycleFrames: QuranGoalFrameData[];
-  /** Alias of completionCycleFrames for memorisation callers. */
-  memorisationCycleFrames: QuranGoalFrameData[];
   openInsights?: () => void;
 };
 
@@ -55,19 +47,6 @@ function quranTypeRequiresItemNumber(quranGoalType: string | null): boolean {
     quranGoalType === "MEMORIZATION_HIZB" ||
     quranGoalType === "RECITATION_SURAH"
   );
-}
-
-function resolveCycleActiveWeek(
-  frame: QuranGoalFrameData | null | undefined,
-): number | null {
-  if (!frame) return null;
-  const fromStreaks = frame.streaks?.weeks?.find(
-    (week) => week.isCurrentWeek,
-  )?.weekNumber;
-  if (typeof fromStreaks === "number" && fromStreaks > 0) return fromStreaks;
-  const fromWeek = frame.week?.weekNumber;
-  if (typeof fromWeek === "number" && fromWeek > 0) return fromWeek;
-  return null;
 }
 
 export function QuranGoalFrameProvider({
@@ -87,33 +66,17 @@ export function QuranGoalFrameProvider({
   const queryClient = useQueryClient();
   const quranGoalType = resolveQuranTypeFromGoalId(goalId);
   const requiresItemNumber = quranTypeRequiresItemNumber(quranGoalType);
-  const isCompletionGoal = quranGoalType === "RECITATION_COMPLETION";
-  const isMemorisationGoal =
-    quranGoalType === "MEMORIZATION_SURAH" ||
-    quranGoalType === "MEMORIZATION_JUZ" ||
-    quranGoalType === "MEMORIZATION_HIZB";
-  const isRecitationJuzGoal = quranGoalType === "RECITATION_JUZ";
-  /** Prefetch weeks 1‥active for cycle-wide verse/juz resume. */
-  const needsCycleWeekPrefetch =
-    isCompletionGoal || isMemorisationGoal || isRecitationJuzGoal;
   const [weekNumber, setWeekNumberState] = React.useState<number | null>(null);
   const [itemNumber, setItemNumberState] = React.useState<number | null>(
     () => initialItemNumber ?? null,
   );
-  /** Sticky "today" week so cycle prefetch covers 1‥active. */
-  const [cycleActiveWeek, setCycleActiveWeek] = React.useState<number | null>(
-    null,
-  );
-
-  /**
-   * Primary "current" frame + every week frame used for juz/ayah resume.
-   * Delete/log paths must refresh both or `fullExcludedJuz` stays stale.
-   */
+  /** Every week frame of this goal, plus where the user is up to in it. */
   const refetchAllFrames = useCallback(() => {
     if (!quranGoalType) return;
     void queryClient.invalidateQueries({
       queryKey: ["quran-goal-frame", quranGoalType],
     });
+    void invalidateQuranLoggingState(queryClient);
   }, [queryClient, quranGoalType]);
 
   const {
@@ -127,7 +90,6 @@ export function QuranGoalFrameProvider({
   React.useEffect(() => {
     setWeekNumberState(null);
     setItemNumberState(initialItemNumber ?? null);
-    setCycleActiveWeek(null);
   }, [goalId, initialItemNumber]);
 
   /** Prefer detail list so the first frame call already includes `itemNumber`. */
@@ -169,14 +131,6 @@ export function QuranGoalFrameProvider({
     setWeekNumberState(data.week.weekNumber);
   }, [data]);
 
-  useEffect(() => {
-    const active = resolveCycleActiveWeek(data);
-    if (active == null) return;
-    setCycleActiveWeek((prev) =>
-      prev == null ? active : Math.max(prev, active),
-    );
-  }, [data]);
-
   /** Fallback if detail had no items but frame returned one. */
   useEffect(() => {
     if (itemNumber != null) return;
@@ -185,49 +139,6 @@ export function QuranGoalFrameProvider({
       setItemNumberState(first);
     }
   }, [data, itemNumber]);
-
-  const cycleWeekNumbers = useMemo(() => {
-    if (!needsCycleWeekPrefetch || !frameEnabled) return [] as number[];
-    const active = cycleActiveWeek ?? resolveCycleActiveWeek(data);
-    if (active == null || active < 1) return [];
-    return Array.from({ length: active }, (_, index) => index + 1);
-  }, [needsCycleWeekPrefetch, frameEnabled, cycleActiveWeek, data]);
-
-  const cycleWeekQueries = useQueries({
-    queries: cycleWeekNumbers.map((week) => ({
-      queryKey: quranGoalFrameQueryKey(
-        quranGoalType ?? "",
-        week,
-        itemNumber ?? "all",
-      ),
-      queryFn: () =>
-        getQuranGoalFrame(quranGoalType!, {
-          week,
-          itemNumber: itemNumber ?? undefined,
-        }),
-      enabled: Boolean(quranGoalType) && frameEnabled,
-    })),
-  });
-
-  const cycleFrames = useMemo(() => {
-    if (!needsCycleWeekPrefetch) return [] as QuranGoalFrameData[];
-    const frames: QuranGoalFrameData[] = [];
-    for (const query of cycleWeekQueries) {
-      if (query.data) frames.push(query.data);
-    }
-    // Include the primary "current" response if week queries haven't landed yet.
-    if (
-      data &&
-      !frames.some((frame) => frame.week.weekNumber === data.week.weekNumber)
-    ) {
-      frames.push(data);
-    }
-    return frames;
-  }, [needsCycleWeekPrefetch, cycleWeekQueries, data]);
-
-  const completionCycleFrames = cycleFrames;
-  const memorisationCycleFrames =
-    isMemorisationGoal || isRecitationJuzGoal ? cycleFrames : [];
 
   const setWeekNumber = React.useCallback((_nextWeek: number) => {
     // No-op: browse week is handled by WeeklyBrowseFrameProvider.
@@ -253,8 +164,6 @@ export function QuranGoalFrameProvider({
       setWeekNumber,
       itemNumber,
       setItemNumber,
-      completionCycleFrames,
-      memorisationCycleFrames,
       openInsights: onOpenInsights,
     }),
     [
@@ -269,8 +178,6 @@ export function QuranGoalFrameProvider({
       setWeekNumber,
       itemNumber,
       setItemNumber,
-      completionCycleFrames,
-      memorisationCycleFrames,
       onOpenInsights,
     ],
   );

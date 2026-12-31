@@ -35,6 +35,7 @@ import type { LoggingFlowTemplate } from "./types";
 import { WeeklyProgressSection } from "./components/WeeklyProgressSection";
 import { PastAchievementsSection } from "./components/PastAchievementsSection";
 import { MemorisationSurahProvider } from "./memorisationSurahContext";
+import { splitLoggingHeaderTitle } from "./loggingHeaderTitle";
 import { MemorisationHizbProvider } from "./memorisationHizbContext";
 import { MemorisationJuzProvider } from "./memorisationJuzContext";
 import { RecitationSurahProvider } from "./recitationSurahContext";
@@ -89,7 +90,7 @@ import { resolveQuranTypeFromGoalId } from "@/src/utils/quranGoalMap";
 import BottomSheet from "@gorhom/bottom-sheet";
 import {
   tahiyyatwudhudetailimage,
-  tahiyyatmasjiddetailimage,
+  tahiyyatalmasjidgoalprogresslogging,
   missedprayerdetailimage,
   duhaprayerdetailimage,
   tawbahprayerbackgroundimagenew,
@@ -134,7 +135,7 @@ function getLoggingBackgroundSource(
     case "five-daily-prayers":
       return fivedailyprayerdetailimage;
     case "tahiyat-al-masjid":
-      return tahiyyatmasjiddetailimage;
+      return tahiyyatalmasjidgoalprogresslogging;
     case "missed-prayers":
       return missedprayerdetailimage;
     case "duha-prayer":
@@ -200,6 +201,7 @@ function GoalProgressLoggingBody({
   weeklyRefreshKey,
   setWeeklyRefreshKey,
   backgroundSource,
+  showPastAchievements,
 }: {
   goalData: NonNullable<ReturnType<typeof getResolvedGoalById>>;
   goalId: GoalId;
@@ -207,6 +209,7 @@ function GoalProgressLoggingBody({
   weeklyRefreshKey: number;
   setWeeklyRefreshKey: React.Dispatch<React.SetStateAction<number>>;
   backgroundSource?: ImageSourcePropType;
+  showPastAchievements: boolean;
 }) {
   const { t } = useTranslation();
   const [weekViewPercent, setWeekViewPercent] = useState<number | null>(null);
@@ -221,6 +224,12 @@ function GoalProgressLoggingBody({
       ? styles.heroBackgroundScrimSoft
       : styles.heroBackgroundScrim;
   const [heroBottom, setHeroBottom] = useState(0);
+  const insets = useSafeAreaInsets();
+  /**
+   * Without Past Achievements the hero fills the whole screen (Figma), so it
+   * is pinned to the scroll scope instead of measured to that section.
+   */
+  const heroFillsScreen = !showPastAchievements;
   const prayerFrame = useOptionalPrayerGoalFrameContext();
   const quranFrame = useOptionalQuranGoalFrameContext();
   const fastingFrame = useOptionalFastingGoalFrameContext();
@@ -458,7 +467,11 @@ function GoalProgressLoggingBody({
         <View
           style={[
             styles.heroBackground,
-            heroBottom > 0 ? { height: heroBottom } : undefined,
+            heroFillsScreen
+              ? styles.heroBackgroundFill
+              : heroBottom > 0
+                ? { height: heroBottom }
+                : undefined,
           ]}
           pointerEvents="none"
           collapsable={false}
@@ -563,23 +576,28 @@ function GoalProgressLoggingBody({
       </WeeklyBrowseDispatchProvider>
       <TopSpace top={LOGGING_SCREEN_SPACING.afterDashboard} />
 
-      <View
-        style={styles.pastAchievementsWrapper}
-        onLayout={
-          hasHeroBackground
-            ? (event) => {
-                // End hero at the top of Past Achievements so the image
-                // does not sit behind that section.
-                setHeroBottom(event.nativeEvent.layout.y);
-              }
-            : undefined
-        }
-      >
-        <PastAchievementsSection
-          goalData={liveGoalData}
-          refreshKey={weeklyRefreshKey}
-        />
-      </View>
+      {showPastAchievements ? (
+        <View
+          style={styles.pastAchievementsWrapper}
+          onLayout={
+            hasHeroBackground
+              ? (event) => {
+                  // End hero at the top of Past Achievements so the image
+                  // does not sit behind that section.
+                  setHeroBottom(event.nativeEvent.layout.y);
+                }
+              : undefined
+          }
+        >
+          <PastAchievementsSection
+            goalData={liveGoalData}
+            refreshKey={weeklyRefreshKey}
+          />
+        </View>
+      ) : (
+        // Bottom breathing room kept inside the hero so no dark strip shows.
+        <View style={{ height: Math.max(insets.bottom, ms(16)) }} />
+      )}
     </>
   );
 }
@@ -712,14 +730,36 @@ function GoalProgressLoggingSadaqahLoadingGate({
   return <>{children}</>;
 }
 
+/**
+ * Logging header. The screen title comes from the backend frame of whichever
+ * goal frame provider wraps the screen (prayer / Quran / fasting / sadaqah).
+ */
 function LoggingAwareHeader(
-  props: React.ComponentProps<typeof HeaderWithCrossTitleDynamicIcon>,
+  props: Omit<
+    React.ComponentProps<typeof HeaderWithCrossTitleDynamicIcon>,
+    "title" | "secondTitle"
+  >,
 ) {
   const isLoggingOverlayActive =
     useLoggingOverlay()?.isLoggingOverlayActive ?? false;
+  const prayerFrame = useOptionalPrayerGoalFrameContext();
+  const quranFrame = useOptionalQuranGoalFrameContext();
+  const fastingFrame = useOptionalFastingGoalFrameContext();
+  const sadaqahFrame = useOptionalSadaqahGoalFrameContext();
+  const backendTitle =
+    prayerFrame?.frame?.title ??
+    quranFrame?.frame?.title ??
+    fastingFrame?.frame?.title ??
+    sadaqahFrame?.frame?.title;
+  const { title, secondTitle } = useMemo(
+    () => splitLoggingHeaderTitle(backendTitle),
+    [backendTitle],
+  );
   return (
     <HeaderWithCrossTitleDynamicIcon
       {...props}
+      title={title}
+      secondTitle={secondTitle}
       forloggingFlow={isLoggingOverlayActive}
     />
   );
@@ -732,6 +772,7 @@ function GoalProgressLoggingContent({
   weeklyRefreshKey,
   setWeeklyRefreshKey,
   backgroundSource,
+  showPastAchievements,
 }: {
   goalData: NonNullable<ReturnType<typeof getResolvedGoalById>>;
   goalId: GoalId;
@@ -739,6 +780,7 @@ function GoalProgressLoggingContent({
   weeklyRefreshKey: number;
   setWeeklyRefreshKey: React.Dispatch<React.SetStateAction<number>>;
   backgroundSource?: ImageSourcePropType;
+  showPastAchievements: boolean;
 }) {
   const template = getLoggingFlowTemplate(goalId);
   const isSurahMemorisation =
@@ -758,6 +800,7 @@ function GoalProgressLoggingContent({
       weeklyRefreshKey={weeklyRefreshKey}
       setWeeklyRefreshKey={setWeeklyRefreshKey}
       backgroundSource={backgroundSource}
+      showPastAchievements={showPastAchievements}
     />
   );
 
@@ -922,71 +965,24 @@ export const GoalProgressLoggingScreen = ({
     isCompletionGoalId(goalId) ||
     isJuzRecitationGoalId(goalId);
 
-  const memorisationHeaderTitle = isMemorisationGoal
-    ? "QURAN MEMORIZATION"
-    : null;
-
-  const memorisationHeaderSecondTitle = isSurahMemorisationGoalId(goalId)
-    ? "BY SURAH"
-    : isHizbMemorisationGoalId(goalId)
-      ? "BY HIZB"
-      : isJuzMemorisationGoalId(goalId)
-        ? "BY JUZ"
-        : undefined;
-
-  /** Two-line header keeps fontSize 14 (no auto-shrink) like Quran flows. */
-  const dawoodHeaderTitle =
-    goalId === "fasting-Dawwod" ? "THE FAST OF PROPHET" : null;
-  const dawoodHeaderSecondTitle =
-    goalId === "fasting-Dawwod" ? "DAWOOD (AS)" : undefined;
-
-  const shortenedPrayerHeaderTitle =
-    goalId === "prayer-duha"
-      ? "DUHA"
-      : goalId === "prayer-tawbah"
-        ? "TAWBAH"
-        : goalId === "prayer-istikhara"
-          ? "ISTIKHARA"
-          : goalId === "prayer-shukr"
-            ? "SHUKR"
-            : null;
-
-  const whiteDaysHeaderTitle = isWhiteDaysFastsGoalId(goalId)
-    ? "THE WHITE DAYS"
-    : null;
-
-  /** Two-line header (Figma) — avoid single-line shrink of the long title. */
-  const kaffarahHeaderTitle =
-    goalId === "sadaqah-kafarah" ? "KAFFARAH FOR BREAKING" : null;
-  const kaffarahHeaderSecondTitle =
-    goalId === "sadaqah-kafarah" ? "FASTS OR OATHS" : undefined;
 
   const memorisationTitleOptions = isMemorisationGoal
     ? [
         {
           value: "quran-memorisationBySurah",
-          label: "QURAN MEMORIZATION BY SURAH",
+          label: "SURAH MEMORIZATION",
         },
         {
           value: "quran-memorisationByHizb",
-          label: "QURAN MEMORIZATION BY HIZB",
+          label: "HIZB MEMORIZATION",
         },
         {
           value: "quran-memorisationByJuz",
-          label: "QURAN MEMORIZATION BY JUZ",
+          label: "JUZ MEMORIZATION",
         },
       ]
     : undefined;
 
-  const recitationHeaderTitle = isRecitationGoal ? "QURAN RECITATION" : null;
-
-  const recitationHeaderSecondTitle = isSurahRecitationGoalId(goalId)
-    ? "BY SURAH"
-    : isCompletionGoalId(goalId)
-      ? "BY COMPLETION"
-      : isJuzRecitationGoalId(goalId)
-        ? "BY JUZ"
-        : undefined;
 
   /** Synthetic dropdown values so daily + weekly Surah share one "BY SURAH" option. */
   const RECITATION_SURAH_DROPDOWN_VALUE = "quran-recitationBySurah";
@@ -995,15 +991,15 @@ export const GoalProgressLoggingScreen = ({
     ? [
         {
           value: RECITATION_SURAH_DROPDOWN_VALUE,
-          label: "QURAN RECITATION BY SURAH",
+          label: "QURAN RECITATION (SURAH)",
         },
         {
           value: "quran-recitationByJuz",
-          label: "QURAN RECITATION BY JUZ",
+          label: "QURAN RECITATION (JUZ)",
         },
         {
           value: "quran-recitationByCompletion",
-          label: "QURAN RECITATION BY COMPLETION",
+          label: "QURAN COMPLETION",
         },
       ]
     : undefined;
@@ -1115,6 +1111,7 @@ export const GoalProgressLoggingScreen = ({
         contentContainerStyle={[
           styles.scrollContent,
           shouldUseBackground && styles.scrollContentWithHero,
+          fromDailyProgress && styles.scrollContentFillScreen,
         ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -1123,7 +1120,12 @@ export const GoalProgressLoggingScreen = ({
         bounces={false}
         removeClippedSubviews={false}
       >
-        <View style={styles.heroScrollScope}>
+        <View
+          style={[
+            styles.heroScrollScope,
+            fromDailyProgress && styles.heroScrollScopeFillScreen,
+          ]}
+        >
           {shouldUseBackground ? (
             <View
               style={[
@@ -1133,28 +1135,6 @@ export const GoalProgressLoggingScreen = ({
               pointerEvents="box-none"
             >
               <LoggingAwareHeader
-                title={
-                  memorisationHeaderTitle
-                    ? memorisationHeaderTitle
-                    : recitationHeaderTitle
-                      ? recitationHeaderTitle
-                      : dawoodHeaderTitle
-                        ? dawoodHeaderTitle
-                        : shortenedPrayerHeaderTitle
-                          ? shortenedPrayerHeaderTitle
-                          : whiteDaysHeaderTitle
-                            ? whiteDaysHeaderTitle
-                            : kaffarahHeaderTitle
-                              ? kaffarahHeaderTitle
-                              : (goalData.title?.toUpperCase() ??
-                                goalData.label.toUpperCase())
-                }
-                secondTitle={
-                  memorisationHeaderSecondTitle ??
-                  recitationHeaderSecondTitle ??
-                  dawoodHeaderSecondTitle ??
-                  kaffarahHeaderSecondTitle
-                }
                 titleDropdownOptions={
                   memorisationTitleOptions ?? recitationTitleOptions
                 }
@@ -1193,6 +1173,7 @@ export const GoalProgressLoggingScreen = ({
             weeklyRefreshKey={weeklyRefreshKey}
             setWeeklyRefreshKey={setWeeklyRefreshKey}
             backgroundSource={backgroundSource}
+            showPastAchievements={!fromDailyProgress}
           />
         </View>
       </ScrollView>

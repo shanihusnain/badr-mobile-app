@@ -49,7 +49,7 @@ export function TeamProfileTabs({
           styles.tab,
           styles.tabWithChevron,
           rankActive && styles.tabActive,
-          rankActive && styles.tabRankActiveOpacity,
+          rankActive && styles.tabRankActiveColor,
           rankActive && activeTab === "rank" && styles.tabRankActive,
         ]}
         onPress={onRankPress}
@@ -57,10 +57,13 @@ export function TeamProfileTabs({
         <Text
           style={[
             styles.tabText,
+            styles.tabRankText,
             !rankActive && styles.tabTextInactiveGrey,
             activeTab === "rank" && !rankHighlighted && styles.tabTextRank,
           ]}
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
         >
           {middleTabLabel}
         </Text>
@@ -72,13 +75,18 @@ export function TeamProfileTabs({
       </Pressable>
 
       <Pressable
-        style={[styles.tab, activeTab === "chat" && styles.tabActive]}
+        style={[
+          styles.tab,
+          activeTab === "chat" && !rankHighlighted && styles.tabActive,
+        ]}
         onPress={onChatPress}
       >
         <Text
           style={[
             styles.tabText,
-            activeTab !== "chat" && styles.tabTextInactiveGrey,
+            (activeTab !== "chat" || rankHighlighted) &&
+              styles.tabTextInactiveGrey,
+            rankHighlighted && styles.tabTextInactive,
           ]}
         >
           CHAT

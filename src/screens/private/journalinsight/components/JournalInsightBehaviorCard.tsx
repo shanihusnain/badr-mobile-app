@@ -5,8 +5,9 @@ import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import type { JournalInsightBehavior } from "../journalInsightMockData";
 import { journalInsightStyles as styles } from "../styles";
+import { ms } from "@/src/utils/responsive";
 
-const PERIOD_RING_SIZE = 65;
+const PERIOD_RING_SIZE = ms(65);
 
 type JournalInsightBehaviorCardProps = {
   behavior: JournalInsightBehavior;
@@ -72,7 +73,7 @@ export function JournalInsightBehaviorCard({
                     hasActivity && styles.weekDayLabelDull,
                   ]}
                 >
-                  {day.label} {day.date}
+                  {day.label}
                 </Text>
               </View>
             );

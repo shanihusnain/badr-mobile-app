@@ -9,6 +9,7 @@ export const FastingFlowCardMondayFasts = ({ color = Colors.light.white, size = 
   <Svg
     width={size}
     height={size}
+    viewBox="0 0 18 18"
     fill="none"
   
   >

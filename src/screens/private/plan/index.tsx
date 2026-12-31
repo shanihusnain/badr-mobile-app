@@ -7,7 +7,8 @@ import {
 } from "@/src/utils/consistencyBadge";
 import BottomSheet from "@gorhom/bottom-sheet";
 import { useQueryClient } from "@tanstack/react-query";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useResetOnTabBlur } from "@/hooks/useResetOnTabBlur";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GoalTabContent } from "./components/GoalTabContent";
 import { JournalCustomizeBottomSheet } from "./components/JournalCustomizeBottomSheet";
@@ -16,14 +17,17 @@ import { PlanTabBar } from "./components/PlanTabBar";
 import type { PlanJournalConsistencySnapshot } from "./planJournalConsistencyMockData";
 import type { PlanJournalPeriod } from "./planJournalConsistencyMockData";
 import { usePlanProps } from "./usePlanProps";
+import { requestHomeScrollToTop } from "../home/homeScrollToTopRequest";
+import { ms } from "@/src/utils/responsive";
 
 function todayDateKey() {
   return new Date().toISOString().split("T")[0];
 }
 
 export default function PlanScreen() {
-  const { customizeJournal } = useLocalSearchParams<{
+  const { customizeJournal, journal } = useLocalSearchParams<{
     customizeJournal?: string | string[];
+    journal?: string | string[];
   }>();
   const {
     tabs,
@@ -45,6 +49,19 @@ export default function PlanScreen() {
   const shouldOpenJournalCustomizer = Array.isArray(customizeJournal)
     ? customizeJournal[0] === "true"
     : customizeJournal === "true";
+  const shouldOpenJournalTab = Array.isArray(journal)
+    ? journal[0] === "true"
+    : journal === "true";
+
+  // Deep-link params are one-shot: clear them once used. Otherwise they stay on
+  // the route after a tab reset (customizeJournal would reopen the sheet on
+  // every focus), and a repeat navigation with the same value wouldn't re-trigger.
+  useEffect(() => {
+    if (shouldOpenJournalTab) {
+      setSelectedTab(2);
+      router.setParams({ journal: undefined });
+    }
+  }, [setSelectedTab, shouldOpenJournalTab]);
 
   useFocusEffect(
     useCallback(() => {
@@ -53,11 +70,21 @@ export default function PlanScreen() {
       setSelectedTab(2);
       const timeout = setTimeout(() => {
         bottomSheetRef.current?.expand();
+        router.setParams({ customizeJournal: undefined });
       }, 250);
 
       return () => clearTimeout(timeout);
     }, [setSelectedTab, shouldOpenJournalCustomizer]),
   );
+
+  // Leaving the Plan tab resets it, so returning shows the default Goals view.
+  useResetOnTabBlur(() => {
+    setSelectedTab(tabs[0].id);
+    setSelectedJournalTab(journalTabs[0].id);
+    setPeriod(PERIODS[0]);
+    setInsightsEndDate(todayDateKey());
+    bottomSheetRef.current?.close();
+  });
 
   const { data: journalInsights, isFetching: isFetchingJournalInsights } =
     useGetJournalInsights(period.label, insightsEndDate);
@@ -147,15 +174,21 @@ export default function PlanScreen() {
     [queryClient],
   );
 
+  // OK on the first-customization frame: go to the top of Home, not back here.
+  const handleFirstCustomizationDone = useCallback(() => {
+    requestHomeScrollToTop();
+    router.navigate("/(tabs)/(home)");
+  }, []);
+
   return (
     <BlackScreenWrapper edges={[]}>
-      <TopSpace top={20} />
+      <TopSpace top={ms(20)} />
       <PlanTabBar
         tabs={tabs}
         selectedTab={selectedTab}
         onSelectTab={setSelectedTab}
       />
-      <TopSpace top={20} />
+      <TopSpace top={ms(20)} />
       {selectedTab === 1 ? (
         <GoalTabContent studyMaterial={studyMaterial} />
       ) : (
@@ -184,6 +217,9 @@ export default function PlanScreen() {
         selectedJournalTab={selectedJournalTab}
         onSelectJournalTab={setSelectedJournalTab}
         onCustomizePress={handleCustomizePress}
+        // Backend sends customizeJournalCard only until the first customization.
+        isFirstCustomization={Boolean(journalInsights?.customizeJournalCard)}
+        onFirstCustomizationDone={handleFirstCustomizationDone}
       />
     </BlackScreenWrapper>
   );

@@ -1,93 +1,37 @@
-import type { ImageSourcePropType } from "react-native";
+import type { ImageSourcePropType, ImageStyle } from "react-native";
 import {
-  BeforeJournalCustomization,
-  hometabcard,
-  tawbahprayerbottomsheetimage,
-  tutorialForgeSupportTeam,
-  tutorialMonthlyProgress,
-  tutorialPersonalizeNotifications,
-  tutorialPrepareGoalCycle,
-  tutorialSetupJournal,
+  tutorialIntroVideo,
+  tutorialNextCycleCard,
+  tutorialNotificationsCard,
+  tutorialSetupJournalCard,
+  tutorialSupportTeamCard,
 } from "@/assets/images";
-import type { TutorialTaskKey } from "@/src/api/queries/useGetTutorials";
 
-/**
- * Figma card exports that already include title typography in the image.
- * VIEW_IBADAT_DETAILS uses a photo background + overlaid title instead.
- * Chart cards (week/month) are drawn with TutorialChartCard so bg colors match.
- */
-export const TUTORIAL_TASKS_WITH_BAKED_TITLE = new Set<string>([
-  "PERSONALIZE_NOTIFICATIONS",
-  "SET_UP_JOURNAL",
-  "FORGE_SUPPORT_TEAM",
-  "PREPARE_NEXT_CYCLE",
-]);
-
-/** Chart-style cards use a taller Figma frame (343×226). */
-export const TUTORIAL_CHART_KEYS = new Set<string>([
-  "WEEK_IN_REVIEW",
-  "MONTHLY_PROGRESS",
-]);
-
-/** Rendered with SVG so week/month share the same card background. */
-export const TUTORIAL_SVG_CHART_KEYS = new Set<string>([
-  "WEEK_IN_REVIEW",
-  "MONTHLY_PROGRESS",
-]);
-
-/** Local art — prefer API imageUrl when present. */
-export const TUTORIAL_TASK_FALLBACK_IMAGE: Partial<
-  Record<TutorialTaskKey, ImageSourcePropType>
-> = {
-  PERSONALIZE_NOTIFICATIONS: tutorialPersonalizeNotifications,
-  SET_UP_JOURNAL: tutorialSetupJournal,
-  VIEW_IBADAT_DETAILS: tawbahprayerbottomsheetimage,
-  MONTHLY_PROGRESS: tutorialMonthlyProgress,
-  FORGE_SUPPORT_TEAM: tutorialForgeSupportTeam,
-  PREPARE_NEXT_CYCLE: tutorialPrepareGoalCycle,
+/** A card photo and how Figma crops it inside the 343×190 frame. */
+export type TutorialCardArt = {
+  source: ImageSourcePropType;
+  /** Figma crop (percent of the card); omitted = cover. */
+  crop?: Pick<ImageStyle, "left" | "top" | "width" | "height">;
+  opacity?: number;
 };
 
-export const TUTORIAL_VIDEO_FALLBACK_IMAGE: ImageSourcePropType = hometabcard;
+/** Figma "Frame 1000002307" — the intro video card. */
+export const TUTORIAL_VIDEO_ART: TutorialCardArt = {
+  source: tutorialIntroVideo,
+  crop: { left: "-1.17%", top: "-5.88%", width: "102.33%", height: "119.57%" },
+};
 
-export function resolveTaskImage(
-  key: string,
-  remoteUrl?: string | null,
-): ImageSourcePropType | { uri: string } | null {
-  // Prefer designed local cards (full-bleed photo + title) when available —
-  // API imageUrl is often a raw photo that leaves grey padding in the card.
-  const local = TUTORIAL_TASK_FALLBACK_IMAGE[key as TutorialTaskKey];
-  if (local) return local;
-  const trimmed = remoteUrl?.trim();
-  if (trimmed) return { uri: trimmed };
-  return BeforeJournalCustomization;
-}
-
-export function resolveVideoThumbnail(
-  remoteUrl?: string | null,
-): ImageSourcePropType | { uri: string } {
-  const trimmed = remoteUrl?.trim();
-  if (trimmed) return { uri: trimmed };
-  return TUTORIAL_VIDEO_FALLBACK_IMAGE;
-}
-
-export function chartSeriesForKey(key: string): {
-  primary: number[];
-  secondary: number[];
-  primaryColor: string;
-  secondaryColor: string;
-} {
-  if (key === "MONTHLY_PROGRESS") {
-    return {
-      primary: [28, 34, 48, 40, 30, 28, 36],
-      secondary: [18, 14, 16, 46, 12, 10, 8],
-      primaryColor: "#4DA3FF",
-      secondaryColor: "#E85D33",
-    };
-  }
-  return {
-    primary: [28, 34, 48, 40, 30, 28, 36],
-    secondary: [18, 14, 16, 46, 12, 10, 8],
-    primaryColor: "#4DA3FF",
-    secondaryColor: "#F5C518",
-  };
-}
+/** Task card art by backend task key, from the Figma Getting Started frames. */
+export const TUTORIAL_TASK_ART: Readonly<Record<string, TutorialCardArt>> = {
+  SET_UP_JOURNAL: { source: tutorialSetupJournalCard },
+  FORGE_SUPPORT_TEAM: {
+    source: tutorialSupportTeamCard,
+    crop: { left: 0, top: "-4.79%", width: "100%", height: "276.66%" },
+    opacity: 0.5,
+  },
+  PREPARE_NEXT_CYCLE: {
+    source: tutorialNextCycleCard,
+    crop: { left: 0, top: "-18.07%", width: "100%", height: "118.41%" },
+  },
+  PERSONALIZE_NOTIFICATIONS: { source: tutorialNotificationsCard },
+};

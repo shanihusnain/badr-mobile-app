@@ -204,7 +204,10 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
             percentage={`${overview.averagePercentage}%`}
             progressColor={overview.progressColor}
             size={s(220)}
-            style={{ alignSelf: "center" }}
+            style={{
+              alignSelf: "center",
+              top: ms(10),
+            }}
             borderColor={Colors.light.dullWhiteOpacity}
             variant="illuminated"
           >
@@ -217,7 +220,7 @@ export const GoalProgressOverView = ({ goal }: GoalProgressOverViewProps) => {
               <Text style={styles.percentSymbol}>%</Text>
             </View>
           </TaperedCircleBorder>
-          <TopSpace top={ms(30)} />
+          <TopSpace top={ms(44)} />
           <Text style={styles.headline}>{headline}</Text>
           <TopSpace top={ms(10)} />
           <Text style={styles.description}>
@@ -277,7 +280,8 @@ const styles = StyleSheet.create({
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontWeight: "400",
-    fontSize: ms(12),
+    fontSize: ms(16),
+    letterSpacing: 0.5,
     lineHeight: ms(16),
     paddingTop: ms(-8),
     paddingBottom: ms(4),
@@ -285,6 +289,7 @@ const styles = StyleSheet.create({
   daysLeftBold: {
     fontFamily: fonts.primary.bold,
     fontWeight: "600",
+    letterSpacing: 0.5,
   },
   emptyState: {
     flex: 1,

@@ -104,6 +104,11 @@ export async function fetchDiscoverPage(params: {
   };
 }
 
+/** First few catalog items, for the Connect home "LEARN MORE" preview row. */
+export function getDiscoverPreviewItems(count = 6): DiscoverContentItem[] {
+  return MOCK_DISCOVER_CATALOG.slice(0, count);
+}
+
 export function getDiscoverTypeLabel(type: DiscoverContentType): string {
   if (type === "video") return "VIDEO";
   if (type === "podcast") return "PODCAST";

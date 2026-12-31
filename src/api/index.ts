@@ -33,6 +33,10 @@ const SKIP_REFRESH_URLS = [
   "api/auth/verify-otp",
   "api/auth/verify-email",
   "api/auth/resend-otp",
+  "api/auth/resend-verification-otp",
+  // A 401 here means the recovery token expired, not the session.
+  "api/auth/account/recover",
+  "api/auth/account/start-new",
 ];
 
 const shouldSkipRefresh = (url?: string) => {

@@ -1,9 +1,7 @@
 import { fonts } from "@/assets/fonts";
-import { createTeamThreeAndFourImage } from "@/assets/images";
 import PrimaryButton from "@/components/atoms/Primary-button";
 import { Colors } from "@/constants/theme";
 import type { ConnectTeamMetricCategory } from "@/src/api/queries/useGetConnectTeamOptions";
-import { Ionicons } from "@expo/vector-icons";
 import { ImageBackground } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -17,6 +15,8 @@ const HEADER_HEIGHT = 100;
 type ChooseLeaderboardStepProps = {
   categories: ConnectTeamMetricCategory[];
   maxMetricsPerCategory: number;
+  /** Banner chosen in step 2 (gallery or upload); replaces the default hero image. */
+  customBannerUri?: string | null;
   isSubmitting?: boolean;
   onNext: (selectedByCategory: Record<string, string[]>) => void;
 };
@@ -24,6 +24,7 @@ type ChooseLeaderboardStepProps = {
 export function ChooseLeaderboardStep({
   categories,
   maxMetricsPerCategory,
+  customBannerUri = null,
   isSubmitting = false,
   onNext,
 }: ChooseLeaderboardStepProps) {
@@ -89,7 +90,7 @@ export function ChooseLeaderboardStep({
   return (
     <View style={sharedStyles.screen}>
       <ImageBackground
-        source={createTeamThreeAndFourImage}
+        source={customBannerUri ? { uri: customBannerUri } : undefined}
         style={styles.heroImage}
         contentFit="cover"
         pointerEvents="none"
@@ -124,17 +125,6 @@ export function ChooseLeaderboardStep({
               Choose up to {maxMetricsPerCategory} per category. These settings
               cannot be changed later.
             </Text>
-            <Pressable
-              onPress={() => console.log("Leaderboard help")}
-              hitSlop={8}
-              style={styles.helpButton}
-            >
-              <Ionicons
-                name="help-circle-outline"
-                size={24}
-                color={Colors.light.grey}
-              />
-            </Pressable>
           </View>
         </View>
 
@@ -167,12 +157,14 @@ export function ChooseLeaderboardStep({
         </View>
 
         <ScrollView
+          style={styles.optionsScroll}
           contentContainerStyle={styles.optionsList}
           showsVerticalScrollIndicator={false}
         >
           {activeCategoryData?.metrics.map((metric) => (
             <LeaderboardToggleRow
               key={metric.metric}
+              metric={metric.metric}
               label={metric.label}
               enabled={selectedIds.includes(metric.metric)}
               canEnable={selectedIds.length < maxMetricsPerCategory}
@@ -221,17 +213,13 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 8,
   },
-  helpButton: {
-    marginRight: 55,
-    top: -9,
-  },
   introSubtitle: {
     flex: 1,
     color: Colors.light.white,
     fontFamily: fonts.primary.regular,
     fontSize: 12,
     fontWeight: "400",
-    lineHeight: 13,
+    lineHeight: 12,
   },
   categoryRow: {
     flexDirection: "row",
@@ -241,7 +229,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   categoryChip: {
-    borderRadius: 20,
+    borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
@@ -262,8 +250,13 @@ const styles = StyleSheet.create({
     fontFamily: fonts.primary.semiBold,
     fontWeight: "600",
   },
-  optionsList: {
+  // Scroll area takes the space above the button; content stays its natural
+  // height (no flex:1) so extra rows scroll instead of spilling behind it.
+  optionsScroll: {
     flex: 1,
-    flexGrow: 1,
+    marginBottom: 12,
+  },
+  optionsList: {
+    paddingBottom: 4,
   },
 });

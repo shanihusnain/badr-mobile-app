@@ -1,6 +1,7 @@
 import { fonts } from "@/assets/fonts";
 import { Colors } from "@/constants/theme";
 import { getFigmaForcedSmallCapsTextStyle } from "@/src/utils/figmaTypography";
+import { ms } from "@/src/utils/responsive";
 import { StyleSheet } from "react-native";
 
 export const teamProfileStyles = StyleSheet.create({
@@ -22,13 +23,36 @@ export const teamProfileStyles = StyleSheet.create({
     fontSize: 14,
     textAlign: "center",
   },
-  banner: {
-    width: "100%",
-    height: 280,
+  /** Figma Info/Chat: content (logo row) starts at y=286 over the banner. */
+  fullBannerBlock: {
+    height: 286,
+  },
+  fullBannerImage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 355,
+  },
+  // Keep the banner readable without obscuring the artwork.
+  fullBannerDim: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 355,
+    backgroundColor: "rgba(0, 0, 0, 0.0.01)",
+  },
+  fullBannerShade: {
+    position: "absolute",
+    top: 160,
+    left: 0,
+    right: 0,
+    height: 273,
   },
   bannerCompact: {
     width: "100%",
-    height: 200,
+    height: 290,
   },
   bannerGradient: {
     ...StyleSheet.absoluteFill,
@@ -40,28 +64,34 @@ export const teamProfileStyles = StyleSheet.create({
     right: 16,
     flexDirection: "row",
     alignItems: "center",
-    gap: 18,
+    gap: ms(12),
     zIndex: 2,
   },
   tab: {
     paddingBottom: 8,
-    maxWidth: "48%",
+    flexShrink: 0,
   },
   tabActive: {
     borderBottomWidth: 2,
     borderBottomColor: Colors.light.green,
   },
+  tabRankActiveColor: {
+    borderBottomColor: Colors.light.green,
+  },
   tabRankActive: {
-    maxWidth: "58%",
+    flexShrink: 1,
   },
   tabText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.medium,
     fontWeight: "500",
-    fontSize: 14,
+    fontSize: ms(14),
     textTransform: "uppercase",
   },
   tabTextRank: {
+    flexShrink: 1,
+  },
+  tabRankText: {
     flexShrink: 1,
   },
   tabTextInactive: {
@@ -71,23 +101,24 @@ export const teamProfileStyles = StyleSheet.create({
     color: Colors.light.grey,
   },
   tabWithChevron: {
+    flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },
-  tabRankActiveOpacity: {
-    opacity: 0.40,
-  },
   identityRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 16,
     paddingHorizontal: 16,
-    marginTop: -40,
-    marginBottom: 24,
+    marginBottom: 22,
   },
   rankContentOffset: {
+    flex: 1,
     marginTop: -48,
+  },
+  rankScrollContent: {
+    flexGrow: 1,
   },
   dropdownLayer: {
     ...StyleSheet.absoluteFill,
@@ -97,19 +128,16 @@ export const teamProfileStyles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     backgroundColor: "transparent",
   },
+  // `top` is set at open time (tabs top + Figma 46pt offset, minus scroll).
   dropdownAnchor: {
     position: "absolute",
-    top: 148,
     left: 16,
     right: 16,
   },
-  dropdownContentSpacer: {
-    height: 220,
-  },
   logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     backgroundColor: Colors.light.darkgrey,
     borderWidth: 2,
     borderColor: Colors.light.blackBackground,
@@ -117,9 +145,9 @@ export const teamProfileStyles = StyleSheet.create({
   teamName: {
     flex: 1,
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 18,
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
+    fontSize: 20,
   },
   content: {
     paddingHorizontal: 16,
@@ -185,25 +213,45 @@ export const teamProfileStyles = StyleSheet.create({
   sheetContent: {
     width: "100%",
     gap: 4,
+    paddingTop: 65,
     paddingBottom: 8,
+  },
+  sheetActionCard: {
+    borderRadius: 11,
+  },
+  inviteContent: {
+    flexGrow: 1,
+    justifyContent: "center",
   },
   inviteSection: {
     marginBottom: 20,
   },
   inviteTitle: {
     color: Colors.light.white,
-    fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 14,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500",
+    fontSize: 16,
+    lineHeight: 16,
     textTransform: "uppercase",
     marginBottom: 8,
+    textAlign: "center",
   },
   inviteDescription: {
-    color: Colors.light.subtext,
+    color: Colors.light.white,
     fontFamily: fonts.primary.regular,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 15,
+    textAlign: "center",
     marginBottom: 14,
+    fontWeight: "500",
+  },
+  inviteDescriptionBold: {
+    fontFamily: fonts.primary.bold,
+    fontWeight: "700",
+  },
+  referralShareButton: {
+    width: "96%",
+    alignSelf: "center",
   },
   codeRow: {
     flexDirection: "row",
@@ -212,8 +260,8 @@ export const teamProfileStyles = StyleSheet.create({
   },
   codeBox: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: 8,
+    minHeight: 48,
+    borderRadius: 10,
     backgroundColor: Colors.light.greybuttonBackground,
     alignItems: "center",
     justifyContent: "center",
@@ -222,14 +270,13 @@ export const teamProfileStyles = StyleSheet.create({
   codeText: {
     color: Colors.light.white,
     fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
+    fontWeight: "500",
     fontSize: 14,
-    letterSpacing: 1,
   },
   copyButton: {
-    minHeight: 44,
-    minWidth: 72,
-    borderRadius: 8,
+    minHeight: 48,
+    minWidth: 86,
+    borderRadius: 10,
     borderWidth: 1.5,
     borderColor: Colors.light.green,
     borderStyle: "dashed",
@@ -240,13 +287,13 @@ export const teamProfileStyles = StyleSheet.create({
   copyButtonText: {
     color: Colors.light.green,
     fontFamily: fonts.primary.semiBold,
-    fontWeight: "600",
-    fontSize: 12,
+    fontWeight: "500",
+    fontSize: 14,
     textTransform: "uppercase",
   },
   inviteDivider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.light.darkgrey,
-    marginBottom: 20,
+    backgroundColor: Colors.light.grey,
+    marginBottom: 60,
   },
 });

@@ -258,22 +258,40 @@ export function getSadaqahFrameAchievementPct(
   return clampAchievementPct(frame.goal.achievementPct) ?? 0;
 }
 
+/**
+ * Show VIEW INSIGHTS purely from backend fields (no device-date math):
+ * - `items[0].insightsAvailable`
+ * - `goal.achievementPct` >= 100
+ * - `goal.status` === "COMPLETED"
+ * - `cycle.isEnded`
+ */
 export function sadaqahFrameShowsInsights(
-  frame: SadaqahGoalFrameData,
+  frame: SadaqahGoalFrameData | null | undefined,
 ): boolean {
+  if (!frame) return false;
   if (frame.items?.[0]?.insightsAvailable) return true;
-  const pct = getSadaqahFrameAchievementPct(frame);
-  if (pct >= 100) return true;
+  if (getSadaqahFrameAchievementPct(frame) >= 100) return true;
   const status = String(frame.goal?.status ?? "")
     .trim()
     .toUpperCase();
   if (status === "COMPLETED") return true;
   if (frame.cycle?.isEnded) return true;
-  const cycleEnd = normalizeDate(frame.cycle?.endDate);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(cycleEnd)) {
-    return moment().format("YYYY-MM-DD") >= cycleEnd;
+
+  const dayNumber = frame.cycle?.dayNumber;
+  const totalDays = frame.cycle?.totalDays;
+  if (
+    dayNumber != null &&
+    totalDays != null &&
+    totalDays > 0 &&
+    dayNumber >= totalDays
+  ) {
+    return true;
   }
-  return false;
+
+  const cycleEnd = String(frame.cycle?.endDate ?? "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(cycleEnd)
+    ? moment().format("YYYY-MM-DD") >= cycleEnd
+    : false;
 }
 
 export function getSadaqahFrameAchievementLabel(

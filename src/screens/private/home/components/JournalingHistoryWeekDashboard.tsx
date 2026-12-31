@@ -34,16 +34,18 @@ const DAY_TRANSLATION_KEYS: Record<string, string> = {
   Sat: "homeScreen.weeklyProgress_daySat",
 };
 
-function getDayOfMonth(date: string): number {
-  const day = Number.parseInt(date.slice(8, 10), 10);
-  return Number.isNaN(day) ? 0 : day;
-}
-
 type JournalingDayRingProps = {
   logged: boolean;
+  /** Backend `canLog` — false means the day can't be journaled. */
+  canLog: boolean;
 };
 
-function JournalingDayRing({ logged }: JournalingDayRingProps) {
+/**
+ * Same states as the fill-journal date pill:
+ * logged → green check; loggable but not logged → solid grey;
+ * not loggable (`canLog: false`) → white outline, no fill.
+ */
+function JournalingDayRing({ logged, canLog }: JournalingDayRingProps) {
   if (logged) {
     return (
       <View style={styles.ringLogged}>
@@ -52,7 +54,7 @@ function JournalingDayRing({ logged }: JournalingDayRingProps) {
     );
   }
 
-  return <View style={styles.ringEmpty} />;
+  return <View style={canLog ? styles.ringMissed : styles.ringLocked} />;
 }
 
 export function JournalingHistoryWeekDashboard({
@@ -83,35 +85,26 @@ export function JournalingHistoryWeekDashboard({
             (DAY_TRANSLATION_KEYS[day.day] ??
               "homeScreen.weeklyProgress_daySun") as never,
           );
-          const dateNumber =
-            typeof day.dayNumber === "number" &&
-            Number.isFinite(day.dayNumber)
-              ? day.dayNumber
-              : getDayOfMonth(day.date);
-          const labelText =
-            dateNumber > 0 ? `${dayLabel} ${dateNumber}` : dayLabel;
-          const canPress = Boolean(onDayPress) && !day.isFuture;
+          const canPress = Boolean(onDayPress) && day.canLog;
 
           return (
             <TouchableOpacity
               key={day.id}
-              style={[styles.dayColumn, day.isFuture && styles.dayColumnFuture]}
+              style={[styles.dayColumn, !day.canLog && styles.dayColumnLocked]}
               onPress={() => onDayPress?.(index)}
               activeOpacity={canPress ? 0.75 : 1}
               disabled={!canPress}
             >
-              <View
-                style={[styles.dayItem, day.isToday && styles.dayItemToday]}
-              >
-                {day.isToday ? (
-                  <View style={styles.dayItemTodayBackground} />
-                ) : null}
-                <JournalingDayRing logged={day.loggedJournal} />
+              <View style={styles.dayItem}>
+                <JournalingDayRing
+                  logged={day.loggedJournal}
+                  canLog={day.canLog}
+                />
                 <Text
                   style={[styles.dayLabel, day.isToday && styles.dayLabelToday]}
                   numberOfLines={1}
                 >
-                  {labelText}
+                  {dayLabel}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -169,26 +162,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minWidth: 0,
   },
-  dayColumnFuture: {
+  dayColumnLocked: {
     opacity: 0.45,
   },
   dayItem: {
     alignItems: "center",
     gap: 8,
     position: "relative",
-  },
-  /** Extra gap drops the day label lower inside the today highlight. */
-  dayItemToday: {
-    gap: 14,
-  },
-  dayItemTodayBackground: {
-    position: "absolute",
-    top: -7,
-    right: -8,
-    bottom: -10,
-    left: -8,
-    backgroundColor: Colors.light.dayProgressCardBg,
-    borderRadius: 8,
   },
   ringLogged: {
     width: RING_SIZE,
@@ -198,13 +178,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  ringEmpty: {
+  ringMissed: {
+    width: RING_SIZE,
+    height: RING_SIZE,
+    borderRadius: RING_SIZE / 2,
+    backgroundColor: Colors.light.journalMissedDay,
+  },
+  ringLocked: {
     width: RING_SIZE,
     height: RING_SIZE,
     borderRadius: RING_SIZE / 2,
     borderWidth: 1,
-    borderColor: Colors.light.grey,
-    backgroundColor: Colors.light.greybuttonBackground,
+    borderColor: Colors.light.white,
   },
   dayLabel: {
     color: Colors.light.grey,
@@ -212,13 +197,11 @@ const styles = StyleSheet.create({
     lineHeight: 11,
     fontWeight: "700",
     fontFamily: fonts.primary.semiBold,
-  
+
     textAlign: "center",
   },
   dayLabelToday: {
     color: Colors.light.white,
-    // Nudge label down inside the today highlight without resizing it.
-    transform: [{ translateY: 3 }],
     fontFamily: fonts.primary.bold,
     fontWeight: "700",
   },
