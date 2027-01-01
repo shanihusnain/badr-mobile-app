@@ -4,7 +4,7 @@ import { NegativeProgressIcon, PositiveProgressIcon } from "@/assets/icons";
 import { Tabs } from "@/components/atoms/Tabs";
 import { LoadingComponent } from "@/components/atoms/LoadingComponent";
 import { Colors } from "@/constants/theme";
-import { Entypo } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useTypedTranslation } from "@/i18next/useTypedTranslation";
@@ -282,9 +282,9 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
           hitSlop={8}
           style={{ opacity: canGoPrevious && !isChartLoading ? 1 : 0.3 }}
         >
-          <Entypo
+          <Feather
             name={i18n.language === "ar" ? "chevron-right" : "chevron-left"}
-            size={18}
+            size={22}
             color={Colors.light.white}
           />
         </Pressable>
@@ -297,9 +297,9 @@ export function TimeSpentDetailOverview({ selectedDate = "" }: Props) {
           hitSlop={8}
           style={{ opacity: canGoNext && !isChartLoading ? 1 : 0.3 }}
         >
-          <Entypo
+          <Feather
             name={i18n.language === "ar" ? "chevron-left" : "chevron-right"}
-            size={18}
+            size={22}
             color={Colors.light.white}
           />
         </Pressable>

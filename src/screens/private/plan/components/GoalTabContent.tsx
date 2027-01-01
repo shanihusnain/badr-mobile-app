@@ -103,6 +103,10 @@ export function GoalTabContent({ studyMaterial }: GoalTabContentProps) {
         items={studyMaterial}
         title="LEARN MORE"
         seeAllLabel="VIEW ALL"
+        seeAllChevronSize={ms(18)}
+        seeAllChevronVariant="feather"
+        equalCardHeights
+        topSpacing={ms(32)}
         showSeeAll={true}
         onSeeAllPress={() => router.push("/(tabs)/(connect)/learnmorescreen")}
       />

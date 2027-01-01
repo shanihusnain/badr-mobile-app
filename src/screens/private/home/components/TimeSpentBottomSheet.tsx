@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { ms } from "@/src/utils/responsive";
 import {
   StyleSheet,
   Text,
@@ -91,12 +92,15 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
+  // Figma: SF Pro Text 600, 14 / 18, letter-spacing 0, centred, uppercase.
   headerTitle: {
     color: Colors.light.white,
-    fontSize: 16,
+    fontSize: ms(14),
+    lineHeight: ms(18),
     fontWeight: "600",
     fontFamily: fonts.primary.semiBold,
-    letterSpacing: 0.5,
+    letterSpacing: 0,
+    textAlign: "center",
     textTransform: "uppercase",
   },
   headerSpacer: {

@@ -42,8 +42,9 @@ export const planStyles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 0,
   },
+  /** Same as Journal: 32 between the last card and the tab bar. */
   goalTabContent: {
-    // paddingBottom: ms(24),
+    paddingBottom: ms(32),
   },
   /** Figma: 32 between the last card and the tab bar. */
   journalTabContent: {
