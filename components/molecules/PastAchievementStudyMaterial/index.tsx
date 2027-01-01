@@ -2,6 +2,7 @@ import { fonts } from "@/assets/fonts";
 import { TopSpace } from "@/components/atoms/TopSpace";
 import { Colors } from "@/constants/theme";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -40,6 +41,10 @@ export type PastAchievementStudyMaterialProps = {
   seeAllTextStyle?: StyleProp<TextStyle>;
   /** Size of the chevron next to the see-all label. */
   seeAllChevronSize?: number;
+  /** "feather": thin chevron + 5 gap, matching PlanSectionHeader (Plan tab). */
+  seeAllChevronVariant?: "material" | "feather";
+  /** Stretch every card to the tallest one (Figma: equal-size cards). */
+  equalCardHeights?: boolean;
   /** Space above the section header. */
   topSpacing?: number;
 };
@@ -103,6 +108,8 @@ export function PastAchievementStudyMaterial({
   titleStyle,
   seeAllTextStyle,
   seeAllChevronSize = 16,
+  seeAllChevronVariant = "material",
+  equalCardHeights = false,
   topSpacing = 16,
 }: PastAchievementStudyMaterialProps) {
   const { t } = useTranslation();
@@ -123,17 +130,28 @@ export function PastAchievementStudyMaterial({
         <Text style={[styles.sectionTitle, titleStyle]}>{sectionTitle}</Text>
         {showSeeAll ? (
           <TouchableOpacity
-            style={styles.seeAllRow}
+            style={[
+              styles.seeAllRow,
+              seeAllChevronVariant === "feather" && { gap: ms(5) },
+            ]}
             onPress={onSeeAllPress ?? handleSeeAllPress}
             activeOpacity={onSeeAllPress ? 0.7 : 1}
             disabled={!onSeeAllPress}
           >
             <Text style={[styles.title, seeAllTextStyle]}>{seeAllLabel}</Text>
-            <MaterialCommunityIcons
-              name="chevron-right"
-              size={seeAllChevronSize}
-              color={Colors.light.white}
-            />
+            {seeAllChevronVariant === "feather" ? (
+              <Feather
+                name="chevron-right"
+                size={seeAllChevronSize}
+                color={Colors.light.white}
+              />
+            ) : (
+              <MaterialCommunityIcons
+                name="chevron-right"
+                size={seeAllChevronSize}
+                color={Colors.light.white}
+              />
+            )}
           </TouchableOpacity>
         ) : null}
       </View>
@@ -142,7 +160,11 @@ export function PastAchievementStudyMaterial({
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.list}
-        contentContainerStyle={[styles.listContent, { gap: STUDY_CARD_GAP }]}
+        contentContainerStyle={[
+          styles.listContent,
+          { gap: STUDY_CARD_GAP },
+          equalCardHeights && { alignItems: "stretch" },
+        ]}
         decelerationRate="fast"
         snapToInterval={studyCardWidth + STUDY_CARD_GAP}
         snapToAlignment="start"
